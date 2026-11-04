@@ -1,0 +1,69 @@
+# Gramophantom — Structure
+
+```
+gramophantom/
+├── .github/
+│   └── workflows/                # CI pipelines
+├── .kiro/                        # Never gitignored
+├── cloudflare.config.ts          # Cloudflare deploy config (no wrangler files)
+├── package.json
+├── tsconfig.json
+│
+├── migrations/                   # D1 schema migrations
+│
+├── data/
+│   └── seed/                     # Seed data for the launch catalog
+│
+├── src/
+│   ├── worker/                   # Cloudflare Worker (API, cron, asset serving)
+│   │   ├── index.ts              # Worker entry point
+│   │   ├── routes/               # Route handlers
+│   │   └── cron/                 # January 1 unlock trigger
+│   │
+│   ├── app/                      # React + Vite frontend
+│   │   ├── main.tsx
+│   │   ├── screens/
+│   │   │   ├── ShopFloor/
+│   │   │   ├── Turntable/
+│   │   │   ├── SeanceTable/
+│   │   │   └── ExportSheet/
+│   │   └── components/           # Shared UI components
+│   │
+│   ├── catalog/                  # Importer: runs the rights gate over seed data
+│   │
+│   └── rights/                   # Pure rights-gate module — no I/O, no DB calls
+│       ├── index.ts              # Public API: assess(record, dateAsked) → RightsResult
+│       ├── recording.ts          # Recording term formulas
+│       ├── song.ts               # Song term formulas
+│       ├── confidence.ts         # Confidence levels and locked-if-uncertain logic
+│       └── types.ts              # Shared types (RightsResult, Confidence, Evidence…)
+│
+├── tests/                        # Mirrors src/
+│   ├── rights/
+│   │   ├── generators.ts         # Shared fast-check generators
+│   │   ├── recording.test.ts
+│   │   ├── song.test.ts
+│   │   └── P<N>-<slug>.property.test.ts   # N from the rights-gate spec (P1–P5, P14…)
+│   ├── worker/
+│   │   └── routes.test.ts
+│   ├── catalog/
+│   │   └── importer.test.ts
+│   └── app/
+│       └── (component tests)
+│
+└── pipeline/                     # Python audio pipeline (overnight, never in request path)
+    ├── .venv/                    # Repo-local virtual environment (.gitignore'd)
+    ├── requirements.txt
+    ├── src/                      # Modules defined by the pipeline spec
+    └── tests/
+```
+
+## Key conventions
+
+- `src/rights/` is a pure TypeScript module: no file I/O, no database calls, no HTTP. It takes data in and returns a typed result. The Worker and `src/catalog/` import it; it imports nothing outside itself.
+- The Python pipeline never decides rights. It only processes records the catalog already marks cleared. It cannot import `src/rights/`.
+- All tests live under `tests/`, mirroring `src/`. One convention keeps hooks and CI simple.
+- Property tests are named `P<N>-<slug>.property.test.ts`, where N is the property ID from the rights-gate spec. Shared fast-check generators live in `tests/rights/generators.ts`.
+- `tests/rights/` is protected: a hook blocks edits there without explicit approval.
+- The Night Shift Crew app lives in its own repo, `gramophantom-night-shift`, not here.
+- `pipeline/.venv/` is listed in `.gitignore`. The audio pipeline always installs into that environment; never into any other Python environment.
