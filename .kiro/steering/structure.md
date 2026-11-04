@@ -32,17 +32,19 @@ gramophantom/
 │   ├── catalog/                  # Importer: runs the rights gate over seed data
 │   │
 │   └── rights/                   # Pure rights-gate module — no I/O, no DB calls
-│       ├── index.ts              # Public API: assess(record, dateAsked) → RightsResult
+│       ├── index.ts              # Public API: evaluate, evaluateDisc, usWideDate + all types
+│       ├── gate.ts               # Evaluation pipeline; evaluate() and evaluateDisc()
 │       ├── recording.ts          # Recording term formulas
 │       ├── song.ts               # Song term formulas
-│       ├── confidence.ts         # Confidence levels and locked-if-uncertain logic
-│       └── types.ts              # Shared types (RightsResult, Confidence, Evidence…)
+│       ├── date.ts               # usWideDate(utcTimestamp) → CalendarDate
+│       └── types.ts              # Shared types (GateResult, Confident<T>, CalendarDate…)
 │
 ├── tests/                        # Mirrors src/
 │   ├── rights/
 │   │   ├── generators.ts         # Shared fast-check generators
 │   │   ├── recording.test.ts
 │   │   ├── song.test.ts
+│   │   ├── gate.test.ts
 │   │   └── P<N>-<slug>.property.test.ts   # N from the rights-gate spec (P1–P5, P14…)
 │   ├── worker/
 │   │   └── routes.test.ts

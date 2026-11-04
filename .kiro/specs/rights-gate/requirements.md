@@ -47,7 +47,7 @@ The domain rules are defined in `.kiro/steering/rights-rules.md`. All term calcu
 5. IF a song's first US registration or publication year is known and has a `high` confidence level, THEN THE System SHALL treat the Song Term as ending on January 1 of (rights year + 96).
 6. IF a song's rights year is absent or its confidence level is not `high`, AND the song is not flagged as traditional at high confidence, THEN THE System SHALL mark the recording `locked`. (This exempts traditional songs from the missing-rights-year lock.)
 7. IF the song is flagged traditional at `high` confidence AND no registration covers the specific version on the record (neither as a new song nor as an arrangement), THEN THE System SHALL treat the Song Term as ended.
-8. IF a registration covers the specific version on the record (as a new song or as an arrangement), THEN that registration's year is the rights year for the song, and the Song Term ends on January 1 of (rights year + 96). An unknown author alone does not make a song traditional; other people's registered arrangements of the same tune that do not cover this specific version do not count.
+8. IF a registration covers the specific version on the record (as a new song or as an arrangement), THEN the Song Term ends on the LATER of (song rights year + 96) and (version registration year + 96); for a traditional tune with a version registration, only the registration year applies and the Song Term ends on January 1 of (version registration year + 96). An unknown author alone does not make a song traditional; other people's registered arrangements of the same tune that do not cover this specific version do not count.
 
 ### Requirement 3: Locked on Missing or Uncertain Data
 
@@ -55,13 +55,14 @@ The domain rules are defined in `.kiro/steering/rights-rules.md`. All term calcu
 
 #### Acceptance Criteria
 
-1. (R1.3) IF any required rights field (issue year, catalog number, source URL, song rights year where applicable, or US-issue flag) is absent or its associated confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
+1. (R1.3) IF any required rights field (issue year, catalog number, source URL, version-registration check, song rights year where applicable, or US-issue flag) is absent or its associated confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 2. IF a recording's issue year is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 3. IF a recording's song rights year is absent or its confidence level is not `high`, AND the recording is not flagged as a traditional tune, THEN THE System SHALL mark the recording `locked`.
 4. IF any required field's confidence level is `medium` or `low`, THEN THE System SHALL mark the recording `locked`.
 5. IF a recording's catalog number is null, an empty string, or contains only whitespace characters, THEN THE System SHALL mark the recording `locked`.
 6. IF a recording's source URL is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 7. IF a recording's US-issue flag is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
+8. IF a recording's version-registration check (`versionRegistration`) has not been performed (outer-null) or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 
 ### Requirement 4: US Scope
 
@@ -107,7 +108,7 @@ The domain rules are defined in `.kiro/steering/rights-rules.md`. All term calcu
    - `recordingRule`: one of `"pre-1923"`, `"1923-1946"`, or `"after-1946"`, together with a `freeOn` date (the January 1 on which the recording term ends or ended) when that date is computable, or `null` when the issue year is unknown
    - `songRule`: `"song-term"` or `"traditional"`, together with a `freeOn` date (the January 1 on which the song term ends or ended) when computable, or `null` when the rights year is unknown
    - `lockReason` (present only when `status` is `"locked"`): one of `"foreign"`, `"missing"`, `"uncertain"`, `"recording-term-running"`, `"song-term-running"`, or `"out-of-scope"`. When more than one reason applies, THE System SHALL report the first applicable reason in this priority order: `"foreign"`, `"out-of-scope"`, `"missing"`, `"uncertain"`, `"recording-term-running"`, `"song-term-running"`.
-   - `freeOn` (present only when both term dates are known): the later of the recording's `freeOn` and the song's `freeOn`, so the shop can display when the record will unlock
+   - `freeOn`: the later of `recordingRule.freeOn` and `songRule.freeOn` (a traditional tune with no version registration contributes no song `freeOn`, so `freeOn` equals `recordingRule.freeOn` in that case). Present on `"cleared"` results and on `"locked"` results with `lockReason` `"recording-term-running"` or `"song-term-running"`; absent for `"foreign"`, `"out-of-scope"`, `"missing"`, and `"uncertain"`, because the gate does not know enough to compute a reliable unlock date for those cases.
    - `reason`: a non-empty plain-text string of no more than 500 characters explaining the result
 2. WHEN a recording is `cleared`, THE System SHALL populate `recordingRule`, `songRule`, `freeOn`, and `reason` in the result, and SHALL include the source URL, catalog number, issue year, and song rights year.
 3. WHEN a recording is `locked`, THE System SHALL populate `lockReason`, `reason`, and whichever of `recordingRule`, `songRule`, `freeOn`, catalog number, issue year, source URL, and song rights year are available.
@@ -136,7 +137,7 @@ For any record with at least one rights field missing or marked `medium`/`low` c
 
 For any record whose US-issue flag is `false` or whose US-issue confidence is below `high`, the gate says `locked`.
 
-#### P4 — Monotonicity: cleared on earlier date stays cleared on later date (R1.5)
+#### P4 — Monotonicity: cleared on earlier date stays cleared on later date (R1.2)
 
 For any record and two dates d1 ≤ d2, if the gate says `cleared` on d1 then it also says `cleared` on d2.
 
