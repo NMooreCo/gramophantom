@@ -102,9 +102,11 @@ Holds every shared type. No logic.
 
 ### `src/rights/date.ts`
 
-Exports `usWideDate`. No other date utilities.
+Exports `usWideDate`. Also exports the internal helper `isOnOrAfter` used by `recording.ts` and `song.ts`; `isOnOrAfter` is NOT re-exported from `index.ts`.
 
-**Responsibility:** Translate a UTC millisecond timestamp into the latest calendar date that has fully begun in every US time zone (UTC−12 to UTC−5). Computed as the UTC calendar date of `utcTimestamp − 12 hours`.
+**Responsibility:** Two utilities, no side effects:
+- `usWideDate(utcTimestamp: number): CalendarDate` — translates a UTC millisecond timestamp into the latest calendar date that has fully begun in every US time zone (UTC−12 to UTC−5), computed as the UTC calendar date of `utcTimestamp − 12 hours`.
+- `isOnOrAfter(date: CalendarDate, other: CalendarDate): boolean` — returns `true` when `date` is the same day as or later than `other`. Used by `recording.ts` and `song.ts` to test whether a term has ended; avoids `>=` on two objects, which compares references rather than values and always evaluates to `true` in JavaScript.
 
 ### `src/rights/recording.ts`
 
@@ -491,6 +493,6 @@ Unit tests (example-based) cover:
 - A 1930 recording (recording term ends January 1, 2031) of a song first published in 1940 (song term ends January 1, 2036) is locked as `"recording-term-running"` and returns `freeOn: { year: 2036, month: 1, day: 1 }` — the song term is the later one even though the recording triggered the lock reason
 - A traditional tune locked by its recording term (`lockReason: "recording-term-running"`) with no version registration returns `freeOn` equal to the recording's term end date, because no song `freeOn` exists to compete with it
 
-**Fallback guard:** P1 and P2 additionally assert that for any well-formed record (all required fields present at `high` confidence), the gate result's `reason` does NOT start with `"internal error:"`. This ensures the try/catch fallback cannot silently hide a logic bug and cannot make P17 pass trivially.
+**Fallback guard:** P1 and P2 additionally assert that for every `arbRecord` output the gate result's `reason` does NOT start with `"internal error:"`. This ensures the try/catch fallback cannot silently hide a logic bug and cannot make P17 pass trivially.
 
 Unit tests are kept minimal; the property tests carry the bulk of input-coverage responsibility.
