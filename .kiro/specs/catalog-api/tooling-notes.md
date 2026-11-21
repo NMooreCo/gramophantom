@@ -243,3 +243,15 @@ All run with `--local` against the file from task 1.3. No `--remote`, no deploy,
 - `Decoded<T>` failure carries optional `sideIds`, so a disc that fails to decode still yields one refused assessment per side.
 - `listing.ts` also exports `assessedSides` (runs the Policy over decoded discs) and `toListItem`.
 - The manifest checker accepts `model` and `version` as `null` or a string; the Policy decides that a `published` file needs both, non-blank. A missing key is `bad-file-field`.
+
+## Task 5 notes (storage, importer, publisher, queue, unlock)
+
+- `ImportPlan` carries `groups: SqlStatement[][]` instead of the design's flat `statements`. Statements keep their order (disc, sides, results, withdrawals) and are split greedily into groups under 20,000 characters (SQL text plus JSON parameters). One statement over the limit throws at plan time, before any write.
+- All SQL uses anonymous `?` placeholders and every value is a bound parameter, so `cf-ports.ts` (task 9.1) can rewrite each `?` to `CAST(? AS INTEGER)` for a number, or to `NULL` for a null, without parsing SQL.
+- New module `src/catalog/store.ts` holds the D1 reads (`loadDiscs`, `loadDiscBySideId`, `loadStem`, `loadStemsBySide`, `loadResults`). The design put reads in `src/worker/d1-store.ts`, but `src/catalog/` may not import `src/worker/`, and the publisher, unlock job, queue writer and scripts all need them. `src/worker/d1-store.ts` keeps only `d1SqlPort` and `r2ObjectPort`.
+- Publisher skip check, as decided: the bytes are not uploaded again when the row's SHA-256 and byte count match the manifest and R2 holds an object of that size. One addition: if only metadata (model, version, settings, quality, status, kbps, source URL) changed, the stem row is rewritten and the object is left alone. A second run with the same manifest writes nothing.
+- `tests/catalog/helpers.ts` gained `seedState` (writes a Store state through the importer's row encoders; used by P6, P12, P15, P19), `buildPublishRun` and `dumpStorage`. D1's CHECK constraint allows only the four ratings, so a side generated with an invalid rating is seeded as `pending`. Invalid ratings are covered at the Policy and decoder level, not through D1.
+- `tests/catalog/builders.ts` has small hand-built catalog values for example tests.
+- The unlock job also treats a side with no stored result as needing evaluation, and counts a disc that does not decode as failed (its sides are listed in `failed_sides_json`).
+- `src/worker/index.ts` is still the stub, but its `scheduled` handler now calls `scheduledUnlock`. Task 7.6 replaces the rest.
+- Generators build some objects with a null prototype, so P25 compares against a JSON round trip of the expected value.

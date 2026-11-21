@@ -1,4 +1,8 @@
-// Minimal stub: refuses everything until the routes are built (task 7).
+// Minimal stub: refuses every request until the routes are built (task 7).
+// The scheduled handler already runs the unlock job.
+import { scheduledUnlock } from "./cron/unlock.js";
+import defaultPolicy from "../catalog/policy.js";
+
 const REFUSAL_BODY = '{"error":"not-found"}';
 
 export default {
@@ -12,7 +16,7 @@ export default {
       },
     });
   },
-  async scheduled(): Promise<void> {
-    // The January 1 unlock job arrives in task 5.15.
+  async scheduled(controller: ScheduledController, env: { DB: D1Database }): Promise<void> {
+    await scheduledUnlock(controller, env, { policy: defaultPolicy });
   },
 };

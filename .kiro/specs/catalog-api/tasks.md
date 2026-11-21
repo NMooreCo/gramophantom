@@ -133,35 +133,35 @@ Standing constraints for every task:
   - Ensure all tests pass, ask the user if questions arise.
   - Make one local commit, "catalog-api: pure core (policy, validator, mapping, listing, provenance)". Do not push.
 
-- [ ] 5. Storage, importer, publisher, queue and unlock
-  - [ ] 5.1 Create the D1 migration
+- [x] 5. Storage, importer, publisher, queue and unlock
+  - [x] 5.1 Create the D1 migration
     - `migrations/0001_catalog.sql` with `discs`, `sides`, `gate_results`, `stems`, `unlock_runs`, indexes and CHECK constraints exactly as in the design, including the unique `(side_id, kind, format)`, stem columns for tempo map, key and loop points, and the published-needs-model-and-version check
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-  - [ ] 5.2 Create ports and the Worker store adapters
+  - [x] 5.2 Create ports and the Worker store adapters
     - `src/catalog/ports.ts`: `SqlPort` (run, all, batch with bound parameters), `ObjectPort`, `BlobSource`
     - `src/worker/d1-store.ts`: `SqlPort` over D1 `prepare().bind()` and `ObjectPort` over R2; D1 and R2 failures propagate so callers refuse
     - Complete `tests/catalog/helpers.ts` with the table-reset helper (`unlock_runs`, `stems`, `gate_results`, `sides`, `discs`) and R2 cleanup
     - _Requirements: 3.1, 13.2_
 
-  - [ ] 5.3 Implement bio parsing
+  - [x] 5.3 Implement bio parsing
     - `src/catalog/bios.ts`: strict front-matter parser; a bio is returned only when `approved` is exactly `true` and at least one `sources` URL exists; no front matter, parse failure, other `approved` values or no sources give no bio
     - _Requirements: 2.10, 2.11, 2.12_
 
-  - [ ] 5.4 Write unit tests for bios
+  - [x] 5.4 Write unit tests for bios
     - Examples for each refusal case, plus a small fast-check test that a bio is stored only when `approved` is exactly `true` and a source URL exists
     - _Requirements: 2.10, 2.11, 2.12_
 
-  - [ ] 5.5 Implement the Catalog_Importer core
+  - [x] 5.5 Implement the Catalog_Importer core
     - `src/catalog/importer.ts`: `planImport`, `applyImport`, `importCatalog`; evaluate through `policy.assessDisc` (`evaluateDisc` for two sides, `evaluate` for one); upsert by id; classify inserted, updated, unchanged; compute counts; `wouldWithdraw` blocks the import (nothing written) unless `withdrawMissing`; Sides in the file clear Withdrawn; rating taken only from the file; no timestamps written
     - One statement group per disc, each under 20,000 characters
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.15, 2.16, 5.7_
 
-  - [ ] 5.6 Write unit tests for the importer
+  - [x] 5.6 Write unit tests for the importer
     - Run in workerd: counts, withdraw blocked without the flag and nothing written, withdraw with the flag, withdrawn side returning clears the state, bio stored and not stored, ratings only from file, one-sided and two-sided evaluation, a grep check that `rating` is written only in `importer.ts`
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 2.15, 5.7_
 
-  - [ ] 5.7 Write property test for import idempotence
+  - [x] 5.7 Write property test for import idempotence
     - Create `tests/catalog/P18-import-twice-equals-once.property.test.ts`
     - **Property 6: P18 - Importing a catalog twice equals importing it once**
     - Requirement tags: R1.1
@@ -169,7 +169,7 @@ Standing constraints for every task:
     - Generators: Catalog, Date; at least 100 iterations
     - **Validates: Requirements 2.6, 2.7**
 
-  - [ ] 5.8 Write property test for stored fact round-trip
+  - [x] 5.8 Write property test for stored fact round-trip
     - Create `tests/catalog/P25-stored-facts-round-trip.property.test.ts`
     - **Property 8: P25 - Stored gate facts round-trip exactly**
     - Requirement tags: R1.1
@@ -177,15 +177,15 @@ Standing constraints for every task:
     - Generators: Catalog, Date; at least 100 iterations
     - **Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.16, 3.2**
 
-  - [ ] 5.9 Implement the Publisher core
+  - [x] 5.9 Implement the Publisher core
     - `src/catalog/publisher.ts`: `publish(manifest, io, db, bucket, date, deps)`; refuse the whole manifest on a wrong `format`; per file read bytes, compute SHA-256 with WebCrypto, assess the side, call `policy.decidePublish`; on allow skip if row and object already match, else upload unchanged bytes first and then upsert the stem row (SHA-256, bytes, source URL, model, version, settings, quality); continue after a refusal; report each refused file with its reason
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 6.15_
 
-  - [ ] 5.10 Write unit tests for the publisher
+  - [x] 5.10 Write unit tests for the publisher
     - Run in workerd: original with `{}` settings and `null` quality, locked side with a free-on date accepted, out-of-set kind, format or status refused, hash and byte mismatch, unreadable file, hidden, pending, withdrawn, unknown and locked-no-date sides refused, skip-and-continue, report contents, same manifest twice leaves D1 and R2 unchanged
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11, 6.12, 6.13, 6.15_
 
-  - [ ] 5.11 Write property test for stored SHA-256
+  - [x] 5.11 Write property test for stored SHA-256
     - Create `tests/catalog/P6-sha256-matches-bytes.property.test.ts`
     - **Property 1: P6 - The stored SHA-256 matches the file bytes**
     - Requirement tags: R2.1
@@ -193,7 +193,7 @@ Standing constraints for every task:
     - Generators: Stem, Store state; at least 100 iterations
     - **Validates: Requirements 6.3, 6.4, 6.5, 6.15**
 
-  - [ ] 5.12 Write property test for published stem provenance
+  - [x] 5.12 Write property test for published stem provenance
     - Create `tests/catalog/P15-published-stem-names-model.property.test.ts`
     - **Property 5: P15 - A published stem names its model, version and settings**
     - Requirement tags: R3.5
@@ -201,25 +201,25 @@ Standing constraints for every task:
     - Generators: Stem (missing and empty model or version, `{}` settings, nested settings), Store state; at least 100 iterations
     - **Validates: Requirements 3.3, 6.7, 6.8**
 
-  - [ ] 5.13 Implement the Queue_Writer core
+  - [x] 5.13 Implement the Queue_Writer core
     - `src/catalog/queue.ts`: `buildQueue(discs, stemsBySide, date)` using `policy.decideQueue`, and `renderQueue` for `gramophantom-queue/1`; both lists sorted by side id in code-point order; fixed key order, two-space indent, `\n` line endings; no timestamp or date; `originalKey` prefers WAV over MP3, else `null`
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-  - [ ] 5.14 Write unit tests for the queue
+  - [x] 5.14 Write unit tests for the queue
     - Membership against an oracle from the Store state generator, transcript list for pending vocal sides, no withdrawn, `serious` or locked sides outside the transcript list, two runs on unchanged data give identical bytes
     - _Requirements: 7.2, 7.3, 7.4, 7.5_
 
-  - [ ] 5.15 Implement the unlock logic and cron handler
+  - [x] 5.15 Implement the unlock logic and cron handler
     - `src/catalog/unlock.ts`: `planUnlock` using `policy.decideUnlock`
     - `src/worker/cron/unlock.ts`: `runUnlock(db, date, deps)` loads every locked side (including Hidden and withdrawn) with its disc, re-evaluates two-sided discs with `evaluateDisc`, skips sides already evaluated for the date, writes one disc in one `db.batch`, leaves cleared sides alone, continues after a failed disc (leaving its rows unchanged and logging the id and category), and writes the `unlock_runs` row last with additive counts
     - The scheduled handler computes `usWideDate(controller.scheduledTime)`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8_
 
-  - [ ] 5.16 Write unit tests for the unlock job
+  - [x] 5.16 Write unit tests for the unlock job
     - Run in workerd: locked sides update when the date arrives, cleared sides untouched, hidden locked sides re-evaluated, two-sided disc keeps shared facts, log counts, fault injection on one disc leaves it unchanged while the others update, a second run changes nothing
     - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8_
 
-  - [ ] 5.17 Write property test for unlock idempotence
+  - [x] 5.17 Write property test for unlock idempotence
     - Create `tests/catalog/P19-unlock-twice-equals-once.property.test.ts`
     - **Property 7: P19 - Running the unlock twice equals running it once**
     - Requirement tags: R1.5
@@ -227,7 +227,7 @@ Standing constraints for every task:
     - Generators: Store state, Date (clustered around December 31 and January 1); at least 100 iterations
     - **Validates: Requirements 11.2, 11.3, 11.4, 11.5, 11.6, 11.8**
 
-- [ ] 6. Checkpoint - Storage and jobs
+- [x] 6. Checkpoint - Storage and jobs
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Ensure all tests pass, ask the user if questions arise.
   - Make one local commit. Do not push.
