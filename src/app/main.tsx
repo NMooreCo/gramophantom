@@ -1,12 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
+import { App } from "./App.js";
 
 const root = document.getElementById("root");
 if (root !== null) {
   createRoot(root).render(
     <StrictMode>
-      <ShopFloor />
+      <App />
     </StrictMode>,
   );
 }

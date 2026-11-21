@@ -323,6 +323,26 @@ body {
   margin: 0;
 }
 
+.sleeve-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.25s ease;
+}
+
+.sleeve-link:hover {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sleeve-link {
+    transition: none;
+  }
+  .sleeve-link:hover {
+    transform: none;
+  }
+}
+
 .sleeve-art {
   display: block;
   width: 100%;

@@ -1,9 +1,10 @@
 import { api } from "../../api/index.js";
 import { Dust } from "../../components/Dust.js";
 import { Sleeve } from "../../components/Sleeve.js";
+import { recordHash } from "../../lib/route.js";
 import { longDate, nextArrivalYear } from "../../lib/text.js";
 import { Crate } from "./Crate.js";
-import { useLoad } from "./useLoad.js";
+import { useLoad } from "../../lib/useLoad.js";
 import "./shop.css";
 
 // The shop floor: a record shop at midnight, seen from just inside the door.
@@ -58,7 +59,9 @@ export function ShopFloor() {
             <ul className="shelf-row">
               {sealed.map((record) => (
                 <li key={record.id} className="shelf-item">
-                  <Sleeve record={record} crate={keyByName.get(record.style) ?? ""} />
+                  <a className="sleeve-link" href={recordHash(record.id)}>
+                    <Sleeve record={record} crate={keyByName.get(record.style) ?? ""} />
+                  </a>
                 </li>
               ))}
             </ul>

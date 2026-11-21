@@ -1,0 +1,486 @@
+/* The turntable. CSS and inline SVG only. Uses the shop floor's variables (shop.css), so both
+   screens are one shop. Dark by design; there is no light theme. */
+
+.screen:focus {
+  outline: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tt-bar {
+  position: relative;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.back-link {
+  display: inline-block;
+  padding: 0.25rem 0;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.1rem;
+}
+
+.tt-main {
+  position: relative;
+  z-index: 1;
+  max-width: 78rem;
+  min-height: 60vh;
+  margin: 0 auto;
+  padding: 0.5rem 1.25rem 2rem;
+}
+
+.tt-title {
+  margin: 0.5rem 0 0;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  font-style: italic;
+  font-weight: 400;
+  text-shadow: 0 0 24px rgba(255, 179, 71, 0.3);
+}
+
+.tt-artist {
+  margin: 0.15rem 0 1.5rem;
+  color: var(--cream-dim);
+}
+
+/* ── Layout: deck and player on the left, details beside them ── */
+
+.tt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  grid-template-areas:
+    "deck details"
+    "panel details";
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+
+.tt-deck {
+  grid-area: deck;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.tt-panel {
+  grid-area: panel;
+}
+
+.details {
+  grid-area: details;
+}
+
+/* ── The sleeve slides aside ────────────────────────────── */
+
+.tt-sleeve {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 9.5rem;
+}
+
+.tt-sleeve-aside {
+  animation: slide-aside 1.4s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+
+@keyframes slide-aside {
+  from {
+    transform: translateX(calc(100% + 2rem)) rotate(2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ── The deck ───────────────────────────────────────────── */
+
+.tt-machine {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.deck-stage {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  aspect-ratio: 420 / 400;
+  margin: 0 auto;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.6));
+}
+
+.deck-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.plinth {
+  fill: var(--wood-dark);
+}
+.plinth-top {
+  fill: var(--wood);
+  stroke: #1e130b;
+  stroke-width: 2;
+}
+.platter {
+  fill: #1c1612;
+  stroke: #0a0705;
+  stroke-width: 2;
+}
+.platter-rim {
+  fill: none;
+  stroke: #3a2d22;
+  stroke-width: 2;
+}
+.felt {
+  fill: #261b14;
+  stroke: #120c08;
+  stroke-width: 1.5;
+}
+.vinyl {
+  fill: #0d0b0a;
+}
+.groove {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+.sheen {
+  fill: none;
+  stroke: rgba(255, 220, 160, 0.22);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.label {
+  fill: #b9a37a;
+  stroke: #5b4a30;
+  stroke-width: 1.5;
+}
+.label-ring {
+  fill: none;
+  stroke: rgba(43, 29, 18, 0.5);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.label-text {
+  fill: var(--ink);
+  font-family: var(--display);
+  font-size: 12px;
+  font-style: italic;
+}
+.label-year {
+  fill: var(--ink);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.spindle {
+  fill: #cdb995;
+}
+.pivot-base {
+  fill: #2a2018;
+  stroke: #0e0906;
+  stroke-width: 2;
+}
+.pivot-cap {
+  fill: #8a7a5c;
+}
+.arm-rest {
+  fill: #2a2018;
+  stroke: #0e0906;
+  stroke-width: 1.5;
+}
+
+.record {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 78 rpm is 1.3 turns a second; this is slower than the real thing, on purpose. */
+.record-spin {
+  animation: spin 2.4s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── The tone arm ───────────────────────────────────────── */
+
+.tone-arm {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+
+.tone-arm-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.arm-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.arm-weight {
+  fill: #6b5a40;
+  stroke: #1a120a;
+  stroke-width: 1;
+}
+.arm-tube {
+  fill: #cdb995;
+  stroke: #5b4a30;
+  stroke-width: 0.8;
+}
+.arm-head {
+  fill: #b9a37a;
+  stroke: #3a2d1c;
+  stroke-width: 1.2;
+}
+.arm-needle {
+  stroke: var(--candle-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.deck-hint {
+  max-width: 34rem;
+  margin: 0.75rem auto 0;
+  color: var(--cream-dim);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* ── Waveform, clock, controls ──────────────────────────── */
+
+.tt-panel {
+  padding: 1rem 1rem 1.1rem;
+  border-top: 4px solid var(--wood);
+  border-bottom: 8px solid var(--wood-dark);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 179, 71, 0.04));
+}
+
+.tt-wave {
+  min-height: 88px;
+  background: linear-gradient(rgba(205, 185, 149, 0.25), rgba(205, 185, 149, 0.25)) center / 100% 1px no-repeat;
+}
+
+.tt-clock {
+  margin: 0.5rem 0 0;
+  color: var(--cream-dim);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.tt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+}
+
+.version-switch {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--paper-edge);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.version-switch legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.version-switch label {
+  position: relative;
+  display: block;
+  padding: 0.45rem 1rem;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.version-switch label.on {
+  background: var(--candle-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.version-switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.version-switch label:focus-within {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: -3px;
+}
+
+.summon {
+  padding: 0.6rem 1.6rem;
+  border: 1px solid var(--candle);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffc56e, var(--candle));
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 18px rgba(255, 179, 71, 0.35);
+  cursor: pointer;
+}
+
+/* ── Details ────────────────────────────────────────────── */
+
+.details {
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  background: #e8d9b5;
+  color: var(--ink);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  transform: rotate(0.4deg);
+}
+
+.detail-list {
+  margin: 0;
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dotted rgba(43, 29, 18, 0.35);
+}
+
+.detail-row dt {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 700;
+}
+
+.detail-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.players {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details a {
+  color: #5a2d0c;
+}
+
+.rights-line,
+.seal-note {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.detail-note {
+  margin-top: 1rem;
+  color: var(--ink);
+  background: rgba(125, 35, 24, 0.12);
+  border-left-color: #7d2318;
+  font-size: 0.9rem;
+}
+
+.note-label {
+  font-weight: 700;
+}
+
+.bio {
+  margin-top: 1.25rem;
+}
+
+.bio h2 {
+  margin: 0 0 0.35rem;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-style: italic;
+}
+
+.bio p {
+  margin: 0.25rem 0;
+}
+
+.bio-sources {
+  font-size: 0.9rem;
+}
+
+/* ── Reduced motion: no spin, the arm moves without animation, the sleeve fades ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .record-spin {
+    animation: none;
+  }
+  .tone-arm {
+    transition: none;
+  }
+  .tt-sleeve-aside {
+    animation: sleeve-fade 0.8s ease both;
+  }
+}
+
+@keyframes sleeve-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Phone width: one column, browsing and the turntable still work ── */
+
+@media (max-width: 52rem) {
+  .tt-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "deck"
+      "panel"
+      "details";
+  }
+  .tt-sleeve {
+    width: 7.5rem;
+    margin: 0 auto;
+  }
+  .detail-row {
+    grid-template-columns: 5.5rem 1fr;
+  }
+}

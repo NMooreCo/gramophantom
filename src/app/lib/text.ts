@@ -14,6 +14,17 @@ export function longDate(isoDate: string): string {
   return `${month} ${Number(m[3])}, ${m[1]}`;
 }
 
+/** The URL when it is a plain http or https link, otherwise null. Used before any API-supplied link becomes an href. */
+export function webUrl(text: string | null | undefined): string | null {
+  if (text === null || text === undefined) return null;
+  try {
+    const u = new URL(text);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The year whose January 1 is the next arrival date, from a clock reading (UTC). */
 export function nextArrivalYear(now: Date): number {
   return now.getUTCFullYear() + 1;

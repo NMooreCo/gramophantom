@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { longDate, nextArrivalYear, wrapLines } from "../../../src/app/lib/text.js";
+import { longDate, nextArrivalYear, webUrl, wrapLines } from "../../../src/app/lib/text.js";
 
 describe("longDate", () => {
   it("spells out a date", () => {
@@ -49,5 +49,17 @@ describe("wrapLines", () => {
         if (words.join(" ").length <= width) expect(lines.join(" ")).toBe(words.join(" "));
       }),
     );
+  });
+});
+
+describe("webUrl", () => {
+  it("accepts only http and https links", () => {
+    expect(webUrl("https://adp.library.ucsb.edu/x")).toBe("https://adp.library.ucsb.edu/x");
+    expect(webUrl("http://example.org/")).toBe("http://example.org/");
+    expect(webUrl("javascript:alert(1)")).toBeNull();
+    expect(webUrl("data:text/html,x")).toBeNull();
+    expect(webUrl("not a url")).toBeNull();
+    expect(webUrl(null)).toBeNull();
+    expect(webUrl(undefined)).toBeNull();
   });
 });

@@ -27,6 +27,42 @@ export interface ListItem {
   contentNote?: string;
 }
 
+/** The sleeve block of GET /api/records/:id. */
+export interface RecordSleeve {
+  title: string;
+  performers: string;
+  personnel: string[];
+  year: number;
+  label: string | null;
+  catalogNumber: string | null;
+  recorded: string | null;
+  /** The crate key, which chooses the motif. */
+  crate: string;
+}
+
+/** One published stem listed by GET /api/records/:id. Only a cleared record has any. */
+export interface StemInfo {
+  kind: string;
+  format: string;
+  bytes: number;
+  /** Always a same-origin path under /audio/. */
+  url: string;
+}
+
+/**
+ * GET /api/records/:id, reduced to what the turntable shows. The evidence and rights blocks
+ * belong to the export sheet and are not read here.
+ */
+export interface RecordDetail extends ListItem {
+  sleeve: RecordSleeve;
+  credit: string;
+  archiveCredit: { text: string; url: string | null };
+  /** Present only when an approved bio exists. */
+  bio?: { text: string; sources: string[] };
+  /** Present only for a cleared record. */
+  stems?: StemInfo[];
+}
+
 export interface CrateContents {
   crate: string;
   name: string;
