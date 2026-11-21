@@ -1,0 +1,568 @@
+/* The shop floor. Everything here is CSS and inline SVG: no image files, no web fonts.
+   Dark by design; there is no light theme. */
+
+:root {
+  color-scheme: dark;
+  --night: #0b0806;
+  --night-2: #15100b;
+  --candle: #ffb347;
+  --candle-soft: #ffd9a0;
+  --cream: #f2e3c6;
+  --cream-dim: #cdb995;
+  --paper: #dccba3;
+  --paper-edge: #8f7b55;
+  --ink: #2b1d12;
+  --wood: #4b3220;
+  --wood-dark: #2e1e12;
+  --wood-light: #6a4a2f;
+  --display: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", Georgia, serif;
+  --plain: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--cream);
+  font-family: var(--plain);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: 3px;
+}
+
+.shop {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(255, 179, 71, 0.07), transparent 70%),
+    linear-gradient(180deg, #120d09 0%, var(--night) 45%, #070504 100%);
+}
+
+/* The back wall: plank lines, very faint. */
+.shop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 90px);
+}
+
+/* ── The door ───────────────────────────────────────────── */
+
+.door {
+  position: relative;
+  padding: 3.5rem 1.25rem 2rem;
+  text-align: center;
+}
+
+.door-sign {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 2px;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-style: italic;
+  letter-spacing: 0.08em;
+  transform: rotate(-1.5deg);
+}
+
+.shop-title {
+  margin: 0;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 9vw, 4.75rem);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 28px rgba(255, 179, 71, 0.35);
+}
+
+.door-line {
+  max-width: 34rem;
+  margin: 0.75rem auto 0;
+  color: var(--cream-dim);
+}
+
+/* ── The floor ──────────────────────────────────────────── */
+
+.floor {
+  position: relative;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 2.25rem 1.75rem;
+  align-items: start;
+}
+
+.shop-note {
+  margin: 1rem 0;
+  color: var(--cream-dim);
+  font-style: italic;
+  text-align: center;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--candle-soft);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── A low table ────────────────────────────────────────── */
+
+.table {
+  position: relative;
+}
+
+.table-open {
+  grid-column: 1 / -1;
+}
+
+.glow {
+  position: absolute;
+  top: -2.5rem;
+  left: -1rem;
+  width: 22rem;
+  height: 18rem;
+  max-width: 100%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 22% 38%, rgba(255, 179, 71, 0.3), rgba(255, 140, 40, 0.1) 45%, transparent 70%);
+  animation: glow-flicker 3.4s ease-in-out infinite;
+}
+
+.table-top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem 0.5rem;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, var(--wood-light), var(--wood));
+  box-shadow: inset 0 2px 0 rgba(255, 220, 160, 0.18);
+}
+
+.table-edge {
+  height: 1.25rem;
+  background: linear-gradient(180deg, var(--wood-dark), #1a110a);
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 14px 18px rgba(0, 0, 0, 0.6);
+}
+
+.crate-heading {
+  flex: 1;
+  margin: 0;
+  font: inherit;
+}
+
+.crate-toggle {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.crate-art {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  transition: transform 0.4s ease;
+}
+
+.crate-toggle:hover .crate-art,
+.table-open .crate-art {
+  transform: translateY(-3px);
+}
+
+.crate-wood {
+  fill: #5d3f26;
+  stroke: #1e130b;
+  stroke-width: 2;
+}
+.crate-rim {
+  fill: #7a5535;
+  stroke: #1e130b;
+  stroke-width: 1.5;
+}
+.crate-slat {
+  fill: none;
+  stroke: #2b1b10;
+  stroke-width: 1.5;
+}
+.crate-nail {
+  fill: #b9a47a;
+}
+.sleeve-top {
+  fill: var(--paper);
+  stroke: var(--paper-edge);
+  stroke-width: 1.5;
+}
+
+/* The hand-lettered card, propped against the crate. */
+.card {
+  position: absolute;
+  right: 0;
+  bottom: 0.4rem;
+  display: block;
+  min-width: 8.5rem;
+  max-width: 55%;
+  padding: 0.45rem 0.7rem 0.5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 2px;
+  background: #e8d9b5;
+  color: var(--ink);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  transform-origin: bottom center;
+}
+
+.card-name {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.card-count {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+}
+
+/* ── Candle ─────────────────────────────────────────────── */
+
+.candle {
+  flex: none;
+  width: 2.5rem;
+  height: auto;
+  margin-bottom: 0.1rem;
+}
+.dish {
+  fill: #8a7a5c;
+}
+.wax-body {
+  fill: #eadbb4;
+}
+.drip {
+  fill: none;
+  stroke: #cdb98c;
+  stroke-width: 2;
+}
+.wick {
+  stroke: #2b1d12;
+  stroke-width: 1.5;
+}
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flame-flicker 1.9s ease-in-out infinite;
+  animation-delay: var(--flicker-delay, 0s);
+}
+.flame-outer {
+  fill: var(--candle);
+}
+.flame-inner {
+  fill: #fff0c2;
+}
+
+/* ── The fan of sleeves ─────────────────────────────────── */
+
+.fan-panel {
+  padding-top: 1.5rem;
+}
+
+.fan {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.fan-item {
+  width: 10.5rem;
+  transform-origin: 50% 120%;
+  transform: rotate(calc((mod(var(--i, 0), 5) - 2) * 2.5deg));
+  animation: fan-out 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* ── A sleeve ───────────────────────────────────────────── */
+
+.sleeve {
+  margin: 0;
+}
+
+.sleeve-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65));
+}
+
+.paper {
+  fill: var(--paper);
+  stroke: var(--paper-edge);
+  stroke-width: 1.5;
+}
+.fold,
+.scuff {
+  fill: none;
+  stroke: rgba(70, 50, 25, 0.35);
+  stroke-width: 1.2;
+}
+.ink {
+  color: var(--ink);
+}
+.wax {
+  fill: #7d2318;
+  stroke: #4a120b;
+  stroke-width: 1.5;
+}
+.wax-ring {
+  fill: none;
+  stroke: #a53a2a;
+  stroke-width: 1.5;
+}
+.wax-mark {
+  fill: none;
+  stroke: #a53a2a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lettering {
+  fill: var(--ink);
+  font-family: var(--display);
+}
+.l-title {
+  font-size: 15px;
+  font-weight: 700;
+  font-style: italic;
+}
+.l-artist {
+  font-size: 11px;
+}
+.l-year {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+.tape {
+  fill: #c9b58a;
+  stroke: var(--paper-edge);
+  stroke-width: 1;
+}
+.l-tape {
+  fill: var(--ink);
+  font-family: var(--plain);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.sleeve-sealed .sleeve-art {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65)) saturate(0.8) brightness(0.92);
+}
+
+.sleeve-note {
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-left: 3px solid var(--candle);
+  background: rgba(255, 179, 71, 0.1);
+  color: var(--cream);
+  font-size: 0.78rem;
+}
+
+/* ── The arrivals shelf ─────────────────────────────────── */
+
+.shelf {
+  margin-top: 3.5rem;
+  padding: 1.5rem 1rem 1.25rem;
+  border-top: 6px solid var(--wood);
+  border-bottom: 10px solid var(--wood-dark);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 179, 71, 0.04));
+}
+
+.shelf-title {
+  margin: 0;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.shelf-line {
+  margin: 0.25rem 0 1.25rem;
+  color: var(--cream-dim);
+}
+
+.shelf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-item {
+  width: 9.5rem;
+}
+
+/* ── Foot ───────────────────────────────────────────────── */
+
+.shop-foot {
+  position: relative;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  color: var(--cream-dim);
+  font-size: 0.85rem;
+}
+
+.shop-foot p {
+  margin: 0.2rem 0;
+}
+
+.shop-foot a {
+  color: var(--candle-soft);
+}
+
+/* ── Dust ───────────────────────────────────────────────── */
+
+.dust {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mote {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--candle-soft);
+  opacity: var(--glow);
+  box-shadow: 0 0 4px rgba(255, 217, 160, 0.6);
+  animation: drift var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+
+/* ── Motion ─────────────────────────────────────────────── */
+
+@keyframes drift {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--glow);
+  }
+  85% {
+    opacity: var(--glow);
+  }
+  100% {
+    transform: translate(var(--dx), -140px);
+    opacity: 0;
+  }
+}
+
+@keyframes flame-flicker {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: scale(0.94, 1.06) rotate(-2deg);
+  }
+  45% {
+    transform: scale(1.04, 0.95) rotate(1.5deg);
+  }
+  70% {
+    transform: scale(0.97, 1.04) rotate(-1deg);
+  }
+}
+
+@keyframes glow-flicker {
+  0%, 100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.82;
+  }
+  55% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.86;
+  }
+}
+
+@keyframes fan-out {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) rotate(0deg) scale(0.9);
+  }
+}
+
+/* Reduced motion: the dust and the candle flicker stop. Nothing else changes. */
+@media (prefers-reduced-motion: reduce) {
+  .mote,
+  .flame,
+  .glow {
+    animation: none;
+  }
+}
+
+/* ── Phone width: the crates stack, one to a row ────────── */
+
+@media (max-width: 40rem) {
+  .tables {
+    grid-template-columns: 1fr;
+  }
+  .door {
+    padding-top: 2.5rem;
+  }
+  .fan-item {
+    width: calc(50% - 0.5rem);
+  }
+  .shelf-item {
+    width: calc(50% - 0.75rem);
+  }
+  .card {
+    max-width: 62%;
+  }
+}

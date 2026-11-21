@@ -8,5 +8,5 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx"
   },
-  "include": ["src/rights", "src/app", "tests/rights"]
+  "include": ["src/rights", "src/app", "tests/rights", "tests/app"]
 }
