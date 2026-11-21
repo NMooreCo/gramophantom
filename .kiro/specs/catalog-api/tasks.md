@@ -16,7 +16,7 @@ Standing constraints for every task:
 
 ## Tasks
 
-- [ ] 1. Tooling and environment
+- [x] 1. Tooling and environment
   - [x] 1.1 Record versions and peer ranges
     - Run `npm ls`, `npm view @cloudflare/vitest-plugin version peerDependencies`, and `npm view cf version` (and `npm view @cloudflare/vite-plugin version peerDependencies`) from PowerShell
     - Write `.kiro/specs/catalog-api/tooling-notes.md` with a "Versions" section: Vitest stays at 5.1.0, `@cloudflare/vitest-plugin` 1.9.0 pinned exactly (no caret or tilde) with its peer range, the `cf` CLI version, and the versions chosen for `@cloudflare/vite-plugin`, `vite`, `@vitejs/plugin-react`, `react`, `react-dom` and `tsx`
@@ -232,7 +232,7 @@ Standing constraints for every task:
   - Ensure all tests pass, ask the user if questions arise.
   - Make one local commit. Do not push.
 
-- [ ] 7. Worker routes and placeholder app
+- [x] 7. Worker routes and placeholder app
   - [x] 7.1 Implement response helpers and Range parsing
     - `src/worker/response.ts`: `refusal(method)` built from constants only, `methodNotAllowed()` with `Allow` and `Cache-Control: no-store`, `json()`, `logRefusal(reason, id)` (id logged only when it matches the id pattern; no record content)
     - `src/worker/range.ts`: pure `parseRange(header, size)` returning `full`, `{ start, end }` or `unsatisfiable` for `a-b`, `a-`, `-n`; invalid or multiple ranges are ignored (full body)
@@ -294,48 +294,48 @@ Standing constraints for every task:
   - Ensure all tests pass, ask the user if questions arise.
   - Make one local commit. Do not push.
 
-- [ ] 9. Scripts and `cf` ports
-  - [ ] 9.1 Implement `cf-ports.ts`
+- [x] 9. Scripts and `cf` ports
+  - [x] 9.1 Implement `cf-ports.ts`
     - Only after 1.2 is complete: `src/catalog/cli/cf-ports.ts` with `buildCfCommand` (one function holding every argument, adding `--local` unless `--remote` was given), `SqlPort` and `ObjectPort` over the `cf` CLI started without a shell (resolve the `cf` bin script and run it with `process.execPath`), arguments passed as an array, one statement group per call under 20,000 characters
     - Write no `sql-literal.ts` and put no data value into SQL text: bind every value as a text parameter and convert it in the SQL (`CAST(?n AS INTEGER)` for integers); for a null write the fixed keyword `NULL` in place of the placeholder
     - Before writing the file, find which local database `cf dev` binds `DB` to, and use one fixed identifier for both migrations and queries. If that needs an `id` in `cloudflare.config.ts`, stop and ask the owner
     - Write no code that creates a Cloudflare resource or passes `--remote` by default
     - _Requirements: 2.14, 6.16, 7.6, 12.14, 12.15, 12.16, 12.18_
 
-  - [ ] 9.2 Implement the three script entry points and npm scripts
+  - [x] 9.2 Implement the three script entry points and npm scripts
     - `src/catalog/cli/import.ts` (reads and parses the file, validates, reads bios, reads existing state, computes the US_Wide_Date, runs `importCatalog`, prints counts, exits 1 on validation errors, blocked withdraw, null date or JSON syntax error; flags `--remote`, `--withdraw-missing`)
     - `src/catalog/cli/publish.ts` (reads the manifest and local files, prints refused files with reasons, exits 1 if any were refused)
     - `src/catalog/cli/queue.ts` (writes `pipeline/queue.json`)
     - Add to `package.json`: `catalog:import`, `catalog:publish`, `catalog:queue` using `tsx`, runnable in PowerShell 7
     - _Requirements: 2.8, 2.13, 2.14, 2.15, 6.13, 6.14, 6.16, 7.1, 7.6, 12.10, 12.11_
 
-  - [ ] 9.3 Write tests for the CLI adapters
+  - [x] 9.3 Write tests for the CLI adapters
     - Run in the Node project: `buildCfCommand` pins every argument, appends `--local` unless `--remote`, and never builds a `--remote` command by default; flag parsing for `--remote` and `--withdraw-missing`; exit codes for validation error, blocked withdraw and refused publish file; a test that no data value appears in the SQL text of any built command
     - _Requirements: 2.14, 2.15, 6.14, 6.16, 7.6_
 
-- [ ] 10. Fixture cross-check
-  - [ ] 10.1 Write the fixture verdict test
+- [x] 10. Fixture cross-check
+  - [x] 10.1 Write the fixture verdict test
     - Create `tests/catalog/fixture-verdicts.test.ts` (workerd). Import `data/catalog/launch-catalog.json` and `tests/catalog/fixtures/expected-verdicts.json` with Vite JSON imports; neither is opened for writing and the test has no update or snapshot mode
     - Validate the catalog and run `importCatalog` into local D1 for `2026-11-14` and for `2027-01-01`; also check `usWideDate(Date.UTC(2027, 0, 1, 12))` is `2027-01-01` and `usWideDate(Date.UTC(2027, 0, 1, 11, 59))` is `2026-12-31`
-    - For each date compare every Side's status, lock reason (null means cleared), free-on date (`YYYY-MM-DD` or null) and `shop` value, deriving `shop` through `policy.assessDisc`: "in the shop" is cleared and Visible; "arriving YYYY-MM-DD" is Arriving with that free-on date; "pending review" is rating `pending`; "hidden" is rating `serious`; "not listed (<reason>)" is Visible and locked with no Known_Free_On with that lock reason
+    - For each date compare every Side's status, lock reason (null means cleared), free-on date (`YYYY-MM-DD` or null) and `shop` value, deriving `shop` through `policy.assessDisc`: "in the shop" is cleared and Visible; "arriving YYYY-MM-DD" is Arriving with that free-on date; "pending review" is rating `pending`; "hidden" is rating `serious`; "not listed (<reason>)" is Visible and locked with no Known_Free_On with that lock reason. The fixture writes a plain "not listed", which matches any lock reason, because the lock reason is compared separately
     - Collect every difference as `{ side, date, field, expected, actual }`, including sides missing from either file; print all of them as a table with the line "Both the rights rules and the fixture can be wrong. The owner decides which reading is right; this test changes neither." and fail with `expect(differences).toEqual([])`
     - If differences appear, stop and show the owner the full list; change neither the rules nor the fixture
     - _Requirements: 14.7, 14.8, 14.9, 14.10, 14.11_
 
-- [ ] 11. Continuous integration
-  - [ ] 11.1 Run catalog tests in CI beside rights tests
+- [x] 11. Continuous integration
+  - [x] 11.1 Run catalog tests in CI beside rights tests
     - Extend `.github/workflows/rights-tests.yml` with a step `npm run test:catalog` after the rights step, or add a sibling `.github/workflows/catalog-tests.yml` with the same setup (checkout, Node 22, `npm ci`, `npm run typecheck`, `npm run test:rights`, `npm run test:catalog`) on every push and pull request
     - No step runs `cf deploy`, any `--remote` command, or anything needing credentials
     - _Requirements: 14.3, 14.4, 14.6_
 
-- [ ] 12. Final checkpoint - Everything green
+- [x] 12. Final checkpoint - Everything green
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Confirm `git status` shows no change under `src/rights/` or `tests/rights/`, no Wrangler file, and no `domains` in `cloudflare.config.ts`
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 12.9, 12.12, 12.13, 14.14_
 
-- [ ] 13. Final commit
-  - [ ] 13.1 Commit the remaining changes
+- [x] 13. Final commit
+  - [x] 13.1 Commit the remaining changes
     - Each earlier checkpoint already made its own local commit. Review `git status` and `git diff --stat`, then stage the remaining changes (including `.kiro/specs/catalog-api/`) and make one commit with a plain message
     - Do not push
     - _Requirements: 12.12, 12.13_

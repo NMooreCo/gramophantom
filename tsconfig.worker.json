@@ -10,7 +10,7 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "lib": ["ES2023"],
-    "types": []
+    "types": ["node"]
   },
   "include": [
     "src/catalog",

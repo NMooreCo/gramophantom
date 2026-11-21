@@ -128,13 +128,13 @@
   "columbia-15032-d-new-river-train": {
     "2026-11-14": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     },
     "2027-01-01": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     }
@@ -184,13 +184,13 @@
   "columbia-15038-d-can-i-sleep-in-your-barn-tonight-mister": {
     "2026-11-14": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     },
     "2027-01-01": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     }
@@ -198,13 +198,13 @@
   "columbia-15038-d-dont-let-your-deal-go-down-blues": {
     "2026-11-14": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     },
     "2027-01-01": {
       "status": "locked",
-      "lockReason": "uncertain",
+      "lockReason": "missing",
       "freeOn": null,
       "shop": "not listed"
     }

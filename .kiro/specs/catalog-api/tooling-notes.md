@@ -266,3 +266,12 @@ All run with `--local` against the file from task 1.3. No `--remote`, no deploy,
 - **Shared route-test files.** `tests/worker/harness.ts` (fixed clock, `call`, `expectRefusal`, stem seeding) and `tests/worker/shop.ts` (one record in each state the routes must tell apart).
 - **New store read.** `loadSideStems(db, sideId)` in `src/catalog/store.ts`, for the record and provenance routes.
 - **P12 cost.** The property runs 100 iterations in about 39 seconds, because each closed side gets 48 audio requests and 4 provenance requests. Invalid ratings are stored as `pending` by `seedState` (D1's CHECK allows four ratings), so the invalid-rating path is covered at the Policy level, not through D1.
+
+## Task 9 notes (scripts and cf ports)
+
+- **Local D1 identity.** `cf dev` binds `DB` to the local D1 keyed `DB-gramophantom` (binding name, hyphen, Worker name). Miniflare names the state file from that id, and `cf d1 raw DB-gramophantom --local` opens the file `cf dev` created. The ids `DB` and `gramophantom-catalog` are different databases. `cf-ports.ts` builds the id as one constant, with `GP_LOCAL_D1_ID` as an override. No id is in `cloudflare.config.ts`; a real one arrives at launch. The `probe_x` table in the `DB` probe database was dropped.
+- **Migrations.** `src/catalog/cli/schema.ts` applies `migrations/*.sql` through `cf d1 raw --batch` (one call per file), with `IF NOT EXISTS` added to each CREATE, so it is safe to run twice. `cf d1 migrations apply` is not used (it needs a UUID and prompts). The scripts apply it before a local run. It records nothing in `d1_migrations`.
+- **R2 identity not proven.** Local R2 is addressed by bucket name `gramophantom-audio` (`GP_LOCAL_R2_BUCKET` overrides it). The first `cf dev` request created no R2 file, so there was nothing to compare; whether `cf dev` reads the same local bucket is untested.
+- **ObjectPort.get** is not supported over the `cf` CLI: `cf r2 objects get` has no output-file option and prints progress text on standard output beside the bytes. No script needs it. `head` uses `cf r2 objects list --prefix <key>`, `put` writes a temp file and uses `--file`.
+- **Batch call.** `cf d1 raw --batch` takes a JSON array of `{sql, params}` with text-only params, run as one transaction. Every SqlPort call (run, all, batch) is one such call, about 1 to 2 seconds each.
+- **`@types/node`** 22.20.5 (exact pin) was installed as a dev dependency, and `tsconfig.worker.json` lists `node` in `types`, so the scripts typecheck. The Worker code still typechecks beside it.

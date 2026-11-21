@@ -16,6 +16,7 @@ import { defineConfig } from "vitest/config";
 // touch the network.
 const WORKERD_CATALOG_TESTS = [
   "tests/catalog/importer.test.ts",
+  "tests/catalog/fixture-verdicts.test.ts",
   "tests/catalog/publisher.test.ts",
   "tests/catalog/unlock.test.ts",
   "tests/catalog/P6-sha256-matches-bytes.property.test.ts",
