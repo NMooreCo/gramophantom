@@ -1,3 +1,9 @@
 node_modules/
 pipeline/.venv/
 .kiro/approve-rights-edit
+pipeline/queue.json
+pipeline/runs/
+pipeline/review/
+pipeline/work/
+*.wav
+*.mp3

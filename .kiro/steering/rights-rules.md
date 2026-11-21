@@ -22,6 +22,8 @@ A traditional tune is free unless someone registered the version on the record a
 
 The issue date counts, not the recording date: some 1925 takes were issued in early 1926. A take needs a catalog number and an issue year shown by dated evidence (a release list, a dated ad or a catalogue). The month and day aren't needed. Both sides of a disc share the disc's issue date. A record known only by its recording date stays locked.
 
+When dated evidence shows a record was on sale by some date, but it may have been issued earlier, use the year of the earliest such evidence, at high confidence. An earlier true issue year only frees the record sooner, so this stays safe. Evidence that counts: a dated catalogue, ad or review, a dated report that the record was released, or the label's release list for a named month. Evidence that doesn't: neighbouring catalogue numbers, the recording date, the date of the other side's recording, or a vague "coming soon".
+
 ## Confidence
 
 Every rights fact (issue year, song year, traditional status, US issue) carries a confidence level. Only high confidence counts; medium or low counts as uncertain, and uncertain means locked.

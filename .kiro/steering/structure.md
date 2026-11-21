@@ -12,7 +12,11 @@ gramophantom/
 ├── migrations/                   # D1 schema migrations
 │
 ├── data/
-│   └── seed/                     # Seed data for the launch catalog
+│   └── catalog/                  # Launch catalog data
+│       ├── launch-catalog.json
+│       ├── bios/
+│       ├── content/
+│       └── research/
 │
 ├── src/
 │   ├── worker/                   # Cloudflare Worker (API, cron, asset serving)
@@ -29,7 +33,7 @@ gramophantom/
 │   │   │   └── ExportSheet/
 │   │   └── components/           # Shared UI components
 │   │
-│   ├── catalog/                  # Importer: runs the rights gate over seed data
+│   ├── catalog/                  # Importer: runs the rights gate over data/catalog/
 │   │
 │   └── rights/                   # Pure rights-gate module — no I/O, no DB calls
 │       ├── index.ts              # Public API: evaluate, evaluateDisc, usWideDate + all types
@@ -52,15 +56,19 @@ gramophantom/
 │   │   └── routes.test.ts
 │   ├── catalog/
 │   │   └── importer.test.ts
+│   ├── pipeline/                 # pytest + Hypothesis
 │   └── app/
 │       └── (component tests)
 │
 └── pipeline/                     # Python audio pipeline (overnight, never in request path)
     ├── .venv/                    # Repo-local virtual environment (.gitignore'd)
     ├── requirements.txt
-    ├── src/                      # Modules defined by the pipeline spec
-    └── tests/
+    ├── __init__.py               # pipeline/ is the Python package itself
+    ├── __main__.py
+    └── night.py                  # Entry point, plus its modules alongside
 ```
+
+Run from the repo root with `python -m pipeline.night`. Pipeline tests live in `tests/pipeline/`.
 
 ## Key conventions
 
