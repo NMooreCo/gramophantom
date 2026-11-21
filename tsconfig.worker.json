@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": [
+    "src/catalog",
+    "src/worker",
+    "tests/catalog",
+    "tests/worker",
+    "cloudflare.config.ts",
+    ".cloudflare/types"
+  ]
+}

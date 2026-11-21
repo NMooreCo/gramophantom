@@ -17,14 +17,14 @@ Standing constraints for every task:
 ## Tasks
 
 - [ ] 1. Tooling and environment
-  - [ ] 1.1 Record versions and peer ranges
+  - [x] 1.1 Record versions and peer ranges
     - Run `npm ls`, `npm view @cloudflare/vitest-plugin version peerDependencies`, and `npm view cf version` (and `npm view @cloudflare/vite-plugin version peerDependencies`) from PowerShell
     - Write `.kiro/specs/catalog-api/tooling-notes.md` with a "Versions" section: Vitest stays at 5.1.0, `@cloudflare/vitest-plugin` 1.9.0 pinned exactly (no caret or tilde) with its peer range, the `cf` CLI version, and the versions chosen for `@cloudflare/vite-plugin`, `vite`, `@vitejs/plugin-react`, `react`, `react-dom` and `tsx`
     - Read the plugin's own documentation with `web_fetch` or the cloudflare-docs MCP search to record its configuration API
     - Do not change the Vitest version
     - _Requirements: 12.14, 14.12, 14.13_
 
-  - [ ] 1.2 Capture `cf` help output and confirm config fields
+  - [x] 1.2 Capture `cf` help output and confirm config fields
     - After `cf` is installed as an exact-pinned dev dependency, run `npx cf <command> --help` for each command the design uses: `d1 raw`, `d1 migrations apply`, `r2 objects get`, `r2 objects put`, `r2 objects list`, `workers types`, `dev`, `build`
     - Paste each output into a "CLI help" section of `.kiro/specs/catalog-api/tooling-notes.md`
     - Confirm against that output (and `web_fetch` of the `cf` docs) every field the config needs: `defineConfig` import path, `worker.name`, `compatibilityDate`, `entrypoint`, `assets` and its run-worker-first key and pattern syntax, the `bindings.assets`, `bindings.d1` and `bindings.r2` helper arguments, and `triggers.scheduled` arguments. Record the confirmed shape in the notes
@@ -33,7 +33,7 @@ Standing constraints for every task:
     - STOP and tell the owner if the local `cf` commands cannot do a required job. Do not substitute Miniflare
     - _Requirements: 12.14, 12.15, 12.16, 12.17_
 
-  - [ ] 1.3 Write `cloudflare.config.ts` and a minimal Worker entry
+  - [x] 1.3 Write `cloudflare.config.ts` and a minimal Worker entry
     - Create `cloudflare.config.ts` using only the fields confirmed in 1.2: Worker name `gramophantom`, entrypoint `src/worker/index.ts`, assets with run-worker-first patterns `/api/*`, `/audio/*`, `/mcp`, `/mcp/*` and single-page-app fallback, bindings `ASSETS`, `DB` (D1) and `AUDIO` (R2) by name only, and a scheduled trigger `0 12 * * *`
     - Include no `domains`, no `r2.dev` setting, no bucket custom domain and no presigned URLs
     - Create a minimal `src/worker/index.ts` stub that exports `{ fetch, scheduled }` and refuses everything, so the config and Vitest project load
@@ -41,7 +41,7 @@ Standing constraints for every task:
     - Do not run `cf deploy` or any `--remote` command
     - _Requirements: 12.1, 12.2, 12.5, 12.8, 12.9, 12.14, 12.18_
 
-  - [ ] 1.4 Set up the Vitest projects, scripts and TypeScript config
+  - [x] 1.4 Set up the Vitest projects, scripts and TypeScript config
     - Install pinned dev dependencies recorded in 1.1 (exact versions, no ranges): `@cloudflare/vitest-plugin`, `cf`, `@cloudflare/vite-plugin`, `vite`, `@vitejs/plugin-react`, `react`, `react-dom`, `tsx`. Leave `vitest` at 5.1.0
     - Create `vitest.config.ts` with two projects: `node` (tests/rights and node-side catalog tests under `tests/catalog/cli` and the pure catalog tests) and `workerd` (Worker and storage tests through `cloudflareTest({ config: true, ... })` with `readD1Migrations("migrations")` and a setup file that applies migrations). Use the plugin API recorded in 1.1
     - Decide the split of `tests/catalog/**` between the two projects by file: pure tests in `node`, tests that need D1 or R2 in `workerd`. Document the naming rule in `vitest.config.ts` comments
@@ -51,7 +51,7 @@ Standing constraints for every task:
     - Create `tests/catalog/helpers.ts` skeleton for the table-reset helper used by Worker tests
     - _Requirements: 12.10, 12.11, 14.1, 14.3, 14.12, 14.13_
 
-- [ ] 2. Checkpoint - Rights tests unedited
+- [x] 2. Checkpoint - Rights tests unedited
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - The rights tests must pass with no edit to `src/rights/` or `tests/rights/`. If any rights test would need a change, stop all work and tell the owner before doing anything else
   - Ensure all tests pass, ask the user if questions arise.

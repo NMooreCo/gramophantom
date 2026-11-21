@@ -1,0 +1,227 @@
+# Tooling Notes: Catalog API
+
+## Versions
+
+Recorded 2026-11-20 from `npm ls` and `npm view`.
+
+Installed before this spec: `fast-check` 4.10.2, `typescript` 7.0.2, `vitest` 5.1.0.
+
+| Package | Version | Notes |
+| --- | --- | --- |
+| `vitest` | 5.1.0 | Unchanged. |
+| `@cloudflare/vitest-plugin` | 1.9.0, exact pin | Peer range `vitest: ^4.1.0 \|\| ^5.0.0`, which accepts 5.1.0. |
+| `cf` | 1.0.0-rc.2, exact pin | `npm view cf version` and the `latest` dist-tag both give this release candidate. It is the only published tag. |
+| `@cloudflare/vite-plugin` | 1.70.1 | Peer range `vite: ^6.1.0 \|\| ^7.0.0 \|\| ^8.0.0` and `wrangler: ^4.164.0`. See the Wrangler note below. |
+| `vite` | 8.3.8 | Inside the Cloudflare plugin's range. |
+| `@vitejs/plugin-react` | 6.3.0 | Peer `vite: ^8.0.0`, so it needs Vite 8. |
+| `react` | 19.3.1 | |
+| `react-dom` | 19.3.1 | |
+| `tsx` | 4.23.15 | Runs the Node scripts. |
+
+All of these are installed with exact versions (no caret or tilde).
+
+Wrangler note: `@cloudflare/vite-plugin` lists `wrangler` as a peer dependency. A peer package is a library, not a Wrangler config file, so the rule "no Wrangler config file" still holds. Task 1.4 records whether npm installs it automatically.
+
+### `@cloudflare/vitest-plugin` configuration API
+
+Source: [Vitest integration configuration](https://developers.cloudflare.com/workers/testing/vitest-integration/configuration/) (last updated 18 November 2026).
+
+- `cloudflareTest(options)` is a Vite plugin placed in the `plugins` array of a `vitest/config` `defineConfig`. It also accepts an optionally async function returning options, and that function receives `{ inject }`.
+- `config: true` loads the entry point, compatibility settings, bindings, triggers and exports from `cloudflare.config.ts` at the project root. A string is a path relative to the root. It cannot be combined with `wrangler`. The mode is `test` unless `vitest --mode` says otherwise.
+- `main` overrides the entry point. `miniflare` is merged over the config file, and its values win. Without a compatibility date in the config, tests use the latest locally available date.
+- `readD1Migrations(path)` returns the migrations ordered by number, each split into single queries. The documented pattern passes them through `miniflare.bindings.TEST_MIGRATIONS` and applies them in a setup file with `applyD1Migrations()`.
+- Tests that need workerd use `cloudflareTest` in a project's own `plugins`; a Node-only project does not use it.
+
+## CLI help
+
+Captured from `cf` 1.0.0-rc.2 with `npx cf <command> --help`. Every command prints the same banner and the same "Global flags" block, shown once here and left out of the per-command text below:
+
+```
+Global flags
+  -q, --quiet       Suppress non-essential output     [boolean] [default: false]
+  -z, --zone        Zone ID or domain name (overrides CLOUDFLARE_ZONE_ID)
+      --profile     Use a specific auth profile
+  -m, --mode        Mode used to evaluate project configuration
+      --local       Use local resource simulations    [boolean] [default: false]
+      --persist-to  Directory holding local persisted state (default:
+                    .cloudflare/state next to cloudflare.config.ts)
+  -h, --help        Show help
+  -v, --version     Show version number
+```
+
+### `cf d1 raw <database-id>`
+
+```
+Execute a SQL query against a D1 database and return result rows as arrays
+rather than objects. This is a performance-optimized version of the /query
+endpoint.
+Positionals
+  database-id  D1 database identifier (UUID).                [string] [required]
+Options
+      --params   The params field                                        [array]
+      --sql      Your SQL query. Supports multiple statements, joined by
+                 semicolons, which will be executed as a batch.         [string]
+      --batch    The batch field. Provide as a JSON array of objects or
+                 @path/to/file.json. Shape: [{"sql": string, "params"?:
+                 [string]}]. ? marks optional keys.                     [string]
+      --dry-run  Validate and show what would happen without executing
+      --body     A single query object or a batch query object          [string]
+```
+
+### `cf d1 migrations apply <database>`
+
+```
+Apply any unapplied D1 migrations
+Positionals
+  database  D1 database ID                                   [string] [required]
+Options
+      --dry-run  Parse arguments and show the command without executing it
+      --dir      Directory containing migration files (default: ./migrations)
+      --pattern  Glob for discovering migration files under --dir. Defaults to
+                 "<dir>/*.sql"; Drizzle's nested layout uses
+                 "<dir>/*/migration.sql"
+      --table    Table recording applied migrations
+                                             [string] [default: "d1_migrations"]
+```
+
+### `cf r2 objects put <object-key>`
+
+```
+Uploads an object to an R2 bucket. The object body is provided as the request
+body. Returns metadata about the uploaded object. The maximum upload size for
+this endpoint is 300 MB.
+Positionals
+  object-key  The key (name) to assign to the object. May contain slashes for
+              path-like keys. ...                            [string] [required]
+Options
+      --bucket-name          Name of the bucket.             [string] [required]
+      --cf-r2-jurisdiction   Jurisdiction where objects in this bucket are
+                             guaranteed to be stored.                   [string]
+      --content-type         The MIME type of the object being uploaded.[string]
+      --content-length       The size of the object body in bytes.      [string]
+      --cf-r2-storage-class  Storage class for this object. Overrides the bucket
+                             default.                                   [string]
+      --dry-run              Validate and show what would happen without
+                             executing
+      --body                 The object body to upload.                 [string]
+      --file                 Path to a file to upload as the request body
+                                                                        [string]
+```
+
+### `cf r2 objects get <object-key>`
+
+```
+Retrieves an object from an R2 bucket. Returns the object body along with
+metadata headers.
+Positionals
+  object-key  The key (name) of the object to retrieve. ...  [string] [required]
+Options
+      --bucket-name         Name of the bucket.              [string] [required]
+      --cf-r2-jurisdiction  Jurisdiction where objects in this bucket are
+                            guaranteed to be stored.                    [string]
+      --if-none-match       Returns the object only if its ETag does not match
+                            the given value.                            [string]
+      --if-modified-since   Returns the object only if it has been modified
+                            since the specified time. (HTTP-date)       [string]
+      --dry-run             Validate and show what would happen without
+                            executing
+      --text                Decode the response body as UTF-8 text instead of
+                            writing raw bytes         [boolean] [default: false]
+```
+
+### `cf r2 objects list`
+
+```
+Lists objects in an R2 bucket. Returns object metadata including key, size,
+etag, last modified date, HTTP metadata, and custom metadata.
+Options
+      --bucket-name         Name of the bucket.              [string] [required]
+      --per-page            Maximum number of objects to return per page.
+      --prefix              Restricts results to only those objects whose keys
+                            begin with the specified prefix.
+      --delimiter           A single character used to group keys. ...
+      --cursor              Pagination cursor received from a previous List
+                            Objects call.
+      --start-after         Returns objects with keys that come after the
+                            specified key in lexicographic order.
+      --cf-r2-jurisdiction  Jurisdiction where objects in this bucket are
+                            guaranteed to be stored.
+      --dry-run             Validate and show what would happen without
+                            executing
+```
+
+### `cf workers types`
+
+```
+Generate types from cloudflare.config.ts
+Options
+      --dry-run          Parse arguments and show the command without executing it
+      --include-runtime  Include Cloudflare Workers runtime types
+                                                       [boolean] [default: true]
+```
+
+### `cf dev [implArgs..]`
+
+```
+Run the project's Cloudflare dev server
+Positionals
+  implArgs  Arguments forwarded to the selected development server
+                                                           [array] [default: []]
+Options
+      --dry-run  Parse arguments and show the command without executing it
+cf dev starts the appropriate development server for your project. It runs your
+framework's dev command when available, falling back to an installed Cloudflare
+dev server. Arguments are forwarded to the selected development server. ...
+```
+
+### `cf build`
+
+```
+Build a project for Cloudflare
+Options
+      --dry-run  Parse arguments and show the command without executing it
+```
+
+## Confirmed config shape
+
+Confirmed from the installed type declarations (`node_modules/@cloudflare/config/dist/public-DruYIaQj.d.mts`, re-exported by `cf/config`), the [programmatic configuration page](https://developers.cloudflare.com/cf/projects/cloudflare-config/), and a successful `cf workers types` run against the file written in task 1.3.
+
+| Field | Confirmed form |
+| --- | --- |
+| Import | `import { bindings, defineConfig, triggers } from "cf/config"` |
+| Default export | `defineConfig({ worker: { ... } })` |
+| `worker.name` | string, required |
+| `worker.compatibilityDate` | `yyyy-mm-dd` string, required |
+| `worker.entrypoint` | path string (or a module imported with the `cf-worker` attribute) |
+| `worker.assets` | `{ htmlHandling?, notFoundHandling?: "single-page-application" \| "404-page" \| "none", basePath?, runWorkerFirst?: string[] \| boolean }`. There is no directory field: in a Vite project the assets are Vite's client build. |
+| `worker.env` | `Record<string, Binding>`; each key becomes the binding name |
+| `bindings.assets()` | no arguments |
+| `bindings.d1(options?)` | `{ id?, name?, jurisdiction?, dev? }` |
+| `bindings.r2(options?)` | `{ name?, jurisdiction?, dev? }` |
+| `worker.triggers` | array; `triggers.scheduled({ schedule: "<cron>" })` |
+| `worker.domains` | exists, left out on purpose |
+
+Design check: the design's names match. One refinement: the design says "`assets` and its run-worker-first key". The key is `runWorkerFirst` (an array of route patterns) and the single-page-app fallback is `notFoundHandling: "single-page-application"`.
+
+## Findings from local runs
+
+All run with `--local` against the file from task 1.3. No `--remote`, no deploy, no resource created.
+
+- **`cf d1 raw`** accepts bound parameters (`--params`, or `params` inside `--batch`) and a JSON file (`--batch "@path.json"`). Both are string-only: a JSON number in `params` gives `[10001] Invalid input`, and `null` is not allowed. Strings arrive as text (`typeof` is `text`).
+- **`sql-literal.ts` decision:** by the design's rule (drop it if `d1 raw` accepts a file or bound parameters), it is not written. Because params are strings only, `cf-ports.ts` has to bind text through `params`, and write `NULL` and integers into the SQL text itself from values it has already checked (safe integers, fixed keywords). The owner should confirm this, because it is a narrower job than `sql-literal.ts` but still renders some literals.
+- **`--local` works** for `d1 raw`, `d1 migrations apply` and `r2 objects get|put|list`. `d1 raw --local` accepted the database name; `d1 migrations apply` refuses names and needs a UUID (`11111111-1111-4111-8111-111111111111` was accepted locally).
+- **Local D1 state is keyed by the identifier given.** The probe table created through the UUID was not visible when the same `d1 raw` call used the name `gramophantom-catalog`. Scripts must therefore use one fixed identifier for both migration and queries. Whether `cf dev` and the Vitest plugin read the same local database is not yet known. Task 1.4 checks the Vitest side; the `cf dev` side is untested because starting a dev server is outside these tasks.
+- **`cf r2 objects put`** has no custom-metadata option. The design (Publisher step 3) says the skip check compares a SHA-256 "recorded in the object's custom metadata". The check will have to use the stem row's hash plus the object's size and ETag, or `get` the bytes.
+- **`cf r2 objects get`** writes raw bytes to standard output (or text with `--text`); it has no output-file option.
+- **`cf r2 objects put`** works with `--file`, and `list` returns key, size, etag and custom metadata.
+- **`cf workers types`** ran with no login and no credentials and wrote `.cloudflare/types/index.d.ts` (runtime types for workerd 1.20261117.1, plus an `Env` type built from the config). The runtime types ship inside the `cf` package's dependencies. I could not cut the network to prove it is offline, but it needs no authenticated call. The CLI prints a telemetry notice.
+- **Compatibility date** 2026-11-20 was accepted by `cf workers types`.
+
+## Task 1.4 results
+
+- A throwaway test in the `workerd` Vitest project (since deleted) read `env.DB`, wrote and read `env.AUDIO`, and called `exports.default.fetch` on the stub Worker, which returned 404. So `cloudflareTest({ config: true })` loads the bindings from `cloudflare.config.ts` and runs with no network.
+- `vitest.config.ts` splits `tests/catalog/**` by an explicit list (`WORKERD_CATALOG_TESTS`), because the property tests keep their `P<N>-<slug>.property.test.ts` names. Add a file to that list when it needs D1 or R2.
+- `readD1Migrations` is called only when `migrations/` exists (it arrives in task 5.1).
+- `test:catalog` carries `--passWithNoTests` because no catalog test exists yet; without it Vitest exits 1. Remove the flag once task 3.4 adds the first catalog test.
+- `npm install` also installed `wrangler` 4.164.0 as a peer of `@cloudflare/vite-plugin`. It is a library only; no Wrangler config file exists.
+- Not checked: whether the Vitest plugin's local D1 and `cf d1 raw --local` share a database. They do not need to for the tests, which build their own state.

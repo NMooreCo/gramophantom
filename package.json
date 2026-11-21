@@ -1,13 +1,22 @@
 {
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "test": "vitest --run",
-    "test:rights": "vitest --run tests/rights"
+    "test:rights": "vitest --run tests/rights",
+    "test:catalog": "vitest --run --passWithNoTests tests/catalog tests/worker"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/vitest-plugin": "1.9.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "cf": "1.0.0-rc.2",
     "fast-check": "4.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.15",
     "typescript": "7.0.2",
+    "vite": "8.3.8",
     "vitest": "5.1.0"
   }
 }
