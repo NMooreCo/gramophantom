@@ -1,0 +1,1066 @@
+{
+  "columbia-14079-d-dixie-flyer-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-14086-d-1620-to-1865": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-14086-d-fo-day-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-14093-d-down-home-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-14093-d-go-back-where-you-stayed-last-night": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-14097-d-kitchen-mechanic-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-14097-d-my-two-timing-papa": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-14098-d-my-man-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-14098-d-nobodys-blues-but-mine": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-15032-d-new-river-train": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-15035-d-drunkards-dream": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-15036-d-i-wish-i-was-single-again": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-15037-d-the-john-t-scopes-trial": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-15038-d-can-i-sleep-in-your-barn-tonight-mister": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-15038-d-dont-let-your-deal-go-down-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-15043-d-im-the-man-that-rode-the-mule-round-the-world": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "columbia-15043-d-the-girl-i-left-in-sunny-tennessee": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "hidden"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "hidden"
+    }
+  },
+  "columbia-15047-d-im-free-at-last": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-15057-d-educated-man": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-15059-d-old-time-tunes": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "columbia-15068-d-hello-central-give-me-heaven": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-380-d-sweet-georgia-brown": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-383-d-money-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-386-d-yes-sir-thats-my-baby": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-387-d-take-em-to-the-door": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-395-d-sugar-foot-stomp": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-395-d-what-cha-call-em-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-398-d-if-you-knew-susie-like-i-know-susie": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-405-d-let-me-call-you-sweetheart": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-405-d-silver-threads-among-the-gold": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-410-d-collegiate": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-413-d-ukulele-lady": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-415-d-row-row-rosie": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-417-d-is-my-name-written-there": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-422-d-manhattan": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-425-d-cecilia": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-433-d-brother-youve-got-me-wrong": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-433-d-sympathetic-dan": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "columbia-437-d-the-girl-i-left-behind-me": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-437-d-the-sidewalks-of-new-york-east-side-west-side": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "hidden"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "hidden"
+    }
+  },
+  "columbia-439-d-milenberg-joys": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-439-d-tin-roof-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-456-d-brown-eyes-why-are-you-blue": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-463-d-kathleen-mavourneen": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-472-d-loud-speakin-papa-youd-better-speak-easy-to-me": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-476-d-maple-leaf-rag": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-483-d-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-487-d-dinah": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-487-d-sweet-man": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-489-d-stomp-off-lets-go": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-501-d-that-certain-party": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "columbia-503-d-paddlin-madelin-home": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-505-d-im-sitting-on-top-of-the-world": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-513-d-poor-little-rich-girl": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-516-d-sleepy-time-gal": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-522-d-show-me-the-way-to-go-home": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-523-d-clap-hands-here-comes-charley": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-532-d-pensacola": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "columbia-541-d-new-orleans-shuffle": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "columbia-541-d-squeeze-me": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "hmv-b-2079-slowin-down-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "foreign",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "foreign",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "okeh-40321-cake-walking-babies-from-home": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "pending review"
+    }
+  },
+  "okeh-45009-blue-ridge-mountain-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "okeh-45009-all-ive-gots-gone": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "okeh-8205-morning-dove-blues": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "okeh-8206-devil-dance-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "okeh-8245-coal-cart-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "okeh-8254-squeeze-me": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "okeh-8261-gut-bucket-blues": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "okeh-8261-yes-im-in-the-barrel": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "okeh-8267-shake-that-thing": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "okeh-8268-your-jelly-roll-is-good": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "recording-term-running",
+      "freeOn": "2027-01-01",
+      "shop": "arriving 2027-01-01"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2027-01-01",
+      "shop": "in the shop"
+    }
+  },
+  "okeh-8268-take-that-thing-away": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "pending review"
+    }
+  },
+  "okeh-8279-lonesome-lovesick": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "missing",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "okeh-8320-my-heart": {
+    "2026-11-14": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    },
+    "2027-01-01": {
+      "status": "locked",
+      "lockReason": "uncertain",
+      "freeOn": null,
+      "shop": "not listed"
+    }
+  },
+  "victor-19688-sweet-georgia-brown": {
+    "2026-11-14": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    },
+    "2027-01-01": {
+      "status": "cleared",
+      "lockReason": null,
+      "freeOn": "2026-01-01",
+      "shop": "in the shop"
+    }
+  }
+}
