@@ -5,7 +5,8 @@
     "skipLibCheck": true,
     "target": "ES2022",
     "module": "ESNext",
-    "moduleResolution": "Bundler"
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx"
   },
   "include": ["src/rights", "src/app", "tests/rights"]
 }

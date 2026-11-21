@@ -233,55 +233,55 @@ Standing constraints for every task:
   - Make one local commit. Do not push.
 
 - [ ] 7. Worker routes and placeholder app
-  - [ ] 7.1 Implement response helpers and Range parsing
+  - [x] 7.1 Implement response helpers and Range parsing
     - `src/worker/response.ts`: `refusal(method)` built from constants only, `methodNotAllowed()` with `Allow` and `Cache-Control: no-store`, `json()`, `logRefusal(reason, id)` (id logged only when it matches the id pattern; no record content)
     - `src/worker/range.ts`: pure `parseRange(header, size)` returning `full`, `{ start, end }` or `unsatisfiable` for `a-b`, `a-`, `-n`; invalid or multiple ranges are ignored (full body)
     - _Requirements: 9.7, 9.9, 9.10, 9.13, 13.4_
 
-  - [ ] 7.2 Write unit tests for response helpers and Range parsing
+  - [x] 7.2 Write unit tests for response helpers and Range parsing
     - `parseRange`: `a-b`, `a-`, `-n`, start past the end, `bytes=-0`, malformed header, multiple ranges
     - `refusal()`: GET and HEAD have the same status and headers, body empty only for HEAD; a test pins whether workerd keeps `Content-Length` on a bodiless HEAD and removes it from both GET and HEAD if not
     - `logRefusal` never logs titles, performers or notes
     - _Requirements: 9.7, 9.9, 9.13, 9.18, 13.4_
 
-  - [ ] 7.3 Implement the Catalog_API routes
+  - [x] 7.3 Implement the Catalog_API routes
     - `src/worker/routes/api.ts`: `GET /api/crates`, `/api/crates/:crate`, `/api/records/:id`, `/api/search?q=`, `/api/arrivals?year=`; 405 with `Allow: GET` for other methods; Refusal for unknown crate, unknown path, hidden, unknown and malformed ids; 400 for bad `q` (missing, empty after trim, over 100 characters) and bad `year`
     - Every handler loads discs, calls `policy.assessDisc` with the US_Wide_Date, and uses the Policy's decisions; arriving records have no `stems` key; mild records carry the content note; every Visible record carries credit and archive credit; bio only when approved; evidence notes shown with their evidence
     - _Requirements: 5.5, 5.6, 5.8, 5.9, 5.10, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 13.1, 13.2, 13.3_
 
-  - [ ] 7.4 Implement the Audio_Route
+  - [x] 7.4 Implement the Audio_Route
     - `src/worker/routes/audio.ts`: method check first (405 with `no-store`, touching neither D1 nor R2); `parseStemRequest` with format default `mp3`; date; load disc; `assessDisc` and `decideAudio`; R2 `head` with size equal to stored `bytes`; 200, 206 with `Content-Range`, or 416 with `Content-Range: bytes */<size>`; `Accept-Ranges: bytes`, `Cache-Control: no-store` and `nosniff` on every response; HEAD runs the same checks and returns the same status and headers without a body; every failure is the Refusal
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.16, 9.17, 9.18_
 
-  - [ ] 7.5 Implement the Provenance_Route and the `/mcp` route
+  - [x] 7.5 Implement the Provenance_Route and the `/mcp` route
     - `src/worker/routes/provenance.ts`: check order fixed as in the design (method, date, disc and `assessDisc`, `decideProvenance`, then `us=confirmed` giving 400, then stems, `buildProvenance`); `text/plain; charset=utf-8` or JSON for `Accept: application/json`; `Cache-Control: no-store`
     - `src/worker/routes/mcp.ts`: answers every request with the Refusal until an MCP server exists
     - _Requirements: 10.1, 10.2, 10.8, 10.9, 10.10, 10.11, 12.3, 12.4_
 
-  - [ ] 7.6 Wire the Worker
+  - [x] 7.6 Wire the Worker
     - Replace the stub: `src/worker/env.ts` (if needed), `src/worker/router.ts` (method and path dispatch), and `src/worker/index.ts` with `createWorker({ policy, now })` (default real Policy and clock) exporting `{ fetch, scheduled }`; `/api/*`, `/audio/*` and `/mcp` go to routes, other paths fall back to `env.ASSETS.fetch`; every route sits in an outer `try`/`catch` returning the Refusal; a throwing Policy gives the Refusal
     - _Requirements: 4.5, 4.7, 12.2, 12.7, 13.1, 13.2, 13.3_
 
-  - [ ] 7.7 Create the placeholder app and Vite config
+  - [x] 7.7 Create the placeholder app and Vite config
     - `vite.config.ts` (React plus the Cloudflare Vite plugin), `index.html`, `src/app/main.tsx` with a one-page placeholder
     - Keep `data/catalog/` and every audio file out of `public/` and out of the client bundle; no `public/` catalog or audio files
     - Add smoke tests in `tests/worker/config.test.ts`: binding names, cron `0 12 * * *`, run-first patterns, no `domains`, no `wrangler.*` file, `public/` empty or absent, nothing under `src/app/` mentions `data/catalog`, no script contains `cf deploy`
     - _Requirements: 12.1, 12.5, 12.6, 12.8, 12.9, 12.10, 12.12_
 
-  - [ ] 7.8 Write route tests for the Catalog_API
+  - [x] 7.8 Write route tests for the Catalog_API
     - Run in workerd with local D1 and R2: crate names and counts, arriving shape without `stems`, mild note, bio present and absent, 400s, 405s with `no-store`, search, arrivals, unknown crate, a stale stored result set to `cleared` for a locked side is not served, hidden and unknown ids give identical Refusals
     - _Requirements: 5.5, 5.6, 5.8, 5.9, 5.10, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16_
 
-  - [ ] 7.9 Write route tests for audio and provenance
+  - [x] 7.9 Write route tests for audio and provenance
     - Audio: default `mp3`, 200, 206 with `Content-Range`, 416, HEAD parity with GET, 405 without D1 or R2 access, R2 failure, size mismatch, withheld stem, bad kind and format
     - Provenance: text and JSON, `us=confirmed` required, hidden with no `us` gives the Refusal (not 400), cleared with no `us` gives 400, locked gives the Refusal, mild content note included
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.14, 9.15, 9.16, 9.17, 9.18, 10.1, 10.2, 10.8, 10.9, 10.10, 10.11_
 
-  - [ ] 7.10 Write integration tests showing routes call the Policy
+  - [x] 7.10 Write integration tests showing routes call the Policy
     - Create `tests/worker/policy-integration.test.ts` with IT-1 to IT-7: IT-1 Catalog_API (stand-in `decideRecordPage` refusing; `assessDisc` called with the stored disc and injected date; listings empty under a refusing `listing` decision), IT-2 hidden record absent everywhere, IT-3 Audio_Route (`decideAudio` refuses, R2 `get` never called, GET and HEAD), IT-4 Provenance_Route (`decideProvenance` refuses, no 400), IT-5 Unlock_Job (`decideUnlock` skip writes nothing; update writes the Policy's result), IT-6 throwing Policy gives the Refusal on every route, IT-7 scripts' cores (`decidePublish` refusing stores nothing, `decideQueue` refusing gives empty lists, importer counts come from `assessDisc`)
     - _Requirements: 4.5, 4.7, 14.5_
 
-  - [ ] 7.11 Write property test for refused requests
+  - [x] 7.11 Write property test for refused requests
     - Create `tests/catalog/P12-refused-identical.property.test.ts`
     - **Property 4: P12 - Locked, hidden, pending and withdrawn records are refused**
     - Requirement tags: R5.2, R5.4
@@ -289,7 +289,7 @@ Standing constraints for every task:
     - Generators: Store state, Date; at least 100 iterations
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.10, 9.13, 9.18, 10.9, 10.10**
 
-- [ ] 8. Checkpoint - Worker
+- [x] 8. Checkpoint - Worker
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Ensure all tests pass, ask the user if questions arise.
   - Make one local commit. Do not push.

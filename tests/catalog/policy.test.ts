@@ -77,6 +77,20 @@ function stem(over: Partial<StemRow> = {}): StemRow {
 const cleared = () => assess(disc());
 const arriving = () => assess(disc({ issueYear: hi(1926) }));
 
+/**
+ * A hand-built assessment: visible, gate locked with a free-on date, but with a lock reason
+ * that does not mean "the full answer is known". Only the Policy's own lockReason check can
+ * keep it closed.
+ */
+function lockedWithStrayFreeOn(lockReason: string): SideAssessment {
+  const base = arriving();
+  return {
+    ...base,
+    gate: { ...base.gate!, status: "locked", lockReason, freeOn: { year: 2027, month: 1, day: 1 } } as unknown as SideAssessment["gate"],
+  };
+}
+const STRAY_REASONS = ["missing", "uncertain", "foreign", "out-of-scope"] as const;
+
 describe("garbage input", () => {
   const junk = fc.anything();
 
@@ -203,6 +217,13 @@ describe("Known_Free_On and listing", () => {
     expect(a.listing).toEqual({ allow: true, value: { status: "arriving", freeOn: { year: 2027, month: 1, day: 1 } } });
   });
 
+  it.each(STRAY_REASONS)("a locked side with lock reason %s is not Listable even if it carries a freeOn", (reason) => {
+    const a = lockedWithStrayFreeOn(reason);
+    expect(policy.decideRecordPage(a)).toEqual({ allow: false, reason: "locked-no-date" });
+    expect(policy.decideProvenance(a).allow).toBe(false);
+    expect(policy.decideAudio(a, stem()).allow).toBe(false);
+  });
+
   it("flips from arriving to cleared when the date reaches January 1", () => {
     const d = disc({ issueYear: hi(1926) });
     expect(assess(d, { year: 2026, month: 12, day: 31 }).listing).toMatchObject({ allow: true, value: { status: "arriving" } });
@@ -257,6 +278,14 @@ describe("audio and stem requests", () => {
     expect(policy.decideAudio(cleared(), null)).toEqual({ allow: false, reason: "stem-missing" });
     expect(policy.decideAudio(cleared(), stem({ r2Key: "other/voice.mp3" })).allow).toBe(false);
     expect(policy.decideAudio(cleared(), stem({ sideId: "other", r2Key: "other/voice.mp3" })).allow).toBe(false);
+  });
+
+  it("refuses a stem row of another side even when its key is this side's own key", () => {
+    // r2Key equals `${assessment.sideId}/voice.mp3`, so only the sideId comparison can refuse it.
+    expect(policy.decideAudio(cleared(), stem({ sideId: "other", r2Key: "d1-0/voice.mp3" }))).toEqual({
+      allow: false,
+      reason: "malformed",
+    });
   });
 
   it("refuses audio for an arriving side and for every hidden side", () => {
@@ -321,6 +350,10 @@ describe("publish", () => {
 
   it("accepts a locked side with a known free-on date", () => {
     expect(policy.decidePublish(input({ assessment: arriving() })).allow).toBe(true);
+  });
+
+  it.each(STRAY_REASONS)("refuses a locked side with lock reason %s that carries a freeOn", (reason) => {
+    refusedFor({ assessment: lockedWithStrayFreeOn(reason) }, "locked-no-date");
   });
 
   it("refuses a hash or byte mismatch and an unreadable file", () => {

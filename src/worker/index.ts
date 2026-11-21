@@ -1,22 +1,23 @@
-// Minimal stub: refuses every request until the routes are built (task 7).
-// The scheduled handler already runs the unlock job.
+// The Worker entry point. `createWorker(deps)` takes the Policy and the clock as dependencies, so
+// tests can pass a stand-in Policy and a fixed time. The default export uses the real ones.
+
 import { scheduledUnlock } from "./cron/unlock.js";
-import defaultPolicy from "../catalog/policy.js";
+import { defaultDeps } from "./deps.js";
+import type { WorkerDeps } from "./deps.js";
+import { dispatch } from "./router.js";
 
-const REFUSAL_BODY = '{"error":"not-found"}';
+export type { WorkerDeps } from "./deps.js";
 
-export default {
-  async fetch(): Promise<Response> {
-    return new Response(REFUSAL_BODY, {
-      status: 404,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff",
-      },
-    });
-  },
-  async scheduled(controller: ScheduledController, env: { DB: D1Database }): Promise<void> {
-    await scheduledUnlock(controller, env, { policy: defaultPolicy });
-  },
-};
+export function createWorker(overrides: Partial<WorkerDeps> = {}) {
+  const deps: WorkerDeps = { ...defaultDeps, ...overrides };
+  return {
+    async fetch(request: Request, env: Env, _ctx?: ExecutionContext): Promise<Response> {
+      return dispatch(request, env, deps);
+    },
+    async scheduled(controller: ScheduledController, env: Env, _ctx?: ExecutionContext): Promise<void> {
+      await scheduledUnlock(controller, env, { policy: deps.policy });
+    },
+  };
+}
+
+export default createWorker();

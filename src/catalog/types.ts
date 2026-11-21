@@ -255,3 +255,31 @@ export interface CrateSummary {
   name: string;
   count: number;
 }
+
+export interface RecordResponse extends ListItem {
+  sleeve: {
+    title: string;
+    performers: string;
+    personnel: string[];
+    year: number;
+    label: string | null;
+    catalogNumber: string | null;
+    recorded: string | null;
+    crate: Crate;
+  };
+  credit: string;
+  archiveCredit: { text: typeof ARCHIVE_CREDIT_TEXT; url: string | null };
+  bio?: { text: string; sources: string[] };
+  evidence: {
+    issue: { items: Evidence[]; notes: string | null; usIssueNotes: string | null };
+    song: { composers: string[]; items: Evidence[]; notes: string | null };
+  };
+  rights: {
+    rule: { recording: string | null; song: string | null };
+    freeOn: string | null;
+    reason: string;
+    evaluatedOn: string;
+  };
+  /** Present for a cleared record only; an arriving record has no `stems` key. */
+  stems?: { kind: string; format: string; bytes: number; url: string }[];
+}

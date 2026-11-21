@@ -45,6 +45,17 @@ export async function loadStem(db: SqlPort, r2Key: string): Promise<StemRow | nu
   return decoded.ok ? decoded.value : null;
 }
 
+/** One side's stem rows that decode, ordered by key. */
+export async function loadSideStems(db: SqlPort, sideId: string): Promise<StemRow[]> {
+  const rows = await db.all("SELECT * FROM stems WHERE side_id = ? ORDER BY r2_key", [sideId]);
+  const out: StemRow[] = [];
+  for (const row of rows) {
+    const decoded = decodeStem(row);
+    if (decoded.ok) out.push(decoded.value);
+  }
+  return out;
+}
+
 /** Every stem row that decodes, grouped by side id and ordered by key. */
 export async function loadStemsBySide(db: SqlPort): Promise<Map<string, StemRow[]>> {
   const rows = await db.all("SELECT * FROM stems ORDER BY r2_key");

@@ -11,7 +11,7 @@ Installed before this spec: `fast-check` 4.10.2, `typescript` 7.0.2, `vitest` 5.
 | `vitest` | 5.1.0 | Unchanged. |
 | `@cloudflare/vitest-plugin` | 1.9.0, exact pin | Peer range `vitest: ^4.1.0 \|\| ^5.0.0`, which accepts 5.1.0. |
 | `cf` | 1.0.0-rc.2, exact pin | `npm view cf version` and the `latest` dist-tag both give this release candidate. It is the only published tag. |
-| `@cloudflare/vite-plugin` | 1.70.1 | Peer range `vite: ^6.1.0 \|\| ^7.0.0 \|\| ^8.0.0` and `wrangler: ^4.164.0`. See the Wrangler note below. |
+| `@cloudflare/vite-plugin` | 2.0.0-rc.3, exact pin (changed in task 7.7 from 1.70.1) | Peer range `vite: ^7.0.0 \|\| ^8.0.0`; no Wrangler peer. Version 1.70.1 loads only Wrangler config files and does not read `cloudflare.config.ts`; only 2.x does. See "Task 7 notes". |
 | `vite` | 8.3.8 | Inside the Cloudflare plugin's range. |
 | `@vitejs/plugin-react` | 6.3.0 | Peer `vite: ^8.0.0`, so it needs Vite 8. |
 | `react` | 19.3.1 | |
@@ -255,3 +255,14 @@ All run with `--local` against the file from task 1.3. No `--remote`, no deploy,
 - The unlock job also treats a side with no stored result as needing evaluation, and counts a disc that does not decode as failed (its sides are listed in `failed_sides_json`).
 - `src/worker/index.ts` is still the stub, but its `scheduled` handler now calls `scheduledUnlock`. Task 7.6 replaces the rest.
 - Generators build some objects with a null prototype, so P25 compares against a JSON round trip of the expected value.
+
+## Task 7 notes (Worker routes, placeholder app)
+
+- **Vite plugin 2.x.** `@cloudflare/vite-plugin` 1.70.1 (the `latest` tag) loads `wrangler.*` files only; a grep of its `dist/` finds no mention of `cloudflare.config.ts`. Cloudflare's [v2 beta page](https://developers.cloudflare.com/workers/vite-plugin/v2-beta/) says v2 reads `cloudflare.config.ts`, does not load Wrangler files and no longer needs Wrangler. `cf` documents support for the 2.0 plugin. So task 7.7 installed `@cloudflare/vite-plugin` 2.0.0-rc.3 (the `rc` and `beta` tag) with an exact pin, replacing 1.70.1. The Wrangler package that 1.70.1 pulled in as a peer is gone from the lock file. `vite build` was not run (no dev server or build in this stage), so the plugin's use of `cloudflare.config.ts` is not yet exercised.
+- **React types.** `@types/react` and `@types/react-dom` 19.3.0 are installed with exact pins, because `src/app/main.tsx` is JSX and TypeScript strict mode needs the declarations. `tsconfig.json` gained `"jsx": "react-jsx"`.
+- **HEAD `Content-Length`.** workerd keeps an explicit `Content-Length` on a bodiless HEAD `Response`, both for the Refusal (21) and for an allowed stem. The Refusal therefore keeps its `Content-Length` for GET and HEAD, and no header was removed. Pinned in `tests/worker/response.test.ts` (the `Response` object) and `tests/worker/audio-provenance.test.ts` (through `createWorker().fetch`). Both run in-process; neither goes through workerd's HTTP server, which this stage does not start.
+- **Response shapes the design left open.** `GET /api/crates` returns `{ crates }`; `GET /api/crates/:crate` returns `{ crate, name, records }`; `GET /api/search` returns `{ query, records }`; `GET /api/arrivals` returns `{ year, records }`. A 400 body is `{ error: "bad-request", message }` and names no record.
+- **Config smoke test runs in node.** `tests/worker/config.test.ts` imports `cloudflare.config.ts` (which needs the `cf/config` package) and scans files as text, so `vitest.config.ts` lists it in `NODE_WORKER_TESTS` and the workerd project excludes it.
+- **Shared route-test files.** `tests/worker/harness.ts` (fixed clock, `call`, `expectRefusal`, stem seeding) and `tests/worker/shop.ts` (one record in each state the routes must tell apart).
+- **New store read.** `loadSideStems(db, sideId)` in `src/catalog/store.ts`, for the record and provenance routes.
+- **P12 cost.** The property runs 100 iterations in about 39 seconds, because each closed side gets 48 audio requests and 4 provenance requests. Invalid ratings are stored as `pending` by `seedState` (D1's CHECK allows four ratings), so the invalid-rating path is covered at the Policy level, not through D1.

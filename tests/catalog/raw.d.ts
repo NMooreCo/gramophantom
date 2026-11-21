@@ -7,7 +7,7 @@ declare module "*?raw" {
 // Vite's glob import, used to scan source files as text.
 interface ImportMeta {
   glob<T = unknown>(
-    pattern: string,
+    pattern: string | string[],
     options?: { query?: string; eager?: boolean; import?: string },
   ): Record<string, T>;
 }

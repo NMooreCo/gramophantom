@@ -26,6 +26,10 @@ const WORKERD_CATALOG_TESTS = [
   "tests/catalog/P25-stored-facts-round-trip.property.test.ts",
 ];
 
+// Files under tests/worker/ that run in node, because they import cloudflare.config.ts (which needs
+// the `cf/config` package) or read files as text. Everything else under tests/worker/ runs in workerd.
+const NODE_WORKER_TESTS = ["tests/worker/config.test.ts"];
+
 // The D1 schema arrives in task 5.1. Until `migrations/` exists there is nothing to apply.
 const migrationsDir = "migrations";
 
@@ -36,7 +40,7 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          include: ["tests/rights/**/*.test.ts", "tests/catalog/**/*.test.ts"],
+          include: ["tests/rights/**/*.test.ts", "tests/catalog/**/*.test.ts", ...NODE_WORKER_TESTS],
           exclude: WORKERD_CATALOG_TESTS,
         },
       },
@@ -56,6 +60,7 @@ export default defineConfig({
         test: {
           name: "workerd",
           include: ["tests/worker/**/*.test.ts", ...WORKERD_CATALOG_TESTS],
+          exclude: NODE_WORKER_TESTS,
           setupFiles: ["./tests/worker/apply-migrations.ts"],
         },
       },
