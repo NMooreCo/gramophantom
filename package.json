@@ -4,7 +4,7 @@
     "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "test": "vitest --run",
     "test:rights": "vitest --run tests/rights",
-    "test:catalog": "vitest --run --passWithNoTests tests/catalog tests/worker"
+    "test:catalog": "vitest --run tests/catalog tests/worker"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.70.1",

@@ -208,10 +208,10 @@ Design check: the design's names match. One refinement: the design says "`assets
 All run with `--local` against the file from task 1.3. No `--remote`, no deploy, no resource created.
 
 - **`cf d1 raw`** accepts bound parameters (`--params`, or `params` inside `--batch`) and a JSON file (`--batch "@path.json"`). Both are string-only: a JSON number in `params` gives `[10001] Invalid input`, and `null` is not allowed. Strings arrive as text (`typeof` is `text`).
-- **`sql-literal.ts` decision:** by the design's rule (drop it if `d1 raw` accepts a file or bound parameters), it is not written. Because params are strings only, `cf-ports.ts` has to bind text through `params`, and write `NULL` and integers into the SQL text itself from values it has already checked (safe integers, fixed keywords). The owner should confirm this, because it is a narrower job than `sql-literal.ts` but still renders some literals.
+- **`sql-literal.ts` decision:** by the design's rule (drop it if `d1 raw` accepts a file or bound parameters), it is not written. Because params are strings only, `cf-ports.ts` has to bind text through `params`, and write `NULL` and integers into the SQL text itself from values it has already checked (safe integers, fixed keywords). Superseded by owner decision 3 below: integers are also bound as text and cast in the SQL, so no value is ever written into SQL text.
 - **`--local` works** for `d1 raw`, `d1 migrations apply` and `r2 objects get|put|list`. `d1 raw --local` accepted the database name; `d1 migrations apply` refuses names and needs a UUID (`11111111-1111-4111-8111-111111111111` was accepted locally).
 - **Local D1 state is keyed by the identifier given.** The probe table created through the UUID was not visible when the same `d1 raw` call used the name `gramophantom-catalog`. Scripts must therefore use one fixed identifier for both migration and queries. Whether `cf dev` and the Vitest plugin read the same local database is not yet known. Task 1.4 checks the Vitest side; the `cf dev` side is untested because starting a dev server is outside these tasks.
-- **`cf r2 objects put`** has no custom-metadata option. The design (Publisher step 3) says the skip check compares a SHA-256 "recorded in the object's custom metadata". The check will have to use the stem row's hash plus the object's size and ETag, or `get` the bytes.
+- **`cf r2 objects put`** has no custom-metadata option. The design (Publisher step 3) says the skip check compares a SHA-256 "recorded in the object's custom metadata". Superseded by owner decision 5 below: the check uses the stem row's hash and byte count plus the object's size.
 - **`cf r2 objects get`** writes raw bytes to standard output (or text with `--text`); it has no output-file option.
 - **`cf r2 objects put`** works with `--file`, and `list` returns key, size, etag and custom metadata.
 - **`cf workers types`** ran with no login and no credentials and wrote `.cloudflare/types/index.d.ts` (runtime types for workerd 1.20261117.1, plus an `Env` type built from the config). The runtime types ship inside the `cf` package's dependencies. I could not cut the network to prove it is offline, but it needs no authenticated call. The CLI prints a telemetry notice.
@@ -225,3 +225,21 @@ All run with `--local` against the file from task 1.3. No `--remote`, no deploy,
 - `test:catalog` carries `--passWithNoTests` because no catalog test exists yet; without it Vitest exits 1. Remove the flag once task 3.4 adds the first catalog test.
 - `npm install` also installed `wrangler` 4.164.0 as a peer of `@cloudflare/vite-plugin`. It is a library only; no Wrangler config file exists.
 - Not checked: whether the Vitest plugin's local D1 and `cf d1 raw --local` share a database. They do not need to for the tests, which build their own state.
+
+## Owner decisions after checkpoint 2 (2026-11-20)
+
+1. `--passWithNoTests` on `test:catalog` stayed until task 3.4. It is now removed from `package.json`, because `tests/catalog/d1-mapping.test.ts` exists.
+2. The explicit `WORKERD_CATALOG_TESTS` list in `vitest.config.ts` stays.
+3. **No `sql-literal.ts`, and no data value in SQL text** (replaces the earlier note that integers and `NULL` would be written into the SQL). `cf-ports.ts` binds every value as a text parameter and converts it in the SQL, for example `CAST(?3 AS INTEGER)`. For a null it writes the fixed keyword `NULL` in place of the placeholder.
+4. **Local database identity.** The scripts use one fixed identifier for both migrations and queries. Before `cf-ports.ts` is written (task 9.1), find which local database `cf dev` binds `DB` to and use that one. If that needs an `id` in `cloudflare.config.ts`, stop and ask the owner.
+5. **Publisher skip check.** Compare the stem row's SHA-256 and byte count with the manifest, plus the object's size from R2. No custom metadata, no ETag.
+6. **Commits.** One local commit per checkpoint, never pushed. The commit for tasks 1 and 2 is "catalog-api: tooling, config and Vitest projects".
+
+## Task 3 notes (pure core)
+
+- `tsconfig.worker.json` gained `resolveJsonModule`, so tests can import `data/catalog/launch-catalog.json` (needed again by task 10.1).
+- No `@types/node` is installed. The Policy source check reads `policy.ts` with Vite's `?raw` import, declared in `tests/catalog/raw.d.ts`, instead of `node:fs`.
+- `SideAssessment` carries the `date` it was evaluated for, so `decideUnlock(a, stored)` can compare it with the stored result's date without a date argument.
+- `Decoded<T>` failure carries optional `sideIds`, so a disc that fails to decode still yields one refused assessment per side.
+- `listing.ts` also exports `assessedSides` (runs the Policy over decoded discs) and `toListItem`.
+- The manifest checker accepts `model` and `version` as `null` or a string; the Policy decides that a `published` file needs both, non-blank. A missing key is `bad-file-field`.

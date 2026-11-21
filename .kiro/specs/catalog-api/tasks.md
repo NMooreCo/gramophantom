@@ -2,7 +2,7 @@
 
 ## Overview
 
-The implementation language is TypeScript in strict mode, as set in the design. The plan starts with tooling (versions, `cf` CLI help output, config, Vitest projects), then a checkpoint that runs the unedited rights tests. After that it builds the pure core (`policy.ts` and its helpers), the storage layer, the importer, publisher, queue and unlock logic, the Worker routes, the `cf` ports and scripts, the fixture cross-check, and CI. The last task makes one commit and does not push.
+The implementation language is TypeScript in strict mode, as set in the design. The plan starts with tooling (versions, `cf` CLI help output, config, Vitest projects), then a checkpoint that runs the unedited rights tests. After that it builds the pure core (`policy.ts` and its helpers), the storage layer, the importer, publisher, queue and unlock logic, the Worker routes, the `cf` ports and scripts, the fixture cross-check, and CI. Each checkpoint makes one local commit and nothing is pushed.
 
 Standing constraints for every task:
 
@@ -57,8 +57,8 @@ Standing constraints for every task:
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 14.12, 14.14, 14.15_
 
-- [ ] 3. Pure catalog core
-  - [ ] 3.1 Create domain types, clock, gate input and manifest helpers
+- [x] 3. Pure catalog core
+  - [x] 3.1 Create domain types, clock, gate input and manifest helpers
     - `src/catalog/types.ts`: `Rating`, `Crate`, `StemFormat`, `StemKind`, `StemStatus`, `Decision`, `RefusalReason`, `Evidence`, `StoredSide`, `StoredDisc`, `StemRow`, `StoredResult`, `Decoded<T>`, list and API shapes
     - `src/catalog/clock.ts`: `currentUsWideDate(now)` returning a `CalendarDate` or `null` for a non-finite number or a date outside 1800 to 2100, built on `usWideDate` from `src/rights/index.js`
     - `src/catalog/gate-input.ts`: `StoredDisc` to `DiscInput` (two sides) or `GateInput` (one side), passing `null` through untouched
@@ -66,48 +66,48 @@ Standing constraints for every task:
     - Import the rights gate only through `src/rights/index.js`
     - _Requirements: 4.2, 6.1, 6.9, 6.11, 13.3_
 
-  - [ ] 3.2 Create shared generators
+  - [x] 3.2 Create shared generators
     - `tests/catalog/generators.ts`: Catalog generator (`catalogFile`, random ratings, crates, one- and two-sided discs, null and non-null facts, all three confidences, the three `versionRegistration` forms, arbitrary Unicode names and notes), `invalidCatalogFile` (mutates a valid file at a chosen path), Date generator (`usWideDate` clustered around every December 31 and January 1 from 1990 to 2070, plus uniform dates), Stem generator (`manifestFile`, `stemRow`, including missing model and version and a flag that corrupts hash or byte count), Store state generator (`storeState` with Visible, `serious`, `pending`, invalid rating, Withdrawn, cleared, locked with and without a free-on date, each labelled with its intended visibility)
     - These are the only generators; every property test imports from this file
     - _Requirements: 14.2_
 
-  - [ ] 3.3 Implement D1 mapping
+  - [x] 3.3 Implement D1 mapping
     - `src/catalog/d1-mapping.ts`: `encodeBool`, `decodeBool`, `encodeFact`, `decodeFact`, `encodeVersionRegistration`, `decodeVersionRegistration` (the unchecked, none, registered mapping), `calendarToText`, `textToCalendar`, `decodeDisc`, `decodeStem`, `rowToResult`
     - Never use truthiness for a fact: `true` is 1, `false` is 0, `null` is NULL, and each reads back unchanged
     - A confidence outside the three values, a boolean outside 0/1/NULL, a non-integer year, a rating outside the four, a crate outside the five, broken JSON, or a half-set fact makes the whole disc decode fail; the rating decodes to `"invalid"` so the Policy can refuse it
     - _Requirements: 2.16, 3.2, 3.7, 13.1_
 
-  - [ ] 3.4 Write unit tests for D1 mapping
+  - [x] 3.4 Write unit tests for D1 mapping
     - Test `encodeBool`/`decodeBool`, `encodeFact`/`decodeFact`, the three `versionRegistration` forms, and synthetic bad rows (confidence `"HIGH"`, rating `"Pending"`, boolean `2`, year `1799`, broken JSON), each decoding to a failure
     - _Requirements: 2.16, 3.7, 13.1_
 
-  - [ ] 3.5 Implement the Catalog_Validator
+  - [x] 3.5 Implement the Catalog_Validator
     - `src/catalog/validator.ts`: `validateCatalogFile(input)` returning `{ ok: true, file, warnings }` or `{ ok: false, errors: { path, message }[] }`, collecting every error with its JSON path
     - Check `format` is `gramophantom-catalog/1`, id pattern and uniqueness across discs and sides, one or two sides per disc, confidence exactly `high`/`medium`/`low` (case-sensitive), years whole numbers from 1800 to 2100 (issue, song rights, registration), `versionRegistration` shape, five crates, four ratings, `null` facts accepted as not researched, unknown keys reported as warnings
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10_
 
-  - [ ] 3.6 Write unit tests for the validator
+  - [x] 3.6 Write unit tests for the validator
     - One test per criterion in Requirement 1 using `invalidCatalogFile`; every mutated path appears in the error list; a valid file gives no errors; the launch catalog validates
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10_
 
-  - [ ] 3.7 Implement the Policy module
+  - [x] 3.7 Implement the Policy module
     - `src/catalog/policy.ts`: the `Policy` interface and default export with `assessDisc`, `decideRecordPage`, `parseStemRequest`, `decideAudio`, `decideProvenance`, `decidePublish`, `decideQueue`, `decideUnlock`
     - It re-runs the gate (`evaluate` / `evaluateDisc`) on stored facts for the date it is given, never trusting a stored result; Visible means not withdrawn and rating exactly `none` or `mild`; Known_Free_On, Listable, Arriving, audio, provenance, publish, queue and unlock rules as in the design
     - No I/O, no clock, no `node:` import, no `crypto`; every exported function catches its own errors and returns a refusal
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 5.1, 5.3, 5.4, 6.6, 6.7, 6.9, 6.10, 6.11, 7.2, 7.3, 7.4, 9.5, 9.6, 11.8_
 
-  - [ ] 3.8 Write unit tests for the Policy
+  - [x] 3.8 Write unit tests for the Policy
     - Garbage input to every function never returns `allow` and never throws
     - Visibility for each rating and for Withdrawn; Known_Free_On for each lock reason; audio and stem-request rules (kinds, default format, withheld stems); publish refusals (hash mismatch, hidden, pending, withdrawn, unknown, locked without date, missing model or version, out-of-set values); queue membership; unlock skip rules
     - A source check confirms `policy.ts` imports nothing from `node:`, D1, R2, `crypto` or a clock
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 4.8, 4.9, 5.1, 5.3, 5.4, 6.6, 6.7, 6.11_
 
-  - [ ] 3.9 Implement listing functions
+  - [x] 3.9 Implement listing functions
     - `src/catalog/listing.ts`: `crateCounts`, `crateList`, `search`, `arrivals` over assessments and sides, with crate display names (Blues, Hot Jazz, Dance Band, Old-Time, Stage and Parlor); each filters only on the Policy's `listing` decision and contains no rule of its own
     - Search is case-insensitive over title, performers and personnel on the trimmed query
     - _Requirements: 8.3, 8.4, 8.8, 8.10, 8.12, 8.17_
 
-  - [ ] 3.10 Write property test for hidden records
+  - [x] 3.10 Write property test for hidden records
     - Create `tests/catalog/P7-hidden-never-appear.property.test.ts`
     - **Property 2: P7 - Hidden, pending and withdrawn records never appear**
     - Requirement tags: R2.2, R2.6
@@ -115,12 +115,12 @@ Standing constraints for every task:
     - Generators: Store state, Date; at least 100 iterations; comment `// Feature: catalog-api, Property 2: ...`
     - **Validates: Requirements 4.8, 4.9, 5.2, 5.3, 5.4, 8.3, 8.4, 8.8, 8.10, 8.12**
 
-  - [ ] 3.11 Implement the Provenance_Builder
+  - [x] 3.11 Implement the Provenance_Builder
     - `src/catalog/provenance.ts`: `buildProvenance` (pure) and `renderProvenanceText`, with lines in the design's order, the transfer credit with source link, the artist credit, the content note for `mild`, Published_Stems (kind, format, model, version, settings), and the exact closing note with the date evaluated
     - Names and notes exactly as stored; never an image link, photo or label logo; JSON form carries the same facts
     - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.12_
 
-  - [ ] 3.12 Write property test for provenance facts
+  - [x] 3.12 Write property test for provenance facts
     - Create `tests/catalog/P11-provenance-names-facts.property.test.ts`
     - **Property 3: P11 - A cleared, visible record's provenance file names its facts**
     - Requirement tags: R5.1, R2.4
@@ -128,9 +128,10 @@ Standing constraints for every task:
     - Generators: Catalog (filtered to cleared, Visible sides at the generated date), Date; at least 100 iterations
     - **Validates: Requirements 10.3, 10.5, 10.6, 10.7, 10.12**
 
-- [ ] 4. Checkpoint - Pure core
+- [x] 4. Checkpoint - Pure core
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Ensure all tests pass, ask the user if questions arise.
+  - Make one local commit, "catalog-api: pure core (policy, validator, mapping, listing, provenance)". Do not push.
 
 - [ ] 5. Storage, importer, publisher, queue and unlock
   - [ ] 5.1 Create the D1 migration
@@ -229,6 +230,7 @@ Standing constraints for every task:
 - [ ] 6. Checkpoint - Storage and jobs
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Ensure all tests pass, ask the user if questions arise.
+  - Make one local commit. Do not push.
 
 - [ ] 7. Worker routes and placeholder app
   - [ ] 7.1 Implement response helpers and Range parsing
@@ -290,11 +292,13 @@ Standing constraints for every task:
 - [ ] 8. Checkpoint - Worker
   - From PowerShell run `npm run typecheck`, `npm run test:rights` and `npm run test:catalog`
   - Ensure all tests pass, ask the user if questions arise.
+  - Make one local commit. Do not push.
 
 - [ ] 9. Scripts and `cf` ports
   - [ ] 9.1 Implement `cf-ports.ts`
     - Only after 1.2 is complete: `src/catalog/cli/cf-ports.ts` with `buildCfCommand` (one function holding every argument, adding `--local` unless `--remote` was given), `SqlPort` and `ObjectPort` over the `cf` CLI started without a shell (resolve the `cf` bin script and run it with `process.execPath`), arguments passed as an array, one statement group per call under 20,000 characters
-    - Use bound parameters or a SQL file if 1.2 showed `cf d1 raw` supports them; write `src/catalog/cli/sql-literal.ts` (only `null`, safe integers and strings without NUL, single quotes doubled) only if the notes decided it is needed
+    - Write no `sql-literal.ts` and put no data value into SQL text: bind every value as a text parameter and convert it in the SQL (`CAST(?n AS INTEGER)` for integers); for a null write the fixed keyword `NULL` in place of the placeholder
+    - Before writing the file, find which local database `cf dev` binds `DB` to, and use one fixed identifier for both migrations and queries. If that needs an `id` in `cloudflare.config.ts`, stop and ask the owner
     - Write no code that creates a Cloudflare resource or passes `--remote` by default
     - _Requirements: 2.14, 6.16, 7.6, 12.14, 12.15, 12.16, 12.18_
 
@@ -306,7 +310,7 @@ Standing constraints for every task:
     - _Requirements: 2.8, 2.13, 2.14, 2.15, 6.13, 6.14, 6.16, 7.1, 7.6, 12.10, 12.11_
 
   - [ ] 9.3 Write tests for the CLI adapters
-    - Run in the Node project: `buildCfCommand` pins every argument, appends `--local` unless `--remote`, and never builds a `--remote` command by default; flag parsing for `--remote` and `--withdraw-missing`; exit codes for validation error, blocked withdraw and refused publish file; `sql-literal.ts` test against local D1 only if the file exists
+    - Run in the Node project: `buildCfCommand` pins every argument, appends `--local` unless `--remote`, and never builds a `--remote` command by default; flag parsing for `--remote` and `--withdraw-missing`; exit codes for validation error, blocked withdraw and refused publish file; a test that no data value appears in the SQL text of any built command
     - _Requirements: 2.14, 2.15, 6.14, 6.16, 7.6_
 
 - [ ] 10. Fixture cross-check
@@ -330,9 +334,9 @@ Standing constraints for every task:
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 12.9, 12.12, 12.13, 14.14_
 
-- [ ] 13. Commit
-  - [ ] 13.1 Commit everything in one commit
-    - Review `git status` and `git diff --stat`, then stage the changes (including `.kiro/specs/catalog-api/`) and make one commit with a plain message describing the catalog API
+- [ ] 13. Final commit
+  - [ ] 13.1 Commit the remaining changes
+    - Each earlier checkpoint already made its own local commit. Review `git status` and `git diff --stat`, then stage the remaining changes (including `.kiro/specs/catalog-api/`) and make one commit with a plain message
     - Do not push
     - _Requirements: 12.12, 12.13_
 

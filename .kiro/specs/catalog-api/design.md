@@ -94,7 +94,6 @@ src/catalog/                      pure, or pure given a port; no Worker globals
   cli/
     import.ts  publish.ts  queue.ts      script entry points (flag parsing, exit codes)
     cf-ports.ts                          SqlPort and ObjectPort over the cf CLI
-    sql-literal.ts                       strict literal rendering for cf-ports (only if cf d1 raw has no file or bound-parameter option)
 
 src/worker/
   index.ts                        createWorker(deps) and default export { fetch, scheduled }
@@ -140,7 +139,9 @@ function cfArgs(target: Target, base: string[]): string[] {
 
 `cf-ports.ts` starts `cf` without a shell. It resolves the `cf` package's bin script and runs it with `process.execPath`, so there is no `.cmd` shim and no PowerShell quoting. It builds arguments as an array and passes SQL as one argument. The commands it relies on, all documented for `--local`, are `cf d1 migrations apply`, `cf d1 raw` and `cf r2 objects get|put|list`. Before `cf-ports.ts` is written, each command and argument is checked against the installed CLI's own help output (`npx cf <command> --help`). All arguments live in one function, `buildCfCommand`, with a unit test that pins them. If the cf local commands cannot do a required job, work stops and the owner is told; Miniflare is not substituted.
 
-If `npx cf d1 raw --help` shows that the command accepts a SQL file or bound parameters, `SqlPort.run(sql, params)` uses that, and `sql-literal.ts` and its test are not written. Only if it accepts neither, `SqlPort.run` renders parameters with `sql-literal.ts`. That module accepts only `null`, safe integers and strings without NUL, and doubles single quotes. It is tested in workerd by selecting each rendered literal from a real local D1 and comparing it with the input. The Worker and tests use D1's `prepare().bind()` directly, with no rendering.
+`cf d1 raw` accepts bound parameters, so `SqlPort.run(sql, params)` uses them and `sql-literal.ts` is not written. The parameters are text only, so `cf-ports.ts` never puts a data value into SQL text: it binds every value as a text parameter and converts it in the SQL (`CAST(?n AS INTEGER)` for integers). For a null it writes the fixed keyword `NULL` in place of that placeholder. The Worker and tests use D1's `prepare().bind()` directly.
+
+The scripts use one fixed local database identifier for both `cf d1 migrations apply` and `cf d1 raw`, because local state is keyed by the identifier. Before `cf-ports.ts` is written, the identifier is matched to the local database `cf dev` binds `DB` to (Decisions, item 15).
 
 Windows allows about 32,000 characters on a command line, and the catalog's evidence text is large. `cf-ports.ts` therefore sends one statement group per `cf` call and keeps each call under 20,000 characters. A group is one disc with its sides and results. Because every write is an upsert, a failed import is fixed by running it again. Validation and the withdraw check happen before the first write, so a bad file never writes.
 
@@ -305,7 +306,7 @@ async function publish(manifest: unknown, io: PublishIO, db: SqlPort, bucket: Ob
 
 1. The manifest `format` must be `gramophantom-manifest/1` and `files` must be an array, or the whole manifest is refused (Requirement 6.2).
 2. For each file, in order: read the bytes at `path` (a failed read gives `observed: null`), compute SHA-256 with WebCrypto and the byte count, load the side's disc and run `policy.assessDisc`, then call `policy.decidePublish`.
-3. On `allow`, check whether the stem row and the R2 object already match (same bytes, same SHA-256 recorded in the object's custom metadata). If so, skip. Otherwise upload the unchanged bytes to `<side>/<kind>.<format>`, then upsert the stem row with the SHA-256, byte count, source URL, model, version, settings and quality. Upload comes first, so a failure after upload leaves an object with no row, which is never served (Requirements 6.4, 6.8, 6.15).
+3. On `allow`, check whether the stem row and the R2 object already match (the stem row's SHA-256 and byte count equal the manifest's, and the object's size in R2 equals that byte count; no custom metadata is used, Decisions, item 16). If so, skip. Otherwise upload the unchanged bytes to `<side>/<kind>.<format>`, then upsert the stem row with the SHA-256, byte count, source URL, model, version, settings and quality. Upload comes first, so a failure after upload leaves an object with no row, which is never served (Requirements 6.4, 6.8, 6.15).
 4. A refused file is added to the report and the loop continues (Requirement 6.12). After the loop the script prints each refused file with its reason and exits 1 if any were refused (Requirements 6.13, 6.14).
 5. Both `published` and `withheld` files are uploaded when accepted. `withheld` rows are never served (Requirement 9.3).
 
@@ -842,7 +843,6 @@ The comparison also covers the fixture's `shop` field on both dates (Requirement
 - Queue: membership against an oracle from the Store state generator, and two runs on the same data give identical bytes.
 - Publisher: 6.9 (original), 6.10 (locked with free-on date), 6.11 (out-of-set values), 6.12 to 6.14 (skip, report, exit code).
 - Unlock: fault injection makes one disc's write fail, and the other discs update (Requirement 11.7).
-- `sql-literal.ts` (only if it is written, see Decisions, item 3): for strings from fast-check (quotes, NUL excluded, emoji, long text), `SELECT <literal> AS v` on local D1 returns the input.
 - `cf-ports.ts`: `buildCfCommand` appends `--local` unless `--remote`, and never builds a command with `--remote` by default (Requirements 2.14, 6.16, 7.6).
 - Smoke tests: `cloudflare.config.ts` bindings, cron `0 12 * * *`, run-first patterns, no `domains`; no `wrangler.*` file; no `rating =` write outside the importer; no `data/catalog` mention under `src/app/`; migration applies; a duplicate `(side_id, kind, format)` is rejected; `cf deploy` appears in no script.
 
@@ -881,3 +881,6 @@ Standing constraints for all implementation work:
 - No Wrangler config file is added.
 - Nothing is downloaded with `Invoke-WebRequest` or `curl`; documentation is read only through `web_fetch` or the cloudflare-docs MCP search.
 - Every checkpoint runs `npm run typecheck`, `npm run test:rights` and `npm run test:catalog` from PowerShell.
+15. **Local database and parameters (owner, after checkpoint 2).** No `sql-literal.ts`. `cf-ports.ts` binds every value as a text parameter and casts in the SQL; a null is the fixed keyword `NULL`. The scripts use one fixed identifier for migrations and queries, matched to the database `cf dev` binds `DB` to. If that needs an `id` in `cloudflare.config.ts`, work stops and the owner is asked.
+16. **Publisher skip check (owner).** Compare the stem row's SHA-256 and byte count with the manifest, plus the object's size from R2. No custom metadata.
+17. **Commits (owner).** One local commit per checkpoint, never pushed.
