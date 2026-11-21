@@ -25,9 +25,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Rights tests
-        run: npm run test:rights
-
       # Includes the fixture cross-check against tests/catalog/fixtures/expected-verdicts.json.
+      # The rights tests run in rights-tests.yml.
       - name: Catalog tests
         run: npm run test:catalog

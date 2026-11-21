@@ -4,7 +4,7 @@
     "catalog:import": "tsx src/catalog/cli/import.ts",
     "catalog:publish": "tsx src/catalog/cli/publish.ts",
     "catalog:queue": "tsx src/catalog/cli/queue.ts",
-    "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.cli.json",
     "test": "vitest --run",
     "test:rights": "vitest --run tests/rights",
     "test:catalog": "vitest --run tests/catalog tests/worker"

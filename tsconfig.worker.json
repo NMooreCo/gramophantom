@@ -10,7 +10,7 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "lib": ["ES2023"],
-    "types": ["node"]
+    "types": []
   },
   "include": [
     "src/catalog",
@@ -19,5 +19,6 @@
     "tests/worker",
     "cloudflare.config.ts",
     ".cloudflare/types"
-  ]
+  ],
+  "exclude": ["src/catalog/cli", "tests/catalog/cli"]
 }
