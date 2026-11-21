@@ -141,8 +141,8 @@ Exports two functions:
 **Evaluation order (determines `lockReason` when multiple reasons apply):**
 1. **Foreign:** `isUSIssue` is non-null, `high` confidence, value `false` → `lockReason: "foreign"`
 2. **Out-of-scope:** `issueYear` is non-null, `high` confidence, value > 1946 → `lockReason: "out-of-scope"`, `recordingRule.freeOn: null`
-3. **Missing:** any required field is `null` or blank (including outer-null `versionRegistration`, blank `catalogNumber`) → `lockReason: "missing"`
-4. **Uncertain:** any required field has `confidence` below `high` (including `versionRegistration` below `high`, for all songs, traditional or not) → `lockReason: "uncertain"`
+3. **Missing:** any required field is `null` or blank (including outer-null `versionRegistration`, blank `catalogNumber`, blank or whitespace-only `sourceUrl.value`), or a year value is not a whole number or is below `EARLIEST_PLAUSIBLE_YEAR` (1800; exported from `gate.ts`) → `lockReason: "missing"`
+4. **Uncertain:** any required field has a `confidence` that is not exactly `'high'` (including `versionRegistration`, for all songs, traditional or not) → `lockReason: "uncertain"`
 5. **Recording term running:** recording term has not ended on the evaluation date → `lockReason: "recording-term-running"`
 6. **Song term running:** song term (taking the later of any existing term dates) has not ended on the evaluation date → `lockReason: "song-term-running"`
 7. **Cleared:** all checks pass → `status: "cleared"`, populate `provenance`
@@ -371,6 +371,12 @@ All three cases are locked; only a confirmed non-US issue is `"foreign"`. Genera
 
 **Validates: Requirements 2.3**
 
+### Property 24: Song-term boundary at the song's free-on year (R1.2)
+
+*For any* fully valid record whose recording term has ended before the song's free-on date, `evaluate` returns `status: "locked"` with `lockReason: "song-term-running"` on December 31 of (song free-on year − 1), and `status: "cleared"` on January 1 of the song free-on year. The property is run for three song kinds (a plain song, a song with a later version registration, a traditional tune with a version registration), and fails if any kind never ran. It is the song-term mirror of P5.
+
+**Validates: Requirements 2.5, 2.7, 2.8**
+
 ### Property 14: Both disc sides share issue date and recording verdict (R1.6)
 
 *For any* disc input, `evaluateDisc` returns a `DiscGateResult` in which `sideA.recordingRule` and `sideB.recordingRule` are identical (same rule label and same `freeOn` date), because `DiscInput` carries a single `issueYear` applied to both sides by construction.
@@ -398,13 +404,13 @@ Because the gate is a pure function consumed by two callers, errors are handled 
 | Situation | Handling |
 |---|---|
 | Required field is `null` or absent | Return `locked`, `lockReason: "missing"` |
-| Required field has `medium` or `low` confidence | Return `locked`, `lockReason: "uncertain"` |
+| Required field has a `confidence` that is not exactly `'high'` (including `undefined`, `'High'`, any other string) | Return `locked`, `lockReason: "uncertain"` |
 | `catalogNumber` is blank or whitespace-only | Return `locked`, `lockReason: "missing"` |
+| `sourceUrl` is absent, blank, or whitespace-only | Return `locked`, `lockReason: "missing"` |
+| Any year value (issue year, rights year, registration year) is a whole number below `EARLIEST_PLAUSIBLE_YEAR` (1800, a named constant in `gate.ts`) | Return `locked`, `lockReason: "missing"` (a dropped digit such as 195 for 1950 is data-entry error, not a pre-1923 recording) |
 | `isUSIssue.value` is `false` at `high` confidence | Return `locked`, `lockReason: "foreign"` |
 | `isUSIssue` is `null` (absent) | Return `locked`, `lockReason: "missing"` |
-| `isUSIssue.confidence` is `medium` or `low` | Return `locked`, `lockReason: "uncertain"` |
 | `versionRegistration` is outer-null | Return `locked`, `lockReason: "missing"` |
-| `versionRegistration.confidence` is `medium` or `low` | Return `locked`, `lockReason: "uncertain"` |
 | `issueYear.value > 1946` | Return `locked`, `lockReason: "out-of-scope"`, `freeOn: null` |
 | Recording term has not ended | Return `locked`, `lockReason: "recording-term-running"` |
 | Song term has not ended | Return `locked`, `lockReason: "song-term-running"` |
@@ -433,6 +439,7 @@ No external runtime dependencies are introduced; the module remains a pure TypeS
 ```
 tests/rights/
 ├── generators.ts                            ← shared fast-check arbitraries
+├── date.test.ts                             ← unit tests for date.ts
 ├── recording.test.ts                        ← unit tests for recording.ts
 ├── song.test.ts                             ← unit tests for song.ts
 ├── gate.test.ts                             ← unit tests for gate.ts
@@ -443,7 +450,8 @@ tests/rights/
 ├── P5-1923-1946-boundary.property.test.ts
 ├── P14-disc-sides.property.test.ts
 ├── P16-us-wide-date.property.test.ts
-└── P17-total-never-throws.property.test.ts
+├── P17-total-never-throws.property.test.ts
+└── P24-song-term-boundary.property.test.ts
 ```
 
 ### Shared Generators (`tests/rights/generators.ts`)
@@ -453,7 +461,8 @@ All arbitraries are defined once and imported by every property test file.
 | Arbitrary | Description |
 |---|---|
 | `arbDate` | Dates clustered ±3 days around every Dec 31 and Jan 1 from 1990–2070, plus uniform random dates in that range |
-| `arbRecord` | Recordings with random combinations of fields blanked (`null`) or marked `medium`/`low` confidence, as well as fully valid recordings. Includes traditional tunes, and version registrations both earlier and later than the song's rights year. |
+| `arbRecord` | Recordings with random combinations of fields blanked (`null`) or marked `medium`/`low` confidence, as well as fully valid recordings. Includes traditional tunes, version registrations both earlier and later than the song's rights year, blank and whitespace-only `sourceUrl.value`, and valid records whose song was published or registered 5 to 21 years after the issue year (plain song, later version registration, traditional tune with a registration), so the song term outlasts the recording term. |
+| `arbRecordAndDate` | A fully valid record plus a date within 3 days either side of that record's own recording free-on date or song free-on date. The free-on dates are computed in the generator from the formulas in `rights-rules.md`, not by importing `recording.ts` or `song.ts`. Used by P1 and P4 |
 | `arbDisc` | Builds a `DiscInput` directly, with a single randomly chosen `issueYear` at the disc level and independently generated `DiscSideInput` values for each side |
 | `arbUTCTimestamp` | Timestamps ±1 hour around every 12:00:00 UTC on January 1 from 1990–2070, plus uniform random timestamps in that range |
 
@@ -475,6 +484,7 @@ Each property test runs a minimum of **100 iterations** via fast-check. Each tes
 | `P14-disc-sides.property.test.ts` | Both disc sides share issue date and recording verdict | R1.6 |
 | `P16-us-wide-date.property.test.ts` | usWideDate returns UTC−12 calendar date | R1.5 |
 | `P17-total-never-throws.property.test.ts` | Gate is total: never throws | R1.6, R1.7 |
+| `P24-song-term-boundary.property.test.ts` | Song-term boundary at the song free-on year | R1.2 |
 
 ### Unit Tests
 
@@ -489,6 +499,8 @@ Unit tests (example-based) cover:
 - `MMA_BASELINE_YEAR` is used for pre-1923 recordings rather than a hard-coded value
 - Disc evaluation: side A and B may have different song verdicts even when recording verdicts are identical
 - A song first published in 1931 with a version registration from 1925: song rights year + 96 = January 1, 2027; version registration year + 96 = January 1, 2021. The later is January 1, 2027, so the recording is locked until January 1, 2027.
+- A disc with side A's `sourceUrl` present and side B's null clears side A and locks side B as `"missing"`, and the mirror case, so each side is shown to use its own `sourceUrl`
+- `issueYear` 195, `rightsYear` 190 and a registration year 192 are each locked as `"missing"` (below `EARLIEST_PLAUSIBLE_YEAR`)
 - A record with a missing song rights year (non-traditional) returns `locked` with no `freeOn`, even though the recording term is computable — because `lockReason` is `"missing"` and the gate does not know the full unlock date
 - A 1930 recording (recording term ends January 1, 2031) of a song first published in 1940 (song term ends January 1, 2036) is locked as `"recording-term-running"` and returns `freeOn: { year: 2036, month: 1, day: 1 }` — the song term is the later one even though the recording triggered the lock reason
 - A traditional tune locked by its recording term (`lockReason: "recording-term-running"`) with no version registration returns `freeOn` equal to the recording's term end date, because no song `freeOn` exists to compete with it

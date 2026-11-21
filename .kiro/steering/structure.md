@@ -42,10 +42,12 @@ gramophantom/
 ├── tests/                        # Mirrors src/
 │   ├── rights/
 │   │   ├── generators.ts         # Shared fast-check generators
+│   │   ├── date.test.ts
 │   │   ├── recording.test.ts
 │   │   ├── song.test.ts
 │   │   ├── gate.test.ts
-│   │   └── P<N>-<slug>.property.test.ts   # N from the rights-gate spec (P1–P5, P14…)
+│   │   ├── P<N>-<slug>.property.test.ts   # N from the rights-gate spec (P1–P5, P14…)
+│   │   └── P24-song-term-boundary.property.test.ts
 │   ├── worker/
 │   │   └── routes.test.ts
 │   ├── catalog/

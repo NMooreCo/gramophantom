@@ -15,7 +15,7 @@ The domain rules are defined in `.kiro/steering/rights-rules.md`. All term calcu
 - **Song Term**: The copyright protection period that applies to the underlying composition, computed from the year the song was first published or registered in the US.
 - **Cleared**: The status assigned to a recording when both its Recording Term and its Song Term have expired under US law on the requested date.
 - **Locked**: The status assigned to a recording when either term has not expired, or when any required rights field is missing, uncertain, or indicates a non-US issue.
-- **Confidence**: A three-level rating — `high`, `medium`, or `low` — attached to each rights fact. Only `high` confidence counts; `medium` or `low` is treated as uncertain and causes a `locked` result.
+- **Confidence**: A three-level rating — `high`, `medium`, or `low` — attached to each rights fact. Only the string `'high'` (exactly, case-sensitive) counts as high confidence; any other value — including `undefined`, `'High'`, `'medium'`, `'low'`, or anything else — is treated as uncertain and causes a `locked` result. Never test for `'medium'` or `'low'` by name; always test `confidence !== 'high'`.
 - **Disc**: A physical record that carries exactly two sides (Side A and Side B). Both sides share the same disc issue date.
 - **US Time Zone**: Any of the time zones that the United States observes, ranging from UTC−12 (Baker Island / Howland Island) to UTC−5 (Eastern Standard Time). January 1 has begun in every US time zone once it is 12:00 UTC on January 1.
 - **Gate Re-run**: A scheduled re-evaluation of every locked recording that is triggered once January 1 has fully arrived across all US time zones.
@@ -58,11 +58,12 @@ The domain rules are defined in `.kiro/steering/rights-rules.md`. All term calcu
 1. (R1.3) IF any required rights field (issue year, catalog number, source URL, version-registration check, song rights year where applicable, or US-issue flag) is absent or its associated confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 2. IF a recording's issue year is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 3. IF a recording's song rights year is absent or its confidence level is not `high`, AND the recording is not flagged as a traditional tune, THEN THE System SHALL mark the recording `locked`.
-4. IF any required field's confidence level is `medium` or `low`, THEN THE System SHALL mark the recording `locked`.
+4. IF any required field's confidence level is not exactly `'high'` (the string; case-sensitive), THEN THE System SHALL mark the recording `locked`.
 5. IF a recording's catalog number is null, an empty string, or contains only whitespace characters, THEN THE System SHALL mark the recording `locked`.
-6. IF a recording's source URL is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
+6. IF a recording's source URL is absent, its confidence level is not `high`, or its value is an empty string or contains only whitespace characters, THEN THE System SHALL mark the recording `locked`.
 7. IF a recording's US-issue flag is absent or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
 8. IF a recording's version-registration check (`versionRegistration`) has not been performed (outer-null) or its confidence level is not `high`, THEN THE System SHALL mark the recording `locked`.
+9. IF any year value (issue year, song rights year, or version-registration year) is a whole number below `EARLIEST_PLAUSIBLE_YEAR` (a named module constant equal to 1800), THEN THE System SHALL mark the recording `locked` with `lockReason: "missing"`. A year below this bound indicates a data-entry error (e.g. a dropped digit: 195 typed for 1950) rather than a genuine historical date.
 
 ### Requirement 4: US Scope
 
@@ -131,7 +132,7 @@ For any record and date, if the gate says `cleared`, then both the Recording Ter
 
 #### P2 — Any missing or uncertain field implies locked (R1.3)
 
-For any record with at least one rights field missing or marked `medium`/`low` confidence, the gate says `locked`.
+For any record with at least one rights field missing or with `confidence !== 'high'` (not exactly the string `'high'`; this includes `undefined`, `'High'`, `'medium'`, `'low'`), the gate says `locked`. Exception: a traditional tune (high-confidence) needs no song rights year, so a null `rightsYear` on a traditional tune is not a missing field for the purpose of this property.
 
 #### P3 — Non-US issue implies locked (R1.4)
 
@@ -156,3 +157,7 @@ For any UTC timestamp, `usWideDate` returns the UTC calendar date of (timestamp 
 #### P17 — Gate is total: never throws (R1.6, R1.7)
 
 For any input, including partial or malformed records, the gate returns a result object and never throws.
+
+#### P24 — Song-term boundary at song free-on year (R1.2)
+
+For any fully valid record whose recording term has ended before the song's free-on year, `evaluate` returns `locked` with `lockReason: "song-term-running"` on December 31 of (song free-on year − 1), and `cleared` on January 1 of that free-on year. This property covers three paths: plain song (rightsYear + 96), a later version registration (versionRegistration.value.year + 96), and a traditional tune with a version registration.
