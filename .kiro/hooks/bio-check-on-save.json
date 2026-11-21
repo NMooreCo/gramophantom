@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Bio check on save",
+      "trigger": "PostFileSave",
+      "description": "When a bio under data/catalog/bios/ is saved, checks that every sentence has a source link and that it follows respect.md, and reports what is missing.",
+      "matcher": "(^|[\\\\/])data[\\\\/]catalog[\\\\/]bios[\\\\/]",
+      "action": {
+        "type": "agent",
+        "prompt": "A file under data/catalog/bios/ was just saved. Read it and check it against .kiro/steering/respect.md. Report to the user what is missing or wrong; do NOT edit the bio or any other file.\n\nCheck:\n1. Front matter exists and contains `approved:`. Note its value, but never change it. Only the owner sets it, and a new or edited draft should say `approved: false`.\n2. The body is two or three sentences. Count them.\n3. Every sentence ends with a source link, `[source](https://...)`, with a real http(s) URL. List each sentence that has none.\n4. Every sentence stays on the music and the documented career. Flag anything that speculates about private life, anything unsourced, promotional wording, and any mention of a photo or a label logo.\n5. The artist is credited by name as a factual credit, and the bio does not use a performer's name in ad copy.\n6. No slur appears. If one does, say that one is present and where, without repeating it, and suggest describing it instead.\n\nReply with a short list headed by the file name: either \"All checks pass\" or one line per problem, naming the sentence and what is missing."
+      }
+    }
+  ]
+}
