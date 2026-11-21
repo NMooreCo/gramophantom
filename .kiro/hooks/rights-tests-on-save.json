@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rights tests on change",
+      "trigger": "PostFileSave",
+      "description": "Runs everything in tests/rights/ when a file under src/rights/ changes.",
+      "matcher": "(^|[\\\\/])src[\\\\/]rights[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "npm run test:rights",
+        "timeout": 120
+      }
+    }
+  ]
+}
