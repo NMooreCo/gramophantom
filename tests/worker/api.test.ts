@@ -228,13 +228,13 @@ describe("methods and unknown paths", () => {
     }
   });
 
-  it("answers every /mcp request with the Refusal", async () => {
+  it("answers every /mcp sub-path with the Refusal (the endpoint itself is tested in mcp.test.ts)", async () => {
     for (const method of ["GET", "POST", "PUT", "DELETE"]) {
-      for (const path of ["/mcp", "/mcp/", "/mcp/tools"]) {
+      for (const path of ["/mcp/", "/mcp/tools"]) {
         await expectRefusal(await call(worker, path, { method }));
       }
     }
-    await expectRefusal(await call(worker, "/mcp", { method: "HEAD" }), "HEAD");
+    await expectRefusal(await call(worker, "/mcp/tools", { method: "HEAD" }), "HEAD");
   });
 
   it("hands every other path to the static assets", async () => {

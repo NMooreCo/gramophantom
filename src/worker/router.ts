@@ -13,7 +13,7 @@ export async function route(request: Request, env: Env, deps: WorkerDeps): Promi
   const path = new URL(request.url).pathname;
   if (under(path, "/api")) return handleApi(request, env, deps);
   if (under(path, "/audio")) return handleAudio(request, env, deps);
-  if (under(path, "/mcp")) return handleMcp(request);
+  if (under(path, "/mcp")) return handleMcp(request, env, deps);
   return env.ASSETS.fetch(request);
 }
 

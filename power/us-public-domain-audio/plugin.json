@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "us-public-domain-audio",
+  "version": "1.0.0",
+  "description": "Check whether a US recording from 1923 to 1946 is in the US public domain, using Gramophantom's rights gate. Look up free records and the evidence behind them.",
+  "author": {
+    "name": "Gramophantom",
+    "url": "https://gramophantom.com"
+  },
+  "keywords": [
+    "public domain",
+    "1925 recording",
+    "old records",
+    "sample clearance",
+    "copyright term"
+  ],
+  "homepage": "https://gramophantom.com",
+  "repository": "https://github.com/NMooreCo/gramophantom",
+  "license": "MIT"
+}

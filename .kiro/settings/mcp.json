@@ -2,6 +2,9 @@
   "mcpServers": {
     "cloudflare-docs": {
       "url": "https://docs.mcp.cloudflare.com/mcp"
+    },
+    "gramophantom-local": {
+      "url": "http://localhost:5173/mcp"
     }
   }
 }
