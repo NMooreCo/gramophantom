@@ -1,0 +1,551 @@
+{
+  "pbtResults": {
+    "1.5 Write property test P27 in `tests/pipeline/test_P27_silent_chunk_redraw.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795328783387
+    },
+    "1.13 Write property test P26 in `tests/pipeline/test_P26_same_manifest_names.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795328964051
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `pipeline/.venv` with only the test-time packages. OWNER APPROVAL REQUIRED before installing": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328432589
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328489327
+      }
+    ],
+    "1.2 Create the package skeleton, pytest and Hypothesis configuration, and the `slow` marker": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328489830
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328540405
+      }
+    ],
+    "1.3 Write `tests/pipeline/fakes.py` and `tests/pipeline/synthetic.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328547135
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328638240
+      }
+    ],
+    "1.4 Implement `pipeline/chunks.py` (Chunk plan, crossfade, redraw rule)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328638203
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328746415
+      }
+    ],
+    "1.6 Implement the pure scorer decision in `pipeline/scorer.py` (`decide_quality`)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328638327
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328746466
+      }
+    ],
+    "1.8 Implement `pipeline/mixes.py` (shared gain, written files, dust from read-back files)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328639099
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328746544
+      }
+    ],
+    "1.10 Implement the pure parts of `pipeline/tempo.py` (`choose_loops` and beat helpers)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328639627
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328746594
+      }
+    ],
+    "1.5 Write property test P27 in `tests/pipeline/test_P27_silent_chunk_redraw.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328749925
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328874675
+      }
+    ],
+    "1.7 Write property test P23 in `tests/pipeline/test_P23_below_threshold_withheld.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328750260
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328874713
+      }
+    ],
+    "1.9 Write property test P8 in `tests/pipeline/test_P8_sum_to_original.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328751065
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328874871
+      }
+    ],
+    "1.11 Write property test P9 in `tests/pipeline/test_P9_loop_whole_beats.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328751880
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328875681
+      }
+    ],
+    "1.12 Implement `pipeline/manifest_out.py` and the Side_State data classes": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328752491
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328876320
+      }
+    ],
+    "1.13 Write property test P26 in `tests/pipeline/test_P26_same_manifest_names.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328878596
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328973328
+      }
+    ],
+    "1.14 Checkpoint - run the pure suite": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795328973867
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329029628
+      }
+    ],
+    "1. Pure modules and their property tests (fakes first, no heavy packages)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329029677
+      }
+    ],
+    "2.1 Extend `src/catalog/manifest.ts` and `src/catalog/types.ts`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329035321
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329129229
+      }
+    ],
+    "2.6 Bring `.kiro/specs/catalog-api/tasks.md` in line with the R6.1 amendment": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329035368
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329130026
+      }
+    ],
+    "2.2 Update `src/catalog/policy.ts` (`decidePublish`)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329130819
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329223726
+      }
+    ],
+    "2.4 Write manifest parser tests in `tests/catalog/`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329131417
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329223785
+      }
+    ],
+    "2.3 Update `src/catalog/publisher.ts` (upsert and same-row test)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329223851
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329399208
+      }
+    ],
+    "2.5 Write policy and publisher tests in `tests/catalog/`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329399844
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329524865
+      }
+    ],
+    "2.7 Run the existing catalog and rights suites (run only, no edits)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329524906
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329678431
+      }
+    ],
+    "2.8 Checkpoint - catalog change": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329678366
+      }
+    ],
+    "3.1 Implement `pipeline/lock.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329678520
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329813433
+      }
+    ],
+    "3.3 Implement `pipeline/settings.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329678626
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329813487
+      }
+    ],
+    "3.6 Implement `pipeline/catalog_runner.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329679108
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329813537
+      }
+    ],
+    "3.8 Implement `pipeline/queue_io.py`, `pipeline/originals.py` and `pipeline/models.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329679756
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329813599
+      }
+    ],
+    "3.2 Write lock tests in `tests/pipeline/test_lock.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329813684
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330101922
+      }
+    ],
+    "3.4 Write settings tests in `tests/pipeline/test_settings.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329814437
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330101823
+      }
+    ],
+    "3.7 Write catalog runner tests in `tests/pipeline/test_catalog_runner.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329815240
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330101754
+      }
+    ],
+    "3.9 Write tests for queue, originals and models in `tests/pipeline/`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329815742
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330102016
+      }
+    ],
+    "3.10 Implement the rest of `pipeline/store.py` (atomic writes, Side_State I/O, layout, temp cleanup)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795329816548
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330102512
+      }
+    ],
+    "3.11 Write store tests in `tests/pipeline/test_store.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330103315
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330269028
+      }
+    ],
+    "3.12 Implement `pipeline/audio_io.py` and `pipeline/personnel.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330104110
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330269073
+      }
+    ],
+    "3.14 Implement `pipeline/screen.py` with a fake-transcriber seam": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330104682
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330269690
+      }
+    ],
+    "3.16 Implement `pipeline/decisions.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330105461
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330270247
+      }
+    ],
+    "3.18 Implement `pipeline/report.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330106056
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330271044
+      }
+    ],
+    "3.13 Write tests for `audio_io` and `personnel`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330271836
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330372600
+      }
+    ],
+    "3.15 Write screen tests in `tests/pipeline/test_screen.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330272645
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330372639
+      }
+    ],
+    "3.17 Write decisions tests in `tests/pipeline/test_decisions.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330273439
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330372993
+      }
+    ],
+    "3.19 Write report tests in `tests/pipeline/test_report.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330274240
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330373782
+      }
+    ],
+    "3.5 Create the Settings_File, the Term_List location note and the `.gitignore` entries": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330274828
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330374596
+      }
+    ],
+    "3.20 Implement `pipeline/night.py` and wire every module": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795330375120
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331016186
+      }
+    ],
+    "3.21 Write orchestration tests in `tests/pipeline/test_night.py`": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331016134
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331515939
+      }
+    ],
+    "3.22 Checkpoint - orchestration with fakes": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331515982
+      },
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331809001
+      }
+    ],
+    "3. Orchestration with fakes (lock, settings, runner, storage, screen, `night.py`)": [
+      {
+        "executionId": "30f7c82e-94f1-42b2-bbd8-d2f0d8e127d5",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795331809089
+      }
+    ]
+  }
+}

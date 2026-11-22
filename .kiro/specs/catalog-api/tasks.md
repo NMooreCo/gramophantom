@@ -62,7 +62,7 @@ Standing constraints for every task:
     - `src/catalog/types.ts`: `Rating`, `Crate`, `StemFormat`, `StemKind`, `StemStatus`, `Decision`, `RefusalReason`, `Evidence`, `StoredSide`, `StoredDisc`, `StemRow`, `StoredResult`, `Decoded<T>`, list and API shapes
     - `src/catalog/clock.ts`: `currentUsWideDate(now)` returning a `CalendarDate` or `null` for a non-finite number or a date outside 1800 to 2100, built on `usWideDate` from `src/rights/index.js`
     - `src/catalog/gate-input.ts`: `StoredDisc` to `DiscInput` (two sides) or `GateInput` (one side), passing `null` through untouched
-    - `src/catalog/manifest.ts`: the `gramophantom-manifest/1` shape and strict field validation helpers (exactly 13 keys, `kbps` positive integer or `null`, `quality` object or `null` only for `original`)
+    - `src/catalog/manifest.ts`: the `gramophantom-manifest/1` shape and strict field validation helpers (the 13 required keys plus the four optional keys `tempoMap`, `musicalKey`, `loopPoints` and `durationSec`; any other key refused, `kbps` positive integer or `null`, `quality` object or `null` only for `original`)
     - Import the rights gate only through `src/rights/index.js`
     - _Requirements: 4.2, 6.1, 6.9, 6.11, 13.3_
 

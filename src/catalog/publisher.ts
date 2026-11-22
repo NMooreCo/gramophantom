@@ -52,14 +52,41 @@ function stemParams(row: StemRow): SqlValue[] {
   ];
 }
 
-// duration_sec and the tempo, key and loop columns belong to the pipeline and are left alone.
+// The four optional columns bind NULL when the file lacks them; COALESCE keeps the stored value then.
+function upsertParams(row: StemRow): SqlValue[] {
+  return [
+    ...stemParams(row),
+    row.durationSec ?? null,
+    row.tempoMapJson ?? null,
+    row.musicalKey ?? null,
+    row.loopPointsJson ?? null,
+  ];
+}
+
 const UPSERT_STEM =
   "INSERT INTO stems (side_id, kind, format, r2_key, bytes, sha256, kbps, source_url, model, model_version, " +
-  "settings_json, quality_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+  "settings_json, quality_json, status, duration_sec, tempo_map_json, musical_key, loop_points_json) " +
+  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
   "ON CONFLICT(side_id, kind, format) DO UPDATE SET r2_key = excluded.r2_key, bytes = excluded.bytes, " +
   "sha256 = excluded.sha256, kbps = excluded.kbps, source_url = excluded.source_url, model = excluded.model, " +
   "model_version = excluded.model_version, settings_json = excluded.settings_json, " +
-  "quality_json = excluded.quality_json, status = excluded.status";
+  "quality_json = excluded.quality_json, status = excluded.status, " +
+  "duration_sec = COALESCE(excluded.duration_sec, stems.duration_sec), " +
+  "tempo_map_json = COALESCE(excluded.tempo_map_json, stems.tempo_map_json), " +
+  "musical_key = COALESCE(excluded.musical_key, stems.musical_key), " +
+  "loop_points_json = COALESCE(excluded.loop_points_json, stems.loop_points_json)";
+
+/** True when every optional value the file carries equals the stored column of the raw row. */
+function optionalSame(row: StemRow, raw: Record<string, unknown>): boolean {
+  const same = (mine: string | number | null | undefined, stored: unknown): boolean =>
+    mine === undefined || mine === null || mine === stored;
+  return (
+    same(row.durationSec, raw.duration_sec) &&
+    same(row.tempoMapJson, raw.tempo_map_json) &&
+    same(row.musicalKey, raw.musical_key) &&
+    same(row.loopPointsJson, raw.loop_points_json)
+  );
+}
 
 async function assess(
   db: SqlPort,
@@ -143,9 +170,11 @@ export async function publish(
       bytesStored &&
       existing !== null &&
       existing.ok &&
-      JSON.stringify(stemParams(existing.value)) === JSON.stringify(stemParams(row));
+      JSON.stringify(stemParams(existing.value)) === JSON.stringify(stemParams(row)) &&
+      existingRow !== undefined &&
+      optionalSame(row, existingRow as Record<string, unknown>);
     if (!rowSame) {
-      await db.run(UPSERT_STEM, stemParams(row));
+      await db.run(UPSERT_STEM, upsertParams(row));
     }
     report.accepted.push(row.r2Key);
   }

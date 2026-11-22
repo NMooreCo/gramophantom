@@ -287,7 +287,7 @@ function decidePublish(input: PublishInput): Decision<StemRow> {
         r2Key: `${file.side}/${file.kind}.${file.format}`,
         bytes: file.bytes,
         sha256: file.sha256,
-        durationSec: null,
+        durationSec: file.durationSec ?? null,
         kbps: file.kbps,
         sourceUrl: file.sourceUrl,
         model: file.model,
@@ -295,6 +295,11 @@ function decidePublish(input: PublishInput): Decision<StemRow> {
         settings: file.settings,
         quality: file.quality,
         status: file.status,
+        ...(file.tempoMap !== undefined
+          ? { tempoMapJson: JSON.stringify({ medianBpm: file.tempoMap.medianBpm, beats: file.tempoMap.beats }) }
+          : {}),
+        ...(file.musicalKey !== undefined ? { musicalKey: file.musicalKey } : {}),
+        ...(file.loopPoints !== undefined ? { loopPointsJson: JSON.stringify(file.loopPoints) } : {}),
       },
     };
   } catch {

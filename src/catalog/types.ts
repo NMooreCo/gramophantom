@@ -144,6 +144,9 @@ export interface StemRow {
   settings: unknown;
   quality: unknown | null;
   status: StemStatus;
+  tempoMapJson?: string;
+  musicalKey?: string;
+  loopPointsJson?: string;
 }
 
 export interface StoredResult {

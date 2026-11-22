@@ -8,3 +8,7 @@ pipeline/work/
 *.wav
 *.mp3
 .cloudflare/
+pipeline/.venv-sam/
+pipeline/run.lock
+
+__pycache__/

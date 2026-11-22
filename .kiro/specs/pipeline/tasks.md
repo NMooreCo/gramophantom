@@ -26,8 +26,8 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
 
 ## Tasks
 
-- [ ] 1. Pure modules and their property tests (fakes first, no heavy packages)
-  - [ ] 1.1 Create `pipeline/.venv` with only the test-time packages. OWNER APPROVAL REQUIRED before installing
+- [x] 1. Pure modules and their property tests (fakes first, no heavy packages)
+  - [x] 1.1 Create `pipeline/.venv` with only the test-time packages. OWNER APPROVAL REQUIRED before installing
     - The minimal dependencies for the pure tests are: `numpy`, `scipy`, `soundfile`, `pytest` and `hypothesis`. Nothing else is needed: no torch, no librosa, no audio-separator, no transformers. Installing the full package set is covered by task 4, which will extend this same `pipeline\.venv`.
     - Create the venv: `py -3.13 -m venv pipeline\.venv`. Creating an empty venv installs nothing else and does not need approval.
     - Run `pipeline\.venv\Scripts\python.exe -m pip install --dry-run numpy scipy soundfile pytest hypothesis`. Show the owner the resolved package list with versions. OWNER APPROVAL REQUIRED. Do not run the real install until the owner approves. Stop and report if the dry run shows a conflict.
@@ -35,7 +35,7 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
     - Confirm `pipeline/.venv/` is already listed in `.gitignore` (it is).
     - _Requirements: 7.12, 17.1, 17.9, 17.10_
 
-  - [ ] 1.2 Create the package skeleton, pytest and Hypothesis configuration, and the `slow` marker
+  - [x] 1.2 Create the package skeleton, pytest and Hypothesis configuration, and the `slow` marker
     - Create `pipeline/__init__.py` (empty, no imports) and `pipeline/__main__.py` that only calls `night.main` lazily inside a function guard, so importing `pipeline` loads nothing heavy. Create `tests/pipeline/__init__.py`.
     - Add `pytest.ini` (or a `[tool.pytest.ini_options]` block in a `pyproject.toml` at the repo root, but only if no such file already conflicts) with `testpaths = tests/pipeline`, the marker `slow: runs the real models, left out of CI`, and the default option `-m "not slow"`.
     - Add a Hypothesis profile in `tests/pipeline/conftest.py`: `max_examples=100`, `deadline=None`, `derandomize` off, registered and loaded by default; keep audio generators small (clips of at most 30 s, low sample rates where the module allows).
@@ -43,80 +43,80 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
     - Run: `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline`.
     - _Requirements: 17.1, 17.4, 17.6, 17.7, 8.4_
 
-  - [ ] 1.3 Write `tests/pipeline/fakes.py` and `tests/pipeline/synthetic.py`
+  - [x] 1.3 Write `tests/pipeline/fakes.py` and `tests/pipeline/synthetic.py`
     - `synthetic.py`: tone and noise records with known parts (1 to 4 tone parts with random frequencies and levels, plus noise, 1 to 30 s, with or without a voice part). Each record returns the mixed array and the known `voice`, `band` and noise parts. Synthetic personnel strings use the form `Player A (instrumentalist : tenor saxophone)` with placeholder names only.
     - `fakes.py`: `FakeSeparator` (same three methods as the Separator Protocol, returns the known parts, can be told to return near-silent Chunks), a fake transcriber (returns scripted segments with placeholder terms), a fake Catalog_Runner (records its argument lists, returns scripted `PublishResult`, never starts npm), a fake scorer (scripted Leak_Score and Kept_Score per kind), and a fake pid probe (set of running pids).
     - Define the `Separator` Protocol, `Audio`, `BandChoice`, `InstrumentRequest` and `InstrumentResult` types in `pipeline/separator.py` as types only (no model imports) so the fake and the real separator share one interface.
     - _Requirements: 17.2, 17.3, 4.10, 6.14_
 
-  - [ ] 1.4 Implement `pipeline/chunks.py` (Chunk plan, crossfade, redraw rule)
+  - [x] 1.4 Implement `pipeline/chunks.py` (Chunk plan, crossfade, redraw rule)
     - `plan(n_samples, rate, chunk_sec, xfade_sec)`, `is_near_silent(chunk, input_span, floors)` (below the silence floor while the input span is above the activity floor), and `generate(draw, plan, floors, retry_limit) -> ChunkedResult`.
     - Redraw replaces only the near-silent Chunk. A Chunk that comes back good is never redrawn. A Chunk still near-silent after `retry_limit` redraws marks the result `withheld` with the reason `silent-chunk`. `retry_limit` 0 means no redraw.
     - Pure numpy; no model import; `draw(start, end)` is a callable.
     - _Requirements: 8.6, 8.7, 8.8, 8.9, 8.10_
 
-  - [ ]* 1.5 Write property test P27 in `tests/pipeline/test_P27_silent_chunk_redraw.py`
+  - [x]* 1.5 Write property test P27 in `tests/pipeline/test_P27_silent_chunk_redraw.py`
     - **Property 4: P27 - Near-silent chunks are redrawn up to the limit, then withheld (R3.4)**
     - Generators: per-Chunk scripts that come back near-silent for 0 to N attempts or forever, `retry_limit` 0 to 20. A scripted `draw` goes into the real `chunks.generate`. Check per-Chunk draw counts never exceed `1 + retry_limit`, a good Chunk stops being redrawn, other Chunks are untouched by a redraw, and any Chunk still silent after the limit gives a withheld result that is never listed as published.
     - Test name and docstring carry `P27` and `R3.4`, `Requirement 8 criterion 10`.
     - **Validates: Requirements 8.8, 8.9, 8.10**
 
-  - [ ] 1.6 Implement the pure scorer decision in `pipeline/scorer.py` (`decide_quality`)
+  - [x] 1.6 Implement the pure scorer decision in `pipeline/scorer.py` (`decide_quality`)
     - `decide_quality(kind, scores, thresholds) -> Decision`. A score equal to its Threshold passes. Reasons: `leak-below-threshold` first, then `kept-below-threshold`. `clean` and `dust` return `Decision(scored=False, publish=True)` without a listener call. Any other kind with no Threshold returns withheld with `no-threshold`. A missing score (a listener failed) returns `score-unavailable`. A score that is not checked for a kind (no Threshold for that score) is skipped.
     - Define `Scores`, `Decision` and `Thresholds` dataclasses. `scorer.py` must not import torch or any listener at module level; real listeners come in task 5.
     - Also add the pure helper that applies the decision to a Stem record: withheld Stems are marked `withheld`, never `published`, and flagged for the Review_Folder copy.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.12_
 
-  - [ ]* 1.7 Write property test P23 in `tests/pipeline/test_P23_below_threshold_withheld.py`
+  - [x]* 1.7 Write property test P23 in `tests/pipeline/test_P23_below_threshold_withheld.py`
     - **Property 5: P23 - A stem below its threshold is withheld (R3.2)**
     - Generators: Leak and Kept values around each Threshold (below, equal, above) for each kind. For any Stem with a score below its Threshold in either direction and whatever the other score is, the decision is withheld and never `published`. Include the copy to the Review_Folder in a temp folder.
     - Add unit tests for each Threshold at, just below and just above, the order of the two reasons, and `clean` and `dust` carrying `quality.scored = false`.
     - Test name and docstring carry `P23` and `R3.2`, `Requirement 9 criterion 14`.
     - **Validates: Requirements 9.3, 9.4, 9.13, 9.14**
 
-  - [ ] 1.8 Implement `pipeline/mixes.py` (shared gain, written files, dust from read-back files)
+  - [x] 1.8 Implement `pipeline/mixes.py` (shared gain, written files, dust from read-back files)
     - `shared_gain(x) -> float` is `-1.0 - peak_dbfs(x)` in dB, applied as `10 ** (gain / 20)` to every file of a Side. No Stem is normalized on its own.
     - `write_stems(...)` writes 24-bit PCM WAV at 48 kHz mono with `soundfile`, to a temporary name in the same folder and then `os.replace`. A failed write leaves no file with a final name and raises `file-write-failed`. The MP3 step is a callable passed in (real ffmpeg arrives in task 3), so this task needs no ffmpeg.
     - `dust(gained, written_files)` reads `voice.wav` and `band.wav` back from disk (or `band.wav` alone for a Side that is not vocal) and returns `gained - read_back(voice) - read_back(band)`, so the 24-bit quantization error lands in `dust`.
     - _Requirements: 7.1, 10.3, 10.4, 10.5, 10.6, 10.8, 10.9_
 
-  - [ ]* 1.9 Write property test P8 in `tests/pipeline/test_P8_sum_to_original.py`
+  - [x]* 1.9 Write property test P8 in `tests/pipeline/test_P8_sum_to_original.py`
     - **Property 1: P8 - Voice, band and dust add back up to the gained original (R3.1)**
     - Generators: synthetic records from `synthetic.py`, with or without a voice part, 1 to 30 s. `FakeSeparator` returns the known parts; `mixes.write_stems` and the file reads are real, in a temp folder. Assert that voice + band + dust read back from disk differs from the Gained_Original by an RMS error of at most -90 dBFS.
     - Add a unit test that the Shared_Gain puts the loudest peak at -1.0 dBFS plus or minus 0.1 dB.
     - Test name and docstring carry `P8` and `R3.1`, `Requirement 10 criterion 11`.
     - **Validates: Requirements 10.11, 7.1**
 
-  - [ ] 1.10 Implement the pure parts of `pipeline/tempo.py` (`choose_loops` and beat helpers)
+  - [x] 1.10 Implement the pure parts of `pipeline/tempo.py` (`choose_loops` and beat helpers)
     - `choose_loops(beats, beats_per_bar, strength) -> list[Loop]`: find the downbeat phase `p` in `0..B-1` with the highest mean low-band onset strength; candidate loops start at beat index `p + B*j` and span `n = B*k` beats for `k` 1 to 8 with `start + n <= len(beats) - 1`; prefer `k` in the order 4, 2, 8, 1, 3, 5, 6, 7 using the mean band-stem RMS; return at most three loops, best first, as `startSec = beats[i]` and `endSec = beats[i + n]`.
     - Also the pure helpers: tempo-map sanity (rounding to 0.001 s, strictly increasing, within duration, 2 to 20,000 beats, `medianBpm` in (0, 400] rounded to 0.01) and the key text format `^[A-G]#? (major|minor) [+-]\d{1,2}c$`.
     - Do not import librosa at module level in this task; the librosa analysis goes in task 5. No GPL, LGPL or AGPL dependency.
     - _Requirements: 11.1, 11.2, 11.3, 11.5, 11.6, 11.9_
 
-  - [ ]* 1.11 Write property test P9 in `tests/pipeline/test_P9_loop_whole_beats.py`
+  - [x]* 1.11 Write property test P9 in `tests/pipeline/test_P9_loop_whole_beats.py`
     - **Property 2: P9 - A published loop is a whole number of beats (R3.3)**
     - Generators: strictly increasing beat lists with drifting spacing, `beatsPerBar` 1 to 8. Assert each loop point equals a beat marker, the index difference is a whole number, and it is a multiple of `beatsPerBar` between 1 and 8 bars.
     - Test name and docstring carry `P9` and `R3.3`, `Requirement 11 criterion 10`.
     - **Validates: Requirements 11.10, 11.3**
 
-  - [ ] 1.12 Implement `pipeline/manifest_out.py` and the Side_State data classes
+  - [x] 1.12 Implement `pipeline/manifest_out.py` and the Side_State data classes
     - Add the Side_State dataclasses (no I/O yet) to `pipeline/store.py`: steps done, files with SHA-256, model, version and settings per Stem, quality object, status, confirmed flag, original SHA-256 and source URL, rejected Stems. Disk I/O comes in task 3.
     - `build(states) -> dict` builds a `gramophantom-manifest/1` document from Side_State: the 13 required fields in order, then the optional `tempoMap`, `musicalKey`, `loopPoints`, `durationSec` only where present (never `null`); order by side, kind, format; `kbps` 160 for MP3 and `null` for WAV; no `original` kind; the same `settings` object on the WAV and MP3 of a Stem; `status` `published` or `withheld`; a withheld Stem's `path` points at its Review_Folder copy; unscored Stems carry `quality.scored = false`. `write(dict, path)` is atomic (temporary name plus `os.replace`).
     - SHA-256 and `bytes` are computed from the file on disk as written; a missing file gives `manifest-file-missing` for that Side and lists none of its files; an incomplete Side gives `files-incomplete`.
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.10, 13.13, 13.14, 15.5, 10.7, 7.11, 9.11_
 
-  - [ ]* 1.13 Write property test P26 in `tests/pipeline/test_P26_same_manifest_names.py`
+  - [x]* 1.13 Write property test P26 in `tests/pipeline/test_P26_same_manifest_names.py`
     - **Property 3: P26 - Processing a recording twice gives the same manifest names (R6.1)**
     - Generators: synthetic Sides with random personnel. Build the manifest once from a fresh Work_Folder state and once over the state left by the first build, using `FakeSeparator`, the fake scorer and the fake pid probe. Assert identical sides, kinds and file names in the same order.
     - Add unit tests for manifest ordering, recomputed SHA-256, optional fields appearing only when present, and a file lacking optional fields still being valid. Task 3 extends this property to the full `night.run` with the fake Catalog_Runner.
     - Test name and docstring carry `P26` and `R6.1`, `Requirement 15 criterion 8`.
     - **Validates: Requirements 15.8, 13.13**
 
-  - [ ] 1.14 Checkpoint - run the pure suite
+  - [x] 1.14 Checkpoint - run the pure suite
     - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"` and confirm it passes in under 120 seconds. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 2. Catalog change in `src/catalog` (optional tempo, key, loop and duration fields)
-  - [ ] 2.1 Extend `src/catalog/manifest.ts` and `src/catalog/types.ts`
+  - [x] 2.1 Extend `src/catalog/manifest.ts` and `src/catalog/types.ts`
     - Add `MANIFEST_OPTIONAL_KEYS = ["tempoMap", "musicalKey", "loopPoints", "durationSec"] as const`. `ManifestFile` gains the four optional properties.
     - Replace the `keys.length !== 13` check with: all 13 required keys present, and every other key one of the four optional keys; any other extra key gives `bad-file-field`.
     - Validate each present optional field, including present with value `null` (invalid): `tempoMap` is a plain object with exactly `medianBpm` (finite, `> 0`, `<= 400`) and `beats` (2 to 20,000 finite numbers, each `>= 0`, strictly increasing); `musicalKey` is a string of 1 to 64 characters that is not only whitespace; `loopPoints` is 1 to 16 plain objects with exactly `startSec` and `endSec`, finite, `0 <= startSec < endSec`; `durationSec` is finite, `> 0`, `<= 3600`. A bad field returns `bad-file-field` and the Publisher skips that file and continues.
@@ -124,128 +124,128 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
     - Touch nothing under `src/rights/`.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.11_
 
-  - [ ] 2.2 Update `src/catalog/policy.ts` (`decidePublish`)
+  - [x] 2.2 Update `src/catalog/policy.ts` (`decidePublish`)
     - Copy the four optional values from the file to the Stem row `decidePublish` returns. `tempoMapJson` is `JSON.stringify({ medianBpm, beats })`, which begins `{"medianBpm":`. `loopPointsJson` is `JSON.stringify(loopPoints)`. `durationSec` is set from the file when present. The rights decision is unchanged; policy still refuses what the rights gate does not allow.
     - _Requirements: 16.7, 16.11_
 
-  - [ ] 2.3 Update `src/catalog/publisher.ts` (upsert and same-row test)
+  - [x] 2.3 Update `src/catalog/publisher.ts` (upsert and same-row test)
     - The upsert writes `duration_sec`, `tempo_map_json`, `musical_key` and `loop_points_json` using `COALESCE(excluded.<col>, stems.<col>)` on conflict, so a file with no optional field binds `NULL` and keeps stored values (new row gets `NULL`).
     - The same-row test (`rowSame`) also compares each optional value the file carries against the stored column read from the raw row. An identical manifest writes nothing. With the same audio SHA-256 and different optional values, no R2 `put` happens and the upsert runs.
     - Local D1 and local R2 only; tests use the in-memory ports; no command with `--remote`.
     - _Requirements: 16.7, 16.8, 16.9, 16.10, 16.12_
 
-  - [ ]* 2.4 Write manifest parser tests in `tests/catalog/`
+  - [x]* 2.4 Write manifest parser tests in `tests/catalog/`
     - Mirror the existing manifest test file in `tests/catalog/`; add cases to it or a new sibling file (do not touch `tests/rights/`). Cover: the four optional fields accepted; a fifth extra key refused with `bad-file-field`; each bound at, below and above (`medianBpm` 0 and 400 and 400.01, beats count 1, 2, 20,000 and 20,001, non-increasing beats, negative beat, key length 0, 1, 64, 65 and whitespace only, loop count 0, 1, 16 and 17, `startSec` equal to `endSec`, duration 0, 3600 and 3600.01); `null` for each optional field gives `bad-file-field`; a file without optional fields is still valid; the 14th-key test still passes with a key that is not one of the four.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6_
 
-  - [ ]* 2.5 Write policy and publisher tests in `tests/catalog/`
+  - [x]* 2.5 Write policy and publisher tests in `tests/catalog/`
     - Cover: the Stem row carries the four values; `tempo_map_json` starts with `{"medianBpm":`; the upsert writes the four columns; stored values are kept when the file has none; a bad optional field skips that file and the other files still publish; an identical manifest changes nothing (no D1 write, no R2 `put`); same audio SHA-256 with different optional values updates the columns and writes no R2 object; `src/worker/routes/tempo.ts` reads the stored `tempo_map_json` (read-only check, no edit of the route).
     - _Requirements: 16.7, 16.8, 16.9, 16.10_
 
-  - [ ] 2.6 Bring `.kiro/specs/catalog-api/tasks.md` in line with the R6.1 amendment
+  - [x] 2.6 Bring `.kiro/specs/catalog-api/tasks.md` in line with the R6.1 amendment
     - In `.kiro/specs/catalog-api/tasks.md`, line 65 reads "strict field validation helpers (exactly 13 keys, `kbps` positive integer or `null`, ...)". Change "exactly 13 keys" to "the 13 required keys plus the four optional keys `tempoMap`, `musicalKey`, `loopPoints` and `durationSec`; any other key refused". Edit only that phrase. Do not edit catalog-api `requirements.md` or `design.md` (already amended).
     - _Requirements: 16.1_
 
-  - [ ] 2.7 Run the existing catalog and rights suites (run only, no edits)
+  - [x] 2.7 Run the existing catalog and rights suites (run only, no edits)
     - `npm run test:catalog`, `npm run test:rights`, then `npm run typecheck`. All must pass. Confirm with `git status` that nothing under `src/rights/` or `tests/rights/` changed (do not commit).
     - _Requirements: 16.11, 16.12, 17.11_
 
-  - [ ] 2.8 Checkpoint - catalog change
+  - [x] 2.8 Checkpoint - catalog change
     - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 3. Orchestration with fakes (lock, settings, runner, storage, screen, `night.py`)
-  - [ ] 3.1 Implement `pipeline/lock.py`
+- [x] 3. Orchestration with fakes (lock, settings, runner, storage, screen, `night.py`)
+  - [x] 3.1 Implement `pipeline/lock.py`
     - `acquire(path, pid_running=...) -> LockResult` (`Taken(replaced_pid, replaced)` or `Blocked`) with a link-based exclusive create, then writing `{pid, started}`. Stale when the pid is not running, or the file is empty, not valid JSON or holds no positive integer `pid`. The default pid probe sends no signal (never `os.kill(pid, 0)`; use `OpenProcess` through `ctypes` on Windows). `release(path, pid)` deletes only when the file holds that pid. A filesystem error other than the create conflict raises an error that maps to exit 3.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 1.6, 1.7, 1.8_
 
-  - [ ]* 3.2 Write lock tests in `tests/pipeline/test_lock.py`
+  - [x]* 3.2 Write lock tests in `tests/pipeline/test_lock.py`
     - Exclusive create; two simultaneous acquires (threads) give one winner; live pid gives `Blocked` and leaves the file untouched; each stale form (dead pid, empty, bad JSON, no pid, pid 0 or negative) is replaced; the fake pid probe is used and no signal is sent; release only when the pid matches; I/O error maps to exit 3.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
 
-  - [ ] 3.3 Implement `pipeline/settings.py`
+  - [x] 3.3 Implement `pipeline/settings.py`
     - `load(path_or_none) -> Settings` raises `SettingsError(keys)`. Path order: `--settings`, `GRAMOPHANTOM_PIPELINE_SETTINGS`, then `C:\Nick\Kiroween\pipeline-settings\settings.json`, with no fallback after a failed read. Keys and ranges exactly as the design's Settings_File section defines them (Retry_Limit 0 to 20, Chunk length 5 to 60 s, crossfade greater than 0 and under half the Chunk length, correlation limit in (0, 1], Kept thresholds in (0, 1], Leak thresholds 0 to 120 dB, floors at most 0 dB, positive timeouts, beats per bar at least 1, every path key must exist). One message per bad key naming the key, never the value. Sam_Worker timeout default 5400 s.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
 
-  - [ ]* 3.4 Write settings tests in `tests/pipeline/test_settings.py`
+  - [x]* 3.4 Write settings tests in `tests/pipeline/test_settings.py`
     - Every numeric key at, just below and just above its range; missing key, wrong type, non-existent path; one message per bad key; the message never contains the value; path precedence and no fallback; npm path only from Settings.
     - _Requirements: 2.1, 2.2, 2.4, 2.5, 2.6, 2.8_
 
-  - [ ] 3.5 Create the Settings_File, the Term_List location note and the `.gitignore` entries
+  - [x] 3.5 Create the Settings_File, the Term_List location note and the `.gitignore` entries
     - Create `C:\Nick\Kiroween\pipeline-settings\settings.json` (the folder does not exist yet; create it) with this machine's values and the starting values of Requirement 2.7. Use the paths found on this PC: the full path to `npm.cmd` (find it with `Get-Command npm.cmd`), the full path to the Gyan ffmpeg 8.0 build (find it with `Get-Command ffmpeg`), the SAM interpreter `pipeline\.venv-sam\Scripts\python.exe` (it will exist after task 4; set the path now but note `settings.py` validates path existence, so tests use temp settings), the weights folder (use the folder `models.json` expects; if unsure, ask the owner), the Originals_Manifest path, the Catalog_File path `data/catalog/launch-catalog.json`. The file stays outside git.
     - Create a placeholder-only Term_List at `C:\Nick\Kiroween\pipeline-settings\terms.json` in the `gramophantom-terms/1` format with `{"term": "term-a", "category": "category-x"}` only, plus a short `README-terms.txt` in the same folder saying the real list is supplied by the owner and must never be copied into the repo, tests, reports or logs. **OWNER INPUT REQUIRED**: the owner must supply the real terms in that file, outside the repo, before task 6. Do not invent, search for or write any real term.
     - Update `.gitignore`: add `pipeline/.venv-sam/` and `pipeline/run.lock` (existing entries stay; `pipeline/.venv/`, `pipeline/queue.json`, `pipeline/runs/`, `pipeline/review/`, `pipeline/work/` are already listed).
     - _Requirements: 2.3, 2.7, 2.10, 17.8_
 
-  - [ ] 3.6 Implement `pipeline/catalog_runner.py`
+  - [x] 3.6 Implement `pipeline/catalog_runner.py`
     - `Runner.queue()` and `Runner.publish(manifest_path) -> PublishResult` over an injectable `run_process(args, cwd, timeout)` callable; never a shell. Argument lists: queue `[npm, "run", "catalog:queue"]` plus `["--", "--remote"]` only with the Remote_Flag; publish `[npm, "run", "catalog:publish", "--", "<manifest>"]` plus `"--remote"` only with the flag. `--remote` comes only from the command line. Timeout kills the child and counts as a queue failure. Parse the Publisher output with the three patterns in the design (`Published <n> file(s), refused <m>.`, `refused <side> <kind>: <reason>`, `manifest refused: <reason>`), including the `unparsed-output` case.
     - _Requirements: 4.1, 4.2, 4.3, 4.7, 1.2, 1.3, 1.4, 13.7, 13.9_
 
-  - [ ]* 3.7 Write catalog runner tests in `tests/pipeline/test_catalog_runner.py`
+  - [x]* 3.7 Write catalog runner tests in `tests/pipeline/test_catalog_runner.py`
     - Argument lists with and without `--remote`, including the `--` position; timeout kills the child (fake process); queue failure, non-zero exit and unstartable npm; parser on sample output including refused and `manifest refused` lines. Fake process runner only: no real npm is started.
     - _Requirements: 4.2, 4.3, 4.10, 1.2, 1.3_
 
-  - [ ] 3.8 Implement `pipeline/queue_io.py`, `pipeline/originals.py` and `pipeline/models.py`
+  - [x] 3.8 Implement `pipeline/queue_io.py`, `pipeline/originals.py` and `pipeline/models.py`
     - `queue_io.read(path)` raises `QueueError(code)` with `queue-missing`, `queue-invalid-json`, `queue-unknown-format` or `queue-invalid`; a side listed twice in one list is processed once; extra keys are ignored.
     - `originals.py`: `OriginalsManifest.load`, `.find(side)`, `verify(original)`; SHA-256 compared ignoring case before any decoding; errors `original-missing`, `original-not-listed`, `original-checksum-mismatch`; the file is opened read-only and never changed; a failed check writes no output file and no Side_State.
     - `models.py`: reads `pipeline/models.json` and checks weight SHA-256 (`model-missing`, `model-checksum-mismatch`); reads weights only from the weights folder in Settings.
     - _Requirements: 4.4, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 7.8, 7.9, 7.10_
 
-  - [ ]* 3.9 Write tests for queue, originals and models in `tests/pipeline/`
+  - [x]* 3.9 Write tests for queue, originals and models in `tests/pipeline/`
     - Every reader case in the design tables (missing file, invalid JSON, unknown format, required field missing, duplicate side); originals checksum match, case-insensitive match, mismatch, missing file, not listed, two entries; the Original is byte-identical after a check; model checksum and missing weight cases using tiny temp files.
     - _Requirements: 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 7.8, 7.9_
 
-  - [ ] 3.10 Implement the rest of `pipeline/store.py` (atomic writes, Side_State I/O, layout, temp cleanup)
+  - [x] 3.10 Implement the rest of `pipeline/store.py` (atomic writes, Side_State I/O, layout, temp cleanup)
     - `atomic_write(path, bytes)` (temporary name `<final>.tmp-<pid>`, flush, `os.replace`), `SideState.load/save` with the Work_Folder layout (`pipeline/work/<side id>/state.json`, `_tmp/`), Review_Folder copy with `review-copy-failed` and `file-write-failed` handling, and `cleanup_temp(roots)` deleting `*.tmp-*` under `pipeline/work/`, `pipeline/review/` and `pipeline/runs/` at the start of a run. A finished step whose output file is missing or whose SHA-256 differs from the state is redone. A changed Original SHA-256 discards that Side's work files but never the Original or a confirmed published file.
     - _Requirements: 15.2, 15.3, 15.4, 5.8, 5.10, 9.10, 10.8, 10.9, 13.14_
 
-  - [ ]* 3.11 Write store tests in `tests/pipeline/test_store.py`
+  - [x]* 3.11 Write store tests in `tests/pipeline/test_store.py`
     - Atomic write leaves no half-written final name when the write fails midway; temp cleanup; a missing or altered output file redoes its step; Original SHA-256 change discards work files only; review copy failure gives `review-copy-failed` and the Stem is not published.
     - _Requirements: 15.2, 15.3, 15.4, 5.10, 9.10_
 
-  - [ ] 3.12 Implement `pipeline/audio_io.py` and `pipeline/personnel.py`
+  - [x] 3.12 Implement `pipeline/audio_io.py` and `pipeline/personnel.py`
     - `audio_io`: ffmpeg decode to 48 kHz mono float32 (ffmpeg path from Settings, argument list, no shell; failure gives `decode-failed`), 160 kbps mono MP3 from the written WAV, tags (artist, title, date and a credit to UCSB Library's Discography of American Historical Recordings with its link) in WAV INFO and MP3 metadata, and the duration check (MP3 within 50 ms of the WAV). Plug the MP3 encoder into `mixes.write_stems` from task 1.
     - `personnel`: match `\(instrumentalist\s*:\s*([^)]+)\)`, ignore entries with no match and text after the bracket, lowercase, runs of non-alphanumeric characters become one hyphen, merge duplicates, skip names that do not match `^[a-z0-9]+(-[a-z0-9]+)*$` or are over 40 characters, prompt is the lowercase name with spaces.
     - _Requirements: 7.1, 7.2, 8.2, 8.3, 10.5, 10.10_
 
-  - [ ]* 3.13 Write tests for `audio_io` and `personnel`
+  - [x]* 3.13 Write tests for `audio_io` and `personnel`
     - Personnel forms: `(instrumentalist : tenor saxophone)`, text after the bracket, duplicates, vocal-only entries, a name that is too long. Audio tests use synthetic clips; the ffmpeg tests are skipped with a reason naming ffmpeg when the Settings path is absent. Check tags carry the artist, title, date and DAHR credit, and the MP3 duration limit.
     - _Requirements: 8.2, 8.3, 10.5, 10.10_
 
-  - [ ] 3.14 Implement `pipeline/screen.py` with a fake-transcriber seam
+  - [x] 3.14 Implement `pipeline/screen.py` with a fake-transcriber seam
     - `ContentScreen(transcriber, terms).run(side) -> ScreenEntry`; `Transcriber` is a Protocol; Term_List reader (`term-list-invalid` on a missing, bad or wrongly formatted file). Whole-word, case-insensitive match with pattern `(?<![\w'])<escaped term with spaces as \s+>(?![\w'])`; times are the segment start and end rounded to 0.1 s; the Screen_File gets only side, original SHA-256, category, times and source (`voice` or `record`), never a term or transcript text. A Side with no matches gets an empty entry; a second run on the same Original runs no transcription and leaves the file byte-identical; a different SHA-256 replaces the entry; an unreadable Screen_File is never overwritten (`screen-failed`). Written atomically after each Side. The Content_Screen writes no rating and nothing under `data/catalog/`.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 6.14_
 
-  - [ ]* 3.15 Write screen tests in `tests/pipeline/test_screen.py`
+  - [x]* 3.15 Write screen tests in `tests/pipeline/test_screen.py`
     - Placeholder terms `term-a` and category `category-x` only; the fake transcriber is scripted; whole-word and case rules; no term or transcript text in the Screen_File (assert by scanning the bytes); second run runs no transcription; unreadable Screen_File untouched; invalid Term_List; missing Whisper files reported as `whisper-model-missing` with no download attempt (fake loader).
     - _Requirements: 6.3, 6.4, 6.5, 6.8, 6.9, 6.10, 6.12, 6.14_
 
-  - [ ] 3.16 Implement `pipeline/decisions.py`
+  - [x] 3.16 Implement `pipeline/decisions.py`
     - `read(path) -> Decisions` and `apply(decisions, states) -> Outcome` for the `gramophantom-decisions/1` format. Approved: the Stem becomes `published` with its `quality` data kept, and its Review_Folder files are removed only after the manifest is written. Rejected: dropped, remembered in Side_State so it is not queued again, Review_Folder files deleted. No decision keeps a Stem withheld. Problems `unknown-side`, `unknown-stem`, `not-withheld`, `conflicting-decisions` and `decisions-file-invalid` go to `decisionProblems`. A missing file means no decisions and no problem. The file is never written. Applying the same file twice changes nothing.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11_
 
-  - [ ]* 3.17 Write decisions tests in `tests/pipeline/test_decisions.py`
+  - [x]* 3.17 Write decisions tests in `tests/pipeline/test_decisions.py`
     - Each reason; approve then reject paths; applying the same file twice leaves Side_State, Review_Folder and manifest unchanged; the file's bytes are unchanged after a run; two identical decisions count as one.
     - _Requirements: 12.2, 12.3, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11_
 
-  - [ ] 3.18 Implement `pipeline/report.py`
+  - [x] 3.18 Implement `pipeline/report.py`
     - `Report` dataclass for `gramophantom-report/1`; `next_path(folder)` gives `report.json`, `report_002.json`, `report_003.json`, and so on, sorting by name in creation order; every list is always present (empty when none); `endedAt >= startedAt`; no screened term, transcript text, Settings value or absolute path; atomic write; a write failure goes to standard error and turns an exit 0 into exit 1.
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9_
 
-  - [ ]* 3.19 Write report tests in `tests/pipeline/test_report.py`
+  - [x]* 3.19 Write report tests in `tests/pipeline/test_report.py`
     - File names for sequences 1 to 999 sort in creation order; the "latest" finder; every list present when empty; `endedAt >= startedAt`; no Settings value or term in the bytes; no report when blocked by a live lock.
     - _Requirements: 14.4, 14.5, 14.7, 14.8, 14.10_
 
-  - [ ] 3.20 Implement `pipeline/night.py` and wire every module
+  - [x] 3.20 Implement `pipeline/night.py` and wire every module
     - `main(argv) -> int` with `--remote` and `--settings <path>`; any other argument gives exit 3 before the lock (override argparse's own exit code 2). Step order: lock, Settings, GPU check (`torch` imported only here; injectable for tests), temp cleanup, queue, queue read, content screen, separation per Side (original check, decode, gain, voice, band, instruments, clean, export, dust from read-back files, score, correlation check, tempo, key, loops, review copies, Side_State after each step), decisions, manifest, SHA-256 recheck then publish, report, release. Per-Side errors are recorded and the run continues. The top level catches any exception as `stopped.error = "internal-error"` with the class name only; the report and the lock release still run. No manifest and no publish when no file is listed (note `publish-skipped-no-files`). Exit codes: 0, 1, 2 (live lock, no report), 3.
     - Add the instrument correlation check (`correlated-with-<kind>`: `voice`, then `band`, then other instruments alphabetically) and the tempo notes `no-tempo-map`, `no-loop-points`, `no-key` (none fails the Side).
     - A Sam_Worker client seam (`sam_client.py`) exists as a Protocol with a fake in this task; the real client comes in task 5.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 4.5, 4.9, 8.5, 8.12, 13.8, 13.9, 13.11, 13.12, 15.1, 15.5, 15.6, 15.7_
 
-  - [ ]* 3.21 Write orchestration tests in `tests/pipeline/test_night.py`
+  - [x]* 3.21 Write orchestration tests in `tests/pipeline/test_night.py`
     - All with `FakeSeparator`, the fake scorer, fake transcriber, fake Catalog_Runner, fake pid probe and fake GPU check; no real npm, no model, no network. Cover: exit codes 0, 1, 2 and 3 (bad argument, bad Settings, GPU unavailable, live lock with no report and the lock untouched, stale lock replaced and its pid in the report); crash and re-run safety (kill after each step by raising in the fake, then re-run and compare; crash after publish and before Side_State update repeats the same Sides; a missing or changed output file redoes its step); `side-not-in-catalog`; Sam_Worker failure fails only the instrument Stems while voice, band, clean and dust still publish; empty queue writes an empty report with exit 0; a refused file leaves the Sides unconfirmed and exits 1; `manifest-file-changed` removes that Side and rewrites the manifest atomically; the end-to-end version of P26 (two runs over the same state give the same manifest names).
     - _Requirements: 1.1 to 1.12, 3.1 to 3.8, 4.5, 4.9, 4.10, 8.5, 13.9, 13.11, 13.12, 15.1 to 15.8_
 
-  - [ ] 3.22 Checkpoint - orchestration with fakes
+  - [x] 3.22 Checkpoint - orchestration with fakes
     - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Environments (every install step needs the owner)
