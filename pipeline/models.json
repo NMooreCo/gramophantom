@@ -1,0 +1,128 @@
+{
+  "format": "gramophantom-models/1",
+  "weightsFolder": "set in pipeline settings",
+  "models": [
+    {
+      "role": "voice ensemble (1 of 4): vocals",
+      "name": "BS-RoFormer ep_317 (viperx)",
+      "source": "https://github.com/TRvlvr/model_repo/releases",
+      "license": "No license stated: not cleared for commercial use.",
+      "files": [
+        {
+          "file": "roformer/model_bs_roformer_ep_317_sdr_12.9755.ckpt",
+          "bytes": 639331213,
+          "sha256": "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa"
+        },
+        {
+          "file": "roformer/model_bs_roformer_ep_317_sdr_12.9755.yaml",
+          "bytes": 2273,
+          "sha256": "2bfdd16c656bd9519aba757cc4f8834b7ede675eb1e00ec4772d74ae1c41af7f"
+        }
+      ]
+    },
+    {
+      "role": "voice ensemble (2 of 4): vocals",
+      "name": "BS-RoFormer vocals revive v3e (unwa)",
+      "source": "https://huggingface.co/pcunwa",
+      "license": "No license stated: not cleared for commercial use.",
+      "files": [
+        {
+          "file": "roformer/bs_roformer_vocals_revive_v3e_unwa.ckpt",
+          "bytes": 639326600,
+          "sha256": "1b0751b9a15c591407c3b77f08eb4ad3005e42e96051f3f2b39760f1130c467b"
+        },
+        {
+          "file": "roformer/config_bs_roformer_vocals_revive_unwa.yaml",
+          "bytes": 2382,
+          "sha256": "6b9d5fb6aeda6b0941f937e4e4883643e3187331ff403fb820c7aa6af4b02dbb"
+        }
+      ]
+    },
+    {
+      "role": "voice ensemble (3 of 4): the original minus this instrumental; also a band candidate",
+      "name": "BS-RoFormer instrumental Resurrection (unwa)",
+      "source": "https://huggingface.co/pcunwa/BS-Roformer-Resurrection",
+      "license": "No license stated, and its author says it was fine-tuned from a model taken from Apple's Logic Pro: not cleared.",
+      "files": [
+        {
+          "file": "roformer/bs_roformer_instrumental_resurrection_unwa.ckpt",
+          "bytes": 204483033,
+          "sha256": "16311025a5133ae6411760ccfe9e3e66b31a01d9d8bec0a03fa7ec4bedac7a15"
+        },
+        {
+          "file": "roformer/config_bs_roformer_instrumental_resurrection_unwa.yaml",
+          "bytes": 2347,
+          "sha256": "d28c16f35e3118c8db3b5b28320d70e3fbb7ab46ab1ff1e60e0332b1e5871ba1"
+        }
+      ]
+    },
+    {
+      "role": "voice ensemble (4 of 4): the original minus this instrumental; also a band candidate",
+      "name": "Mel-Band RoFormer instrumental fv7z (Gabox)",
+      "source": "https://huggingface.co/GaboxR67/MelBandRoformers",
+      "license": "Informal permission only: not cleared for commercial use.",
+      "files": [
+        {
+          "file": "roformer/mel_band_roformer_instrumental_fv7z_gabox.ckpt",
+          "bytes": 913031195,
+          "sha256": "ef229f0dcd370c1767e4292981c59e5248814da45f32bfacebcc0f28adaa30a1"
+        },
+        {
+          "file": "roformer/config_mel_band_roformer_instrumental_gabox.yaml",
+          "bytes": 920,
+          "sha256": "723af6755b5624be0a58351a13c930c472b51ef677cf2c7943394fefed7c3d4d"
+        }
+      ]
+    },
+    {
+      "role": "quality-score listener; the cleared model for a paid version",
+      "name": "Mel-Band RoFormer vocals (Kim)",
+      "source": "https://huggingface.co/KimberleyJSN/melbandroformer",
+      "license": "Tagged MIT on Hugging Face since April 2026 (earlier GPL-3.0, research only): confirm in writing.",
+      "files": [
+        {
+          "file": "roformer/vocals_mel_band_roformer.ckpt",
+          "bytes": 913106900,
+          "sha256": "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e"
+        },
+        {
+          "file": "roformer/vocals_mel_band_roformer.yaml",
+          "bytes": 944,
+          "sha256": "b958b29c8f7195f0d86bee6759a33980db675c4ecaf2fcaa80fa125828e6cd38"
+        }
+      ]
+    },
+    {
+      "role": "instruments, asked of the band",
+      "name": "SAM Audio large (Meta)",
+      "source": "https://huggingface.co/facebook/sam-audio-large",
+      "license": "SAM License: no non-commercial clause, but silent on output ownership; read it before charging anyone.",
+      "files": [
+        {
+          "file": "sam-audio-large/checkpoint.pt",
+          "bytes": 14861356211,
+          "sha256": "ca55418b1d23e8c8a4dcc55f259d9801c8f79da0131a66e525d862c1289e3c4f"
+        },
+        {
+          "file": "sam-audio-large/config.json",
+          "bytes": 2135,
+          "sha256": "db9d6c2c175d72c030f9366a4323b90ede2a3069c79ee5456b8b3f33c6196cb5"
+        }
+      ]
+    }
+  ],
+  "fetchedByLibraries": [
+    {
+      "role": "quality-score listeners",
+      "name": "Demucs htdemucs_ft and htdemucs_6s",
+      "fetch": "downloaded by the demucs package on first use; pin the package version",
+      "license": "Code MIT; the weights' license is unclear, and htdemucs_6s was likely trained on non-commercial data."
+    },
+    {
+      "role": "content screen transcripts",
+      "name": "Whisper large-v3",
+      "fetch": "https://huggingface.co/openai/whisper-large-v3 (safetensors), through transformers",
+      "license": "Apache 2.0 on Hugging Face, MIT on GitHub: cleared."
+    }
+  ]
+}
