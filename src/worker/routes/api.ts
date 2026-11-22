@@ -12,6 +12,7 @@ import type { WorkerDeps } from "../deps.js";
 import { badRequest, json, logRefusal, methodNotAllowed, refusal } from "../response.js";
 import { lookupSide, parseId, today } from "./common.js";
 import { handleProvenance } from "./provenance.js";
+import { loadStemTempos } from "./tempo.js";
 
 const MAX_QUERY_CHARS = 100;
 
@@ -148,9 +149,25 @@ async function record(env: Env, deps: WorkerDeps, id: string): Promise<Response>
   if (side.bio !== null) body.bio = { text: side.bio.text, sources: side.bio.sources };
   if (page.value.status === "cleared") {
     const stems = await loadSideStems(db, id);
+    let tempos = new Map<string, number>();
+    try {
+      tempos = await loadStemTempos(db, id);
+    } catch {
+      // A failed tempo lookup only means no tempoBpm; the record still answers.
+    }
     body.stems = stems
       .filter((s) => s.status === "published")
-      .map((s) => ({ kind: s.kind, format: s.format, bytes: s.bytes, url: `/audio/${id}/${s.kind}?format=${s.format}` }));
+      .map((s) => {
+        const out: NonNullable<RecordResponse["stems"]>[number] = {
+          kind: s.kind,
+          format: s.format,
+          bytes: s.bytes,
+          url: `/audio/${id}/${s.kind}?format=${s.format}`,
+        };
+        const bpm = tempos.get(`${s.kind}/${s.format}`);
+        if (bpm !== undefined) out.tempoBpm = bpm;
+        return out;
+      });
   }
   return json(body);
 }

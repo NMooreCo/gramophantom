@@ -1,10 +1,13 @@
 {
   "type": "module",
   "scripts": {
+    "build": "vite build",
     "catalog:import": "tsx src/catalog/cli/import.ts",
     "catalog:publish": "tsx src/catalog/cli/publish.ts",
     "catalog:queue": "tsx src/catalog/cli/queue.ts",
-    "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.cli.json",
+    "check:licenses": "tsx scripts/check-licenses.ts",
+    "spike": "vite --config scripts/spike/vite.config.ts",
+    "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.cli.json && tsc --noEmit -p scripts/spike/tsconfig.json",
     "test": "vitest --run",
     "test:rights": "vitest --run tests/rights",
     "test:catalog": "vitest --run tests/catalog tests/worker"
@@ -20,6 +23,8 @@
     "fast-check": "4.10.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "signalsmith-stretch": "1.3.2",
+    "tone": "15.1.22",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vite": "8.3.8",

@@ -47,11 +47,26 @@ export interface StemInfo {
   bytes: number;
   /** Always a same-origin path under /audio/. */
   url: string;
+  /** The stem's tempo in beats per minute, when the pipeline measured one. */
+  tempoBpm?: number;
+}
+
+/** The rights block of GET /api/records/:id. */
+export interface RecordRights {
+  rule: { recording: string | null; song: string | null };
+  freeOn: string | null;
+  reason: string;
+  evaluatedOn: string;
+}
+
+/** GET /api/search?q=. */
+export interface SearchResult {
+  query: string;
+  records: ListItem[];
 }
 
 /**
- * GET /api/records/:id, reduced to what the turntable shows. The evidence and rights blocks
- * belong to the export sheet and are not read here.
+ * GET /api/records/:id, reduced to what the shop reads. The evidence block is not read here.
  */
 export interface RecordDetail extends ListItem {
   sleeve: RecordSleeve;
@@ -61,6 +76,8 @@ export interface RecordDetail extends ListItem {
   bio?: { text: string; sources: string[] };
   /** Present only for a cleared record. */
   stems?: StemInfo[];
+  /** Present when the API sends its rights block. */
+  rights?: RecordRights;
 }
 
 export interface CrateContents {

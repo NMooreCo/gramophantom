@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StemInfo } from "../../../src/app/api/index.js";
-import { EMPTY_MIX, PREVIEW_RIBBONS, isAudible, ribbonsOf, toggleMute, toggleSolo } from "../../../src/app/lib/seance.js";
+import { EMPTY_MIX, PREVIEW_RIBBONS, effectiveMix, isAudible, ribbonsOf, toggleMute, toggleSolo, tracksOf } from "../../../src/app/lib/seance.js";
 
 const stem = (kind: string, format = "mp3"): StemInfo => ({ kind, format, bytes: 1, url: `/audio/x/${kind}` });
 
@@ -68,5 +68,58 @@ describe("solo and mute", () => {
   it("keeps a stem that is both soloed and muted silent", () => {
     const mix = toggleMute(toggleSolo(EMPTY_MIX, "voice"), "voice");
     expect(isAudible(mix, "voice")).toBe(false);
+  });
+});
+
+describe("tracksOf", () => {
+  it("raises nothing for a record with no stems", () => {
+    expect(tracksOf(undefined)).toEqual([]);
+    expect(tracksOf([stem("original"), stem("clean")])).toEqual([]);
+  });
+
+  it("groups a stem's formats into one Track", () => {
+    const out = tracksOf([stem("voice", "mp3"), stem("voice", "wav")]);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.sources.map((s) => s.format)).toEqual(["mp3", "wav"]);
+    expect(out[0]?.sources[0]).toEqual({ format: "mp3", url: "/audio/x/voice", bytes: 1 });
+  });
+
+  it("orders voice, band, then instruments as listed", () => {
+    const out = tracksOf([stem("instrument-piano"), stem("band"), stem("instrument-banjo"), stem("voice")]);
+    expect(out.map((t) => t.label)).toEqual(["voice", "band", "piano", "banjo"]);
+  });
+
+  it("carries the first listed tempoBpm of a kind, else null", () => {
+    const out = tracksOf([
+      { ...stem("voice", "mp3") },
+      { ...stem("voice", "wav"), tempoBpm: 96 },
+      { ...stem("band"), tempoBpm: 100 },
+      { ...stem("band", "wav"), tempoBpm: 110 },
+      stem("instrument-piano"),
+    ]);
+    expect(out.map((t) => t.tempoBpm)).toEqual([96, 100, null]);
+  });
+
+  it("leaves out formats other than wav and mp3", () => {
+    expect(tracksOf([stem("voice", "ogg")])[0]?.sources).toEqual([]);
+  });
+});
+
+describe("effectiveMix", () => {
+  const mix = { solo: ["voice", "band"], mute: ["piano"] };
+
+  it("returns the mix unchanged when every Track is available", () => {
+    expect(effectiveMix(mix, [])).toBe(mix);
+  });
+
+  it("drops unavailable kinds from both lists without changing the input", () => {
+    expect(effectiveMix(mix, ["voice", "piano"])).toEqual({ solo: ["band"], mute: [] });
+    expect(mix).toEqual({ solo: ["voice", "band"], mute: ["piano"] });
+  });
+
+  it("stops a soloed unavailable Track from silencing the rest", () => {
+    const soloed = toggleSolo(EMPTY_MIX, "voice");
+    expect(isAudible(soloed, "band")).toBe(false);
+    expect(isAudible(effectiveMix(soloed, ["voice"]), "band")).toBe(true);
   });
 });

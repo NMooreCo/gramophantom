@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseHash, recordHash, seanceHash } from "../../../src/app/lib/route.js";
+import { exportHash, parseHash, recordHash, seanceHash } from "../../../src/app/lib/route.js";
 
 describe("parseHash", () => {
   it("opens a record from #/record/<id>", () => {
@@ -44,3 +44,24 @@ describe("the séance table route", () => {
   });
 });
 
+
+describe("the export sheet route", () => {
+  it("opens from #/record/<id>/export and round-trips", () => {
+    expect(parseHash("#/record/x/export")).toEqual({ screen: "export", id: "x" });
+    expect(parseHash(exportHash("d1-a"))).toEqual({ screen: "export", id: "d1-a" });
+  });
+
+  it("treats malformed export links as the shop floor", () => {
+    for (const h of ["#/record//export", "#/record/UPPER/export", "#/record/-x/export", "#/record/%zz/export", "#/record/d1-a/export/x", "#/record/d1-a/exports", "#/record/d1-a/export?x=1"]) {
+      expect(parseHash(h)).toEqual({ screen: "floor" });
+    }
+  });
+
+  it("round-trips any well-formed id", () => {
+    const id = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,99}$/);
+    fc.assert(fc.property(id, (x) => {
+        expect(parseHash(exportHash(x))).toEqual({ screen: "export", id: x });
+      }),
+    );
+  });
+});

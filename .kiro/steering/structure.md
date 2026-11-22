@@ -11,6 +11,12 @@ gramophantom/
 │
 ├── migrations/                   # D1 schema migrations
 │
+├── scripts/                      # Build and dev tooling, run with tsx; never shipped
+│   ├── check-licenses.ts         # npm run check:licenses (fails on GPL, LGPL, AGPL or empty licenses)
+│   ├── check-bundle.ts           # Production bundle check
+│   ├── make-fixture-stems.ts     # Generates small fixture stems
+│   └── spike/                    # Dev-server-only spike page; never imported by the app or built
+│
 ├── data/
 │   └── catalog/                  # Launch catalog data
 │       ├── launch-catalog.json
@@ -26,6 +32,8 @@ gramophantom/
 │   │
 │   ├── app/                      # React + Vite frontend
 │   │   ├── main.tsx
+│   │   ├── engine/               # Only place that touches AudioContext, Tone, wavesurfer and the stretcher
+│   │   ├── audio/                # Pure audio logic: no AudioContext, no DOM, no I/O
 │   │   ├── screens/
 │   │   │   ├── ShopFloor/
 │   │   │   ├── Turntable/
@@ -73,6 +81,9 @@ Run from the repo root with `python -m pipeline.night`. Pipeline tests live in `
 ## Key conventions
 
 - `src/rights/` is a pure TypeScript module: no file I/O, no database calls, no HTTP. It takes data in and returns a typed result. The Worker and `src/catalog/` import it; it imports nothing outside itself.
+- `src/app/engine/` is the only place that touches `AudioContext`, Tone, wavesurfer and the stretcher. Screens call the engine; the engine calls the pure modules.
+- `src/app/audio/` is pure: no `AudioContext`, no DOM, no I/O. It takes data in and returns data.
+- `scripts/` holds tooling run with `tsx`. It typechecks under `tsconfig.cli.json` and is never part of the app bundle.
 - The Python pipeline never decides rights. It only processes records the catalog already marks cleared. It cannot import `src/rights/`.
 - All tests live under `tests/`, mirroring `src/`. One convention keeps hooks and CI simple.
 - Property tests are named `P<N>-<slug>.property.test.ts`, where N is the property ID from the rights-gate spec. Shared fast-check generators live in `tests/rights/generators.ts`.

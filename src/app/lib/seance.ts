@@ -38,6 +38,41 @@ export function ribbonsOf(stems: readonly StemInfo[] | undefined): Ribbon[] {
   return found.sort((a, b) => rank(a.kind) - rank(b.kind));
 }
 
+export interface StemSource {
+  format: "wav" | "mp3";
+  url: string;
+  bytes: number;
+}
+
+export interface Track extends Ribbon {
+  sources: readonly StemSource[];
+  tempoBpm: number | null;
+}
+
+export type TrackStatus = "loading" | "ready" | "unavailable";
+
+/**
+ * One Track per stem kind, with its formats grouped. Same order as ribbonsOf: voice, band, then
+ * instruments as listed. tempoBpm is the first one listed among the kind's formats, else null.
+ */
+export function tracksOf(stems: readonly StemInfo[] | undefined): Track[] {
+  const byKind = new Map<string, StemInfo[]>();
+  for (const s of stems ?? []) {
+    if (ribbonLabel(s.kind) === null) continue;
+    const group = byKind.get(s.kind);
+    if (group) group.push(s);
+    else byKind.set(s.kind, [s]);
+  }
+  return ribbonsOf(stems).map((r) => {
+    const group = byKind.get(r.kind) ?? [];
+    const sources: StemSource[] = group
+      .filter((s) => s.format === "wav" || s.format === "mp3")
+      .map((s) => ({ format: s.format as "wav" | "mp3", url: s.url, bytes: s.bytes }));
+    const tempo = group.find((s) => typeof s.tempoBpm === "number")?.tempoBpm;
+    return { ...r, sources, tempoBpm: tempo ?? null };
+  });
+}
+
 /** Development only: the ribbons that stand in for a record with no stems, so the look can be checked. */
 export const PREVIEW_RIBBONS: readonly Ribbon[] = [
   { kind: "voice", label: "voice" },
@@ -62,6 +97,16 @@ export function toggleSolo(mix: Mix, kind: string): Mix {
 
 export function toggleMute(mix: Mix, kind: string): Mix {
   return { ...mix, mute: flip(mix.mute, kind) };
+}
+
+/**
+ * The mix with unavailable Tracks removed from both lists, so an unavailable Track is invisible
+ * to the solo rule: a soloed Track that cannot play never silences the others.
+ */
+export function effectiveMix(mix: Mix, unavailableKinds: readonly string[]): Mix {
+  if (unavailableKinds.length === 0) return mix;
+  const keep = (k: string) => !unavailableKinds.includes(k);
+  return { solo: mix.solo.filter(keep), mute: mix.mute.filter(keep) };
 }
 
 /**

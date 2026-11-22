@@ -281,5 +281,5 @@ export interface RecordResponse extends ListItem {
     evaluatedOn: string;
   };
   /** Present for a cleared record only; an arriving record has no `stems` key. */
-  stems?: { kind: string; format: string; bytes: number; url: string }[];
+  stems?: { kind: string; format: string; bytes: number; url: string; tempoBpm?: number }[];
 }

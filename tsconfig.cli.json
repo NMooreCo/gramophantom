@@ -12,5 +12,6 @@
     "lib": ["ES2023"],
     "types": ["node"]
   },
-  "include": ["src/catalog/cli", "tests/catalog/cli", "tests/catalog/raw.d.ts"]
+  "include": ["src/catalog/cli", "scripts", "tests/catalog/cli", "tests/catalog/raw.d.ts"],
+  "exclude": ["scripts/spike"]
 }

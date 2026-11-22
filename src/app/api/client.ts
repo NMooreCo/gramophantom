@@ -1,4 +1,4 @@
-import type { Arrivals, CrateContents, CrateSummary, ListItem, RecordDetail, RecordSleeve, StemInfo } from "./types.js";
+import type { Arrivals, CrateContents, CrateSummary, ListItem, RecordDetail, RecordRights, RecordSleeve, SearchResult, StemInfo } from "./types.js";
 
 export type ApiErrorKind = "network" | "status" | "shape";
 
@@ -109,12 +109,36 @@ function parseSleeve(x: Json): RecordSleeve {
   };
 }
 
+/** The app only ever reads audio from its own origin's /audio/ path. */
+function isAudioPath(url: string): boolean {
+  return url.startsWith("/audio/") && !url.startsWith("//");
+}
+
 function parseStem(x: unknown): StemInfo {
   if (!isObject(x)) return shape("stem is not an object");
   const url = str(x, "url", "stem");
-  // The app only ever plays audio from its own origin's /audio/ path.
-  if (!url.startsWith("/audio/") || url.startsWith("//")) return shape("stem.url is not an /audio/ path");
-  return { kind: str(x, "kind", "stem"), format: str(x, "format", "stem"), bytes: int(x, "bytes", "stem"), url };
+  if (!isAudioPath(url)) return shape("stem.url is not an /audio/ path");
+  const stem: StemInfo = { kind: str(x, "kind", "stem"), format: str(x, "format", "stem"), bytes: int(x, "bytes", "stem"), url };
+  // A bad tempo never fails the record; the stem just has no tempo.
+  const tempo = x["tempoBpm"];
+  if (typeof tempo === "number" && Number.isFinite(tempo) && tempo > 0) stem.tempoBpm = tempo;
+  return stem;
+}
+
+function parseRights(x: unknown): RecordRights {
+  if (!isObject(x)) return shape("record.rights is not an object");
+  const rule = x["rule"];
+  const ruleObj = isObject(rule) ? rule : {};
+  const ruleText = (key: string): string | null => {
+    const v = ruleObj[key];
+    return typeof v === "string" ? v : null;
+  };
+  return {
+    rule: { recording: ruleText("recording"), song: ruleText("song") },
+    freeOn: nullableStr(x, "freeOn", "rights"),
+    reason: str(x, "reason", "rights"),
+    evaluatedOn: str(x, "evaluatedOn", "rights"),
+  };
 }
 
 /** Reads GET /api/records/:id. Optional keys stay absent when the API leaves them out. */
@@ -139,6 +163,8 @@ export function parseRecordDetail(x: unknown): RecordDetail {
     if (!Array.isArray(stems)) return shape("record.stems is not a list");
     detail.stems = stems.map(parseStem);
   }
+  const rights = x["rights"];
+  if (rights !== undefined) detail.rights = parseRights(rights);
   return detail;
 }
 
@@ -147,30 +173,82 @@ export interface Api {
   crate(crate: string, signal?: AbortSignal): Promise<CrateContents>;
   arrivals(year: number, signal?: AbortSignal): Promise<Arrivals>;
   record(id: string, signal?: AbortSignal): Promise<RecordDetail>;
+  search(q: string, signal?: AbortSignal): Promise<SearchResult>;
+  /** The provenance text, unchanged. The caller must already hold the user's US-use confirmation. */
+  provenance(id: string, signal?: AbortSignal): Promise<string>;
+  /** Fetches a same-origin /audio/ file as a Blob. */
+  file(url: string, signal?: AbortSignal): Promise<Blob>;
+}
+
+export interface ApiOptions {
+  /** Milliseconds before a request is given up as a network failure. Default 10 000. */
+  timeoutMs?: number;
 }
 
 function isAbort(e: unknown): boolean {
   return e instanceof Error && e.name === "AbortError";
 }
 
-export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)): Api {
+export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init), options: ApiOptions = {}): Api {
+  const timeoutMs = options.timeoutMs ?? 10_000;
+
+  /**
+   * Runs one request and reads its body under a single timeout. A timer abort becomes
+   * ApiError("network"); an abort from the caller's signal rethrows as an abort.
+   */
+  async function run<T>(
+    path: string,
+    accept: string,
+    signal: AbortSignal | undefined,
+    read: (res: Response) => Promise<T>,
+  ): Promise<T> {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort("timeout");
+    }, timeoutMs);
+    const onCaller = (): void => controller.abort(signal?.reason);
+    if (signal !== undefined) {
+      if (signal.aborted) onCaller();
+      else signal.addEventListener("abort", onCaller, { once: true });
+    }
+    try {
+      let res: Response;
+      try {
+        res = await fetcher(path, { headers: { accept }, signal: controller.signal });
+      } catch (e) {
+        if (timedOut) throw new ApiError("network", "The shop took too long to answer.");
+        if (isAbort(e)) throw e;
+        throw new ApiError("network", "The shop could not be reached.");
+      }
+      if (!res.ok) throw new ApiError("status", `The shop answered ${res.status}.`, res.status);
+      try {
+        return await read(res);
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        if (timedOut) throw new ApiError("network", "The shop took too long to answer.");
+        if (isAbort(e)) throw e;
+        throw new ApiError("network", "The shop could not be reached.");
+      }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onCaller);
+    }
+  }
+
   async function getJson(path: string, signal?: AbortSignal): Promise<Json> {
-    let res: Response;
-    try {
-      res = await fetcher(path, signal === undefined ? { headers: { accept: "application/json" } } : { headers: { accept: "application/json" }, signal });
-    } catch (e) {
-      if (isAbort(e)) throw e;
-      throw new ApiError("network", "The shop could not be reached.");
-    }
-    if (!res.ok) throw new ApiError("status", `The shop answered ${res.status}.`, res.status);
-    let body: unknown;
-    try {
-      body = await res.json();
-    } catch {
-      return shape("the body is not JSON");
-    }
-    if (!isObject(body)) return shape("the body is not an object");
-    return body;
+    return run(path, "application/json", signal, async (res) => {
+      let body: unknown;
+      try {
+        body = await res.json();
+      } catch (e) {
+        if (isAbort(e)) throw e;
+        return shape("the body is not JSON");
+      }
+      if (!isObject(body)) return shape("the body is not an object");
+      return body;
+    });
   }
 
   return {
@@ -188,6 +266,17 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     },
     async record(id, signal) {
       return parseRecordDetail(await getJson(`/api/records/${encodeURIComponent(id)}`, signal));
+    },
+    async search(q, signal) {
+      const body = await getJson(`/api/search?q=${encodeURIComponent(q)}`, signal);
+      return { query: str(body, "query", "response"), records: parseRecords(body, "response") };
+    },
+    provenance(id, signal) {
+      return run(`/api/records/${encodeURIComponent(id)}/provenance?us=confirmed`, "text/plain", signal, (res) => res.text());
+    },
+    file(url, signal) {
+      if (!isAudioPath(url)) return Promise.reject(new ApiError("shape", "Unexpected response: the file url is not an /audio/ path."));
+      return run(url, "*/*", signal, (res) => res.blob());
     },
   };
 }

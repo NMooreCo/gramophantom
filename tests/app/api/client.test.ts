@@ -109,3 +109,142 @@ describe("errors", () => {
     await expect(createApi(fetcher).crates()).rejects.toMatchObject({ kind: "shape" });
   });
 });
+
+/** A fetcher that records each call's path and init, and never answers until its signal aborts. */
+function hanging(): { fetcher: Fetcher; calls: number } {
+  const state = { calls: 0 };
+  const fetcher: Fetcher = (_input, init) => {
+    state.calls += 1;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+    });
+  };
+  return {
+    fetcher,
+    get calls() {
+      return state.calls;
+    },
+  };
+}
+
+const detailBase = {
+  ...cleared,
+  sleeve: { title: "A Tune", performers: "The Band", personnel: ["A. Player"], year: 1925, label: null, catalogNumber: null, recorded: null, crate: "hot-jazz" },
+  credit: "The Band, 1925",
+  archiveCredit: { text: "DHAR, UCSB Library", url: "https://adp.library.ucsb.edu/" },
+};
+const stemBase = { kind: "voice", format: "wav", bytes: 10, url: "/audio/d1-a/voice.wav" };
+
+describe("api.search", () => {
+  it("asks /api/search with the encoded query and parses the records", async () => {
+    const { fetcher, paths } = fake(() => jsonResponse({ query: "hot & jazz", records: [cleared, arriving] }));
+    const result = await createApi(fetcher).search("hot & jazz");
+    expect(paths).toEqual(["/api/search?q=hot%20%26%20jazz"]);
+    expect(result.query).toBe("hot & jazz");
+    expect(result.records).toEqual([cleared, arriving]);
+  });
+
+  it("sends the query it is given, so a trimmed query stays trimmed", async () => {
+    const { fetcher, paths } = fake(() => jsonResponse({ query: "blues", records: [] }));
+    await createApi(fetcher).search("blues");
+    expect(paths).toEqual(["/api/search?q=blues"]);
+  });
+});
+
+describe("api.provenance", () => {
+  it("sends us=confirmed with accept text/plain and returns the body byte for byte", async () => {
+    const text = "Provenance\r\n  The Band – “A Tune”  \n\n\tend ✓\n";
+    const seen: { path: string; accept: string | null }[] = [];
+    const fetcher: Fetcher = async (input, init) => {
+      seen.push({ path: input, accept: new Headers(init?.headers).get("accept") });
+      return new Response(text, { status: 200, headers: { "content-type": "text/plain" } });
+    };
+    const out = await createApi(fetcher).provenance("d1-a");
+    expect(out).toBe(text);
+    expect(seen).toEqual([{ path: "/api/records/d1-a/provenance?us=confirmed", accept: "text/plain" }]);
+  });
+
+  it("raises a status error for a non-2xx answer", async () => {
+    const { fetcher } = fake(() => new Response("no", { status: 403 }));
+    await expect(createApi(fetcher).provenance("d1-a")).rejects.toMatchObject({ kind: "status", status: 403 });
+  });
+});
+
+describe("api.record stems and rights", () => {
+  it("keeps a valid tempoBpm and drops 0, -1, a string and Infinity", async () => {
+    const stems = [
+      { ...stemBase, kind: "voice", tempoBpm: 88.2 },
+      { ...stemBase, kind: "band", tempoBpm: 0 },
+      { ...stemBase, kind: "bass", tempoBpm: -1 },
+      { ...stemBase, kind: "drums", tempoBpm: "x" },
+      { ...stemBase, kind: "piano", tempoBpm: Infinity }, // JSON turns this into null
+      { ...stemBase, kind: "banjo" },
+    ];
+    const { fetcher } = fake(() => jsonResponse({ ...detailBase, stems }));
+    const detail = await createApi(fetcher).record("d1-a");
+    expect(detail.stems?.map((s) => s.tempoBpm)).toEqual([88.2, undefined, undefined, undefined, undefined, undefined]);
+    for (const s of detail.stems?.slice(1) ?? []) expect("tempoBpm" in s).toBe(false);
+  });
+
+  it("parses rights when present and leaves it absent otherwise", async () => {
+    const rights = {
+      rule: { recording: "Recording rule text", song: "Song rule text" },
+      freeOn: "2026-01-01",
+      reason: "Both free.",
+      evaluatedOn: "2026-03-01",
+    };
+    const withRights = fake(() => jsonResponse({ ...detailBase, rights }));
+    expect((await createApi(withRights.fetcher).record("d1-a")).rights).toEqual(rights);
+    const without = fake(() => jsonResponse(detailBase));
+    expect((await createApi(without.fetcher).record("d1-a")).rights).toBeUndefined();
+  });
+
+  it("rejects a stem whose url is outside /audio/", async () => {
+    const { fetcher } = fake(() => jsonResponse({ ...detailBase, stems: [{ ...stemBase, url: "https://example.com/a.wav" }] }));
+    await expect(createApi(fetcher).record("d1-a")).rejects.toMatchObject({ kind: "shape" });
+  });
+});
+
+describe("timeouts and aborts", () => {
+  it("turns a timer abort into a network error", async () => {
+    const { fetcher } = hanging();
+    await expect(createApi(fetcher, { timeoutMs: 10 }).crates()).rejects.toMatchObject({ kind: "network" });
+  });
+
+  it("does not turn a caller abort into a network error", async () => {
+    const { fetcher } = hanging();
+    const controller = new AbortController();
+    const pending = createApi(fetcher, { timeoutMs: 5_000 }).crates(controller.signal).catch((e: unknown) => e);
+    controller.abort();
+    const err = await pending;
+    expect(err).not.toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("api.file", () => {
+  it("refuses a path outside /audio/ without fetching", async () => {
+    const { fetcher, paths } = fake(() => new Response("x"));
+    const api = createApi(fetcher);
+    for (const url of ["/api/records/x", "//evil.example/audio/a.wav", "https://example.com/audio/a.wav", ""]) {
+      await expect(api.file(url)).rejects.toMatchObject({ kind: "shape" });
+    }
+    expect(paths).toEqual([]);
+  });
+
+  it("returns the bytes of an /audio/ file as a Blob", async () => {
+    const { fetcher, paths } = fake(() => new Response(new Uint8Array([1, 2, 3])));
+    const blob = await createApi(fetcher).file("/audio/d1-a/voice.wav");
+    expect(paths).toEqual(["/audio/d1-a/voice.wav"]);
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+});
+
+describe("a 404", () => {
+  it("is final: exactly one fetch call", async () => {
+    const { fetcher, paths } = fake(() => jsonResponse({ error: "missing" }, 404));
+    const api = createApi(fetcher);
+    await expect(api.record("nope")).rejects.toMatchObject({ kind: "status", status: 404 });
+    expect(paths).toEqual(["/api/records/nope"]);
+  });
+});

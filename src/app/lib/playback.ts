@@ -23,9 +23,16 @@ export interface PlaybackState {
 }
 
 export type PlaybackAction =
-  | { type: "drop" }
+  /** `canPlay` is true when the media element already has enough data to start at once. */
+  | { type: "drop"; canPlay?: boolean }
   | { type: "lift" }
   | { type: "loaded"; duration: number }
+  /** The element can start. Records the length if known; the needle stays as it was. */
+  | { type: "canplay"; duration?: number }
+  /** The element is producing sound. */
+  | { type: "playing" }
+  /** The element ran out of data and is waiting for more. */
+  | { type: "waiting" }
   | { type: "time"; seconds: number }
   | { type: "finished" }
   | { type: "failed" }
@@ -69,9 +76,11 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       switch (state.phase) {
         case "idle":
         case "error":
-          return { ...state, phase: "loading", progress: 0, duration: 0 };
+          return action.canPlay === true
+            ? { ...state, phase: "playing", progress: 0 }
+            : { ...state, phase: "loading", progress: 0, duration: 0 };
         case "paused":
-          return { ...state, phase: state.duration > 0 ? "playing" : "loading" };
+          return { ...state, phase: state.duration > 0 || action.canPlay === true ? "playing" : "loading" };
         case "ended":
           return { ...state, phase: "playing", progress: 0 };
         default:
@@ -85,6 +94,15 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       if (duration === 0) return { ...state, phase: "error", progress: 0, duration: 0 };
       return { ...state, duration, phase: state.phase === "loading" ? "playing" : state.phase };
     }
+    case "canplay": {
+      const d = action.duration;
+      if (d === undefined || !Number.isFinite(d) || d <= 0) return state;
+      return { ...state, duration: d };
+    }
+    case "playing":
+      return state.phase === "loading" ? { ...state, phase: "playing" } : state;
+    case "waiting":
+      return state.phase === "playing" ? { ...state, phase: "loading" } : state;
     case "time": {
       if (state.duration <= 0 || (state.phase !== "playing" && state.phase !== "paused")) return state;
       return { ...state, progress: clamp01(action.seconds / state.duration) };

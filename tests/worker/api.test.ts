@@ -265,3 +265,50 @@ describe("failing closed", () => {
     expect(headersOf(res)).toMatchObject({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
   });
 });
+
+describe("GET /api/records/:id tempoBpm", () => {
+  const setTempo = (sideId: string, kind: string, json: string | null) =>
+    db.run("UPDATE stems SET tempo_map_json = ? WHERE side_id = ? AND kind = ?", [json, sideId, kind]);
+  const bytesOf = async (path: string) => {
+    const res = await call(worker, path);
+    return { status: res.status, headers: headersOf(res), body: await res.text() };
+  };
+
+  it("lists tempoBpm on the stem that has a seeded map and on no other", async () => {
+    await seedStem({ sideId: "cl-a-1", kind: "voice", format: "mp3", bytes: countingBytes(10) });
+    await seedStem({ sideId: "cl-a-1", kind: "band", format: "mp3", bytes: countingBytes(10) });
+    await setTempo("cl-a-1", "voice", JSON.stringify({ medianBpm: 88.2 }));
+    const body = await jsonOf(await call(worker, "/api/records/cl-a-1"));
+    const byKind = Object.fromEntries(body.stems.map((s: Json) => [s.kind, s]));
+    expect(byKind["voice"].tempoBpm).toBe(88.2);
+    expect(byKind["band"]).not.toHaveProperty("tempoBpm");
+  });
+
+  it("leaves an arriving record and a refusal byte-identical to a record with no tempo data", async () => {
+    await seedStem({ sideId: "ar-c-1", kind: "voice", format: "mp3", bytes: countingBytes(10) });
+    await seedStem({ sideId: "hd-p-1", kind: "voice", format: "mp3", bytes: countingBytes(10) });
+    const arrivingBefore = await bytesOf("/api/records/ar-c-1");
+    const hiddenBefore = await bytesOf("/api/records/hd-p-1");
+    await setTempo("ar-c-1", "voice", JSON.stringify({ medianBpm: 90 }));
+    await setTempo("hd-p-1", "voice", JSON.stringify({ medianBpm: 90 }));
+    expect(await bytesOf("/api/records/ar-c-1")).toEqual(arrivingBefore);
+    expect(arrivingBefore.body).not.toContain("tempoBpm");
+    const hiddenAfter = await bytesOf("/api/records/hd-p-1");
+    expect(hiddenAfter).toEqual(hiddenBefore);
+    await expectRefusal(await call(worker, "/api/records/hd-p-1"));
+    // And it matches the refusal for an unknown id.
+    expect(hiddenAfter).toEqual(await bytesOf("/api/records/no-such-side"));
+  });
+
+  it("answers 200 with no tempoBpm when the map is corrupt", async () => {
+    await seedStem({ sideId: "cl-a-1", kind: "voice", format: "mp3", bytes: countingBytes(10) });
+    for (const bad of ["not json", "[]", "", '{"medianBpm":0}', '{"medianBpm":"x"}']) {
+      await setTempo("cl-a-1", "voice", bad);
+      const res = await call(worker, "/api/records/cl-a-1");
+      expect(res.status).toBe(200);
+      const body = await jsonOf(res);
+      expect(body.stems).toHaveLength(1);
+      expect(body.stems[0]).not.toHaveProperty("tempoBpm");
+    }
+  });
+});
