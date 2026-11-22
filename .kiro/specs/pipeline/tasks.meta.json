@@ -917,6 +917,32 @@
         "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
         "timestamp": 1795341125501
       }
+    ],
+    "7.1 Run the whole queue, local only. OWNER APPROVAL REQUIRED": [
+      {
+        "executionId": "ee45c6cb-1064-460c-951e-e32a6292acee",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341446080
+      },
+      {
+        "executionId": "ee45c6cb-1064-460c-951e-e32a6292acee",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341449056
+      }
+    ],
+    "7.2 Write the summary report for the owner": [
+      {
+        "executionId": "ee45c6cb-1064-460c-951e-e32a6292acee",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341446142
+      }
+    ],
+    "7.3 Final checkpoint": [
+      {
+        "executionId": "ee45c6cb-1064-460c-951e-e32a6292acee",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341446198
+      }
     ]
   }
 }

@@ -51,6 +51,8 @@ class FakeSeparator:
 
     def voice(self, gained: Audio, *, vocal: bool) -> Audio | None:
         self.calls.append("voice")
+        # RealSeparator reads `gained.samples`; a bare array broke the content screen in the full run
+        assert isinstance(gained, Audio), "voice() takes an Audio, as the real separator does"
         if not vocal or self.record.voice is None:
             return None
         return self._maybe_quiet(self.record.voice, self.silent_voice)

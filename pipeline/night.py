@@ -607,7 +607,7 @@ class _Night:
                     def isolate_one(side: str = side, original: originals_mod.Original = original) -> None:
                         if self.separator is None:
                             raise screen_mod.ScreenFailed("no separator")
-                        voice = self.separator.voice(self._screen_record(original), vocal=True)
+                        voice = self.separator.voice(Audio(self._screen_record(original)), vocal=True)
                         if voice is None:
                             raise screen_mod.ScreenFailed("no voice")
                         p = voice_dir / f"{len(voices)}.npy"

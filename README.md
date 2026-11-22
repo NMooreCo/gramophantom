@@ -6,7 +6,7 @@ The shop opens on 1925. Every US recording published in 1925 entered the US publ
 
 **Our reading of US law, not legal advice.** Outside the US the song can still be protected.
 
-Status as of 22 November 2026: the code, the specs and the automated tests are done. The manual browser checks for the app (record-shop task 14) and the full local run of the audio pipeline over the whole queue (pipeline task 7) are still open. The Worker's config deliberately has no domains yet, and `gramophantom.com` stays on its holding-page Worker until launch.
+Status as of 22 November 2026: the code, the specs and the automated tests are done. The full local run of the audio pipeline over the whole queue is done (33 sides, 298 files accepted locally, 54 stem reasons withheld, content screen re-run for the 8 that failed). The manual browser checks for the app (record-shop task 14) are still open, and nothing from the run is published remotely yet. The Worker's config deliberately has no domains yet, and `gramophantom.com` stays on its holding-page Worker until launch.
 
 ## What is in it
 
@@ -80,7 +80,9 @@ The routes ask one `Policy` ([`src/catalog/policy.ts`](src/catalog/policy.ts)) w
 9. **Content screen** ([`screen.py`](pipeline/screen.py)). Whisper large-v3 transcribes vocal sides and flags categories and times for a person to hear. It records no term or transcript, and it does not set a rating.
 10. **Manifest and publish.** Every published stem records the model, version and settings that made it. The pipeline writes a manifest and hands it to `npm run catalog:publish`.
 
-A first local run on two records (one vocal, one instrumental) was accepted by the publisher: 16 files in all. It withheld one piano stem (a WAV and an MP3) because it correlated too closely with the band. The run over the whole queue has not been done yet.
+A first local run on two records (one vocal, one instrumental) was accepted by the publisher: 16 files in all. It withheld one piano stem (a WAV and an MP3) because it correlated too closely with the band. The run over the whole queue (22 November 2026, local only, no `--remote`) processed 33 more sides in 3 h 23 min with exit code 0. The publisher accepted 298 files and refused none; 54 stem reasons were withheld across 46 stems, and 8 sides failed their content screen. Those 8 failed because the screen handed the separator a bare array instead of an `Audio`; that is fixed, and the screen was re-run for the 8 on its own. Peak GPU memory was about 26.2 GiB of 32 GiB. The per-side figures are in [`.kiro/specs/pipeline/full-run-summary.md`](.kiro/specs/pipeline/full-run-summary.md). Nothing has been deployed or published to the remote catalog.
+
+The term list is a JSON file in the `gramophantom-terms/1` format (a `terms` array of `term` and `category`), kept outside the repo. The pipeline only ever writes categories and timestamps from it.
 
 **Licences** ([`pipeline/LICENSES.md`](pipeline/LICENSES.md), [`pipeline/models.json`](pipeline/models.json)). The pipeline is a back-end tool that runs on one PC and is never distributed, and nothing from `pipeline/` ships in the browser bundle or the Worker. That matters for four reasons:
 
@@ -237,7 +239,7 @@ It needs an NVIDIA GPU, the model weights, the hand-downloaded originals and a s
    {
      "weightsFolder": "D:\\gramophantom\\models",
      "originalsManifest": "D:\\gramophantom\\originals-manifest.json",
-     "termList": "D:\\gramophantom\\term-list.txt",
+     "termList": "D:\\gramophantom\\terms.json",
      "catalogFile": "data\\catalog\\launch-catalog.json",
      "npmPath": "C:\\Program Files\\nodejs\\npm.cmd",
      "ffmpegPath": "C:\\ffmpeg\\bin\\ffmpeg.exe",
