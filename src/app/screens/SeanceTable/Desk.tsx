@@ -1,89 +1,122 @@
-// Below the table: the step grid, the pads, the tempo dial and the offering button. Visuals only
-// for now. Nothing here plays, records or exports, so nothing here is a working control.
+// Below the table: play and stop, the session tempo, the step grid, the chop pads, the phrase card
+// and the offering link. Everything arrives through `table` (the useTable result), so the Desk
+// renders statically when handed any object of that shape.
 
-const DRUM_ROWS = ["Kick", "Snare", "Closed hat", "Open hat"] as const;
-const STEPS = 16;
-const PADS = 8;
-const TEMPO = 90;
+import { togglePattern } from "../../audio/grid.js";
+import type { PhraseSelection } from "../../audio/chop.js";
+import { exportHash } from "../../lib/route.js";
+import { PhraseCard } from "./PhraseCard.js";
+import type { PhraseTrack } from "./PhraseCard.js";
+import { Pads } from "./Pads.js";
+import { StepGrid } from "./StepGrid.js";
+import { TempoControl } from "./TempoControl.js";
+import type { UseTable } from "./useTable.js";
 
-// The dial sweeps 270 degrees, from 40 to 200 beats a minute.
-const MIN_BPM = 40;
-const MAX_BPM = 200;
-
-function dialAngle(bpm: number): number {
-  return -135 + ((bpm - MIN_BPM) / (MAX_BPM - MIN_BPM)) * 270;
+export interface DeskProps {
+  /** The record's id. The offering link needs it. */
+  recordId?: string | undefined;
+  /** The rights gate cleared this record. An arriving record gets no offering link. */
+  cleared: boolean;
+  table: UseTable;
 }
 
-export function Desk() {
+/** Changes when any Track's lock or the session tempo changes, so the phrase card re-renders its pads. */
+export function lockKey(table: Pick<UseTable, "state">): string {
+  const { tempo, tracks } = table.state;
+  const locks = tracks
+    .filter((t) => t.locked)
+    .map((t) => `${t.kind}:${t.lock?.rate ?? 1}`)
+    .join(",");
+  return `${tempo}|${locks}`;
+}
+
+export function Desk({ recordId, cleared, table }: DeskProps) {
+  const { state, status } = table;
+  const ready = status === "ready";
+  const failed = status === "failed";
+
+  const phraseTracks: PhraseTrack[] = state.tracks.map((t) => ({
+    kind: t.kind,
+    label: t.label,
+    buffer: t.status === "ready" ? (table.getBuffers().get(t.kind) ?? null) : null,
+  }));
+
+  const sliced = state.phrase
+    ? { kind: state.phrase.kind, selection: { start: state.phrase.start, end: state.phrase.end } }
+    : null;
+
+  const slice = (selection: PhraseSelection, kind: string): void => {
+    void table.setPhrase({ kind, start: selection.start, end: selection.end });
+  };
+
+  // The engine re-renders the pads itself when a lock or the tempo changes, so a request for the
+  // phrase it already holds is answered without a second render (a second setPhrase would clear
+  // the pads that are still sounding good).
+  const render = async (selection: PhraseSelection, kind: string): Promise<void> => {
+    const held = table.state.phrase;
+    if (held && held.kind === kind && held.start === selection.start && held.end === selection.end) return;
+    await table.setPhrase({ kind, start: selection.start, end: selection.end });
+  };
+
   return (
     <section className="st-desk" aria-label="Rhythm and chops">
+      {failed ? (
+        <p className="st-failed" role="alert">
+          {table.message}{" "}
+          <button type="button" className="link-button" onClick={table.retry}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+
       <div className="st-card st-grid-card">
         <h2 className="st-heading">Steps</h2>
-        <div className="st-grid" role="group" aria-label="Sixteen-step grid, four drum rows. Not playable yet.">
-          {DRUM_ROWS.map((name) => (
-            <div className="st-grid-row" key={name}>
-              <span className="st-grid-label">{name}</span>
-              <span className="st-steps" aria-hidden="true">
-                {Array.from({ length: STEPS }, (_, i) => (
-                  <span key={i} className={`st-step${Math.floor(i / 4) % 2 === 0 ? " st-step-odd" : ""}`} />
-                ))}
-              </span>
-            </div>
-          ))}
-        </div>
+        <StepGrid
+          pattern={state.pattern}
+          playingStep={state.step}
+          disabled={!ready}
+          onToggle={(voice, step) => table.setPattern(togglePattern(state.pattern, voice, step))}
+        />
+      </div>
+
+      <div className="st-card st-phrase-card">
+        <PhraseCard
+          tracks={phraseTracks}
+          sliced={sliced}
+          renderKey={lockKey(table)}
+          onSlice={slice}
+          render={render}
+        />
       </div>
 
       <div className="st-card st-pads-card">
         <h2 className="st-heading">Pads</h2>
-        <div className="st-pads">
-          {Array.from({ length: PADS }, (_, i) => (
-            <button key={i} type="button" className="st-pad" aria-disabled="true" aria-label={`Pad ${i + 1}, not playable yet`}>
-              {i + 1}
-            </button>
-          ))}
-        </div>
+        <Pads mapped={ready && state.padsReady} busy={state.padsBusy} onPlay={(i) => void table.playPad(i)} />
       </div>
 
       <div className="st-card st-dial-card">
         <h2 className="st-heading">Tempo</h2>
-        <div className="st-dial" role="img" aria-label={`Tempo dial, ${TEMPO} beats a minute. Not adjustable yet.`}>
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            {Array.from({ length: 28 }, (_, i) => {
-              const a = ((-135 + (i / 27) * 270) * Math.PI) / 180;
-              const long = i % 9 === 0;
-              const r1 = 52;
-              const r2 = long ? 44 : 48;
-              return (
-                <line
-                  key={i}
-                  className="dial-tick"
-                  x1={60 + Math.sin(a) * r1}
-                  y1={60 - Math.cos(a) * r1}
-                  x2={60 + Math.sin(a) * r2}
-                  y2={60 - Math.cos(a) * r2}
-                />
-              );
-            })}
-            <circle className="dial-knob" cx="60" cy="60" r="34" />
-            <circle className="dial-cap" cx="60" cy="60" r="26" />
-            <g transform={`rotate(${dialAngle(TEMPO)} 60 60)`}>
-              <line className="dial-pointer" x1="60" y1="60" x2="60" y2="32" />
-            </g>
-          </svg>
-          <p className="st-bpm">
-            <span className="st-bpm-number">{TEMPO}</span> BPM
-          </p>
-        </div>
+        <button
+          type="button"
+          className="st-play"
+          disabled={!ready}
+          onClick={() => (state.playing ? table.stop() : void table.play())}
+        >
+          {state.playing ? "Stop" : "Play"}
+        </button>
+        <fieldset className="st-fieldset" disabled={!ready}>
+          <TempoControl tempo={state.tempo} onChange={table.setTempo} />
+        </fieldset>
       </div>
 
-      <div className="st-offering">
-        <button type="button" className="st-offer" aria-disabled="true" aria-describedby="st-offer-note">
-          Leave an offering
-        </button>
-        <p className="st-offer-note" id="st-offer-note">
-          The offering table is still being laid.
-        </p>
-      </div>
+      {cleared && recordId !== undefined ? (
+        <div className="st-offering">
+          <a className="st-offer" href={exportHash(recordId)}>
+            Leave an offering
+          </a>
+          <p className="st-offer-note">Stems and the provenance file, to take with you.</p>
+        </div>
+      ) : null}
     </section>
   );
 }

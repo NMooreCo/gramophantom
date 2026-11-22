@@ -4,6 +4,8 @@
 /* ── The room: one lamp, one table ──────────────────────── */
 
 .st-room {
+  /* How long a stem takes to rise out of the record (requirement 3.8: 600 to 1200 ms). */
+  --rise: 900ms;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -127,11 +129,12 @@
 
 .st-ribbon {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.3rem 0.4rem 0.3rem 1.1rem;
-  border-radius: 999px;
+  gap: 0.2rem 0.75rem;
+  padding: 0.3rem 0.5rem 0.3rem 1.1rem;
+  border-radius: 1.6rem;
   background: linear-gradient(90deg, #d9892b, #ffd9a0 50%, #d9892b);
   color: var(--ink);
   box-shadow:
@@ -142,7 +145,7 @@
     color 0.5s ease,
     box-shadow 0.5s ease;
   /* Rising out of the record, one after another. */
-  animation: ribbon-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: ribbon-rise var(--rise) cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 0.35s);
 }
 
@@ -222,6 +225,8 @@
 .st-toggle:focus-visible,
 .st-pad:focus-visible,
 .st-offer:focus-visible,
+.st-play:focus-visible,
+.st-phrase-slice:focus-visible,
 .st-preview:focus-visible {
   outline: 3px solid var(--candle-soft);
   outline-offset: 2px;
@@ -247,28 +252,143 @@
   cursor: pointer;
 }
 
+/* ── Ribbon details: status, lock, tempo line, unavailable ── */
+
+.st-ribbon-status {
+  flex: none;
+  font-family: var(--plain);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.st-status-loading {
+  font-style: italic;
+}
+
+.st-ribbon-quiet .st-ribbon-status {
+  color: var(--cream-dim);
+}
+
+.st-ribbon-unavailable {
+  background: #241810;
+  color: var(--cream-dim);
+  box-shadow: 0 0 0 1px var(--cream-dim);
+  border-style: dashed;
+}
+
+.st-ribbon-unavailable .st-ribbon-status {
+  color: var(--cream);
+}
+
+.st-ribbon-unavailable .st-toggle {
+  border-color: var(--cream-dim);
+  color: var(--cream-dim);
+}
+
+.st-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.st-lock[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--candle-soft);
+}
+
+.st-ribbon-quiet .st-lock[aria-pressed="true"] {
+  border-color: var(--candle-soft);
+  background: var(--candle-soft);
+  color: var(--ink);
+}
+
+.st-ribbon-tempo {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.75rem;
+  font-family: var(--plain);
+  font-size: 0.8rem;
+}
+
+.st-tempo-text {
+  font-weight: 700;
+}
+
+.st-tempo-rate {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-tempo-error {
+  flex-basis: 100%;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.st-ribbon-quiet .st-tempo-error,
+.st-ribbon-unavailable .st-tempo-error {
+  color: #ffb3a7;
+}
+
+.st-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A Track dragged over the table: the table says it will take it. */
+.st-table-over {
+  outline: 3px dashed var(--candle-soft);
+  outline-offset: -10px;
+  box-shadow:
+    inset 0 0 0 10px rgba(0, 0, 0, 0.18),
+    inset 0 0 46px rgba(255, 179, 71, 0.45),
+    0 18px 26px rgba(0, 0, 0, 0.6);
+}
+
 /* ── Below the table ────────────────────────────────────── */
 
 .st-desk {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   grid-template-areas:
+    "failed failed"
     "steps steps"
+    "phrase phrase"
     "pads dial"
     "offer offer";
   gap: 1.25rem 1.5rem;
   margin-top: 1rem;
+  width: 100%;
 }
 
 .st-card {
+  min-width: 0;
   padding: 0.9rem 1rem 1.1rem;
   border-top: 4px solid var(--wood);
   border-bottom: 8px solid var(--wood-dark);
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 179, 71, 0.04));
 }
 
+.st-failed {
+  grid-area: failed;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid #ffb3a7;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--cream);
+}
+
 .st-grid-card {
   grid-area: steps;
+}
+.st-phrase-card {
+  grid-area: phrase;
 }
 .st-pads-card {
   grid-area: pads;
@@ -287,6 +407,11 @@
   font-size: 1.15rem;
   font-style: italic;
   font-weight: 400;
+}
+
+/* The step grid. Below 640px it scrolls sideways inside its card; the page does not. */
+.st-grid-scroll {
+  padding: 4px;
 }
 
 .st-grid {
@@ -314,16 +439,46 @@
 }
 
 .st-step {
+  min-width: 24px;
   height: 1.7rem;
-  border: 1px solid #4a3a2a;
+  padding: 0;
+  border: 1px solid #8f7b55;
   border-radius: 2px;
   background: #1c1612;
+  cursor: pointer;
 }
 
 .st-step-odd {
   background: #2e2218;
 }
 
+.st-step-on {
+  border-color: var(--candle-soft);
+  background: var(--candle);
+}
+
+/* The step playing now: a static outline, the same with or without reduced motion. */
+.st-step-playing {
+  box-shadow: 0 0 0 2px var(--cream);
+}
+
+.st-step:focus-visible {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.st-step-on:focus-visible {
+  outline-color: var(--cream);
+}
+
+.st-step:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Pads: 4 by 2, never wider than the card, so nothing scrolls sideways at 360px. */
 .st-pads {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -331,6 +486,8 @@
 }
 
 .st-pad {
+  min-width: 0;
+  min-height: 2.75rem;
   aspect-ratio: 1.15;
   border: 1px solid #1e130b;
   border-radius: 6px;
@@ -339,55 +496,181 @@
   color: var(--cream);
   font-family: var(--display);
   font-size: 1.3rem;
-  cursor: default;
+  cursor: pointer;
 }
 
-.st-dial {
+.st-pad:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--wood-dark);
+}
+
+.st-pad:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Tempo and transport */
+.st-dial-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 0.75rem;
+  align-items: flex-start;
 }
 
-.st-dial svg {
-  display: block;
-  width: 7.5rem;
+.st-play {
+  min-width: 6rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.4rem;
+  border: 1px solid var(--candle);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffc56e, var(--candle));
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.dial-tick {
-  stroke: var(--cream-dim);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-.dial-knob {
-  fill: var(--wood-light);
-  stroke: #1e130b;
-  stroke-width: 2;
-}
-.dial-cap {
-  fill: #2a2018;
-  stroke: #0e0906;
-  stroke-width: 1.5;
-}
-.dial-pointer {
-  stroke: var(--candle-soft);
-  stroke-width: 4;
-  stroke-linecap: round;
+.st-play:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.st-bpm {
-  margin: 0.25rem 0 0;
+.st-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.st-fieldset:disabled {
+  opacity: 0.6;
+}
+
+.st-tempo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.st-tempo-label {
   color: var(--cream);
   font-size: 0.9rem;
 }
 
-.st-bpm-number {
-  color: var(--candle-soft);
-  font-family: var(--display);
-  font-size: 1.6rem;
-  font-weight: 700;
+.st-tempo-input,
+.st-phrase-input,
+.st-phrase-select {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--cream-dim);
+  border-radius: 3px;
+  background: #1c1612;
+  color: var(--cream);
+  font-family: var(--plain);
+  font-size: 1rem;
+}
+
+.st-tempo-input {
+  width: 6rem;
   font-variant-numeric: tabular-nums;
 }
 
+.st-tempo-input[aria-invalid="true"] {
+  border-color: #ffb3a7;
+}
+
+.st-tempo-input:focus-visible,
+.st-phrase-input:focus-visible,
+.st-phrase-select:focus-visible {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: 2px;
+}
+
+/* The note reserves its line so a message does not push the card around. */
+.st-tempo-note {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: 0.85rem;
+}
+
+.st-tempo-input[aria-invalid="true"] ~ .st-tempo-note {
+  color: #ffb3a7;
+}
+
+/* Phrase card */
+.st-phrase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.st-phrase-title {
+  margin: 0;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.st-phrase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+}
+
+.st-phrase-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--cream);
+  font-size: 0.85rem;
+}
+
+.st-phrase-input {
+  width: 7rem;
+}
+
+.st-phrase-wave {
+  min-height: 80px;
+  border: 1px solid #4a3a2a;
+  background: #1c1612;
+}
+
+.st-phrase-slice {
+  min-height: 2.5rem;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--candle);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--candle-soft);
+  font-family: var(--plain);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-phrase-note,
+.st-phrase-hint {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: 0.85rem;
+}
+
+.st-phrase-error {
+  min-height: 1.4em;
+  margin: 0;
+  color: #ffb3a7;
+  font-size: 0.9rem;
+}
+
+/* The offering link */
 .st-offering {
   display: flex;
   flex-direction: column;
@@ -397,6 +680,7 @@
 }
 
 .st-offer {
+  display: inline-block;
   padding: 0.7rem 2rem;
   border: 1px solid var(--candle);
   border-radius: 3px;
@@ -407,8 +691,9 @@
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.04em;
+  text-decoration: none;
   box-shadow: 0 0 18px rgba(255, 179, 71, 0.35);
-  cursor: default;
+  cursor: pointer;
 }
 
 .st-offer-note {
@@ -417,16 +702,19 @@
   font-size: 0.85rem;
 }
 
-/* ── Reduced motion: ribbons fade in without rising, the lamp hangs still ── */
+/* ── Reduced motion: ribbons fade in without rising (200 ms at most), the lamp hangs still ── */
 
 @media (prefers-reduced-motion: reduce) {
   .st-lamp {
     animation: none;
   }
   .st-ribbon {
-    animation: ribbon-fade 0.8s ease both;
-    animation-delay: calc(var(--i, 0) * 0.2s);
+    animation: ribbon-fade 200ms ease both;
+    animation-delay: 0s;
     transition: none;
+  }
+  .st-pad:active:not(:disabled) {
+    transform: none;
   }
 }
 
@@ -442,10 +730,18 @@
   .st-desk {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "failed"
       "steps"
+      "phrase"
       "pads"
       "dial"
       "offer";
+  }
+  .st-grid-scroll {
+    overflow-x: auto;
+  }
+  .st-grid {
+    min-width: 30rem;
   }
   .st-grid-row {
     grid-template-columns: 3.6rem minmax(0, 1fr);

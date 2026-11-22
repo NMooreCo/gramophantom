@@ -1,11 +1,15 @@
-import { useEffect, useReducer, useRef } from "react";
-import type WaveSurfer from "wavesurfer.js";
-import { initialPlayback, playbackReducer } from "../../lib/playback.js";
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import { createNeedle, absoluteUrl } from "../../engine/needle.js";
+import type { Needle } from "../../engine/needle.js";
+import * as room from "../../engine/room.js";
+import type { WaveformHandle } from "../../engine/waveform.js";
+import { initialPlayback, needleIsDown, playbackReducer } from "../../lib/playback.js";
 import type { PlaybackAction, PlaybackState, Version } from "../../lib/playback.js";
 
-// The glue between the playback state and wavesurfer. The state module decides what is happening;
-// this hook only makes the audio agree with it. wavesurfer is imported on the first needle drop,
-// so a record that is never played (or is sealed) requests no audio and loads no player code.
+// The glue between the playback state and the needle. The state module decides what is happening;
+// this hook makes the audio agree with it. The audio start (dispatch, room.ensure, connect, play)
+// runs synchronously in the click turn, before any await, so the browser counts it as the gesture.
+// The waveform module (wavesurfer) loads at sleeve open, never in the click.
 
 const WAVE_COLOR = "rgba(205, 185, 149, 0.45)";
 const PROGRESS_COLOR = "#ffb347";
@@ -13,6 +17,12 @@ const PROGRESS_COLOR = "#ffb347";
 export interface Player {
   state: PlaybackState;
   dispatch: (action: PlaybackAction) => void;
+  /** Drop the needle. `at` is the click's `event.timeStamp`. */
+  drop: (at?: number) => void;
+  /** Lift the needle, keeping the position. */
+  lift: () => void;
+  /** Choose the clean or dust take: it starts at 0:00 if the needle is down, else it is only armed. */
+  switchTake: (version: Version) => void;
 }
 
 export function usePlayer(
@@ -22,79 +32,138 @@ export function usePlayer(
   versions: readonly Version[],
 ): Player {
   const [state, dispatch] = useReducer(playbackReducer, undefined, () => initialPlayback(playable, versions));
-  const url = playable ? urlFor(state.version) : null;
   const stateRef = useRef(state);
   stateRef.current = state;
-  const wave = useRef<WaveSurfer | null>(null);
-  const loadedUrl = useRef<string | null>(null);
-  const alive = useRef(true);
+  const urlForRef = useRef(urlFor);
+  urlForRef.current = urlFor;
+  const needle = useRef<Needle | null>(null);
+  const wave = useRef<WaveformHandle | null>(null);
+  const waveToken = useRef(0);
+  const alive = useRef(false);
 
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
+  const attachWave = useCallback(
+    (url: string) => {
+      const token = ++waveToken.current;
       wave.current?.destroy();
       wave.current = null;
-      loadedUrl.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!playable || url === null) return;
-
-    async function start(target: string) {
-      const { default: Wave } = await import("wavesurfer.js");
-      const host = container.current;
-      if (!alive.current || host === null) return;
-      let ws = wave.current;
-      if (ws === null) {
-        ws = Wave.create({
-          container: host,
+      void import("../../engine/waveform.js").then(({ attachWaveform }) => {
+        const el = needle.current?.element;
+        const host = container.current;
+        if (!alive.current || token !== waveToken.current || !el || !host) return;
+        wave.current = attachWaveform(el, host, absoluteUrl(url), {
           height: 88,
           waveColor: WAVE_COLOR,
           progressColor: PROGRESS_COLOR,
-          cursorWidth: 0,
-          barWidth: 2,
-          barGap: 1,
-          barRadius: 1,
-          normalize: true,
-          interact: false,
         });
-        ws.on("ready", (duration) => dispatch({ type: "loaded", duration }));
-        ws.on("timeupdate", (seconds) => dispatch({ type: "time", seconds }));
-        ws.on("finish", () => dispatch({ type: "finished" }));
-        ws.on("error", () => dispatch({ type: "failed" }));
-        wave.current = ws;
-      }
-      if (loadedUrl.current === target) return;
-      ws.pause();
-      loadedUrl.current = target;
-      try {
-        await ws.load(target);
-      } catch {
-        if (alive.current && loadedUrl.current === target) {
-          loadedUrl.current = null;
-          dispatch({ type: "failed" });
-        }
-      }
-    }
+      });
+    },
+    [container],
+  );
 
-    const { phase } = state;
-    if (phase === "loading") {
-      void start(url);
-    } else if (phase === "playing") {
-      const ws = wave.current;
-      if (ws !== null) {
-        if (stateRef.current.progress === 0) ws.setTime(0);
-        // A browser may refuse to start audio; the needle then lifts and the next press tries again.
-        ws.play().catch(() => dispatch({ type: "lift" }));
-      }
-    } else if (phase === "paused" || phase === "ended" || phase === "idle" || phase === "error") {
-      wave.current?.pause();
-      // A new take or a failed load must be fetched afresh the next time.
-      if (phase === "error" || phase === "idle") loadedUrl.current = null;
+  // Arm on mount of a playable record; clean up on unmount.
+  useEffect(() => {
+    if (!playable) return;
+    const url = urlForRef.current(stateRef.current.version);
+    if (url === null) {
+      dispatch({ type: "failed" });
+      return;
     }
-  }, [state.phase, url, playable, container]);
+    alive.current = true;
+    const n = createNeedle();
+    needle.current = n;
+    n.arm(url);
+    const el = n.element;
+    const offs = [
+      n.on("canplay", () => {
+        const d = n.element?.duration;
+        dispatch(d !== undefined && Number.isFinite(d) ? { type: "canplay", duration: d } : { type: "canplay" });
+      }),
+      n.on("playing", () => dispatch({ type: "playing" })),
+      n.on("waiting", () => dispatch({ type: "waiting" })),
+      n.on("ended", () => dispatch({ type: "finished" })),
+      n.on("error", () => {
+        n.pause();
+        dispatch({ type: "lift" });
+        dispatch({ type: "failed" });
+      }),
+    ];
+    const onTime = () => dispatch({ type: "time", seconds: n.position });
+    el?.addEventListener("timeupdate", onTime);
+    attachWave(url);
 
-  return { state, dispatch };
+    return () => {
+      alive.current = false;
+      waveToken.current++;
+      for (const off of offs) off();
+      el?.removeEventListener("timeupdate", onTime);
+      wave.current?.destroy();
+      wave.current = null;
+      n.dispose();
+      needle.current = null;
+      if (!room.isSeanceOpen()) void room.suspend();
+    };
+  }, [playable, attachWave]);
+
+  const start = useCallback((at?: number) => {
+    const n = needle.current;
+    if (n === null) return;
+    const fail = () => {
+      n.pause();
+      dispatch({ type: "lift" });
+      dispatch({ type: "failed" });
+    };
+    try {
+      room.ensure();
+      n.connect();
+      n.play(at).catch((e: unknown) => {
+        // A lift before the sound began aborts play(); that is not a failure.
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        fail();
+      });
+    } catch {
+      fail();
+    }
+  }, []);
+
+  const drop = useCallback(
+    (at?: number) => {
+      const s = stateRef.current;
+      const n = needle.current;
+      if (!s.playable || n === null || needleIsDown(s)) return;
+      const el = n.element;
+      if (s.phase === "error") {
+        const url = urlForRef.current(s.version);
+        if (url === null) return;
+        n.setTake(url);
+      } else if (s.phase === "ended" && el) {
+        el.currentTime = 0;
+      }
+      dispatch({ type: "drop", canPlay: (el?.readyState ?? 0) >= 3 && s.phase !== "error" });
+      start(at);
+    },
+    [start],
+  );
+
+  const lift = useCallback(() => {
+    needle.current?.pause();
+    dispatch({ type: "lift" });
+  }, []);
+
+  const switchTake = useCallback(
+    (version: Version) => {
+      const s = stateRef.current;
+      const n = needle.current;
+      if (n === null || !s.versions.includes(version) || version === s.version) return;
+      const url = urlForRef.current(version);
+      if (url === null) return;
+      const down = needleIsDown(s);
+      dispatch({ type: "version", version });
+      n.setTake(url);
+      attachWave(url);
+      if (down) start();
+    },
+    [attachWave, start],
+  );
+
+  return { state, dispatch, drop, lift, switchTake };
 }

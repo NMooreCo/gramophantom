@@ -3,9 +3,10 @@ import { parseHash } from "./lib/route.js";
 import type { Route } from "./lib/route.js";
 import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
 import { SeanceTable } from "./screens/SeanceTable/SeanceTable.js";
+import { ExportSheet } from "./screens/ExportSheet/ExportSheet.js";
 import { Turntable } from "./screens/Turntable/Turntable.js";
 
-// Three places, chosen by the URL hash: the shop floor, a record's turntable and its séance table. The floor stays
+// Four places, chosen by the URL hash: the shop floor, a record's turntable, its séance table and its export sheet. The floor stays
 // mounted (hidden) once visited, so Back returns to the same open crates and scroll position.
 
 function useRoute(): Route {
@@ -66,6 +67,7 @@ export function App() {
       ) : null}
       {route.screen === "record" ? <Turntable key={route.id} id={route.id} /> : null}
       {route.screen === "seance" ? <SeanceTable key={route.id} id={route.id} /> : null}
+      {route.screen === "export" ? <ExportSheet key={route.id} id={route.id} /> : null}
     </div>
   );
 }

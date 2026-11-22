@@ -537,6 +537,476 @@
         "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
         "timestamp": 1795320722537
       }
+    ],
+    "6.2 MANUAL - Owner runs the spike in the browser": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321432406
+      }
+    ],
+    "6.3 Record the spike result and any fallback change": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321434742
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321533771
+      }
+    ],
+    "6. Spike": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321533822
+      }
+    ],
+    "7. Checkpoint - Owner reviews the spike result": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321536505
+      }
+    ],
+    "9.1 Create `src/app/engine/room.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321543093
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321609452
+      }
+    ],
+    "8.1 Update the Shop floor": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321543142
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321609491
+      }
+    ],
+    "9.3 Create `src/app/engine/waveform.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321543204
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321609777
+      }
+    ],
+    "9.4 Create the development-only click-to-sound readout": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321543344
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321610580
+      }
+    ],
+    "9.5 Change `ToneArm.tsx` to pass the event time": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321543991
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321611076
+      }
+    ],
+    "10.1 Create `engine/stems.ts` and the stretcher type declarations": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321615145
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321680910
+      }
+    ],
+    "10.3 Create `engine/drums.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321615346
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321680955
+      }
+    ],
+    "10.6 Create `StepGrid.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321616146
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321681557
+      }
+    ],
+    "10.7 Create `TempoControl.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321616646
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321682346
+      }
+    ],
+    "10.9 Create `Pads.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321617272
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321682758
+      }
+    ],
+    "11.1 Create `ConfirmUs.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321691266
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321737572
+      }
+    ],
+    "11.2 Create `runExport.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321691313
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321737614
+      }
+    ],
+    "9.2 Create `src/app/engine/needle.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321740427
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321864553
+      }
+    ],
+    "10.2 Create `engine/stretcher.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321741222
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321864498
+      }
+    ],
+    "10.8 Update `Ribbons.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321742036
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321865554
+      }
+    ],
+    "10.10 Create `PhraseCard.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321742586
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321865091
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323453224
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323508413
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323511197
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323534136
+      }
+    ],
+    "11.3 Create `ExportSheet.tsx` and `export.css`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321743282
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321864449
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323453153
+      },
+      {
+        "executionId": "03324c2f-cd94-4218-9aa6-4de7f0d1df7a",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795323534711
+      }
+    ],
+    "8.2 Write Shop floor tests": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321869462
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321965320
+      }
+    ],
+    "8. Shop floor": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321965385
+      }
+    ],
+    "9.6 Rewrite `usePlayer.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321968085
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322264585
+      }
+    ],
+    "10.4 Create `engine/table.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321968874
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322264477
+      }
+    ],
+    "11.4 Render the export route in `App.tsx`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795321969547
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322264527
+      }
+    ],
+    "9.7 Update `Turntable.tsx` and `turntable.css`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322267573
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322356235
+      }
+    ],
+    "10.5 Create `useTable.ts`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322268117
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322356470
+      }
+    ],
+    "11.5 Write export sheet tests": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322268784
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322356967
+      }
+    ],
+    "11. Export sheet": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322357012
+      }
+    ],
+    "9.8 Write Turntable tests": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322359750
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322566845
+      }
+    ],
+    "10.11 Update `SeanceTable.tsx`, `Desk.tsx` and `seance.css`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322360593
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322566887
+      }
+    ],
+    "9. Turntable and engine": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322566953
+      }
+    ],
+    "10.12 Write séance screen tests": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322570336
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322638450
+      }
+    ],
+    "10. Séance table": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322638494
+      }
+    ],
+    "12.1 Write `scripts/check-bundle.ts` and the `check:bundle` script": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322641219
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322759378
+      }
+    ],
+    "12.2 Write unit tests for `findLeaks`": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322763796
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322841243
+      }
+    ],
+    "12.3 Build, scan and record chunk sizes": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322764409
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322841851
+      }
+    ],
+    "12. Bundle check": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322841889
+      }
+    ],
+    "13. Checkpoint - Automated checks green before manual checks": [
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322844593
+      },
+      {
+        "executionId": "3a3cd804-8a50-44af-a880-aec727c32777",
+        "chatSessionId": "sess_a4bf5b44-3c66-4149-89b7-ebbd9f0b664e",
+        "timestamp": 1795322977455
+      }
     ]
   }
 }

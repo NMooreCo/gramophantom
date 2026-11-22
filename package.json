@@ -5,6 +5,7 @@
     "catalog:import": "tsx src/catalog/cli/import.ts",
     "catalog:publish": "tsx src/catalog/cli/publish.ts",
     "catalog:queue": "tsx src/catalog/cli/queue.ts",
+    "check:bundle": "tsx scripts/check-bundle.ts",
     "check:licenses": "tsx scripts/check-licenses.ts",
     "spike": "vite --config scripts/spike/vite.config.ts",
     "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.cli.json && tsc --noEmit -p scripts/spike/tsconfig.json",

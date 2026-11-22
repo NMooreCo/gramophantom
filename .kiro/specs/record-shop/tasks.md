@@ -251,11 +251,11 @@ Standing constraints for every task:
     - Record the chunk sizes (file, bytes) as "before the engine" in `.kiro/specs/record-shop/bundle-notes.md`
     - _Requirements: 5.8_
 
-- [ ] 6. Spike
+- [x] 6. Spike
   - [x] 6.1 Write the spike harness and note template
     - Create `scripts/spike/index.html` and `scripts/spike/spike.ts`, a page the Vite dev server serves that is never imported by the app and never part of `vite build` (the production bundle check in task 12 fails if its marker `__GRAMOPHANTOM_SPIKE__` appears in a built file). Use small generated buffers only (at most 10 seconds each); no real stems, no network
     - Panels, each with a Run button that prints a JSON result and a plain pass or fail:
-      1. Tone on a native context: count `AudioContext` constructor calls after `import("tone")` (expect 0); `Tone.setContext(nativeAudioContext)`; run `Transport`, `Sequence`, `MembraneSynth`, `NoiseSynth` and `MetalSynth`; connect a Signalsmith node to the same context
+      1. Tone on a native context: count `AudioContext` constructor calls after `import("tone")` (expect 1, closed at once by `Tone.setContext(native, true)`); `Tone.setContext(nativeAudioContext)`; run `Transport`, `Sequence`, `MembraneSynth`, `NoiseSynth` and `MetalSynth`; connect a Signalsmith node to the same context
       2. Signalsmith scheduling: `schedule({ output, rate })` without `input` continues from the current position; read `inputTime` with `setUpdateInterval`; report `latency()`
       3. Signalsmith inside an `OfflineAudioContext` rendering a pad slice (the pre-render path)
       4. Pitch holds: a generated 440 Hz sine stretched offline at rates 1/√2, 1 and √2, with the measured frequency and its offset in cents (autocorrelation or zero-crossing on the rendered buffer), pass at 10 cents or less
@@ -264,158 +264,159 @@ Standing constraints for every task:
     - Create `.kiro/specs/record-shop/spike-notes.md` as a template with a section per panel and per browser (Chrome, Firefox, Safari), each with result and date
     - _Requirements: 4.3, 4.4, 4.9, 5.2, 5.3, 6.1, 6.11_
 
-  - [ ] 6.2 MANUAL - Owner runs the spike in the browser
+  - [x] 6.2 MANUAL - Owner runs the spike in the browser
     - The owner runs `cf dev` in their own terminal (local mode, no `--remote`), opens the spike page in desktop Chrome, and also in Firefox and Safari where available, presses each Run button, and pastes the JSON results into `.kiro/specs/record-shop/spike-notes.md`
     - A fail on any panel is a result, not a mistake; do not hide it
     - _Requirements: 4.3, 4.9, 5.3, 6.11_
 
-  - [ ] 6.3 Record the spike result and any fallback change
+  - [x] 6.3 Record the spike result and any fallback change
     - Read the owner's results from `spike-notes.md` and write a short summary at the top: what held, what failed, and whether the design's fallback applies (Tone on its own wrapper context with a clock offset; recorded real-time pad pre-render; pads at unlocked rates only)
     - If a fallback applies, propose the exact design edit in the note and do not edit `design.md` or the engine tasks until the owner approves it in checkpoint 7
     - _Requirements: 4.9, 5.3, 6.11_
 
-- [ ] 7. Checkpoint - Owner reviews the spike result
+- [x] 7. Checkpoint - Owner reviews the spike result
   - Stop here. Show the owner `.kiro/specs/record-shop/spike-notes.md` and the proposed design change, if any
   - Do not start task 8 or any later task until the owner approves the spike result or the fallback
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Shop floor
-  - [ ] 8.1 Update the Shop floor
+- [x] 8. Shop floor
+  - [x] 8.1 Update the Shop floor
     - `src/app/screens/ShopFloor/ShopFloor.tsx` and `shop.css`: search box (`maxLength` 100, `normalizeQuery`, debounced 500 ms after the last keystroke, no request for an empty or space-only query, crates shown instead), zero-result message with the trimmed query, retry control on every failed request (crates, one crate, arrivals and search separately; each activation repeats only the failed request; listed records stay; no status code or internal detail), arrivals error state, Sealed_Sleeve with the free-on date in words and no play control or audio request, Content_Note on the sleeve, DHAR credit with link
     - Keep Shop floor usable at 360 px with no horizontal scroll, every control on the keyboard with a visible focus
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16_
 
-  - [ ] 8.2 Write Shop floor tests
+  - [x] 8.2 Write Shop floor tests
     - Extend or create `tests/app/screens/shopfloor.test.ts` (`renderToStaticMarkup` and tree walking, with a fake `api`): sealed sleeve shows "January 1, 2027" and no play control; search input has `maxLength=100`; empty query sends no request; zero results shows the query text; failure shows "Try again" and no status code; a retry repeats one request; Content_Note and the archive link are present
     - _Requirements: 1.4, 1.5, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15_
 
-- [ ] 9. Turntable and engine
-  - [ ] 9.1 Create `src/app/engine/room.ts`
+- [x] 9. Turntable and engine
+  - [x] 9.1 Create `src/app/engine/room.ts`
     - The one native `AudioContext`: `ensure()` creates `new AudioContext({ sampleRate: 44100, latencyHint: "interactive" })` on first call and calls `resume()`; nothing creates a context at import time or at sleeve open; `suspend()` when the Turntable unmounts and the séance table is not open
     - _Requirements: 2.3, 2.5_
 
-  - [ ] 9.2 Create `src/app/engine/needle.ts`
+  - [x] 9.2 Create `src/app/engine/needle.ts`
     - One `HTMLAudioElement` per Turntable: `arm(url)` (absolute same-origin URL, `preload = "auto"`, no `crossOrigin`, no context created), `connect()` (`createMediaElementSource` once per element through a `WeakMap`), `play()`, `pause()` keeping `currentTime`, take switch by `src` and `load()`, `ended` and `error` events, `dispose()` that pauses, clears `src` and calls `load()`
     - `usePlayer.drop` runs the audio start synchronously in the click turn, before any `await`: dispatch, `room.ensure()`, `connect()`, `play()`
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.8_
 
-  - [ ] 9.3 Create `src/app/engine/waveform.ts`
+  - [x] 9.3 Create `src/app/engine/waveform.ts`
     - After the first `playing` or `canplaythrough` event, fetch the file once more with `priority: "low"`, decode with `new OfflineAudioContext(1, 1, 44100).decodeAudioData`, reduce with `peaksOf`, and call `ws.load(url, [peaks], duration)` on a wavesurfer created with `media: el` and `interact: false`; usable by the chop card
     - _Requirements: 2.3, 6.1_
 
-  - [ ] 9.4 Create the development-only click-to-sound readout
+  - [x] 9.4 Create the development-only click-to-sound readout
     - `src/app/engine/clickToSound.ts` and `src/app/screens/Turntable/DevReadout.tsx`: `t0 = event.timeStamp`; estimate `max(tPlaying, tRunning) + ctx.outputLatency` (else `baseLatency`); readout in whole milliseconds; both modules export the marker `"__GRAMOPHANTOM_DEV_ONLY__"` and contain the visible text "Click to sound"
     - Reach them only through `import.meta.env.DEV ? await import(...) : null` and `import.meta.env.DEV ? lazy(() => import("./DevReadout.js")) : null`, started at sleeve open so the click never awaits them
     - _Requirements: 2.10, 2.11_
 
-  - [ ] 9.5 Change `ToneArm.tsx` to pass the event time
+  - [x] 9.5 Change `ToneArm.tsx` to pass the event time
     - `src/app/screens/Turntable/ToneArm.tsx`: `onDrop(at: number)` passes `e.timeStamp` of the click, key press, or pointer-up of a drag; keep the one real button with `aria-pressed`, the label, the focus ring and the reduced-motion rule
     - _Requirements: 2.1, 2.15, 2.16, 2.17_
 
-  - [ ] 9.6 Rewrite `usePlayer.ts`
+  - [x] 9.6 Rewrite `usePlayer.ts`
     - `src/app/screens/Turntable/usePlayer.ts` drives `needle.ts` and the reducer from task 1.22: arm on mount of a cleared record, `drop(at)` as in 9.2, lift keeps position, take switch (start the other take from 0:00 with the needle down, only arm it if the needle was up), `error` and a rejected `play()` become `failed` and lift the needle, unmount cleanup; start the wavesurfer import and the dev module at sleeve open
     - _Requirements: 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.14_
 
-  - [ ] 9.7 Update `Turntable.tsx` and `turntable.css`
+  - [x] 9.7 Update `Turntable.tsx` and `turntable.css`
     - `src/app/screens/Turntable/Turntable.tsx` and `turntable.css`: "Loading the record…" line with `role="status"` while `phase === "loading"`; screen-reader status for needle state; a 404 shows "That record is not on the table." with no retry; other errors keep "Try again"; Sealed_Sleeve and free-on date for an arriving record with no needle control and no audio request; clean and dust switch only when both are listed; failure message with retry that keeps the Details; DevReadout only under `import.meta.env.DEV`
     - Keep 360 px layout, keyboard use, labels on icon buttons, and the reduced-motion fade
     - _Requirements: 2.4, 2.7, 2.9, 2.10, 2.11, 2.12, 2.13, 2.14, 2.15, 2.16, 2.17, 8.8_
 
-  - [ ] 9.8 Write Turntable tests
+  - [x] 9.8 Write Turntable tests
     - Extend or create `tests/app/screens/turntable.test.ts` (`renderToStaticMarkup`): `phase: "loading"` renders the loading status; an arriving record renders the sealed sleeve and no arm; a 404 renders no "Try again"; both `clean` and `dust` render the switch, otherwise none; Details, credit and archive link present
     - _Requirements: 2.4, 2.7, 2.9, 2.12, 2.13, 8.8_
 
-- [ ] 10. Séance table
-  - [ ] 10.1 Create `engine/stems.ts` and the stretcher type declarations
+- [x] 10. Séance table
+  - [x] 10.1 Create `engine/stems.ts` and the stretcher type declarations
     - `src/app/engine/signalsmith-stretch.d.ts`: type declarations for the package, which ships none
     - `src/app/engine/stems.ts`: one task per Track, up to 3 at a time; pick `mp3` if listed else `wav`; `fetch` then `arrayBuffer` then `new OfflineAudioContext(2, 1, 44100).decodeAudioData`; a failed fetch or decode sets that Track `unavailable` while the others continue; keep the decoded buffer and give the stretcher a copy of each channel
     - _Requirements: 3.1, 3.13, 9.4_
 
-  - [ ] 10.2 Create `engine/stretcher.ts`
+  - [x] 10.2 Create `engine/stretcher.ts`
     - Signalsmith wrapper, `BufferVoice` and `StretchVoice`, and the offline slice renderer (rate 1 copies slices with `frameRanges`; otherwise render only the phrase window at `rate` inside an `OfflineAudioContext` and cut at `frameRanges`); a failed module load, worklet start or `addBuffers` rejection reports a stretch failure so the Track falls back to its `BufferVoice`; apply any design change approved at checkpoint 7
     - _Requirements: 5.1, 5.3, 5.13, 6.11_
 
-  - [ ] 10.3 Create `engine/drums.ts`
+  - [x] 10.3 Create `engine/drums.ts`
     - Tone.js kit with the five synthesized voices using the design's starting recipes (no sample file); `Tone.Sequence` over 16 steps at `"16n"` reading the pattern from a ref; closed hat chokes open hat; take method signatures from the installed typings
     - _Requirements: 4.3, 4.4, 4.5_
 
-  - [ ] 10.4 Create `engine/table.ts`
+  - [x] 10.4 Create `engine/table.ts`
     - The only module that statically imports `tone`, `signalsmith-stretch` and `wavesurfer.js/plugins/regions`; `Tone.setContext(room.ctx)` once before any Tone node; play at `Tone.now() + LEAD` with one shared start time for `Transport` and every voice; stop and reset; tempo change while playing (`Transport.bpm.value`, and `schedule({ output: now + 0.02, rate })` with no `input` on each locked stretch voice); lock and unlock while playing by swapping at the voice position; per-Track gain with `setTargetAtTime`, driven by `isAudible(effectiveMix(...))`; `prime()` on the first pointer or key event; pad playback with 3 ms fades, polyphonic, and stop of old pad sources when the phrase is replaced; export a marker string so the bundle check can see chunk placement
+    - Spike finding (panel 1, Chromium 156): `import("tone")` builds one stray `AudioContext`, so `Tone.setContext(room.ctx, true)` (the `true` disposes the previous context) is required, not optional. Required unit test for this engine (an exception to the note that engine code is not imported by tests): the table engine's unit test, with a fake Tone module, asserts that the stray context is closed/disposed after `setContext(native, true)`, and that `setContext` is called once, before any Tone node is built
     - _Requirements: 3.4, 3.5, 3.9, 4.3, 4.6, 4.9, 5.1, 5.4, 5.5, 5.6, 5.13, 6.3, 6.4, 6.10, 6.11_
 
-  - [ ] 10.5 Create `useTable.ts`
+  - [x] 10.5 Create `useTable.ts`
     - `src/app/screens/SeanceTable/useTable.ts`: runs `import("../../engine/table.js")` on mount only when the record is cleared and `tracksOf(stems)` is not empty; mirrors engine state into React; a failed chunk load shows "The room would not light. Try again." with no playback and no grid actions
     - _Requirements: 3.1, 3.9, 4.9_
 
-  - [ ] 10.6 Create `StepGrid.tsx`
+  - [x] 10.6 Create `StepGrid.tsx`
     - `role="group"` of 80 `<button aria-pressed>` cells labelled like "Kick, step 3", roving tab stop, `moveCursor` on arrow, Home and End keys, Space and Enter toggle, aria state updated in the same render, static outline for the playing step through `Tone.Draw`, horizontal scroll inside its own card below 640 px with the focus ring kept visible
     - _Requirements: 4.1, 4.2, 4.10_
 
-  - [ ] 10.7 Create `TempoControl.tsx`
+  - [x] 10.7 Create `TempoControl.tsx`
     - Visible label, `parseSessionTempo`, rejected entry keeps the previous tempo and shows "That is not a tempo.", clamp note ("Set to 180, the table's top tempo"), `aria-invalid`, `aria-live="polite"`; default tempo 90
     - _Requirements: 4.7, 4.8_
 
-  - [ ] 10.8 Update `Ribbons.tsx`
+  - [x] 10.8 Update `Ribbons.tsx`
     - `src/app/screens/SeanceTable/Ribbons.tsx`: Track row with label, solo and mute (`aria-pressed`, labels naming Track and action), lock toggle labelled "Lock <track> to the session tempo", tempo line (`describeLock` text, Session BPM and Stretch to 3 places, or "tempo map coming", or "Not locked" with the stretch-failed message), status ("Raising…", ready, "Unavailable" with disabled solo and mute and accessible name "<track>, unavailable"), drag source; solo and mute use `effectiveMix`. The dev preview ribbons stay inline under `import.meta.env.DEV` and stay dev-only
     - _Requirements: 3.1, 3.3, 3.4, 3.5, 3.6, 3.10, 3.11, 3.13, 3.14, 5.1, 5.5, 5.6, 5.7, 5.12, 5.13_
 
-  - [ ] 10.9 Create `Pads.tsx`
+  - [x] 10.9 Create `Pads.tsx`
     - 8 native buttons showing the Pad_Key as text and as accessible name, pointer down plays, `window` key listener while mapped using `padKeyAction` and `isTextEntry`, a held-key set cleared on `keyup` and `blur`, `aria-busy` while a pre-render runs, 4 by 2 grid at 360 px with no horizontal scroll, Tab, Enter and Space work with a visible focus
     - _Requirements: 6.2, 6.3, 6.4, 6.6, 6.7, 6.8, 6.12_
 
-  - [ ] 10.10 Create `PhraseCard.tsx`
+  - [x] 10.10 Create `PhraseCard.tsx`
     - Pick a Track, draw its waveform with `peaksOf` and `ws.load("", [peaks], duration)`, the `regions` plugin with `enableDragSelection` and exactly one region, "Start (s)" and "End (s)" fields mirroring the region, "Slice into pads" calling `validatePhrase`, under 80 ms shows "The phrase must be at least 80 ms long." and changes nothing, a valid selection replaces slices and the pad mapping, pre-render debounced 250 ms with one render in flight and stale ones dropped
     - _Requirements: 6.1, 6.5, 6.9, 6.10, 6.11_
 
-  - [ ] 10.11 Update `SeanceTable.tsx`, `Desk.tsx` and `seance.css`
+  - [x] 10.11 Update `SeanceTable.tsx`, `Desk.tsx` and `seance.css`
     - `SeanceTable.tsx`: guards in order (404 or `status !== "cleared"` shows "That record is not on the table." with no Track, no Summon and no retry; other errors keep "Try again"; a cleared record with no Tracks shows the "spirits haven't been separated yet" note, plus the dev preview ribbons in a development build); `useTable`; artist, title and year credit
     - `Desk.tsx`: compose the new parts; "Leave an offering" becomes `<a href={exportHash(id)}>` for a cleared record, and an arriving record renders no Summon and no "Leave an offering" control
     - `seance.css`: `--rise: 900ms` with the reduced-motion fade of at most 200 ms, styles for the new parts, pads wrapping 4 by 2, focus rings, WCAG 2.2 AA text colours; all séance style changes go here
     - _Requirements: 3.1, 3.2, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.14, 6.12, 8.4_
 
-  - [ ] 10.12 Write séance screen tests
+  - [x] 10.12 Write séance screen tests
     - Extend `tests/app/screens/seance.test.ts` (`renderToStaticMarkup`): a cleared record with voice and band renders exactly two Track rows each with solo, mute and lock; an arriving record renders "not on the table", no Track and no Summon; a Track marked unavailable renders disabled buttons and the text "Unavailable"; no preview ribbons when real stems exist; the Desk link points at the export route; keep the existing cases
     - Add `tests/app/screens/stepgrid.test.ts` for 80 cells and `aria-pressed` states, and `tests/app/screens/pads.test.ts` for 8 pads with key labels
     - _Requirements: 3.1, 3.2, 3.6, 3.12, 3.13, 4.1, 4.2, 6.6, 8.4_
 
-- [ ] 11. Export sheet
-  - [ ] 11.1 Create `ConfirmUs.tsx`
+- [x] 11. Export sheet
+  - [x] 11.1 Create `ConfirmUs.tsx`
     - Native `<dialog>` opened with `showModal()`; says that outside the US the song can still be protected; "Yes, I'll use these in the US" and "Not now"; initial focus on "Not now"; Esc, "Not now" and a backdrop click are all a decline; focus returns to "Leave an offering" on close
     - _Requirements: 7.6, 7.7, 7.9, 7.15_
 
-  - [ ] 11.2 Create `runExport.ts`
+  - [x] 11.2 Create `runExport.ts`
     - Impure with injected `fetchProvenance`, `fetchStem` and `save`, state in `exportReducer`: nothing is requested before `confirm`; provenance first; a 404 on it delivers nothing and shows "That record is not on the table." with no retry; success saves the provenance text unchanged, then each chosen Stem one at a time as the published `wav` bytes; `save` uses an object URL and an `<a download>` and revokes the URL afterwards; a failure marks that file failed, a 404 on a Stem is final, any other failure gets a retry that runs that file only; delivered files, selection and confirmation are kept
     - File names come only from `exportFileName`; the provenance file uses kind `provenance` and `.txt`
     - _Requirements: 7.1, 7.3, 7.5, 7.6, 7.7, 7.8, 7.12, 7.13, 8.8_
 
-  - [ ] 11.3 Create `ExportSheet.tsx` and `export.css`
+  - [x] 11.3 Create `ExportSheet.tsx` and `export.css`
     - Choices from `exportOffer` (voice, band, instruments), disabled export control with the "at least one Stem" text when none is chosen, rule and date in plain words with the exact phrase "our reading of US law, not legal advice", one line that the browser may ask to allow several downloads, artist, title and year credit, DHAR source with a working link, file status lines in an `aria-live="polite"` list, retry per failed file; a locked, arriving, refused or unknown record shows zero download controls and the same message text for all of them; a network error is a separate "Try again" state
     - _Requirements: 7.2, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 8.1, 8.2, 8.3, 8.5_
 
-  - [ ] 11.4 Render the export route in `App.tsx`
+  - [x] 11.4 Render the export route in `App.tsx`
     - `src/app/App.tsx` renders `ExportSheet` for the `export` route from task 1.26
     - _Requirements: 7.1, 8.5_
 
-  - [ ] 11.5 Write export sheet tests
+  - [x] 11.5 Write export sheet tests
     - Create `tests/app/screens/exportsheet.test.ts`: locked, arriving and refused render zero download controls and the same message text; the exact phrase "our reading of US law, not legal advice" is present; the dialog text names that the song can still be protected outside the US
     - Create `tests/app/screens/runExport.test.ts` with fakes: no call before `confirm`; after a decline, zero calls; provenance first, and a 404 on it means zero `save` calls and zero stem requests; the saved provenance bytes equal the response text; a failure on one Stem leaves earlier saves and `retry` calls `fetchStem` for that Stem only; a 404 on a Stem offers no retry
     - _Requirements: 7.1, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.12, 7.13, 8.1, 8.2, 8.3, 8.5, 8.8_
 
-- [ ] 12. Bundle check
-  - [ ] 12.1 Write `scripts/check-bundle.ts` and the `check:bundle` script
+- [x] 12. Bundle check
+  - [x] 12.1 Write `scripts/check-bundle.ts` and the `check:bundle` script
     - Pure exported `findLeaks(files, markers)`; when run directly it scans the built JS under `.cloudflare/output/v1/workers/default/assets` after `vite build` and fails if any file contains `__GRAMOPHANTOM_DEV_ONLY__`, `__GRAMOPHANTOM_SPIKE__`, `Click to sound` or `Development preview: raise placeholder spirits`, or if the entry chunk or any chunk it imports statically contains Tone or the stretcher (falling back to the lazy modules' marker strings if no Vite manifest is emitted); it reports which chunks hold Tone and the stretcher
     - Add `"check:bundle": "tsx scripts/check-bundle.ts"` to `package.json`
     - _Requirements: 2.11, 3.11, 5.8_
 
-  - [ ] 12.2 Write unit tests for `findLeaks`
+  - [x] 12.2 Write unit tests for `findLeaks`
     - Create `tests/app/build/bundle-scan.test.ts` with planted strings: a marker in one file is reported with the file name and marker, a clean set reports nothing, each marker is detected, Tone text in an entry chunk is reported
     - _Requirements: 2.11, 3.11_
 
-  - [ ] 12.3 Build, scan and record chunk sizes
+  - [x] 12.3 Build, scan and record chunk sizes
     - Run `npm run build` then `npm run check:bundle`; append the chunk sizes (file, bytes) as "after the engine" to `.kiro/specs/record-shop/bundle-notes.md` next to the baseline from 5.4, with the difference and where Tone and the stretcher landed
     - _Requirements: 2.11, 3.11, 5.8_
 
-- [ ] 13. Checkpoint - Automated checks green before manual checks
+- [x] 13. Checkpoint - Automated checks green before manual checks
   - From PowerShell run `npm run typecheck`, `npm run test:rights`, `npm run test:catalog`, `npx vitest --run tests/app`, `npm run build` and `npm run check:bundle`
   - Ensure all tests pass, ask the user if questions arise.
   - Make no commit.
@@ -460,6 +461,10 @@ Standing constraints for every task:
     - With the locally seeded cleared record from 14.1: open "Leave an offering", confirm the US dialog appears before any request (Network tab empty until confirmed), decline once and confirm nothing was requested, then confirm and export; check the provenance file is saved first and matches the Provenance_Route text, the WAV files are byte for byte the published files (compare SHA-256 with `Get-FileHash`), the file names carry artist, title, year and kind, and the names open and save on Windows. Fail one Stem on purpose (stop `cf dev` mid-download) and check the retry
     - _Requirements: 7.1, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.12, 7.14_
 
+  - [ ] 14.9 MANUAL (h) - Run the spike in Firefox and Safari
+    - Chrome (Chromium 156) was run for task 6.2. Firefox and Safari were not available then. Run `npm run spike` and open `http://localhost:5199/` in each (Safari needs a Mac or iPhone with the repo; a non-localhost address is not a secure context), press "Run all panels", and record the verdict and numbers per panel in the Firefox and Safari rows of `.kiro/specs/record-shop/spike-notes.md` (and a line in `manual-checks.md`). Expect panel 1 to show one stray `AudioContext` closed at once, as in Chrome. A fail is recorded as found; if one appears, tell the owner, because the design's fallbacks (Tone on its own wrapper context, recorded pad pre-render, pads at unlocked rates only) then come back into play
+    - _Requirements: 4.3, 4.9, 5.3, 6.11_
+
 - [ ] 15. Deferred checklist and pipeline follow-up
   - [ ] 15.1 Write the deferred checklist (not executable now)
     - Create `.kiro/specs/record-shop/deferred-checks.md` listing, each unchecked and marked DEFERRED until real stems exist, with the reason a fixture cannot cover it, every row of the design's "Only checkable once real stems exist" table: tempo-map accuracy; fold musically right; stretch artifacts on real vocals at 0.71 and 1.41; pitch within 10 cents on real material; stem decode time and memory for full-length stems; real click-to-sound latency on target devices; waveform appearance; chop feel; pad latency under 50 ms with a stretched phrase and the render time of a long phrase at 0.71; beat alignment to the grid (a downbeat or loop-point field may be needed from the pipeline); drum kit level against real stems; long-run sync and drift over 5 minutes; export of full-length WAVs in sequence; real artist and title strings in file names
@@ -481,7 +486,7 @@ Standing constraints for every task:
 - Each task references specific requirement criteria. Each property task carries its design property number, P-ID, R-ID tag and the criteria it validates.
 - P-IDs in use elsewhere: rights-gate P1 to P5, P14, P16, P17, P24; catalog-api P6, P7, P11, P12, P15, P18, P19, P25. Search `tests/` for `^P<N>-` before adding any new record-shop property.
 - Pure module tests run in the `node` Vitest project; `tests/worker/**` runs in workerd.
-- Tasks 6.2 and 14.2 to 14.8 are MANUAL and are run by the owner. The agent does not run a browser, and records only what the owner reports.
+- Tasks 6.2 and 14.2 to 14.9 are MANUAL and are run by the owner. The agent does not run a browser, and records only what the owner reports.
 - Task 15.1 is a record of work that cannot run until real stems exist. The pipeline follow-up (pipeline-computed peaks, which would remove the second download of the original) is a note only.
 
 ## Task Dependency Graph
@@ -510,7 +515,7 @@ Standing constraints for every task:
     { "id": 18, "tasks": ["12.1"] },
     { "id": 19, "tasks": ["12.2", "12.3"] },
     { "id": 20, "tasks": ["14.1"] },
-    { "id": 21, "tasks": ["14.2", "14.3", "14.4", "14.5", "14.6", "14.7", "14.8"] },
+    { "id": 21, "tasks": ["14.2", "14.3", "14.4", "14.5", "14.6", "14.7", "14.8", "14.9"] },
     { "id": 22, "tasks": ["15.1"] }
   ]
 }

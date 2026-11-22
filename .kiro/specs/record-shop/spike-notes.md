@@ -1,6 +1,6 @@
 # Spike notes (tasks 6.1 to 6.3)
 
-Summary (task 6.3 fills this in after the owner's runs): _not written yet_
+Summary (task 6.3, 2026-11-22): the owner ran all five panels in Chromium 156.0.8078.100 (visible, real click on "Run all panels", Windows 11). Four panels held and panel 1 failed for one reason only. **Held:** panels 2 (Signalsmith scheduling), 3 (offline render), 4 (pitch) and 5 (timing), and every part of panel 1 except the context count. **Failed:** `import("tone")` constructed 1 `AudioContext`, where the design expected 0. **Decision (owner, accepted):** Tone's `index.js` evaluates `getContext().transport` at import, which builds one Tone-owned `AudioContext`; `Tone.setContext(native, true)` disposes it. It makes no sound and exists only when the séance table's lazy engine chunk loads, so requirement 3.9 holds (no audio starts until play or a pad). **The design's fallbacks do not apply** (Tone on its own wrapper context with a clock offset; recorded real-time pad pre-render; pads at unlocked rates only). The native-context path stays. `design.md` now says "expect 1, closed at once", and task 10.4 requires a unit test, with a fake Tone module, that the stray context is closed after `setContext(native, true)`. Signalsmith finding: `inputTime` can step back by up to about 0.09 s right after `schedule()` (reporting quirk), and every node method returns a Promise, including `latency()`. **Firefox and Safari: not run** (not available on the owner's machine); manual task 14.9 covers them. The owner gave numbers, not raw JSON, so the JSON blocks say so.
 
 ## How to run
 
@@ -53,70 +53,70 @@ Date: 2026-11-22.
 
 | Browser | Version | Date | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| Chrome | | | | |
-| Firefox | | | | |
-| Safari | | | | |
+| Chrome | Chromium 156.0.8078.100 (Claude desktop browser pane, Windows 11) | 2026-11-22 | **FAIL (one reason)** | `import("tone")` constructed 1 `AudioContext` (accepted; closed at once by `setContext(native, true)`). Passed: `setContext(native)` constructed 0 more, `rawContext` is the native one, 4 steps 0.25 s apart, all three synths reached the output, Signalsmith built on the same context, latency 0.12 s |
+| Firefox | | | not run | Not available on the owner's machine; see task 14.9 |
+| Safari | | | not run | Not available on the owner's machine; see task 14.9 |
 
 JSON:
 
-```json
-
+```text
+Chrome: the owner reported the numbers above, not raw JSON. Firefox, Safari: not run.
 ```
 
 ## Panel 2: Signalsmith scheduling
 
 | Browser | Version | Date | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| Chrome | | | | |
-| Firefox | | | | |
-| Safari | | | | |
+| Chrome | Chromium 156.0.8078.100 (Claude desktop browser pane, Windows 11) | 2026-11-22 | **PASS** | Slopes 1.000 and 1.414, largest step back 0.068 s, updates every 0.056 s, `stop()` held |
+| Firefox | | | not run | Not available on the owner's machine; see task 14.9 |
+| Safari | | | not run | Not available on the owner's machine; see task 14.9 |
 
 JSON:
 
-```json
-
+```text
+Chrome: the owner reported the numbers above, not raw JSON. Firefox, Safari: not run.
 ```
 
 ## Panel 3: Signalsmith in an OfflineAudioContext
 
 | Browser | Version | Date | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| Chrome | | | | |
-| Firefox | | | | |
-| Safari | | | | |
+| Chrome | Chromium 156.0.8078.100 (Claude desktop browser pane, Windows 11) | 2026-11-22 | **PASS** | Voiced 0.7063 s against 0.7071 s, 8 slices voiced, setup 13 ms plus render 25 ms |
+| Firefox | | | not run | Not available on the owner's machine; see task 14.9 |
+| Safari | | | not run | Not available on the owner's machine; see task 14.9 |
 
 JSON:
 
-```json
-
+```text
+Chrome: the owner reported the numbers above, not raw JSON. Firefox, Safari: not run.
 ```
 
 ## Panel 4: Pitch holds under stretch
 
 | Browser | Version | Date | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| Chrome | | | | |
-| Firefox | | | | |
-| Safari | | | | |
+| Chrome | Chromium 156.0.8078.100 (Claude desktop browser pane, Windows 11) | 2026-11-22 | **PASS** | 1.73, 1.55 and 1.36 cents |
+| Firefox | | | not run | Not available on the owner's machine; see task 14.9 |
+| Safari | | | not run | Not available on the owner's machine; see task 14.9 |
 
 JSON:
 
-```json
-
+```text
+Chrome: the owner reported the numbers above, not raw JSON. Firefox, Safari: not run.
 ```
 
 ## Panel 5: Drum steps against a stretched click track
 
 | Browser | Version | Date | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| Chrome | | | | |
-| Firefox | | | | |
-| Safari | | | | |
+| Chrome | Chromium 156.0.8078.100 (Claude desktop browser pane, Windows 11) | 2026-11-22 | **PASS** | Offsets -0.36, -0.48, 0.54, -0.98 and 0.07 ms; max 0.98 ms |
+| Firefox | | | not run | Not available on the owner's machine; see task 14.9 |
+| Safari | | | not run | Not available on the owner's machine; see task 14.9 |
 
 JSON:
 
-```json
-
+```text
+Chrome: the owner reported the numbers above, not raw JSON. Firefox, Safari: not run.
 ```
 
 ## Not covered by the five panels

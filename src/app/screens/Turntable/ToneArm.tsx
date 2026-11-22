@@ -18,7 +18,8 @@ export interface ToneArmProps {
   down: boolean;
   progress: number;
   hintId: string;
-  onDrop: () => void;
+  /** `at` is the DOM event time (`event.timeStamp`) of the click, key press or drag release. */
+  onDrop: (at: number) => void;
   onLift: () => void;
 }
 
@@ -59,7 +60,7 @@ export function ToneArm({ stage, down, progress, hintId, onDrop, onLift }: ToneA
     if (!moved.current) return; // A plain click: onClick handles it.
     swallowClick.current = true;
     setDragAngle(null);
-    if (dropsNeedle(angleAt(e))) onDrop();
+    if (dropsNeedle(angleAt(e))) onDrop(e.timeStamp);
     else onLift();
   }
 
@@ -89,13 +90,13 @@ export function ToneArm({ stage, down, progress, hintId, onDrop, onLift }: ToneA
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
-      onClick={() => {
+      onClick={(e) => {
         if (swallowClick.current) {
           swallowClick.current = false;
           return;
         }
         if (down) onLift();
-        else onDrop();
+        else onDrop(e.timeStamp);
       }}
     >
       <svg viewBox={`0 0 ${BOX_W} ${BOX_H}`} aria-hidden="true" focusable="false" className="arm-art">

@@ -1,0 +1,220 @@
+/* The export sheet, "Leave an offering". Uses the shop's variables (shop.css) and the turntable's
+   page chrome (turntable.css). Dark by design; there is no light theme. */
+
+.ex-sheet {
+  max-width: 40rem;
+}
+
+.ex-gone {
+  max-width: 40rem;
+}
+
+.ex-choices {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.ex-choices legend {
+  padding: 0 0.5rem;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+.ex-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  color: var(--cream);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.ex-choice input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  accent-color: var(--candle);
+}
+
+.ex-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.ex-offer:disabled {
+  border-color: var(--paper-edge);
+  background: var(--wood-dark);
+  color: var(--cream-dim);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ex-hint {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: 0.95rem;
+}
+
+.ex-note {
+  margin: 0.75rem 0 0;
+  color: var(--cream-dim);
+  font-size: 0.9rem;
+}
+
+.ex-rights,
+.ex-credit {
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--wood-light);
+  color: var(--cream);
+}
+
+.ex-rights p,
+.ex-credit p {
+  margin: 0.25rem 0;
+}
+
+.ex-credit a {
+  color: var(--candle-soft);
+}
+
+.ex-files {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ex-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px dotted var(--paper-edge);
+  color: var(--cream);
+}
+
+.ex-file-name {
+  flex: 1 1 10rem;
+  text-transform: capitalize;
+}
+
+.ex-file-state {
+  color: var(--cream-dim);
+}
+
+.ex-file-failed .ex-file-state {
+  color: var(--candle-soft);
+}
+
+.ex-retry {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  color: var(--candle-soft);
+  text-decoration: underline;
+}
+
+/* ── The confirmation dialog (ConfirmUs). The dialog has no padding so a click on
+      the dialog itself is a click on the backdrop; the body carries the padding. ── */
+
+.confirm-us {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  background: var(--night-2);
+  color: var(--cream);
+  box-shadow: 0 0 36px rgba(255, 179, 71, 0.2), 0 12px 30px rgba(0, 0, 0, 0.7);
+}
+
+.confirm-us::backdrop {
+  background: rgba(5, 3, 2, 0.8);
+}
+
+.confirm-us__body {
+  padding: 1.5rem;
+}
+
+.confirm-us__title {
+  margin: 0 0 0.75rem;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.confirm-us__text {
+  margin: 0 0 1.25rem;
+  line-height: 1.5;
+}
+
+.confirm-us__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.confirm-us__yes,
+.confirm-us__no {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.confirm-us__yes {
+  border: 1px solid var(--candle);
+  background: linear-gradient(180deg, #ffc56e, var(--candle));
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.confirm-us__no {
+  border: 1px solid var(--paper-edge);
+  background: transparent;
+  color: var(--cream);
+}
+
+.ex-offer:focus-visible,
+.ex-retry:focus-visible,
+.ex-choice input:focus-visible,
+.confirm-us__yes:focus-visible,
+.confirm-us__no:focus-visible {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: 3px;
+}
+
+/* ── Reduced motion: the dialog fades in; nothing slides ── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-us[open] {
+    animation: confirm-in 0.35s ease both;
+  }
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Phone width ── */
+
+@media (max-width: 30rem) {
+  .confirm-us__body {
+    padding: 1.1rem;
+  }
+  .confirm-us__actions > button {
+    flex: 1 1 100%;
+  }
+}
