@@ -423,7 +423,7 @@ Standing constraints for every task:
 
 - [ ] 14. Manual browser checks (MANUAL, run by the owner)
   - Each check below is its own task. The owner runs `cf dev` in their own terminal (local mode, never `--remote`). Results go in `.kiro/specs/record-shop/manual-checks.md` with the date, browser, device and a pass or fail. A fail is recorded as found.
-  - [ ] 14.1 Prepare fixture stems and the results note
+  - [x] 14.1 Prepare fixture stems and the results note
     - Create `scripts/make-fixture-stems.ts` (run with `tsx`) that writes generated WAV fixtures of at most 10 seconds each into `.cloudflare/fixtures/` (git-ignored): a 120 BPM click track as `band`, a 440 Hz sine as `voice`, and a short phrase made of eight different tones, all stereo at 44,100 Hz. No real audio and no real stems
     - Create `.kiro/specs/record-shop/manual-checks.md` with the commands below and one empty result block per check (a) to (g)
     - Document, and run only after the owner agrees, the local seeding: pick one record already cleared in local D1, write a manifest for the fixtures with model `fixture-generator`, version `0`, and run `npm run catalog:publish` against it (local only, no `--remote`); then set the tempo with `cf d1 raw DB-gramophantom --local --command "UPDATE stems SET tempo_map_json = '{\"medianBpm\":120}' WHERE side_id = '<id>' AND status = 'published'"`, confirming the exact `cf d1 raw` argument form with `cf d1 raw --help` first
@@ -466,7 +466,7 @@ Standing constraints for every task:
     - _Requirements: 4.3, 4.9, 5.3, 6.11_
 
 - [ ] 15. Deferred checklist and pipeline follow-up
-  - [ ] 15.1 Write the deferred checklist (not executable now)
+  - [x] 15.1 Write the deferred checklist (not executable now)
     - Create `.kiro/specs/record-shop/deferred-checks.md` listing, each unchecked and marked DEFERRED until real stems exist, with the reason a fixture cannot cover it, every row of the design's "Only checkable once real stems exist" table: tempo-map accuracy; fold musically right; stretch artifacts on real vocals at 0.71 and 1.41; pitch within 10 cents on real material; stem decode time and memory for full-length stems; real click-to-sound latency on target devices; waveform appearance; chop feel; pad latency under 50 ms with a stretched phrase and the render time of a long phrase at 0.71; beat alignment to the grid (a downbeat or loop-point field may be needed from the pipeline); drum kit level against real stems; long-run sync and drift over 5 minutes; export of full-length WAVs in sequence; real artist and title strings in file names
     - Add the pipeline follow-up note at the end of the same file, and copy it to the design's "Open Decisions and Spikes" only as a pointer: the pipeline should compute waveform peaks overnight and publish them, so the browser no longer downloads and decodes the original a second time. This is recorded, not work in this spec
     - These items are not run by any task here

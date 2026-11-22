@@ -113,12 +113,22 @@ export function loadStretchFactory(): Promise<StretchFactory> {
   return factoryPromise;
 }
 
+/**
+ * Options for the worklet node. It must keep one input, even though nothing is ever connected to
+ * it: with `numberOfInputs: 0` the browser passes `inputs[0]` as undefined, and the worklet's
+ * process() reads `inputs.length` while inactive, which threw "Cannot read properties of
+ * undefined (reading 'length')" on every render quantum.
+ */
+export function stretchNodeOptions(channelCount: number): AudioWorkletNodeOptions {
+  return { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [channelCount] };
+}
+
 /** Builds a node on `ctx` (real or offline) and loads `channels` into it. Throws StretchFailure. */
 export async function createStretchNode(ctx: BaseAudioContext, channels: Float32Array[]): Promise<StretchNode> {
   let node: StretchNode | null = null;
   try {
     const factory = await loadStretchFactory();
-    node = await factory(ctx, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [channels.length] });
+    node = await factory(ctx, stretchNodeOptions(channels.length));
     await node.addBuffers(channels);
     return node;
   } catch (e) {
