@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseHash, recordHash } from "../../../src/app/lib/route.js";
+import { parseHash, recordHash, seanceHash } from "../../../src/app/lib/route.js";
 
 describe("parseHash", () => {
   it("opens a record from #/record/<id>", () => {
@@ -30,3 +30,17 @@ describe("parseHash", () => {
     );
   });
 });
+
+describe("the séance table route", () => {
+  it("opens from #/record/<id>/seance and round-trips", () => {
+    expect(parseHash("#/record/d1-a/seance")).toEqual({ screen: "seance", id: "d1-a" });
+    expect(parseHash(seanceHash("d1-a"))).toEqual({ screen: "seance", id: "d1-a" });
+  });
+
+  it("treats malformed séance links as the shop floor", () => {
+    for (const h of ["#/record//seance", "#/record/UPPER/seance", "#/record/d1-a/seance/x", "#/record/d1-a/seances", "#/record/d1-a/seance?x=1"]) {
+      expect(parseHash(h)).toEqual({ screen: "floor" });
+    }
+  });
+});
+

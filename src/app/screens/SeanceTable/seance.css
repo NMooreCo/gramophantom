@@ -1,0 +1,462 @@
+/* The séance table. CSS and inline SVG only. Uses the shop floor's variables (shop.css) and the
+   turntable's bar and title, so all three screens are one shop. Dark by design; no light theme. */
+
+/* ── The room: one lamp, one table ──────────────────────── */
+
+.st-room {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 1.5rem;
+  /* The lamp's light, falling from the top of the room. */
+  background: radial-gradient(ellipse 55% 75% at 50% 14%, rgba(255, 179, 71, 0.2), rgba(255, 179, 71, 0.05) 55%, transparent 75%);
+}
+
+.st-lamp {
+  position: relative;
+  z-index: 2;
+  width: clamp(8rem, 24vw, 11rem);
+  margin-bottom: -2.2rem;
+  transform-origin: 50% 0;
+  animation: lamp-sway 9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 22px rgba(255, 179, 71, 0.55));
+}
+
+.st-lamp-art {
+  display: block;
+  width: 100%;
+}
+
+@keyframes lamp-sway {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+
+.lamp-cord {
+  stroke: #6b5a40;
+  stroke-width: 2;
+}
+.lamp-socket {
+  fill: #2a2018;
+  stroke: #0e0906;
+  stroke-width: 1.5;
+}
+.lamp-shade {
+  fill: #5a3d22;
+  stroke: #1a120a;
+  stroke-width: 2;
+}
+.lamp-shade-shine {
+  fill: none;
+  stroke: rgba(255, 217, 160, 0.35);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lamp-mouth {
+  fill: #ffd9a0;
+  stroke: #1a120a;
+  stroke-width: 1.5;
+}
+.lamp-bulb {
+  fill: #fff3d6;
+}
+
+/* ── The round table ────────────────────────────────────── */
+
+.st-table {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  width: min(100%, 36rem);
+  aspect-ratio: 1;
+  padding: 14% 10% 9%;
+  border-radius: 50%;
+  border: 3px solid #1e130b;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 179, 71, 0.22), transparent 62%),
+    radial-gradient(circle at 50% 50%, var(--wood-light), var(--wood) 62%, var(--wood-dark));
+  box-shadow:
+    inset 0 0 0 10px rgba(0, 0, 0, 0.18),
+    inset 0 0 46px rgba(0, 0, 0, 0.6),
+    0 18px 26px rgba(0, 0, 0, 0.6);
+}
+
+.st-record {
+  flex: none;
+  width: 26%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+}
+
+.st-record svg {
+  display: block;
+  width: 100%;
+}
+
+.st-quiet {
+  margin: 0 0 0.5rem;
+  max-width: 20rem;
+  color: var(--cream);
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-style: italic;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ── Ribbons ────────────────────────────────────────────── */
+
+.st-ribbons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.4rem 0.3rem 1.1rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d9892b, #ffd9a0 50%, #d9892b);
+  color: var(--ink);
+  box-shadow:
+    0 0 18px rgba(255, 179, 71, 0.6),
+    0 0 4px rgba(255, 217, 160, 0.8);
+  transition:
+    background 0.5s ease,
+    color 0.5s ease,
+    box-shadow 0.5s ease;
+  /* Rising out of the record, one after another. */
+  animation: ribbon-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.35s);
+}
+
+@keyframes ribbon-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5.5rem) scale(0.55, 0.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.st-ribbon-quiet {
+  background: #241810;
+  color: var(--cream-dim);
+  box-shadow: 0 0 0 1px #6a4a2f;
+}
+
+.st-ribbon-name {
+  min-width: 0;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.st-ribbon-buttons {
+  display: flex;
+  flex: none;
+  gap: 0.35rem;
+}
+
+.st-toggle {
+  min-width: 3.4rem;
+  min-height: 2.25rem;
+  padding: 0.15rem 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--plain);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-ribbon-quiet .st-toggle {
+  border-color: var(--cream-dim);
+  color: var(--cream-dim);
+}
+
+.st-solo[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--candle-soft);
+}
+
+.st-mute[aria-pressed="true"] {
+  border-color: #7d2318;
+  background: #7d2318;
+  color: var(--cream);
+}
+
+.st-ribbon-quiet .st-solo[aria-pressed="true"] {
+  border-color: var(--candle-soft);
+  background: var(--candle-soft);
+  color: var(--ink);
+}
+
+.st-ribbon-quiet .st-mute[aria-pressed="true"] {
+  border-color: var(--cream);
+  color: var(--cream);
+}
+
+.st-toggle:focus-visible,
+.st-pad:focus-visible,
+.st-offer:focus-visible,
+.st-preview:focus-visible {
+  outline: 3px solid var(--candle-soft);
+  outline-offset: 2px;
+}
+
+.st-ribbon .st-toggle:focus-visible {
+  outline-color: var(--ink);
+}
+
+.st-ribbon-quiet .st-toggle:focus-visible {
+  outline-color: var(--candle-soft);
+}
+
+.st-preview {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--cream-dim);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--cream-dim);
+  font-family: var(--plain);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* ── Below the table ────────────────────────────────────── */
+
+.st-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-areas:
+    "steps steps"
+    "pads dial"
+    "offer offer";
+  gap: 1.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.st-card {
+  padding: 0.9rem 1rem 1.1rem;
+  border-top: 4px solid var(--wood);
+  border-bottom: 8px solid var(--wood-dark);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 179, 71, 0.04));
+}
+
+.st-grid-card {
+  grid-area: steps;
+}
+.st-pads-card {
+  grid-area: pads;
+}
+.st-dial-card {
+  grid-area: dial;
+}
+.st-offering {
+  grid-area: offer;
+}
+
+.st-heading {
+  margin: 0 0 0.6rem;
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.st-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.st-grid-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.st-grid-label {
+  color: var(--cream);
+  font-size: 0.85rem;
+}
+
+.st-steps {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.st-step {
+  height: 1.7rem;
+  border: 1px solid #4a3a2a;
+  border-radius: 2px;
+  background: #1c1612;
+}
+
+.st-step-odd {
+  background: #2e2218;
+}
+
+.st-pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.st-pad {
+  aspect-ratio: 1.15;
+  border: 1px solid #1e130b;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--wood-light), var(--wood));
+  box-shadow: 0 3px 0 var(--wood-dark);
+  color: var(--cream);
+  font-family: var(--display);
+  font-size: 1.3rem;
+  cursor: default;
+}
+
+.st-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.st-dial svg {
+  display: block;
+  width: 7.5rem;
+}
+
+.dial-tick {
+  stroke: var(--cream-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.dial-knob {
+  fill: var(--wood-light);
+  stroke: #1e130b;
+  stroke-width: 2;
+}
+.dial-cap {
+  fill: #2a2018;
+  stroke: #0e0906;
+  stroke-width: 1.5;
+}
+.dial-pointer {
+  stroke: var(--candle-soft);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.st-bpm {
+  margin: 0.25rem 0 0;
+  color: var(--cream);
+  font-size: 0.9rem;
+}
+
+.st-bpm-number {
+  color: var(--candle-soft);
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-offering {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.st-offer {
+  padding: 0.7rem 2rem;
+  border: 1px solid var(--candle);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffc56e, var(--candle));
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 18px rgba(255, 179, 71, 0.35);
+  cursor: default;
+}
+
+.st-offer-note {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: 0.85rem;
+}
+
+/* ── Reduced motion: ribbons fade in without rising, the lamp hangs still ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .st-lamp {
+    animation: none;
+  }
+  .st-ribbon {
+    animation: ribbon-fade 0.8s ease both;
+    animation-delay: calc(var(--i, 0) * 0.2s);
+    transition: none;
+  }
+}
+
+@keyframes ribbon-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Phone width: the table can be desktop-first, but nothing breaks ── */
+
+@media (max-width: 40rem) {
+  .st-desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "steps"
+      "pads"
+      "dial"
+      "offer";
+  }
+  .st-grid-row {
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+  }
+  .st-grid-label {
+    font-size: 0.75rem;
+  }
+  .st-table {
+    padding: 12% 6% 8%;
+  }
+  .st-ribbon-name {
+    font-size: 1.05rem;
+  }
+}

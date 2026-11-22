@@ -6,7 +6,7 @@ import { Dust } from "../../components/Dust.js";
 import { Sleeve } from "../../components/Sleeve.js";
 import { announcement, audioPath, clock, needleIsDown, versionLabel, versionsOf } from "../../lib/playback.js";
 import type { Version } from "../../lib/playback.js";
-import { FLOOR_HASH } from "../../lib/route.js";
+import { FLOOR_HASH, seanceHash } from "../../lib/route.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { Details } from "./Details.js";
 import { Platter } from "./Platter.js";
@@ -112,6 +112,9 @@ function Deck({ record }: { record: RecordDetail }) {
             failed={state.phase === "error"}
             versions={versions}
             version={state.version}
+            onSummon={() => {
+              window.location.hash = seanceHash(record.id);
+            }}
             onVersion={(v) => dispatch({ type: "version", version: v })}
           />
         ) : null}
@@ -130,10 +133,11 @@ interface PanelProps {
   versions: readonly Version[];
   version: Version;
   onVersion: (version: Version) => void;
+  onSummon: () => void;
 }
 
 // The waveform, the clock, the clean / with dust switch (only when the API lists both) and Summon.
-function PlayerPanel({ wave, elapsed, duration, failed, versions, version, onVersion }: PanelProps) {
+function PlayerPanel({ wave, elapsed, duration, failed, versions, version, onVersion, onSummon }: PanelProps) {
   const name = useId();
   return (
     <section className="tt-panel" aria-label="Playback">
@@ -159,11 +163,11 @@ function PlayerPanel({ wave, elapsed, duration, failed, versions, version, onVer
             ))}
           </fieldset>
         ) : null}
-        {/* Summon does nothing yet. */}
-        <button type="button" className="summon">
+        <button type="button" className="summon" onClick={onSummon}>
           Summon
         </button>
       </div>
     </section>
   );
 }
+

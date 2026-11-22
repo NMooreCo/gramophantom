@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { parseHash } from "./lib/route.js";
 import type { Route } from "./lib/route.js";
 import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
+import { SeanceTable } from "./screens/SeanceTable/SeanceTable.js";
 import { Turntable } from "./screens/Turntable/Turntable.js";
 
-// Two places, chosen by the URL hash: the shop floor and a record's turntable. The floor stays
+// Three places, chosen by the URL hash: the shop floor, a record's turntable and its séance table. The floor stays
 // mounted (hidden) once visited, so Back returns to the same open crates and scroll position.
 
 function useRoute(): Route {
@@ -19,7 +20,8 @@ function useRoute(): Route {
 
 export function App() {
   const route = useRoute();
-  const onRecord = route.screen === "record";
+  const onRecord = route.screen !== "floor";
+  const where = route.screen === "floor" ? "" : `${route.screen}/${route.id}`;
   const [floorSeen, setFloorSeen] = useState(!onRecord);
   const floorScroll = useRef(0);
   const first = useRef(true);
@@ -33,7 +35,7 @@ export function App() {
     } else {
       window.scrollTo(0, floorScroll.current);
     }
-  }, [onRecord, route.screen === "record" ? route.id : ""]);
+  }, [onRecord, where]);
 
   // Remember where the floor was scrolled to, at the moment the hash changes and before the floor is hidden.
   const onRecordNow = useRef(onRecord);
@@ -53,7 +55,7 @@ export function App() {
       return;
     }
     screen.current?.focus({ preventScroll: true });
-  }, [onRecord, route.screen === "record" ? route.id : ""]);
+  }, [onRecord, where]);
 
   return (
     <div ref={screen} tabIndex={-1} className="screen">
@@ -63,6 +65,8 @@ export function App() {
         </div>
       ) : null}
       {route.screen === "record" ? <Turntable key={route.id} id={route.id} /> : null}
+      {route.screen === "seance" ? <SeanceTable key={route.id} id={route.id} /> : null}
     </div>
   );
 }
+
