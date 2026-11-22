@@ -336,23 +336,64 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
   - [x] 5.12 Checkpoint - real components
     - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. First real local run on two cleared records
-  - [ ] 6.1 Prepare the run. OWNER APPROVAL REQUIRED
-    - **OWNER INPUT REQUIRED**: the real Term_List must be in place at the Settings path, outside the repo, before the content screen runs on a vocal record (task 3.5 left only a placeholder file). Do not read, print or copy its contents.
-    - **OWNER APPROVAL REQUIRED**: ask the owner to pick the two cleared records (one with singing, one instrumental) and to approve the first real run. The design has no `--only` flag (an unknown argument exits 3), so the owner decides how the run is limited to those two: for example a scratch local state that holds only those two cleared records. Do not add a flag or edit `design.md` without the owner's decision, and do not publish anything beyond the two chosen records.
+  - [x] 5.13 Owner decisions after the first real smoke: implement `pipeline/restore.py` and make it night's default restore step
+    - `restore(x, rate, settings=None) -> (ndarray, dict)`, numpy and scipy only, deterministic, same length as the input. Declick: high-pass the signal, detect impulses against a running median of the high-passed magnitude, repair each accepted run in the original signal by short interpolation (refuse runs longer than the maximum). Denoise: STFT, noise profile from the quietest frames, soft gate or over-subtraction with the reduction capped at about 10 dB, gain mask smoothed over time and frequency so it does not warble. All values are the defaults listed in the design's "Shared gain and mixes" section.
+    - Return the settings actually used (declick and denoise parameters, `clicksRepaired`, `profileFramesUsed`) and have `mixes`/`night.py` write them into the `settings.restore` object of the `clean` file. Replace the pass-through restore in `night.py` with `restore.restore` as the default; fakes may still pass their own restore in tests. `pipeline/restore.py` must not import torch, librosa or any model.
+    - _Requirements: 10.2, 10.4, 10.8_
+
+  - [x] 5.14 Write restore tests on synthetic clicks and hiss, and confirm P8 with the new clean
+    - Synthetic tone plus added single-sample and few-sample clicks: after `restore`, the click samples are close to the tone and the tone's RMS changes by less than 0.5 dB. Synthetic tone plus white hiss: the hiss floor drops by more than 3 dB and by at most about 11 dB, the tone survives within 1 dB, and a pure tone with no noise is left within -40 dB of itself. A signal with a click longer than the maximum is not repaired. Same input twice gives identical output and identical settings. A clip shorter than one window returns without error and records the skip. Test names carry `R10.2`.
+    - Confirm P8 still holds: re-run `tests/pipeline/test_P8_sum_to_original.py` with the real restore as the run's `clean` and add a case where `night`'s mix step uses `restore.restore` and `dust` is still the Gained_Original minus the read-back voice and band, with the sum within -90 dBFS. Do not edit the property's existing assertions.
+    - _Requirements: 10.2, 10.3, 10.11_
+
+  - [x] 5.15 Publish the band of a non-vocal Side unscored, with the note `band-is-clean-record`
+    - In `pipeline/scorer.py`, `decide_quality(kind, scores, thresholds, *, vocal=True)` returns `Decision(scored=False, publish=True)` for `band` when `vocal` is false, without calling a listener; a vocal Side's `band` and every Instrument_Stem are scored as before. In `night.py`, do not call the scorer for a non-vocal Side's band, give it `quality.scored = false`, and add the Side's note `band-is-clean-record` to the Side_State `notes` and the Report_File `notes`. Instrument Stems of a non-vocal Side stay scored.
+    - Add tests: a non-vocal Side's band publishes with `quality.scored = false` and the note; a vocal Side's band below its Threshold is still withheld; instrument Stems on a non-vocal Side are scored; the existing threshold tests for P23 still pass unchanged.
+    - _Requirements: 7.5, 7.6, 9.6, 9.7, 9.8, 13.4_
+
+  - [x] 5.16 Seed every SAM draw from the Side, kind, Chunk and try
+    - Add the pure `draw_seed(side, kind, chunk, try_no) -> int` to `pipeline/chunks.py` (first 8 bytes of `sha256(f"{side}|{kind}|{chunk}|{try_no}")` as a big-endian integer). Add the `side` field to the `gramophantom-sam-request/1` request written by `sam_client.py` and read by `sam_worker.py` (a missing `side` is a bad request). The worker seeds torch and CUDA with `draw_seed(...)` immediately before each draw, with try 1 for the first draw and `2` to `retryLimit + 1` for Redraws, and uses no other source of randomness.
+    - Add tests with no model: `draw_seed` is stable across calls and processes, differs when any one of side, kind, chunk or try changes, and two runs of the worker protocol with a recording stub draw see the same sequence of seeds; the request carries `side`. Include the fake separator's scripted draw in the same check.
+    - _Requirements: 8.13, 8.4, 8.8_
+
+  - [x] 5.17 Whisper sequential long-form transcription
+    - In the real transcriber in `pipeline/screen.py`, transcribe the whole clip in one pass with `return_timestamps=True` and no `chunk_length_s`; segment times come from that pass. Keep language, temperature fallback ladder, `no_speech_threshold`, offline loading and the rule that transcript text stays in memory only.
+    - Update the screen tests so the fake pipeline call records its keyword arguments: assert `return_timestamps` is true and `chunk_length_s` is absent, for both the voice and the record clip. The `whisper-model-missing` case and the term and time rules are unchanged. Placeholder terms only.
+    - _Requirements: 6.1, 6.2, 6.3, 6.15_
+
+  - [x] 5.18 A Sam_Worker failure withholds the instrument stems and leaves the Side unconfirmed for them
+    - In `sam_client.py` and `night.py`, on a non-zero exit, bad reply or timeout: keep the Report_File `failed` entry `sam-worker-failed` with its detail, add one `withheld` entry with the reason `sam-worker-failed` for each requested instrument, record each instrument Stem in the Side_State as `withheld` with that reason, no files and not confirmed, and leave the `instruments` step not done (and the Side `finished` and `confirmed` false). Voice, band, clean and dust still finish, export and publish in the same run.
+    - On the next run the Side is picked up again, only the `instruments` step (and the steps that depend on it: correlation check, score of the instruments) is redone, and files already confirmed published are not listed again. A successful retry replaces the withheld record with the Instrument_Stems.
+    - Add tests with the fake Sam client: failure, timeout and bad reply each give the withheld entries, no instrument files in the manifest, the other Stems published; a second run with a working fake client makes the instrument Stems and lists only them; the failure never crosses to another Side.
+    - _Requirements: 8.5, 15.4, 13.2, 13.8_
+
+  - [x] 5.19 Delete the orphan `.model_block.tmp` at the repo root
+    - Delete `.model_block.tmp` at the repo root (a stray file; it is not part of any module and `__pycache__` is already ignored). Check first with a search that nothing in the repo refers to it.
+    - _Requirements: 17.1_
+
+  - [x] 5.20 Checkpoint - owner decisions
+    - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"` (the full fake suite, under 120 s).
+    - Run the slow smoke test with the default side, then again with the vocal override side `columbia-14079-d-dixie-flyer-blues`: `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m slow`, setting the override the way `test_smoke_real_models.py` documents. It loads the real models and reads a real record, so tell the owner before it starts.
+    - Run `npm run typecheck` and `npm test`. Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 17.4, 17.5, 17.6, 17.11_
+
+- [x] 6. First real local run on two cleared records
+  - [x] 6.1 Prepare the run. The owner has approved running this group
+    - The owner has supplied the real Term_List at `C:\Nick\Kiroween\pipeline-settings\terms.json` (72 terms, in the `gramophantom-terms/1` format). The words must never be read into any output: do not print, open into the conversation, copy, log or quote the file, and check only that it exists and parses (for example its term count). Task 3.5's placeholder file is replaced.
+    - The owner has approved the first real run on one record with singing and one instrumental record, against the local D1 and local R2 only (no `--remote`). Ask the owner which two cleared records, unless they are already named; the vocal one may be `columbia-14079-d-dixie-flyer-blues`. The design has no `--only` flag (an unknown argument exits 3), so the owner decides how the run is limited to those two: for example a scratch local state that holds only those two cleared records. Do not add a flag or edit `design.md` without the owner's decision, and do not publish anything beyond the two chosen records.
     - Check that the local D1 holds the catalog (`npm run catalog:import` with no `--remote`, if the owner approves) and that `npm run catalog:queue` (no `--remote`) lists the two records. Confirm the Originals_Manifest holds both and that the settings and `pipeline\.venv-sam` check out.
     - _Requirements: 1.2, 1.3, 4.5, 6.7, 16.12_
 
-  - [ ] 6.2 Run the pipeline on the two records, local only. OWNER APPROVAL REQUIRED
-    - **OWNER APPROVAL REQUIRED** to start. Run from the repo root in PowerShell 7: `pipeline\.venv\Scripts\python.exe -m pipeline.night` with no `--remote`. Do not run it in the background without telling the owner; the run is long, so tell the owner the command and let them run it themselves if they prefer.
+  - [x] 6.2 Run the pipeline on the two records, local only. Approved by the owner
+    - The owner has approved this run (one vocal and one instrumental record, local D1 and R2 only), after tasks 5.13 to 5.20 are done. Run from the repo root in PowerShell 7: `pipeline\.venv\Scripts\python.exe -m pipeline.night` with no `--remote`. Do not run it in the background without telling the owner; the run is long, so tell the owner the command and let them run it themselves if they prefer.
     - Confirm afterwards: exit code, `pipeline/runs/<date>/report.json`, the manifest, the local D1 rows and the local R2 objects (via the catalog's local tooling, no `--remote`), and that the lock is released.
     - _Requirements: 1.1, 1.12, 13.7, 13.8, 14.1, 16.12_
 
-  - [ ] 6.3 Write the first-run report for the owner
+  - [x] 6.3 Write the first-run report for the owner
     - Write `pipeline/runs/<date>/first-local-run.md` (in the ignored runs folder) listing, for each of the two records: the Stems published, the Stems withheld with their reasons and scores, files in the Review_Folder, notes (`no-tempo-map`, `no-loop-points`, `no-key`), Side failures, the Publisher's accepted and refused counts, and the content screen category counts (never a term or transcript text). Add what to check by ear next (the withheld Stems) and how to approve or reject one with `decisions.json`. No slur, no term, no Settings value, no absolute path.
     - _Requirements: 14.2, 14.3, 14.5, 9.10, 12.2, 12.3_
 
-  - [ ] 6.4 Checkpoint - first local run
+  - [x] 6.4 Checkpoint - first local run
     - Stop and hand the report to the owner. Do not start task 7 until the owner has read it and says to continue. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Full local run over the whole queue
@@ -375,6 +416,7 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
 - Each task references specific requirements for traceability. Property tests cite their property number and requirement clause.
 - Steps labelled OWNER APPROVAL REQUIRED or OWNER INPUT REQUIRED must not proceed without the owner.
 - The run tasks (6 and 7) are executed by a person or with the owner's go-ahead. They are listed because the owner asked for them as tasks.
+- Tasks 5.13 to 5.20 record the owner's six decisions made after groups 1 to 5 were done. The task format accepts only numeric ids, so they sit at the end of group 5, ahead of group 6, and groups 6 and 7 keep their ids. The edits to `requirements.md` and `design.md` for these decisions were made by the owner's request, so the rule above against editing those files applies to the tasks themselves, not to that change.
 - Nothing in this plan edits `src/rights/` or `tests/rights/`, deploys, uses `--remote` or commits.
 
 ## Task Dependency Graph
@@ -397,11 +439,14 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
     { "id": 12, "tasks": ["5.1", "5.4", "5.6", "5.8", "5.10"] },
     { "id": 13, "tasks": ["5.2", "5.3", "5.5", "5.7", "5.9"] },
     { "id": 14, "tasks": ["5.11"] },
-    { "id": 15, "tasks": ["6.1"] },
-    { "id": 16, "tasks": ["6.2"] },
-    { "id": 17, "tasks": ["6.3"] },
-    { "id": 18, "tasks": ["7.1"] },
-    { "id": 19, "tasks": ["7.2"] }
+    { "id": 15, "tasks": ["5.13", "5.16", "5.17", "5.19"] },
+    { "id": 16, "tasks": ["5.14", "5.15"] },
+    { "id": 17, "tasks": ["5.18"] },
+    { "id": 18, "tasks": ["6.1"] },
+    { "id": 19, "tasks": ["6.2"] },
+    { "id": 20, "tasks": ["6.3"] },
+    { "id": 21, "tasks": ["7.1"] },
+    { "id": 22, "tasks": ["7.2"] }
   ]
 }
 ```

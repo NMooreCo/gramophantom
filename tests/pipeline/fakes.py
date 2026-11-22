@@ -44,6 +44,7 @@ class FakeSeparator:
         self.silent_instruments = silent_instruments
         self.instrument_parts = instrument_parts or {}
         self.calls: list[str] = []
+        self.sides: list[str | None] = []
 
     def _maybe_quiet(self, x: np.ndarray, quiet: bool) -> Audio:
         return Audio(x * NEAR_SILENT_GAIN if quiet else x.copy())
@@ -69,8 +70,10 @@ class FakeSeparator:
         band: Audio,
         kinds: list[InstrumentRequest],
         settings: ChunkSettings,
+        side: str | None = None,
     ) -> list[InstrumentResult]:
         self.calls.append("instruments")
+        self.sides.append(side)
         out: list[InstrumentResult] = []
         for i, req in enumerate(kinds):
             if req.kind in self.instrument_parts:
@@ -214,16 +217,19 @@ class FakeSamClient:
         self.parts = parts
         self.fail = fail
         self.calls = 0
+        self.sides: list[str | None] = []
 
     def generate(
         self,
         band: Audio,
         requests: list[InstrumentRequest],
         settings: ChunkSettings,
+        side: str | None = None,
     ) -> list[InstrumentResult]:
         from pipeline.sam_client import SamWorkerError
 
         self.calls += 1
+        self.sides.append(side)
         if self.fail is not None:
             raise SamWorkerError(self.fail)
         return [

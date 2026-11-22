@@ -67,7 +67,12 @@ def _quality(stem: StemState) -> Dict[str, Any]:
 
 def _side_files(state: SideState, root: Path) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     """Return (files, error) for one Side. On error the file list is empty."""
-    stems = [s for _, s in sorted(state.stems.items()) if s.status in LISTED_STATUSES]
+    # A withheld Stem with no files (Sam_Worker failed) has nothing to list; a Stem already
+    # confirmed published is not sent again.
+    stems = [
+        s for _, s in sorted(state.stems.items())
+        if s.status in LISTED_STATUSES and not s.confirmed and not (s.status == "withheld" and not s.files)
+    ]
     if not state.finished or any(set(s.files) != set(FORMATS) for s in stems):
         return [], ERR_INCOMPLETE
 

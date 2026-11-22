@@ -54,6 +54,7 @@ def test_exit_0_on_success_and_published_side_is_skipped_when_unchanged(env: Env
     assert CORE <= kinds(m)
     assert {f["format"] for f in m["files"]} == {"wav", "mp3"}
     assert all(f["path"] == f"pipeline/work/side-a/{f['kind']}.{f['format']}" for f in m["files"])
+    assert env.separator.sides == ["side-a"]  # the Side id reaches the instruments call (seeds the draws)
     assert env.state("side-a")["confirmed"] is True
     assert not env.lock_path.exists()
 
@@ -593,6 +594,50 @@ def test_sam_worker_failure_fails_only_the_instruments(env: Env) -> None:
     assert kinds(m) == CORE
     assert not any(k.startswith("instrument-") for k in kinds(m))
     assert rep["publish"]["ran"] is True
+    # the instruments are recorded as withheld with no files, and the Side is not fully confirmed
+    wanted = {f"instrument-{k}" for k in env.instrument_kinds}
+    assert {w["stem"] for w in rep["withheld"]} == wanted
+    assert all(w["reason"] == sam_client.SAM_WORKER_FAILED for w in rep["withheld"])
+    st = env.state("side-a")
+    for k in wanted:
+        assert st["stems"][k]["status"] == "withheld" and st["stems"][k]["files"] == {}
+        assert st["stems"][k]["reasons"] == [sam_client.SAM_WORKER_FAILED]
+    assert "instruments" not in st["steps"]
+    assert st["confirmed"] is False and all(st["stems"][k]["confirmed"] for k in CORE)
+
+
+def test_sam_worker_failure_is_retried_next_night_with_only_the_instruments(env: Env) -> None:
+    class SamDown(FakeSeparator):
+        def instruments(self, band, kinds, settings, side=None):
+            self.calls.append("instruments")
+            raise SamWorkerError("timeout")
+
+    assert go(env, separator=SamDown(env.record)) == 0
+    core_names = names(env.manifest(env.report()))
+
+    # second night: Sam works again; only the instruments step and what depends on it run
+    env.fresh()
+    assert go(env) == 0
+    assert env.separator.calls == ["instruments"]
+    rep = env.report()
+    assert rep["failed"] == [] and rep["withheld"] == []
+    assert rep["processed"] == [{"side": "side-a", "work": "separate"}]
+    m = env.manifest(rep)
+    assert kinds(m) == {f"instrument-{k}" for k in env.instrument_kinds}  # core stems are not sent again
+    assert not set(names(m)) & set(core_names)
+    assert not set(env.scorer.calls) & CORE  # core stems keep their earlier scores
+    st = env.state("side-a")
+    assert st["confirmed"] is True and st["steps"]["instruments"]["done"] is True
+    for k in env.instrument_kinds:
+        s = st["stems"][f"instrument-{k}"]
+        assert s["status"] == "published" and set(s["files"]) == {"wav", "mp3"} and s["confirmed"] is True
+
+    # third night: nothing to do
+    env.fresh()
+    assert go(env) == 0
+    rep3 = env.report()
+    assert rep3["processed"] == [] and rep3["publish"]["skipped"] is True
+    assert env.separator.calls == [] and env.scorer.calls == []
 
 
 def test_instrumental_side_without_personnel_sends_no_instrument_request(tmp_path: Path) -> None:
@@ -600,6 +645,31 @@ def test_instrumental_side_without_personnel_sends_no_instrument_request(tmp_pat
     assert go(e) == 0
     assert "instruments" not in e.separator.calls
     assert kinds(e.manifest(e.report())) == {"band", "clean", "dust"}
+
+
+def test_non_vocal_band_is_published_unscored_with_a_note_and_instruments_are_still_scored(tmp_path: Path) -> None:
+    e = Env(tmp_path, vocal=False)
+    inst = f"instrument-{e.instrument_kinds[0]}"
+    e.scripted = {inst: LOW, "band": LOW}  # the band script must never matter
+    e.fresh()
+    assert go(e) == 0
+    assert "band" not in e.scorer.calls and inst in e.scorer.calls
+    stems = e.state("side-a")["stems"]
+    assert stems["band"]["status"] == "published"
+    assert stems["band"]["quality"] == {"scored": False} and stems["band"]["reasons"] == []
+    assert stems[inst]["status"] == "withheld" and stems[inst]["quality"]["scored"] is True
+    assert "band-is-clean-record" in e.state("side-a")["notes"]
+    rep = e.report()
+    assert {"side": "side-a", "note": "band-is-clean-record"} in rep["notes"]
+    assert "band" in kinds(e.manifest(rep))
+
+
+def test_vocal_band_below_threshold_is_still_withheld_and_has_no_clean_record_note(tmp_path: Path) -> None:
+    e = Env(tmp_path, scripted={"band": LOW})
+    assert go(e) == 0
+    assert "band" in e.scorer.calls
+    assert e.state("side-a")["stems"]["band"]["status"] == "withheld"
+    assert "band-is-clean-record" not in e.state("side-a")["notes"]
 
 
 # ------------------------------------------------------------ decisions order

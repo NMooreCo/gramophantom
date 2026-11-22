@@ -30,6 +30,7 @@ REQUEST_FORMAT = "gramophantom-sam-request/1"
 REPLY_FORMAT = "gramophantom-sam-reply/1"
 MODEL_NAME = "sam-audio-large"
 MODELS_JSON_NAME = "SAM Audio large (Meta)"
+WEIGHTS_FILE = "model.safetensors"  # a lossless conversion of Meta's checkpoint.pt
 RATE = 48000
 
 MODEL_MISSING = "model-missing"
@@ -38,6 +39,7 @@ CUDA_ERROR = "cuda-error"
 WORKER_ERROR = "worker-error"
 
 _KIND_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_SIDE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,99}$")
 
 
 class WorkerError(Exception):
@@ -66,6 +68,9 @@ class Request:
                 raise WorkerError(WORKER_ERROR, f"bad request key {key}")
             return float(v)
 
+        self.side = text("side")
+        if not _SIDE_RE.match(self.side):
+            raise WorkerError(WORKER_ERROR, "bad request key side")
         self.model_dir = text("modelDir")
         self.band_path = text("bandPath")
         self.out_dir = text("outDir")
@@ -149,7 +154,7 @@ def _check_weights(model_dir: str) -> str:
         models.verify_model(model_dir, model)
     except models.ModelError as e:
         raise WorkerError(e.code, e.code) from None
-    ckpt = next((f for f in model.files if f.file.endswith("checkpoint.pt")), None)
+    ckpt = next((f for f in model.files if f.file.endswith(WEIGHTS_FILE)), None)
     if ckpt is None:
         raise WorkerError(MODEL_MISSING, MODEL_MISSING)
     return ckpt.sha256[:12]
@@ -232,8 +237,8 @@ def _codec_in_float32(torch: object, codec: object) -> None:
 def load_model(sam_dir: str):  # noqa: ANN201
     """Load sam-audio-large on CUDA without a second copy in system RAM.
 
-    Built on the meta device, checkpoint memory-mapped and streamed one tensor
-    at a time, cast to bfloat16 (the codec stays float32), assigned in place.
+    Built on the meta device, weights opened with safe_open and streamed one tensor
+    at a time from safetensors, cast to bfloat16 (the codec stays float32), assigned in place.
     The T5 text encoder is not in the checkpoint: it is built normally from the
     local Hugging Face cache (offline).
     """
@@ -266,13 +271,14 @@ def load_model(sam_dir: str):  # noqa: ANN201
     finally:
         model_mod.T5TextEncoder = original  # type: ignore[assignment]
 
-    state = lowmem.open_checkpoint(Path(sam_dir) / "checkpoint.pt")
+    state = lowmem.open_checkpoint(Path(sam_dir) / WEIGHTS_FILE)
     report = lowmem.load_checkpoint(
         model, state, "cuda",
         lambda key, _t: torch.float32 if key.startswith("audio_codec.") else torch.bfloat16,
         allow_missing=r"^(text_encoder|visual_ranker|text_ranker|span_predictor)",
         after_batch=lowmem.trim_working_set,
     )
+    state.close()
     del state
     text_encoder.to(dtype=torch.bfloat16)
     lowmem.finish(model, "cuda")
@@ -292,7 +298,12 @@ def _run_instruments(req, band, plan, floors, model, processor, torch, out_dir, 
             audio = np.zeros(band.size, dtype=np.float32)
             status, draws = "ok", []
         else:
-            def draw(start: int, end: int, _prompt: str = prompt) -> np.ndarray:
+            def draw(start: int, end: int, chunk: int, try_no: int,
+                     _prompt: str = prompt, _kind: str = kind) -> np.ndarray:
+                # The only source of randomness: seed right before the draw.
+                seed = chunks.draw_seed(req.side, _kind, chunk, try_no)
+                torch.manual_seed(seed)
+                torch.cuda.manual_seed_all(seed)
                 wav = torch.from_numpy(band[start:end].copy()).unsqueeze(0)
                 batch = processor(descriptions=[_prompt], audios=[wav]).to("cuda")
                 with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
@@ -303,7 +314,7 @@ def _run_instruments(req, band, plan, floors, model, processor, torch, out_dir, 
                 return piece.astype(np.float32)
 
             t2 = time.time()
-            r = chunks.generate(draw, plan, floors, req.retry_limit, source=band)
+            r = chunks.generate(None, plan, floors, req.retry_limit, source=band, seeded_draw=draw)
             audio, draws = r.audio, list(r.draws)
             status = chunks.SILENT_CHUNK if r.withheld else "ok"
             _log(f"{kind}: {time.time() - t2:.0f} s, draws {draws}, status {status}")

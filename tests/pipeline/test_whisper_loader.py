@@ -70,9 +70,31 @@ def test_transcribe_maps_chunks_and_resamples():
     assert seen["rate"] == 16000 and abs(seen["n"] - 48000) <= 2
     g = seen["kw"]["generate_kwargs"]
     assert g["language"] == "en" and g["no_speech_threshold"] == 0.6 and len(g["temperature"]) > 1
-    assert seen["kw"]["return_timestamps"] is True and seen["kw"]["chunk_length_s"] == 30
+    assert seen["kw"]["return_timestamps"] is True and "chunk_length_s" not in seen["kw"]
+    assert g["compression_ratio_threshold"] == 2.4 and g["logprob_threshold"] == -1.0
     assert [(s.start, s.end) for s in segs] == [(0.0, 1.5), (2.0, 3.0)]
     assert segs[0].text == " a"
+
+
+def test_long_clip_is_one_call_without_chunking():
+    calls = []
+
+    def pipe(inp, **kw):
+        calls.append((len(inp["raw"]), kw))
+        return {"chunks": [{"timestamp": (0.0, 40.0), "text": "a"}, {"timestamp": (40.0, 75.0), "text": "b"}]}
+
+    segs = WhisperTranscriber(pipe).transcribe(_audio(75.0))
+    assert len(calls) == 1 and abs(calls[0][0] - 75 * 16000) <= 2
+    assert "chunk_length_s" not in calls[0][1] and "stride_length_s" not in calls[0][1]
+    assert [(s.start, s.end) for s in segs] == [(0.0, 40.0), (40.0, 75.0)]
+
+
+def test_segment_times_clamped_to_clip():
+    def pipe(inp, **kw):
+        return {"chunks": [{"timestamp": (60.0, 89.98), "text": "a"}, {"timestamp": (80.0, 90.0), "text": "b"}]}
+
+    segs = WhisperTranscriber(pipe).transcribe(_audio(75.0))
+    assert [(s.start, s.end) for s in segs] == [(60.0, 75.0), (75.0, 75.0)]
 
 
 def test_failure_message_holds_no_text():

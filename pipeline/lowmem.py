@@ -7,8 +7,12 @@ in system memory.
    (no storage). Small tensors (buffers such as rope tables, frequency vectors
    and tiny biases) are made for real on the CPU, so non-persistent buffers
    that no checkpoint holds are correct from the start.
-2. ``open_checkpoint()`` memory-maps the checkpoint (``torch.load(mmap=True,
-   weights_only=True)``). Nothing is read until a tensor is touched.
+2. ``open_checkpoint()`` opens the checkpoint. A ``.safetensors`` file is read
+   one tensor at a time with plain file reads (no mapping, so Windows commit
+   stays near one tensor; ``safe_open`` maps copy-on-write and is charged the
+   whole file); a torch zip is memory-mapped (``torch.load(mmap=True,
+   weights_only=True)``), which Windows charges to commit in full. Nothing is
+   read until a tensor is touched.
 3. ``load_checkpoint()`` walks the tensors in small groups. Each tensor is
    copied to the target device and cast to its dtype one at a time, then a group
    is handed to ``load_state_dict(..., assign=True)``, which puts the tensors
@@ -23,9 +27,11 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import json
 import math
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Iterator
 
@@ -137,8 +143,100 @@ def materialize_meta_buffers(model: Any, device: Any) -> list[str]:
 # --------------------------------------------------------------------------
 # Loading
 
-def open_checkpoint(path: Any) -> dict:
-    """Memory-map a torch zip checkpoint (a flat tensor dict)."""
+_ST_DTYPES = {
+    "F64": "float64", "F32": "float32", "F16": "float16", "BF16": "bfloat16",
+    "I64": "int64", "I32": "int32", "I16": "int16", "I8": "int8", "U8": "uint8", "BOOL": "bool",
+}
+_ST_MAX_HEADER = 100 << 20
+
+
+class SafetensorsState(Mapping):
+    """A read-only, lazy ``{key: tensor}`` view of a ``.safetensors`` file.
+
+    It parses the safetensors layout itself (8-byte little-endian header length,
+    JSON header, raw bytes) and reads each tensor with an ordinary file read into
+    a fresh tensor, then moves it to ``device`` (``cpu`` or ``cuda``). No mapping:
+    ``safe_open`` maps the file copy-on-write on Windows, which charges the whole
+    file to commit at open. Here commit stays near the largest single tensor.
+    Key order is file order.
+    """
+
+    def __init__(self, path: Any, device: str = "cpu") -> None:
+        import struct
+
+        self._device = device
+        self._fh = open(str(path), "rb")  # noqa: SIM115 - closed by close()
+        try:
+            size = self._fh.seek(0, 2)
+            self._fh.seek(0)
+            raw = self._fh.read(8)
+            if len(raw) != 8:
+                raise LowMemError("safetensors file too short")
+            (n,) = struct.unpack("<Q", raw)
+            if n > _ST_MAX_HEADER or 8 + n > size:
+                raise LowMemError("safetensors header is too large")
+            header = json.loads(self._fh.read(n).decode("utf-8"))
+            if not isinstance(header, dict):
+                raise LowMemError("safetensors header is not an object")
+            header.pop("__metadata__", None)
+            base = 8 + n
+            entries: list[tuple[str, str, tuple[int, ...], int, int]] = []
+            for key, e in header.items():
+                dtype = _ST_DTYPES.get(e.get("dtype")) if isinstance(e, dict) else None
+                shape, offs = (e.get("shape"), e.get("data_offsets")) if isinstance(e, dict) else (None, None)
+                if dtype is None or not isinstance(shape, list) or not isinstance(offs, list) or len(offs) != 2:
+                    raise LowMemError(f"bad safetensors entry: {key}")
+                begin, end = base + int(offs[0]), base + int(offs[1])
+                if not (base <= begin <= end <= size):
+                    raise LowMemError(f"safetensors entry out of range: {key}")
+                entries.append((key, dtype, tuple(int(s) for s in shape), begin, end))
+            entries.sort(key=lambda x: x[3])  # file order: reads run front to back
+        except BaseException:
+            self._fh.close()
+            raise
+        self._entries = {k: (d, s, b, e) for k, d, s, b, e in entries}
+        self._keys = [k for k, *_ in entries]
+
+    def __getitem__(self, key: str) -> Any:
+        import torch
+
+        if key not in self._entries:
+            raise KeyError(key)
+        dtype, shape, begin, end = self._entries[key]
+        t = torch.empty(shape, dtype=getattr(torch, dtype), device="cpu")
+        nbytes = t.numel() * t.element_size()
+        if nbytes != end - begin:
+            raise LowMemError(f"safetensors size mismatch: {key}")
+        if nbytes:
+            view = memoryview(t.reshape(-1).view(torch.uint8).numpy())
+            self._fh.seek(begin)
+            got = 0
+            while got < nbytes:
+                k = self._fh.readinto(view[got:])
+                if not k:
+                    raise LowMemError(f"safetensors file ends early: {key}")
+                got += k
+        return t if self._device == "cpu" else t.to(self._device)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._keys)
+
+    def __len__(self) -> int:
+        return len(self._keys)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._entries
+
+    def close(self) -> None:
+        self._fh.close()
+
+
+def open_checkpoint(path: Any, device: str = "cpu") -> Mapping:
+    """Open a checkpoint: a ``.safetensors`` file lazily (tensors read one at a
+    time to ``device``), or a torch zip checkpoint memory-mapped (a flat tensor
+    dict; copy-on-write, so Windows charges the whole file to commit)."""
+    if str(path).endswith(".safetensors"):
+        return SafetensorsState(path, device)
     import torch
 
     state = torch.load(str(path), mmap=True, weights_only=True, map_location="cpu")
@@ -281,6 +379,6 @@ def free_gpu() -> None:
 
 __all__ = [
     "LowMemError", "LoadReport", "meta_init", "meta_tensors", "assert_no_meta",
-    "materialize_meta_buffers", "open_checkpoint", "load_checkpoint", "finish",
+    "materialize_meta_buffers", "SafetensorsState", "open_checkpoint", "load_checkpoint", "finish",
     "process_memory", "trim_working_set", "free_gpu",
 ]

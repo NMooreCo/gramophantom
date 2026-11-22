@@ -121,3 +121,50 @@ def test_process_memory_has_the_four_counters() -> None:
     assert set(mem) == {"workingSet", "peakWorkingSet", "private", "peakCommit"}
     lowmem.trim_working_set()
     lowmem.free_gpu()
+
+
+def test_converted_safetensors_is_lossless_and_loads_like_the_pt(checkpoint, tmp_path) -> None:
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    from pipeline import convert_to_safetensors as conv
+
+    ref, path = checkpoint
+    extra = {"bf16": torch.randn(3, 5).to(torch.bfloat16), "i64": torch.arange(6).reshape(2, 3),
+             "scalar": torch.tensor(2.5), "empty": torch.zeros(0, 4)}
+    mixed = tmp_path / "mixed.pt"
+    torch.save({**torch.load(path, weights_only=True), **extra}, mixed)
+    out = tmp_path / "mixed.safetensors"
+    conv.convert(mixed, out)
+    # The file is valid safetensors: the reference library reads back the same tensors.
+    theirs = safetensors_torch.load_file(str(out))
+    mine = lowmem.open_checkpoint(out)
+    src = torch.load(mixed, weights_only=True)
+    assert set(theirs) == set(mine) == set(src)
+    for k, t in src.items():
+        for got in (theirs[k], mine[k]):
+            assert got.dtype == t.dtype and got.shape == t.shape
+            assert torch.equal(got.reshape(-1).view(torch.uint8), t.contiguous().reshape(-1).view(torch.uint8))
+    mine.close()
+    assert conv.verify(mixed, out)["keys"] == len(src)
+
+    toy = tmp_path / "toy.safetensors"
+    conv.convert(path, toy)
+    m = _built_on_meta()
+    state = lowmem.open_checkpoint(toy)
+    lowmem.load_checkpoint(m, state, "cpu", allow_missing=r"^extra\.")
+    state.close()
+    lowmem.finish(m, "cpu")
+    m.extra.load_state_dict(ref.extra.state_dict())
+    x = torch.randn(3, 32)
+    assert torch.equal(m(x), ref(x))
+
+
+def test_safetensors_reader_refuses_a_truncated_file(checkpoint, tmp_path) -> None:
+    from pipeline import convert_to_safetensors as conv
+
+    _, path = checkpoint
+    good = tmp_path / "toy.safetensors"
+    conv.convert(path, good)
+    bad = tmp_path / "short.safetensors"
+    bad.write_bytes(good.read_bytes()[:-10])
+    with pytest.raises(lowmem.LowMemError):
+        lowmem.open_checkpoint(bad)

@@ -761,6 +761,162 @@
         "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
         "timestamp": 1795336235208
       }
+    ],
+    "5.13 Owner decisions after the first real smoke: implement `pipeline/restore.py` and make it night's default restore step": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336813063
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337256731
+      }
+    ],
+    "5.16 Seed every SAM draw from the Side, kind, Chunk and try": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336813122
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337256688
+      }
+    ],
+    "5.17 Whisper sequential long-form transcription": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336813947
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337257319
+      }
+    ],
+    "5.19 Delete the orphan `.model_block.tmp` at the repo root": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336814401
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337257722
+      }
+    ],
+    "5.14 Write restore tests on synthetic clicks and hiss, and confirm P8 with the new clean": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337262750
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337734417
+      }
+    ],
+    "5.15 Publish the band of a non-vocal Side unscored, with the note `band-is-clean-record`": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337263395
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337734481
+      }
+    ],
+    "5.18 A Sam_Worker failure withholds the instrument stems and leaves the Side unconfirmed for them": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795337738632
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338120360
+      }
+    ],
+    "5.20 Checkpoint - owner decisions": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338129344
+      },
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338553451
+      }
+    ],
+    "6.1 Prepare the run. The owner has approved running this group": [
+      {
+        "executionId": "cabf998d-f72f-4f0f-a030-ee5b2ff76a70",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338597232
+      },
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338737276
+      },
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338788169
+      }
+    ],
+    "6.2 Run the pipeline on the two records, local only. Approved by the owner": [
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795338788611
+      },
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795340854459
+      }
+    ],
+    "6.3 Write the first-run report for the owner": [
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795340856995
+      },
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795340913943
+      }
+    ],
+    "6.4 Checkpoint - first local run": [
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795340923990
+      },
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341125426
+      }
+    ],
+    "6. First real local run on two cleared records": [
+      {
+        "executionId": "10924934-0a67-49d2-a4f8-9fdaded03739",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795341125501
+      }
     ]
   }
 }

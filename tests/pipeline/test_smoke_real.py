@@ -141,7 +141,7 @@ def test_real_models_on_first_ten_seconds_of_first_side(tmp_path: Path) -> None:
         sam = None
         if requests:
             t = time.perf_counter()
-            results = sep.instruments(choice.audio, requests, settings_mod.chunk_settings(s))
+            results = sep.instruments(choice.audio, requests, settings_mod.chunk_settings(s), side=first_side)
             step("instrument", t)
             sam = sep.run_info().get("sam")
             for r in results[:1]:

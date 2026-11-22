@@ -6,6 +6,7 @@ callable supplied by the Sam_Worker (or a scripted fake in tests).
 
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import dataclass, field
 from typing import Callable, Protocol
@@ -48,6 +49,15 @@ class ChunkedResult:
 
 
 Draw = Callable[[int, int], np.ndarray]
+# Draw that is told which Chunk (0-based) and which try (1 for the first draw,
+# 2 to retry_limit + 1 for Redraws) it is making, so it can seed itself.
+SeededDraw = Callable[[int, int, int, int], np.ndarray]
+
+
+def draw_seed(side: str, kind: str, chunk: int, try_no: int) -> int:
+    """Seed of one SAM draw: first 8 bytes of sha256 of ``side|kind|chunk|try``."""
+    text = f"{side}|{kind}|{chunk}|{try_no}"
+    return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
 
 
 def plan(n_samples: int, rate: int, chunk_sec: float, xfade_sec: float) -> ChunkPlan:
@@ -99,12 +109,13 @@ def is_near_silent(chunk: np.ndarray, input_span: np.ndarray | None, floors: Flo
 
 
 def generate(
-    draw: Draw,
+    draw: Draw | None,
     plan: ChunkPlan,  # noqa: F811 - parameter name follows the design
     floors: Floors,
     retry_limit: int,
     *,
     source: np.ndarray | None = None,
+    seeded_draw: SeededDraw | None = None,
 ) -> ChunkedResult:
     """Draw every Chunk, redraw near-silent ones, crossfade into one array.
 
@@ -113,8 +124,11 @@ def generate(
     A Chunk still near-silent after ``retry_limit`` redraws makes the result
     ``withheld`` with reason ``silent-chunk``. ``source`` is the input audio
     (same length as the plan) used for the activity test; without it every
-    span counts as active.
+    span counts as active. When ``seeded_draw`` is given it is used instead of
+    ``draw`` and is called as ``seeded_draw(start, end, chunk_index, try_no)``.
     """
+    if seeded_draw is None and draw is None:
+        raise ValueError("draw or seeded_draw is required")
     if retry_limit < 0:
         raise ValueError("retry_limit must be >= 0")
     if source is not None and len(source) != plan.n_samples:
@@ -129,7 +143,11 @@ def generate(
         in_span = None if source is None else source[span.start : span.end]
         used = 0
         while True:
-            audio = np.asarray(draw(span.start, span.end), dtype=np.float32)
+            if seeded_draw is not None:
+                raw = seeded_draw(span.start, span.end, span.index, used + 1)
+            else:
+                raw = draw(span.start, span.end)  # type: ignore[misc]
+            audio = np.asarray(raw, dtype=np.float32)
             used += 1
             if audio.shape != (length,):
                 raise ValueError("draw must return a 1-D array of end - start samples")

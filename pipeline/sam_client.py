@@ -58,6 +58,7 @@ class SamClient(Protocol):
         band: Audio,
         requests: list[InstrumentRequest],
         settings: ChunkSettings,
+        side: str | None = None,
     ) -> list[InstrumentResult]:
         """One worker run for every request of one Side. Raises SamWorkerError."""
         ...
@@ -67,13 +68,30 @@ def _clean_line(text: str) -> str:
     return _PATHISH.sub("<path>", text).strip()[:_MAX_DETAIL]
 
 
+_PROGRESS_PREFIX = "[sam_worker]"
+
+
 def _first_error_line(stderr: str) -> str:
+    """The most telling stderr line: a traceback's last line; else the last line that
+    is not a `[sam_worker]` progress line; else the last progress line."""
     lines = [ln.strip() for ln in stderr.splitlines() if ln.strip()]
     if not lines:
         return ""
-    # A traceback opens with a header that says nothing; its last line names the error.
-    line = lines[-1] if lines[0].startswith("Traceback") else lines[0]
-    return _clean_line(line)
+    if any(ln.startswith("Traceback") for ln in lines):
+        # A traceback opens with a header that says nothing; its last line names the error.
+        return _clean_line(lines[-1])
+    others = [ln for ln in lines if not ln.startswith(_PROGRESS_PREFIX)]
+    return _clean_line(others[-1] if others else lines[-1])
+
+
+def _crash_name(code: int) -> str:
+    """`crashed (0xC0000005)` for a Windows NTSTATUS exit code, else an empty string."""
+    value = code & 0xFFFFFFFF
+    if code < 0 and os.name == "nt":
+        return f"crashed (0x{value:08X})"
+    if value >= 0xC0000000:
+        return f"crashed (0x{value:08X})"
+    return ""
 
 
 def kill_tree(proc: subprocess.Popen) -> None:
@@ -135,9 +153,12 @@ class ProcessSamClient:
         band: Audio,
         requests: list[InstrumentRequest],
         settings: ChunkSettings,
+        side: str | None = None,
     ) -> list[InstrumentResult]:
         if not requests:
             return []
+        if not side:
+            raise ValueError("side is required to seed the SAM draws")
         with tempfile.TemporaryDirectory(
             prefix="gramophantom-sam-", dir=self.temp_root, ignore_cleanup_errors=True
         ) as tmp:
@@ -145,6 +166,7 @@ class ProcessSamClient:
             sf.write(str(band_path), band.samples, SAMPLE_RATE, subtype="FLOAT")
             request = {
                 "format": REQUEST_FORMAT,
+                "side": side,
                 "modelDir": self.weights_folder,
                 "bandPath": str(band_path),
                 "outDir": tmp,
@@ -196,7 +218,11 @@ class ProcessSamClient:
             line = ""
             if isinstance(doc, dict) and doc.get("ok") is False and isinstance(doc.get("error"), str):
                 line = _clean_line(doc["error"].splitlines()[0] if doc["error"] else "")
-            line = line or _first_error_line(err)
+            if not line:
+                line = _first_error_line(err)
+                # A crash leaves only progress lines: name the crash instead.
+                if _crash_name(code) and (not line or line.startswith(_PROGRESS_PREFIX)):
+                    line = _crash_name(code)
             if not line:
                 raise bad
             raise SamWorkerError(f"exit {code}: {line}")

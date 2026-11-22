@@ -88,6 +88,7 @@ class Separator(Protocol):
         band: Audio,
         kinds: list[InstrumentRequest],
         settings: ChunkSettings,
+        side: str | None = None,
     ) -> list[InstrumentResult]: ...
 
 
@@ -386,7 +387,8 @@ class RealSeparator:
 
     # -- instruments ---------------------------------------------------------
     def instruments(
-        self, band: Audio, kinds: "list[InstrumentRequest]", settings: ChunkSettings
+        self, band: Audio, kinds: "list[InstrumentRequest]", settings: ChunkSettings,
+        side: "str | None" = None,
     ) -> "list[InstrumentResult]":
         self.release()  # the Sam_Worker needs the GPU
         if self._sam is None:
@@ -395,7 +397,8 @@ class RealSeparator:
             if self._settings is None:
                 raise ValueError("settings are required to start the Sam_Worker")
             self._sam = ProcessSamClient.from_settings(self._settings)
-        results = self._sam.generate(band, kinds, settings)
+        extra = {} if side is None else {"side": side}
+        results = self._sam.generate(band, kinds, settings, **extra)
         version = getattr(self._sam, "last_version", None)
         if isinstance(version, str) and version:
             self._sam_info = {"name": "sam-audio-large", "version": version}

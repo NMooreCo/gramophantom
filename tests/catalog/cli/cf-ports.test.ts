@@ -12,6 +12,7 @@ import {
   buildCfCommand,
   localD1Id,
 } from "../../../src/catalog/cli/cf-ports.ts";
+import { UPSERT_STEM } from "../../../src/catalog/publisher.ts";
 import { migrationStatements } from "../../../src/catalog/cli/schema.ts";
 import migrationSql from "../../../migrations/0001_catalog.sql?raw";
 
@@ -95,8 +96,33 @@ describe("bindStatement", () => {
     expect(bindStatement({ sql: "SELECT '?' AS q, ?", params: ["v"] })).toEqual({ sql: "SELECT '?' AS q, ?1", params: ["v"] });
   });
 
-  it("rejects non-integers and a mismatch between placeholders and parameters", () => {
-    expect(() => bindStatement({ sql: "SELECT ?", params: [1.5] })).toThrow(RangeError);
+  it("binds a finite non-integer as REAL, using the shortest text that round-trips", () => {
+    expect(bindStatement({ sql: "SELECT ?", params: [1.5] })).toEqual({ sql: "SELECT CAST(?1 AS REAL)", params: ["1.5"] });
+    fc.assert(
+      fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }).filter((n) => !Number.isInteger(n)), (n) => {
+        const bound = bindStatement({ sql: "SELECT ?", params: [n] });
+        expect(bound.sql).toBe("SELECT CAST(?1 AS REAL)");
+        expect(Number(bound.params[0])).toBe(n);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("binds the publisher's stem upsert with a non-integer duration", () => {
+    const params: (string | number | null)[] = [
+      "side", "voice", "wav", "side/voice.wav", 10, "a".repeat(64), null, "https://example.org/s",
+      "model", "1.0", "{}", null, "published", 188.0719, null, null, null,
+    ];
+    const bound = bindStatement({ sql: UPSERT_STEM, params });
+    expect(bound.sql).toContain("CAST(?12 AS REAL)");
+    expect(bound.params[11]).toBe("188.0719");
+    expect(bound.params).toHaveLength(params.filter((p) => p !== null).length);
+  });
+
+  it("rejects NaN, infinities, unsafe integers and a mismatch between placeholders and parameters", () => {
+    for (const n of [NaN, Infinity, -Infinity]) {
+      expect(() => bindStatement({ sql: "SELECT ?", params: [n] })).toThrow(RangeError);
+    }
     expect(() => bindStatement({ sql: "SELECT ?", params: [Number.MAX_SAFE_INTEGER + 2] })).toThrow(RangeError);
     expect(() => bindStatement({ sql: "SELECT ?, ?", params: ["a"] })).toThrow(RangeError);
     expect(() => bindStatement({ sql: "SELECT ?", params: ["a", "b"] })).toThrow(RangeError);

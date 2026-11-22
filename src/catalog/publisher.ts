@@ -63,7 +63,8 @@ function upsertParams(row: StemRow): SqlValue[] {
   ];
 }
 
-const UPSERT_STEM =
+/** The stem upsert, exported so a test can check that it binds over the cf CLI. */
+export const UPSERT_STEM =
   "INSERT INTO stems (side_id, kind, format, r2_key, bytes, sha256, kbps, source_url, model, model_version, " +
   "settings_json, quality_json, status, duration_sec, tempo_map_json, musical_key, loop_points_json) " +
   "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +

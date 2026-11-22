@@ -99,9 +99,10 @@
       "license": "SAM License: no non-commercial clause, but silent on output ownership; read it before charging anyone.",
       "files": [
         {
-          "file": "sam-audio-large/checkpoint.pt",
-          "bytes": 14861356211,
-          "sha256": "ca55418b1d23e8c8a4dcc55f259d9801c8f79da0131a66e525d862c1289e3c4f"
+          "file": "sam-audio-large/model.safetensors",
+          "bytes": 14861058440,
+          "sha256": "8969963944a1180fc8d3d5cd8c568569decb0b29af11c172294647b8a8e19e46",
+          "note": "Lossless conversion of Meta's checkpoint.pt (14861356211 bytes, sha256 ca55418b1d23e8c8a4dcc55f259d9801c8f79da0131a66e525d862c1289e3c4f): same 1345 tensors, dtypes and bytes, written by pipeline/convert_to_safetensors.py. Needed because torch.load(mmap=True) charges the whole .pt to Windows commit."
         },
         {
           "file": "sam-audio-large/config.json",

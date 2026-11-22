@@ -71,9 +71,14 @@ def _missing(value: Optional[float]) -> bool:
     return value is None or (isinstance(value, float) and math.isnan(value))
 
 
-def decide_quality(kind: str, scores: Optional[Scores], thresholds: Thresholds) -> Decision:
-    """Decide whether a Stem publishes. A score equal to its Threshold passes."""
-    if kind in UNSCORED_KINDS:
+def decide_quality(kind: str, scores: Optional[Scores], thresholds: Thresholds,
+                   *, vocal: bool = True) -> Decision:
+    """Decide whether a Stem publishes. A score equal to its Threshold passes.
+
+    The band of a non-vocal Side is the restored record itself: it is not
+    scored and it publishes.
+    """
+    if kind in UNSCORED_KINDS or (kind == "band" and not vocal):
         return Decision(scored=False, publish=True)
 
     leak_t = _lookup(thresholds.leak_db, kind)

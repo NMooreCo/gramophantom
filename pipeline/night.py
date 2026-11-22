@@ -41,13 +41,14 @@ from . import originals as originals_mod
 from . import personnel
 from . import queue_io
 from . import report as report_mod
+from . import restore as restore_mod
 from . import scorer as scorer_mod
 from . import screen as screen_mod
 from . import settings as settings_mod
 from . import store
 from . import tempo as tempo_mod
 from .catalog_runner import PublishResult, Runner
-from .sam_client import SamWorkerError
+from .sam_client import SAM_WORKER_FAILED, SamWorkerError
 from .separator import SAMPLE_RATE, Audio
 
 PIPELINE_ROOT = Path(__file__).resolve().parent
@@ -96,8 +97,9 @@ def default_analyse_tempo(
 
 
 def default_restore(gained: Audio) -> "tuple[Audio, dict[str, Any]]":
-    """Placeholder for declick + denoise: returns the audio unchanged and says so."""
-    return gained, {"algorithm": "passthrough", "declick": False, "denoise": False}
+    """Declick + gentle denoise (`restore.restore`); the settings carry the `restore` object."""
+    y, used = restore_mod.restore(np.asarray(gained.samples, dtype=np.float32), gained.rate)
+    return Audio(y), {"restore": used}
 
 
 def default_gpu_available() -> bool:
@@ -250,7 +252,7 @@ def run(
     `separator.RealSeparator`, `scorer` becomes `scorer.Scorer.from_weights`,
     `transcriber` becomes `screen.load_whisper` (the loader), `analyse_tempo`
     becomes `tempo.analyse_tempo`. `restore` defaults to `default_restore`,
-    an honest pass-through (no declick or denoise yet). Tests inject fakes.
+    `restore.restore` (declick and denoise). Tests inject fakes.
 
     `pipeline_root` is the `pipeline/` folder (a tmp folder in tests); the
     repo root, which manifest paths are relative to, is its parent.
@@ -327,7 +329,10 @@ class _Ctx:
     tmp: Path
     tags: mixes.Tags
     instruments_failed: bool = False
+    instruments_code: str = ""
     review_failed: bool = False
+    # Stems of the previous run, kept only when this run redoes just the instruments step on.
+    prev_stems: dict[str, store.StemState] = field(default_factory=dict)
 
 
 def _fit(x: np.ndarray, n: int) -> np.ndarray:
@@ -337,6 +342,15 @@ def _fit(x: np.ndarray, n: int) -> np.ndarray:
     if x.shape[0] > n:
         return x[:n].copy()
     return np.pad(x, (0, n - x.shape[0]))
+
+
+def _accepts_side(fn: Callable[..., Any]) -> bool:
+    """True when a Separator.instruments takes the optional `side` keyword."""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return "side" in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
 
 
 def _save_npy(path: Path, arr: np.ndarray) -> None:
@@ -777,6 +791,8 @@ class _Night:
             if first is None:
                 return False
             start = STEPS.index(first)
+        if start == STEPS.index("instruments"):
+            ctx.prev_stems = dict(state.stems)  # decode/voice/band stand: their Stems are reused as they are
         for name in STEPS[start:]:
             state.steps.pop(name, None)
         if start <= STEPS.index("score"):
@@ -895,15 +911,19 @@ class _Night:
         if self._sam_version() is None:
             self.fail(ctx.state.side, "model-missing")
             ctx.instruments_failed = True
+            ctx.instruments_code = "model-missing"
             return
         band = Audio(_load_npy(ctx.tmp / "band.npy"))
         try:
+            extra = {"side": ctx.state.side} if _accepts_side(self.separator.instruments) else {}
             results = self._sep(
-                lambda: self.separator.instruments(band, requests, settings_mod.chunk_settings(self.settings))
+                lambda: self.separator.instruments(
+                    band, requests, settings_mod.chunk_settings(self.settings), **extra)
             )
         except SamWorkerError as exc:
             self.fail(ctx.state.side, exc.code, exc.detail or None)
             ctx.instruments_failed = True
+            ctx.instruments_code = exc.code
             return  # step stays not-done, so a later run tries again
         wanted = {r.kind for r in requests}
         meta, paths, seen = [], [], set()
@@ -1031,9 +1051,23 @@ class _Night:
         thresholds = settings_mod.thresholds(self.settings)
 
         stems: dict[str, store.StemState] = {}
+        reused: set[str] = set()
         for kind in kinds:
-            scores, raw = self._score(kind, gained, Audio(audio[kind]))
-            decision = scorer_mod.decide_quality(kind, scores, thresholds)
+            prev = ctx.prev_stems.get(kind)
+            if (
+                prev is not None and not kind.startswith("instrument-")
+                and set(prev.files) == {"wav", "mp3"}
+                and all(prev.files[f].sha256 == export.get(f"{kind}.{f}") for f in ("wav", "mp3"))
+            ):
+                stems[kind] = prev  # same bytes as the last run: keep its score, status and confirmed flag
+                reused.add(kind)
+                continue
+            unscored_band = kind == "band" and not ctx.cat.vocal
+            if unscored_band:
+                scores, raw = None, None  # the band is the clean record: no listener runs
+            else:
+                scores, raw = self._score(kind, gained, Audio(audio[kind]))
+            decision = scorer_mod.decide_quality(kind, scores, thresholds, vocal=ctx.cat.vocal)
             meta = sam.get(kind[len("instrument-"):]) if kind.startswith("instrument-") else None
             if meta is not None and meta["status"] == "silent-chunk":
                 decision = dataclasses.replace(
@@ -1076,7 +1110,7 @@ class _Night:
 
         # withheld Stems go to the Review_Folder
         for kind, st in stems.items():
-            if st.status != "withheld":
+            if st.status != "withheld" or kind in reused:
                 continue
             try:
                 store.copy_to_review(
@@ -1087,6 +1121,17 @@ class _Night:
                 self.fail(state.side, exc.code, kind)
                 st.status = "failed"
                 ctx.review_failed = True
+        if ctx.instruments_failed:
+            # No Instrument_Stem files exist: record each requested one as withheld, with no
+            # files. manifest_out leaves such Stems out; the report lists them as withheld.
+            reason = ctx.instruments_code or SAM_WORKER_FAILED
+            for r in personnel.instrument_requests(ctx.cat.personnel):
+                kind = f"instrument-{r.kind}"
+                stems[kind] = store.StemState(
+                    kind=kind, status="withheld", reasons=[reason], quality={"scored": False},
+                    model=SAM_MODEL_NAME, version=self._sam_version() or "",
+                    settings={"prompt": r.prompt},
+                )
         state.stems = stems
         if ctx.review_failed:
             return  # the step stays not-done so the next run copies again
@@ -1103,7 +1148,7 @@ class _Night:
             raw_beats = [float(b) for b in analysis.beats]
         except Exception:  # noqa: BLE001 - tempo never fails a Side
             analysis, raw_beats = TempoAnalysis(), []
-        notes: list[str] = []
+        notes: list[str] = [] if ctx.cat.vocal else ["band-is-clean-record"]
         tm = tempo_mod.build_tempo_map(raw_beats, duration)
         if tm is None:
             notes.append("no-tempo-map")
@@ -1210,9 +1255,12 @@ class _Night:
             sent = {f["side"] for f in files}
             for st in self._all_states():
                 if st.side in sent:
-                    st.confirmed = True
+                    # The Side is fully confirmed only when its instruments step is done; after a
+                    # Sam_Worker failure it stays unconfirmed so the next run picks it up again.
+                    inst = st.steps.get("instruments")
+                    st.confirmed = bool(inst is not None and inst.done)
                     for stem in st.stems.values():
-                        if stem.status in manifest_out.LISTED_STATUSES:
+                        if stem.status in manifest_out.LISTED_STATUSES and stem.files:
                             stem.confirmed = True
                     store.save_side_state(self.root, st)
         return 0 if ok else 1

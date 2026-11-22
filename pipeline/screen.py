@@ -357,7 +357,6 @@ class ContentScreen:
 
 WHISPER_REPO = "openai/whisper-large-v3"
 WHISPER_RATE = 16000
-WHISPER_CHUNK_SEC = 30
 WHISPER_GENERATE_KWARGS = {
     "language": "en",
     "task": "transcribe",
@@ -423,6 +422,9 @@ class WhisperTranscriber:
 
     `pipe(dict(raw=float32 16 kHz, sampling_rate=16000), **kwargs)` must
     return `{"chunks": [{"timestamp": (start, end), "text": str}, ...]}`.
+    The whole clip goes in one call with no `chunk_length_s`: for a clip over
+    30 s the pipeline then runs Whisper's sequential long-form `generate`
+    (temperature fallback, compression-ratio, log-prob and no-speech checks).
     Transcript text is returned to the caller only; it is never logged,
     printed or put into an exception message.
     """
@@ -437,8 +439,7 @@ class WhisperTranscriber:
             raw = _to_16k(audio)
             result = self._pipe(
                 {"raw": raw, "sampling_rate": WHISPER_RATE},
-                chunk_length_s=WHISPER_CHUNK_SEC,
-                return_timestamps=True,
+                return_timestamps=True,  # no chunk_length_s: sequential long-form
                 generate_kwargs=dict(WHISPER_GENERATE_KWARGS),
             )
             duration = audio.n_samples / float(audio.rate)
@@ -447,6 +448,9 @@ class WhisperTranscriber:
                 ts = ch.get("timestamp") or (None, None)
                 start = float(ts[0]) if ts[0] is not None else 0.0
                 end = float(ts[1]) if ts[1] is not None else duration
+                # long-form may report a full 30 s window past the clip's end
+                start = min(max(start, 0.0), duration)
+                end = min(max(end, 0.0), duration)
                 out.append(Segment(start=start, end=max(end, start), text=str(ch.get("text", ""))))
             return out
         except ScreenError:

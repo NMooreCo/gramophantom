@@ -7,6 +7,7 @@
 // `cf d1 raw` binds text parameters only. So no data value ever goes into SQL text:
 //   - a string is bound as `?n`
 //   - an integer is bound as its text and converted in the SQL, `CAST(?n AS INTEGER)`
+//   - a finite non-integer is bound as its text and converted, `CAST(?n AS REAL)`
 //   - a null is written as the fixed keyword `NULL`
 // This code creates no Cloudflare resource and never deploys.
 
@@ -77,7 +78,8 @@ export function buildCfCommand(job: CfJob, target: Target = { remote: false }, e
 
 /**
  * Rewrites anonymous `?` placeholders for `cf d1 raw`'s text-only parameters.
- * Text stays `?n`, an integer becomes `CAST(?n AS INTEGER)`, a null becomes `NULL`.
+ * Text stays `?n`, an integer becomes `CAST(?n AS INTEGER)`, a non-integer becomes
+ * `CAST(?n AS REAL)`, a null becomes `NULL`.
  */
 export function bindStatement(statement: SqlStatement): { sql: string; params: string[] } {
   const params: string[] = [];
@@ -95,9 +97,14 @@ export function bindStatement(statement: SqlStatement): { sql: string; params: s
     if (value === null) {
       out += "NULL";
     } else if (typeof value === "number") {
-      if (!Number.isSafeInteger(value)) throw new RangeError("only safe integers can be bound as numbers");
+      if (!Number.isFinite(value)) throw new RangeError("only finite numbers can be bound");
+      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+        throw new RangeError("only safe integers can be bound as integers");
+      }
+      // String(value) is the shortest text that parses back to the same double, and SQLite
+      // rounds text to REAL correctly, so a REAL round-trips exactly.
       params.push(String(value));
-      out += `CAST(?${params.length} AS INTEGER)`;
+      out += Number.isInteger(value) ? `CAST(?${params.length} AS INTEGER)` : `CAST(?${params.length} AS REAL)`;
     } else if (typeof value === "string") {
       params.push(value);
       out += `?${params.length}`;

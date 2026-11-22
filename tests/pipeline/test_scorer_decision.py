@@ -93,3 +93,18 @@ def test_apply_published_scored():
     d = decide_quality("voice", Scores(40, 0.9), T)
     rec = apply_decision({"kind": "voice"}, d)
     assert rec["status"] == "published" and rec["quality"]["keptScore"] == 0.9
+
+
+def test_non_vocal_band_is_unscored_and_publishes():
+    for s in (None, Scores(0, 0)):
+        d = decide_quality("band", s, T, vocal=False)
+        assert d == Decision(scored=False, publish=True)
+    rec = apply_decision({"kind": "band"}, decide_quality("band", None, T, vocal=False))
+    assert rec["status"] == "published" and rec["quality"] == {"scored": False} and rec["reasons"] == []
+
+
+def test_non_vocal_flag_changes_only_the_band():
+    assert not decide_quality("band", Scores(10, None), T).publish  # vocal default: still scored
+    assert not decide_quality("band", Scores(10, None), T, vocal=True).publish
+    for kind in ("voice", "tenor-saxophone"):
+        assert decide_quality(kind, Scores(10, 0.1), T, vocal=False) == decide_quality(kind, Scores(10, 0.1), T)

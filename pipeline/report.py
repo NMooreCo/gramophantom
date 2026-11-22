@@ -32,7 +32,7 @@ STOPPED_ERRORS = (
     "internal-error",
 )
 WORK_KINDS = ("separate", "screen")
-NOTES = ("no-tempo-map", "no-loop-points", "no-key", "publish-skipped-no-files")
+NOTES = ("no-tempo-map", "no-loop-points", "no-key", "publish-skipped-no-files", "band-is-clean-record")
 DECISION_PROBLEMS = (
     "unknown-side",
     "unknown-stem",

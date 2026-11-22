@@ -176,6 +176,7 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 12. WHEN the Content_Screen runs a second time on the same Pending_Vocal_Side and Original, THE Content_Screen SHALL run no transcription and SHALL leave the Screen_File with the same entries as after the first run.
 13. THE Content_Screen SHALL write the Screen_File atomically, by writing a temporary file in the same folder and renaming it.
 14. THE tests SHALL use a fake transcriber and placeholder terms such as `term-a` with categories such as `category-x`, and SHALL contain no real screened term.
+15. WHEN the Content_Screen transcribes a clip (the voice track or the whole record), THE Content_Screen SHALL run Whisper large-v3 as one sequential long-form pass over the whole clip with `return_timestamps=True`, and SHALL NOT set `chunk_length_s`, so that the transcript keeps its accuracy and the segment times of criterion 3 come from that one pass.
 
 ### Requirement 7: Voice and band separation
 
@@ -187,8 +188,8 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 2. IF ffmpeg cannot decode the Original, THEN THE Pipeline SHALL record the Side as failed with the error `decode-failed`.
 3. WHERE the Catalog_File marks a Separation_Side as vocal, THE Separator SHALL produce the voice track by running the four RoFormer voice models listed in `pipeline/models.json` through audio-separator and keeping, in each time-frequency cell, the quietest of the four.
 4. WHERE the Catalog_File marks a Separation_Side as vocal and, in a time-frequency cell, one model's magnitude is at least 20 dB below the median of the other three, THE Separator SHALL keep the second quietest of the four in that cell.
-5. WHERE the Catalog_File marks a Separation_Side as not vocal, THE Pipeline SHALL produce no `voice` Stem, and the band SHALL be the whole restored record.
-6. THE Separator SHALL produce the band by scoring the candidate bands that `design.md` lists (RoFormer instrumental models, the original minus the voice, Demucs, and combinations) and keeping the candidate with the highest Leak_Score, breaking a tie by the higher Kept_Score.
+5. WHERE the Catalog_File marks a Separation_Side as not vocal, THE Pipeline SHALL produce no `voice` Stem, and the band SHALL be the whole restored record (the `clean` mix), which is not scored (Requirement 9, criterion 8) and is published with the note `band-is-clean-record`.
+6. WHERE the Catalog_File marks a Separation_Side as vocal, THE Separator SHALL produce the band by scoring the candidate bands that `design.md` lists (RoFormer instrumental models, the original minus the voice, Demucs, and combinations) and keeping the candidate with the highest Leak_Score, breaking a tie by the higher Kept_Score.
 7. IF a separation step raises an error, THEN THE Pipeline SHALL record the Side as failed with the error `separation-failed`.
 8. WHEN a model weight file is needed, THE Pipeline SHALL check its SHA-256 against `pipeline/models.json` before use, and IF it differs, THEN THE Pipeline SHALL fail the Side with the error `model-checksum-mismatch`.
 9. IF a model weight file is missing from the weights folder, THEN THE Pipeline SHALL fail the Side with the error `model-missing`.
@@ -206,7 +207,7 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 2. THE Pipeline SHALL read the instrument names from personnel entries of the form `<name> (instrumentalist : <instrument>)`, SHALL ignore entries that name no instrument (for example `(vocalist)`), SHALL merge duplicate instruments into one request, and SHALL form each Stem kind as `instrument-` plus the instrument name in lowercase with hyphens between words.
 3. WHEN a Side's personnel list names no instrumentalist, THE Pipeline SHALL send no SAM Audio request for that Side.
 4. THE Pipeline SHALL run SAM Audio in a Sam_Worker started from `pipeline/.venv-sam`, with a request on standard input and a reply on standard output that are each one JSON document, whether or not the packages could share `pipeline/.venv`.
-5. IF the Sam_Worker exits with a non-zero code, writes a reply that is not valid JSON, or runs longer than the Sam_Worker timeout in Settings, THEN THE Pipeline SHALL record the Side's instrument requests as failed with the exit code (or `timeout`) and the first line of its error, SHALL fail only the Instrument_Stems, and SHALL still publish the Side's voice, band, clean and dust Stems.
+5. IF the Sam_Worker exits with a non-zero code, writes a reply that is not valid JSON, or runs longer than the Sam_Worker timeout in Settings, THEN THE Pipeline SHALL record the Side's instrument requests as failed with the exit code (or `timeout`) and the first line of its error, SHALL withhold the Side's Instrument_Stems with the reason `sam-worker-failed`, SHALL leave the Side's instrument step not done and its Instrument_Stems not confirmed so that the next Night_Run retries them, and SHALL still publish the Side's voice, band, clean and dust Stems.
 6. THE Pipeline SHALL generate each instrument in Chunks of the length in Settings with crossfades of the length in Settings.
 7. THE Pipeline SHALL decide that a Chunk is a Near_Silent_Chunk only when the level of the Chunk is below the silence floor in Settings and the level of its input span is above the activity floor in Settings.
 8. (R3.4) IF a Chunk is a Near_Silent_Chunk, THEN THE Pipeline SHALL Redraw that Chunk, up to the Retry_Limit, and the Redraw SHALL replace only that Chunk and no other Chunk.
@@ -214,6 +215,7 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 10. (R3.4) FOR ALL Instrument_Stems with Near_Silent_Chunks, each such Chunk SHALL be redrawn at most Retry_Limit times, a Chunk that comes back good SHALL NOT be redrawn again, and a Stem with a Chunk still near-silent after the limit SHALL be withheld and never published (property P27).
 11. THE Pipeline SHALL NOT use the residual of SAM Audio as a band stem.
 12. IF an Instrument_Stem correlates above the correlation limit in Settings with any other Stem of the same Side, THEN THE Pipeline SHALL mark it as a Withheld_Stem with the reason `correlated-with-<stem kind>`, where `<stem kind>` is the first match in this order: `voice`, `band`, then the other Instrument_Stems in alphabetical order of kind.
+13. THE Pipeline SHALL seed every SAM Audio draw from a hash of the Side id, the Stem kind, the Chunk index and the try number (try 1 is the first draw, try 2 the first Redraw, and so on), and SHALL use no other source of randomness, so that a re-run of the same Side with the same Settings makes the same draws and gives the same result.
 
 ### Requirement 9: Quality score and withholding
 
@@ -227,8 +229,8 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 4. (R3.2) IF a Stem's Kept_Score is below its Kept_Score Threshold, THEN THE Pipeline SHALL mark the Stem as a Withheld_Stem with the reason `kept-below-threshold` and SHALL queue it for review.
 5. WHEN a score equals its Threshold, THE Pipeline SHALL treat that score as passing.
 6. WHERE a Stem kind has no Threshold defined for a score, THE Pipeline SHALL NOT check that score for that Stem.
-7. THE Pipeline SHALL use these starting Thresholds from Settings: a `voice` Stem needs a Leak_Score of at least 40 dB and a Kept_Score of at least 0.90; a `band` Stem needs a Leak_Score of at least 30 dB; an Instrument_Stem needs a Leak_Score of at least 30 dB.
-8. THE Pipeline SHALL treat `clean` and `dust` as the unscored kinds, which have no Threshold, are not scored, and are published with `quality.scored = false`, and SHALL mark every other Stem kind that has no Threshold in Settings as a Withheld_Stem with the reason `no-threshold`.
+7. THE Pipeline SHALL use these starting Thresholds from Settings: a `voice` Stem needs a Leak_Score of at least 40 dB and a Kept_Score of at least 0.90; a `band` Stem of a vocal Side needs a Leak_Score of at least 30 dB; an Instrument_Stem needs a Leak_Score of at least 30 dB.
+8. THE Pipeline SHALL treat `clean`, `dust` and the `band` of a Side that is not vocal as the unscored kinds, which have no Threshold, are not scored, and are published with `quality.scored = false` (the band of a non-vocal Side is the restored record itself, and the Pipeline SHALL list the note `band-is-clean-record` for that Side in the Report_File), and SHALL mark every other Stem kind that has no Threshold in Settings as a Withheld_Stem with the reason `no-threshold`.
 9. IF both the Leak_Score and the Kept_Score of a Stem fail, THEN THE Pipeline SHALL record both reasons, with `leak-below-threshold` first.
 10. WHEN a Stem is a Withheld_Stem, THE Pipeline SHALL copy its files into the Review_Folder under the Side's id and SHALL record its Leak_Score, Kept_Score and reasons, and IF the copy fails, THEN THE Pipeline SHALL record the Stem as failed with the error `review-copy-failed` and SHALL NOT list it as `published`.
 11. THE Pipeline SHALL write both scores, the three listener values and the Thresholds used into the `quality` object of each Stem in the Pipeline_Manifest, including for a Withheld_Stem.
@@ -243,7 +245,7 @@ The formats of `pipeline/queue.json`, the manifest, `pipeline/review/decisions.j
 #### Acceptance Criteria
 
 1. (R3.1) WHEN a Separation_Side is processed, THE Pipeline SHALL produce a `clean` mix, a `dust` track, a `band` Stem, a `voice` Stem where the Side is vocal, and one Instrument_Stem for each instrument in the personnel list that the Pipeline did not fail or withhold.
-2. THE Pipeline SHALL make the `clean` mix by declicking and denoising the Original, and SHALL record the settings used in the `settings` object of the `clean` file.
+2. THE Pipeline SHALL make the `clean` mix by a conservative restoration of the Gained_Original using only numpy and scipy: a declick that detects impulses against a running median of the high-passed signal and repairs each by short interpolation, then a gentle spectral denoise with a noise profile taken from the quietest frames, a soft gate or over-subtraction capped at about 10 dB, and smoothing over time and frequency so the result does not warble. THE Pipeline SHALL record every setting used (algorithm names, window sizes, detection threshold, noise-profile choice, the reduction cap and the smoothing) in the `settings` object of the `clean` file.
 3. THE Pipeline SHALL compute the `dust` track as the Gained_Original minus the `voice` and `band` files as read back from disk, or minus the `band` file alone where the Side is not vocal, so that the quantization error of the 24-bit files lands in `dust`.
 4. THE Pipeline SHALL apply the Shared_Gain to every file of a Side, and SHALL NOT normalize any Stem on its own.
 5. THE Pipeline SHALL write each Stem as a WAV file at 48 kHz, 24-bit, mono, and as a 160 kbps mono MP3, and the duration of the MP3 SHALL differ from the duration of the WAV by at most 50 ms.

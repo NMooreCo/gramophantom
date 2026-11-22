@@ -72,7 +72,7 @@ def test_client_is_a_sam_client(fake) -> None:
 
 
 def test_success_reply(fake) -> None:
-    res = fake("ok").generate(BAND, REQS, SETTINGS)
+    res = fake("ok").generate(BAND, REQS, SETTINGS, side="side-a")
     assert [r.kind for r in res] == ["instrument-banjo", "instrument-piano"]
     assert [r.status for r in res] == ["ok", "silent-chunk"]
     assert [r.draws for r in res] == [[1], [1, 2]]
@@ -98,8 +98,9 @@ def test_request_document_matches_the_format(fake, tmp_path: Path) -> None:
         return real(request)
 
     c._run = spy  # type: ignore[method-assign]
-    c.generate(BAND, REQS, SETTINGS)
+    c.generate(BAND, REQS, SETTINGS, side="side-a")
     assert seen["format"] == "gramophantom-sam-request/1"
+    assert seen["side"] == "side-a"
     assert seen["modelDir"] == "W"
     assert seen["chunkSec"] == 20.0 and seen["crossfadeSec"] == 2.0 and seen["retryLimit"] == 2
     assert seen["silenceFloorDb"] == -60.0 and seen["activityFloorDb"] == -50.0
@@ -110,29 +111,57 @@ def test_request_document_matches_the_format(fake, tmp_path: Path) -> None:
 
 def test_failure_reply_maps_to_exit_and_error(fake) -> None:
     with pytest.raises(SamWorkerError) as ei:
-        fake("fail").generate(BAND, REQS, SETTINGS)
+        fake("fail").generate(BAND, REQS, SETTINGS, side="side-a")
     assert ei.value.detail == "exit 1: model-missing"
     assert ei.value.code == "sam-worker-failed"
 
 
 def test_non_zero_exit_uses_error_line_without_paths(fake) -> None:
     with pytest.raises(SamWorkerError) as ei:
-        fake("exit").generate(BAND, REQS, SETTINGS)
+        fake("exit").generate(BAND, REQS, SETTINGS, side="side-a")
     assert ei.value.detail.startswith("exit 7: RuntimeError: boom at ")
     assert "secret" not in ei.value.detail and ":\\" not in ei.value.detail
+
+
+def test_error_line_prefers_the_real_error_over_progress() -> None:
+    from pipeline.sam_client import _first_error_line
+
+    progress = "[sam_worker] loading model\n[sam_worker] chunk 1/3\n"
+    assert _first_error_line(progress + "Traceback (most recent call last):\n  File \"x\"\nValueError: bad\n") == "ValueError: bad"
+    assert _first_error_line(progress + "RuntimeError: out of memory\n[sam_worker] cleanup\n") == "RuntimeError: out of memory"
+    assert _first_error_line("[sam_worker] loading model\n[sam_worker] chunk 1/3\n") == "[sam_worker] chunk 1/3"
+    assert _first_error_line("") == ""
+    assert "C:" not in _first_error_line("oops C:\\secret\\dir\\f.wav\n")
+
+
+def _client_for_parse() -> ProcessSamClient:
+    return ProcessSamClient(command=["x"])
+
+
+@pytest.mark.parametrize("err", ["", "[sam_worker] loading model\n[sam_worker] chunk 1/3\n"])
+def test_windows_crash_code_is_named(err: str) -> None:
+    with pytest.raises(SamWorkerError) as ei:
+        _client_for_parse()._parse(3221225477, "", err, 10, REQS, SETTINGS, ".")
+    assert ei.value.detail == "exit 3221225477: crashed (0xC0000005)"
+
+
+def test_crash_code_keeps_a_real_error_line() -> None:
+    with pytest.raises(SamWorkerError) as ei:
+        _client_for_parse()._parse(3221225477, "", "[sam_worker] x\nOSError: paging file too small\n", 10, REQS, SETTINGS, ".")
+    assert ei.value.detail == "exit 3221225477: OSError: paging file too small"
 
 
 @pytest.mark.parametrize("mode,code", [("badjson", 0), ("wronglen", 0), ("badjson_exit", 3)])
 def test_bad_reply(fake, mode: str, code: int) -> None:
     with pytest.raises(SamWorkerError) as ei:
-        fake(mode).generate(BAND, REQS, SETTINGS)
+        fake(mode).generate(BAND, REQS, SETTINGS, side="side-a")
     assert ei.value.detail == f"exit {code}: bad-reply"
 
 
 def test_timeout_kills_the_worker(fake) -> None:
     t = time.time()
     with pytest.raises(SamWorkerError) as ei:
-        fake("hang", timeout=2.0).generate(BAND, REQS, SETTINGS)
+        fake("hang", timeout=2.0).generate(BAND, REQS, SETTINGS, side="side-a")
     assert ei.value.detail == "timeout"
     assert time.time() - t < 30
 
@@ -140,14 +169,14 @@ def test_timeout_kills_the_worker(fake) -> None:
 def test_missing_interpreter_is_a_worker_error(tmp_path: Path) -> None:
     c = ProcessSamClient(command=[str(tmp_path / "nope.exe")], temp_root=tmp_path)
     with pytest.raises(SamWorkerError) as ei:
-        c.generate(BAND, REQS, SETTINGS)
+        c.generate(BAND, REQS, SETTINGS, side="side-a")
     assert ei.value.detail.startswith("exit -1:")
     assert str(tmp_path) not in ei.value.detail
 
 
 def test_temp_files_are_removed(fake, tmp_path: Path) -> None:
     before = set(tmp_path.glob("gramophantom-sam-*"))
-    fake("ok").generate(BAND, REQS, SETTINGS)
+    fake("ok").generate(BAND, REQS, SETTINGS, side="side-a")
     assert set(tmp_path.glob("gramophantom-sam-*")) == before
 
 
@@ -178,7 +207,7 @@ def test_real_worker_bad_request_gives_one_json_document() -> None:
 
 
 def test_real_worker_missing_weights_is_model_missing(tmp_path: Path) -> None:
-    req = {"format": "gramophantom-sam-request/1", "modelDir": str(tmp_path),
+    req = {"format": "gramophantom-sam-request/1", "side": "side-a", "modelDir": str(tmp_path),
            "bandPath": str(tmp_path / "b.wav"), "outDir": str(tmp_path),
            "chunkSec": 20, "crossfadeSec": 2, "retryLimit": 1,
            "silenceFloorDb": -60, "activityFloorDb": -50,
@@ -187,6 +216,64 @@ def test_real_worker_missing_weights_is_model_missing(tmp_path: Path) -> None:
     assert p.returncode == 1
     doc = json.loads(p.stdout)
     assert doc["ok"] is False and doc["code"] == "model-missing"
+
+
+def test_separator_and_fakes_carry_the_side() -> None:
+    from pipeline.separator import RealSeparator
+
+    from .fakes import FakeSamClient
+
+    client = FakeSamClient({"instrument-banjo": BAND.samples})
+    sep = RealSeparator(weights_folder="W", sam_client=client)
+    sep.release = lambda: None  # type: ignore[method-assign]
+    sep.instruments(BAND, REQS[:1], SETTINGS, side="side-a")
+    assert client.sides == ["side-a"]
+
+
+def test_client_requires_a_side(fake) -> None:
+    with pytest.raises(ValueError):
+        fake("ok").generate(BAND, REQS, SETTINGS)
+
+
+def _req_doc(**over: object) -> dict:
+    doc = {"format": "gramophantom-sam-request/1", "side": "side-a", "modelDir": "m",
+           "bandPath": "b", "outDir": "o", "chunkSec": 20, "crossfadeSec": 2, "retryLimit": 1,
+           "silenceFloorDb": -60, "activityFloorDb": -50,
+           "instruments": [{"kind": "instrument-banjo", "prompt": "banjo"}]}
+    doc.update(over)
+    return doc
+
+
+def test_worker_request_reads_side() -> None:
+    from pipeline.sam_worker import Request
+
+    assert Request(_req_doc()).side == "side-a"
+
+
+@pytest.mark.parametrize("bad", [None, "", 5, "Bad Id", "-x"])
+def test_worker_request_bad_side_is_worker_error(bad: object) -> None:
+    from pipeline.sam_worker import Request, WorkerError
+
+    with pytest.raises(WorkerError) as ei:
+        Request(_req_doc(side=bad))
+    assert ei.value.code == "worker-error"
+
+
+def test_worker_request_missing_side_is_worker_error() -> None:
+    from pipeline.sam_worker import Request, WorkerError
+
+    doc = _req_doc()
+    del doc["side"]
+    with pytest.raises(WorkerError) as ei:
+        Request(doc)
+    assert ei.value.code == "worker-error"
+
+
+def test_real_worker_missing_side_gives_worker_error_reply() -> None:
+    doc = _req_doc()
+    del doc["side"]
+    p = _run_real(json.dumps(doc))
+    assert p.returncode == 1 and json.loads(p.stdout)["code"] == "worker-error"
 
 
 def test_stray_prints_go_to_stderr_and_stdout_is_one_document() -> None:
@@ -202,9 +289,7 @@ def test_stray_prints_go_to_stderr_and_stdout_is_one_document() -> None:
         "w.run = run\n"
         "sys.exit(w.main())\n"
     )
-    req = {"format": "gramophantom-sam-request/1", "modelDir": "m", "bandPath": "b",
-           "outDir": "o", "chunkSec": 20, "crossfadeSec": 2, "retryLimit": 1,
-           "silenceFloorDb": -60, "activityFloorDb": -50, "instruments": []}
+    req = _req_doc(instruments=[])
     p = subprocess.run([sys.executable, "-E", "-c", code], input=json.dumps(req),
                        capture_output=True, text=True, cwd=REPO, timeout=120)
     assert p.returncode == 0

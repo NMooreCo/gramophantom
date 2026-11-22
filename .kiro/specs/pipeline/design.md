@@ -15,7 +15,10 @@ This document is written for two readers: the implementer, and the Night Shift a
 | Sam_Worker timeout default | 5400 seconds for one Sam_Worker process, which handles every instrument request of one Side. |
 | Report name on the same date | `report.json`, then `report_002.json`, `report_003.json`, and so on. Sorting by name gives creation order. |
 | Candidate bands | Nine, listed in "Band candidates". |
-| Unscored kinds | `clean` and `dust` are unscored. They are published without a Leak_Score or Kept_Score. |
+| Unscored kinds | `clean`, `dust` and the `band` of a Side that is not vocal are unscored. They are published without a Leak_Score or Kept_Score. The non-vocal band is the restored record itself, so scoring it against a threshold would only score the restoration; the Side carries the note `band-is-clean-record`. Instrument Stems of a non-vocal Side are still scored. |
+| SAM determinism | Every SAM draw is seeded from `seed = int.from_bytes(sha256(f"{side}\|{kind}\|{chunk}\|{try}").digest()[:8], "big")`, with `chunk` the 0-based Chunk index and `try` 1 for the first draw and 2 to `retryLimit + 1` for Redraws. The Sam_Worker needs the Side id for this, so the request gains a `side` field. |
+| Sam_Worker failure | The Side's Instrument_Stems are withheld with `sam-worker-failed`, the Side's `instruments` step stays not done and its instrument Stems not confirmed, and the next Night_Run retries them. Voice, band, clean and dust still publish. |
+| Whisper long-form | Sequential long-form transcription of the whole clip: `return_timestamps=True`, no `chunk_length_s`. |
 | `quality` of an unscored file | The catalog's parser refuses `quality: null` for every kind except `original`, so an unscored file carries `{"scored": false, ...}`, not `null`. |
 
 ### Alignment notes for requirements.md
@@ -72,6 +75,7 @@ pipeline/
 ├── sam_worker.py          # the Sam_Worker script (runs in pipeline/.venv-sam)
 ├── personnel.py           # personnel text to instrument kinds
 ├── scorer.py              # Quality_Scorer and the pure threshold decision
+├── restore.py             # clean mix: declick and spectral denoise (numpy and scipy only)
 ├── mixes.py               # clean mix, dust, shared gain, written-file checks
 ├── tempo.py               # tempo map, key estimate, loop points
 ├── screen.py              # Content_Screen, Transcriber Protocol, Term_List reader
@@ -102,7 +106,7 @@ The redraw rule lives in `chunks.py`, not in the worker, and takes a `draw(start
 
 ### Sam_Worker
 
-`pipeline/sam_worker.py` runs as `<samPython> -E -P -m pipeline.sam_worker` with the repo root as working directory. It imports only `pipeline.chunks`, `pipeline.models` and numpy, so `pipeline/__init__.py` must stay empty. It stubs `torchcodec` and `xformers` on import (as `stem-test\sam_setup.py` does), loads `sam-audio-large` once, and handles every instrument of one Side. It prints exactly one JSON document to standard output. Everything else it prints goes to standard error, because the worker rebinds `sys.stdout` to `sys.stderr` after saving the original handle.
+`pipeline/sam_worker.py` runs as `<samPython> -E -P -m pipeline.sam_worker` with the repo root as working directory. It imports only `pipeline.chunks`, `pipeline.models` and numpy, so `pipeline/__init__.py` must stay empty. It stubs `torchcodec` and `xformers` on import (as `stem-test\sam_setup.py` does), loads `sam-audio-large` once, and handles every instrument of one Side. It seeds each SAM draw from `sha256(side|kind|chunk index|try number)` (see "SAM determinism" in "Decisions settled here"; `side` comes from the request) by calling `torch.manual_seed` (and the CUDA seed) with that value immediately before the draw, so a re-run makes the same draws. The seed function `draw_seed(side, kind, chunk, try_no) -> int` is pure, lives in `chunks.py`, and is the one place the seed is made. It prints exactly one JSON document to standard output. Everything else it prints goes to standard error, because the worker rebinds `sys.stdout` to `sys.stderr` after saving the original handle.
 
 ### Band candidates
 
@@ -120,7 +124,7 @@ The candidates come from `stem-test\audit_bands.py` and `ensemble_band.py`, minu
 | `minus_voice` | Gained_Original minus the ensemble voice track |
 | `minus_voice2` | Gained_Original minus the second-quietest voice track |
 
-Each candidate is scored by the Quality_Scorer for the `band` kind. The highest Leak_Score wins; a tie goes to the higher Kept_Score, then to the earlier name in the table, so the choice is deterministic. For a record that is not vocal, no candidate is made: the band is the `clean` mix (Gained, restored), so dust is the noise that restoration removed.
+Each candidate is scored by the Quality_Scorer for the `band` kind. The highest Leak_Score wins; a tie goes to the higher Kept_Score, then to the earlier name in the table, so the choice is deterministic. For a record that is not vocal, no candidate is made: the band is the `clean` mix (Gained, restored), so dust is the noise that restoration removed. That band is not scored against a threshold (it is the restored record, not a separation); it is published unscored like `clean`, with `quality.scored = false`, and the Side gets the note `band-is-clean-record`.
 
 ### Voice ensemble
 
@@ -136,7 +140,7 @@ Taken from `audit_bands.py` and `listener_floor.py`. It works on the Gained_Orig
 4. **Kept per listener (voice only).** `kept = rms(listener vocals of the Stem) / rms(listener vocals of the Gained_Original)` over the sung frames, clamped to 0 to 1.
 5. **Median.** `Leak_Score` and `Kept_Score` are the medians of the three listener values. If any listener raises, there is no median and the Stem is withheld with `score-unavailable`.
 
-The threshold decision is the pure function `decide_quality(kind, scores, thresholds) -> Decision`. A score equal to its Threshold passes. Reasons are listed `leak-below-threshold` first, then `kept-below-threshold`. `clean` and `dust` return `Decision(scored=False, publish=True)` without calling a listener.
+The threshold decision is the pure function `decide_quality(kind, scores, thresholds) -> Decision`. A score equal to its Threshold passes. Reasons are listed `leak-below-threshold` first, then `kept-below-threshold`. `clean` and `dust` return `Decision(scored=False, publish=True)` without calling a listener. So does `band` when the caller passes `vocal=False` (`decide_quality(kind, scores, thresholds, *, vocal=True)`); for a vocal Side `band` is scored as before. Instrument kinds are scored whether or not the Side is vocal.
 
 ### Tempo, key and loops (`tempo.py`)
 
@@ -194,7 +198,7 @@ A file without an optional field binds `NULL` for it, so a new row gets `NULL` a
 4. **Temp cleanup.** Delete `*.tmp-*` files under `pipeline/work/`, `pipeline/review/` and `pipeline/runs/`.
 5. **Queue.** `catalog_runner.queue()`. Failure stops the run (`queue-failed`), exit 1. Then `queue_io.read()`; a bad file stops the run, exit 1.
 6. **Content screen.** For each Pending_Vocal_Side not yet screened for its current Original SHA-256: check the Original, isolate the voice with the same four-model ensemble, transcribe voice and record with Whisper large-v3 (offline), match against the Term_List, write the Screen_File atomically after each Side.
-7. **Separation.** For each Separation_Side (and each Side with unfinished Side_State): check the Original; decode and compute the Shared_Gain; voice; band; instruments; `clean`; export WAV and MP3; dust from the files read back; score; correlation check; tempo, key, loops; copy withheld Stems to the Review_Folder. Each finished step is written to the Side_State.
+7. **Separation.** For each Separation_Side (and each Side with unfinished Side_State): check the Original; decode and compute the Shared_Gain; voice; band; instruments (a Sam_Worker failure withholds the instrument Stems with `sam-worker-failed`, leaves this step not done, and the Side carries on); `clean` (restored); export WAV and MP3; dust from the files read back; score; correlation check; tempo, key, loops; copy withheld Stems to the Review_Folder. Each finished step is written to the Side_State.
 8. **Decisions.** `decisions.py` reads `pipeline/review/decisions.json` and updates Side_State.
 9. **Manifest.** `manifest_out.py` builds the manifest from the Side_State on disk and writes `pipeline/runs/<date>/manifest.json` (or `manifest_00N.json` with the report's sequence number) atomically. No file means no manifest and no publish.
 10. **Publish.** Verify each file's SHA-256 again, then run `catalog:publish`. Exit 0 marks the listed Sides confirmed. Non-zero leaves them unconfirmed and records the refused files.
@@ -250,6 +254,7 @@ All temporary files are named `<final name>.tmp-<pid>` in the same folder, writt
 | `chunks.py` | `plan(n_samples, rate, chunk_sec, xfade_sec)`, `generate(draw, plan, floors, retry_limit) -> ChunkedResult`, `is_near_silent(chunk, input_span, floors)` | Pure. |
 | `scorer.py` | `Scorer.score(kind, gained, stem) -> Scores`, `decide_quality(kind, scores, thresholds) -> Decision` | `decide_quality` is pure. |
 | `tempo.py` | `analyse(band, rate, beats_per_bar, duration) -> TempoResult`, `choose_loops(beats, beats_per_bar, strength) -> list[Loop]` | `choose_loops` is pure. |
+| `restore.py` | `restore(x, rate, settings=None) -> (ndarray, dict)` | Pure and deterministic; the returned dict is the `settings.restore` object of the `clean` file. |
 | `mixes.py` | `shared_gain(x) -> float`, `write_stems(...)`, `dust(gained, written_files)` | |
 | `screen.py` | `ContentScreen(transcriber, terms).run(side) -> ScreenEntry` | `Transcriber` is a Protocol; the real one is Whisper large-v3 offline. |
 | `decisions.py` | `read(path) -> Decisions`, `apply(decisions, states) -> Outcome` | |
@@ -260,7 +265,14 @@ All temporary files are named `<final name>.tmp-<pid>` in the same folder, writt
 
 `shared_gain = -1.0 - peak_dbfs(decoded)` where `decoded` is the Original at 48 kHz mono float32. Every file of the Side is multiplied by the same `10 ** (gain/20)`. No Stem is normalized. WAVs are 24-bit PCM written with `soundfile`; MP3s are made by ffmpeg (`libmp3lame`, 160 kbps, mono) from the written WAV. Tags (artist, title, date, credit to the Discography of American Historical Recordings) go in through `soundfile` for WAV (INFO chunk) and ffmpeg `-metadata` for MP3.
 
-`clean` is the Original after declick (a median-based click remover) and denoise (spectral gating with a noise profile from the quietest 0.5 s). Its settings object records the algorithm names, window sizes and thresholds. `dust = gained - read_back(voice.wav) - read_back(band.wav)`, or `gained - read_back(band.wav)` for a Side that is not vocal, written as a 24-bit WAV. Because voice and band are read back after 24-bit quantization, their quantization error lands in dust, and the three files sum to the Gained_Original within the error of dust's own quantization, far under -90 dB.
+`clean` is the Gained_Original after a conservative restore, `pipeline/restore.py` (numpy and scipy only), `restore(x, rate, settings) -> (y, used_settings)`, deterministic, same length as the input, and a pure function of its input:
+
+1. **Declick.** High-pass the signal (Butterworth, 2 kHz, order 4, zero-phase). Take the absolute value and compare it with its running median (window 31 samples at 48 kHz). A sample is an impulse when it exceeds `click_k` (default 8) times the running median plus a floor of `click_floor` (default 1e-4). Dilate each detected run by `click_pad` (default 8 samples) and refuse any run longer than `click_max` (default 96 samples, 2 ms), which is music and not a click. Repair each accepted run in the original (not the high-passed) signal by cubic-spline interpolation across the gap from 16 good samples either side (linear when the neighbours are fewer).
+2. **Denoise.** STFT (`n_fft` 2048, hop 512, Hann). Noise profile: the per-bin median magnitude of the quietest 10 percent of frames by RMS, at least 8 frames. Per cell, gain `g = clip(1 - alpha * noise / mag, g_min, 1)` with `alpha` 1.5 and `g_min = 10 ** (-max_reduction_db / 20)`, where `max_reduction_db` is 10 and caps the reduction at about 10 dB. Smooth the gain mask with a 3-frame by 5-bin uniform filter (time and frequency) before applying it, so isolated cells do not flicker and the result does not warble. Inverse STFT with overlap-add, trimmed to the input length. A clip shorter than one window skips the denoise and records `denoise: "skipped-short"`.
+3. **Settings recorded.** The `settings` object of the `clean` file holds `restore: {version: 1, declick: {highpassHz, order, medianWindow, clickK, clickFloor, clickPad, clickMax, clicksRepaired}, denoise: {nFft, hop, window, profileFraction, profileFramesUsed, alpha, maxReductionDb, smoothFrames, smoothBins}}` as well as `sharedGainDb`. These keys are fixed by `restore.py`'s defaults, not by the Settings_File.
+4. **Gain and P8.** The restore runs on the Gained_Original, so `clean` already carries the Shared_Gain, which is computed from the unrestored Original's peak; the restore never changes the gain of the Side's other files, and no file is normalized on its own. `night.py` passes `restore.restore` as the default restore step in place of the earlier pass-through. `dust` below is unchanged by the restore: it is still the Gained_Original minus the `voice` and `band` files, so P8 holds without reference to `clean`. For a Side that is not vocal, `band` is a copy of the restored record, and `dust` is the Gained_Original minus that band, which is the noise and clicks the restore removed.
+
+`dust = gained - read_back(voice.wav) - read_back(band.wav)`, or `gained - read_back(band.wav)` for a Side that is not vocal, written as a 24-bit WAV. Because voice and band are read back after 24-bit quantization, their quantization error lands in dust, and the three files sum to the Gained_Original within the error of dust's own quantization, far under -90 dB.
 
 ### Personnel to instrument kinds (`personnel.py`)
 
@@ -268,7 +280,7 @@ Match each personnel string with `\(instrumentalist\s*:\s*([^)]+)\)`. Entries wi
 
 ### Content screen details
 
-The voice track comes from the same four-model ensemble. Whisper large-v3 is loaded through `transformers` with `local_files_only=True` and `HF_HUB_OFFLINE=1`, generation settings from `asr_transcribe.py` (language `en`, temperature fallback ladder, `no_speech_threshold` 0.6). A term matches when it appears as a whole word, ignoring case, in a segment: the pattern is `(?<![\w'])<escaped term with spaces as \s+>(?![\w'])`. The match's time is the segment's start and end rounded to 0.1 s. Transcript text is held in memory only and never written.
+The voice track comes from the same four-model ensemble. Whisper large-v3 is loaded through `transformers` with `local_files_only=True` and `HF_HUB_OFFLINE=1`, generation settings from `asr_transcribe.py` (language `en`, temperature fallback ladder, `no_speech_threshold` 0.6). Each clip, the voice track and the whole record, is transcribed sequentially as one long-form pass, as the transformers documentation recommends for accuracy: the whole clip goes in with `return_timestamps=True` and `chunk_length_s` is not set, and the segments the pass returns supply the times below. A term matches when it appears as a whole word, ignoring case, in a segment: the pattern is `(?<![\w'])<escaped term with spaces as \s+>(?![\w'])`. The match's time is the segment's start and end rounded to 0.1 s. Transcript text is held in memory only and never written.
 
 ## Data Models
 
@@ -584,7 +596,7 @@ Term text never reaches the Screen_File, the Report_File, a log line or a test.
 | `processed` | array of `{side, work}` | yes | `work` is `separate` or `screen` |
 | `withheld` | array of `{side, stem, reason}` | yes | one entry per reason |
 | `failed` | array of `{side, error, detail?}` | yes | `side` is a string; `detail` is at most 200 characters with paths removed |
-| `notes` | array of `{side, note}` | yes | `note` is `no-tempo-map`, `no-loop-points`, `no-key` or `publish-skipped-no-files`; `side` is `null` for the last |
+| `notes` | array of `{side, note}` | yes | `note` is `no-tempo-map`, `no-loop-points`, `no-key`, `band-is-clean-record` or `publish-skipped-no-files`; `side` is `null` for the last |
 | `decisionProblems` | array of `{side, stem, reason}` | yes | `side` and `stem` may be `null`; reasons: `unknown-side`, `unknown-stem`, `not-withheld`, `conflicting-decisions`, `decisions-file-invalid` |
 | `decisionsApplied` | array of `{side, stem, decision}` | yes | |
 | `publish` | object | yes | below |
@@ -665,6 +677,7 @@ The Pipeline starts one worker per Side with instrument requests, writes one JSO
 | --- | --- | --- | --- |
 | `format` | string | yes | exactly `gramophantom-sam-request/1` |
 | `modelDir` | string | yes | folder that holds `sam-audio-large`; the worker checks SHA-256s against `models.json` itself |
+| `side` | string | yes | the Side id, `^[a-z0-9][a-z0-9-]{0,99}$`; the worker uses it only to seed each draw (`draw_seed`) |
 | `bandPath` | string | yes | the band, 48 kHz mono float32 WAV, in `_tmp/` (never the Original) |
 | `outDir` | string | yes | where to write `<kind>.f32.wav` for each result |
 | `chunkSec` | number | yes | from Settings |
@@ -678,6 +691,7 @@ The Pipeline starts one worker per Side with instrument requests, writes one JSO
 {
   "format": "gramophantom-sam-request/1",
   "modelDir": "placeholder/models",
+  "side": "example-1000-a",
   "bandPath": "pipeline/work/example-1000-a/_tmp/band.f32.wav",
   "outDir": "pipeline/work/example-1000-a/_tmp",
   "chunkSec": 20,
@@ -725,7 +739,7 @@ The Pipeline starts one worker per Side with instrument requests, writes one JSO
 
 | Reader case (`sam_client.py`) | Outcome |
 | --- | --- |
-| Worker exits non-zero (with or without a failure reply) | Report_File `failed` entry `{side, error: "sam-worker-failed", detail: "exit <code>: <first error line>"}`; only the Instrument_Stems fail; the Side's other Stems still publish |
+| Worker exits non-zero (with or without a failure reply) | Report_File `failed` entry `{side, error: "sam-worker-failed", detail: "exit <code>: <first error line>"}`, and one `withheld` entry `{side, stem: <instrument kind>, reason: "sam-worker-failed"}` per requested instrument; the Side's `instruments` step is not marked done and its instrument Stems are recorded `withheld` with no files and not confirmed, so the next run retries them; the Side's other Stems still publish |
 | Worker runs longer than `samTimeoutSec` (killed) | same entry with `detail: "timeout"` |
 | Standard output empty or not valid JSON | same entry, `detail: "exit <code>: bad-reply"` |
 | `format` unknown or required field missing | same entry, `detail: "exit <code>: bad-reply"` |
@@ -889,7 +903,7 @@ Prework found no redundancy among the five. P8 checks audio sums, P9 checks loop
 | ffmpeg cannot decode | `audio_io.py` | `failed`: `decode-failed` |
 | Model missing or checksum differs | `models.py` | `failed`: `model-missing`, `model-checksum-mismatch` |
 | Separation raises | `separator.py` | `failed`: `separation-failed` |
-| Sam_Worker fails, times out or sends a bad reply | `sam_client.py` | `failed`: `sam-worker-failed`; the instrument Stems fail, the others publish |
+| Sam_Worker fails, times out or sends a bad reply | `sam_client.py` | `failed`: `sam-worker-failed`, and each instrument Stem `withheld` with `sam-worker-failed` (no files, not confirmed, `instruments` step not done, retried next run); the other Stems publish |
 | A Chunk still near-silent after the Retry_Limit | `chunks.py` | Stem withheld with `silent-chunk` |
 | Instrument correlates above the limit | `scorer.py` | Stem withheld with `correlated-with-<kind>` |
 | A listener fails | `scorer.py` | Stem withheld with `score-unavailable` |
