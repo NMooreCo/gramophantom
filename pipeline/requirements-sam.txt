@@ -1,0 +1,120 @@
+# Generated from pip freeze of pipeline\.venv-sam (tasks 4.4 and 4.5). Python 3.13. SAM Audio only;
+# audio-separator lives in pipeline\.venv (requirements.txt).
+#
+# Install order (PowerShell, from the repo root):
+#   1. pipeline\.venv-sam\Scripts\python.exe -m pip install torch==2.8.0+cu128 torchaudio==2.8.0+cu128 torchvision==0.23.0+cu128 numpy==2.1.2 --index-url https://download.pytorch.org/whl/cu128
+#   2. pipeline\.venv-sam\Scripts\python.exe -m pip install -r pipeline\requirements-sam.txt -c pipeline\constraints-torch.txt
+#   3. The three SAM packages, each with --no-deps under the torch constraints (same commits as the
+#      November stem-test .venv-sam, read from its direct_url.json):
+#      pipeline\.venv-sam\Scripts\python.exe -m pip install --no-deps -c pipeline\constraints-torch.txt "dacvae @ git+https://github.com/facebookresearch/dacvae.git@414c20785fc3a28373073ea8ef7a1316eeeaca6e"
+#      pipeline\.venv-sam\Scripts\python.exe -m pip install --no-deps -c pipeline\constraints-torch.txt "perception_models @ git+https://github.com/facebookresearch/perception_models.git@e72b6810b1133e1c879f2cc965d276eb73803f1f"
+#      pipeline\.venv-sam\Scripts\python.exe -m pip install --no-deps -c pipeline\constraints-torch.txt "sam_audio @ git+https://github.com/facebookresearch/sam-audio.git@bb4c6999d2677c7402360e426afc01ddfad6dce0"
+#   They are comments, not requirement lines, because installing them with dependencies would pull
+#   torchcodec, xformers, imagebind, laion-clap and the rest. perception_models (branch unpin-deps)
+#   installs its code as the top-level package `core`.
+#
+# torchcodec and xformers are deliberately not installed: the SAM worker stubs them on import.
+# `pip check` therefore reports perception-models and sam-audio missing their unused dependencies.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+torchvision==0.23.0+cu128
+absl-py==2.5.1
+argbind==0.3.9
+asttokens==3.0.2
+certifi==2026.10.23
+cffi==2.0.0
+charset-normalizer==3.4.7
+cloudpickle==3.1.2
+colorama==0.4.6
+contourpy==1.4.0
+cycler==0.12.1
+decorator==5.3.1
+defusedxml==0.7.1
+descript-audiotools==0.7.2
+docstring_parser==0.18.0
+einops==0.8.2
+executing==2.3.0
+ffmpy==1.0.0
+filelock==4.2.4
+fire==0.7.1
+flatten-dict==0.5.0
+fonttools==4.68.0
+fsspec==2026.9.0
+ftfy==6.3.1
+grpcio==1.85.1
+huggingface_hub==0.36.2
+idna==3.20
+importlib_resources==7.1.0
+ipython==9.18.0
+ipython_pygments_lexers==1.1.1
+jedi==0.20.1
+Jinja2==3.1.6
+joblib==1.6.0
+julius==0.2.8
+kiwisolver==1.5.1
+lazy-loader==0.6
+librosa==1.0.0
+llvmlite==0.50.0
+Markdown==3.11.2
+markdown-it-py==4.2.0
+markdown2==2.5.5
+MarkupSafe==3.0.3
+matplotlib==3.11.2
+matplotlib-inline==0.2.2
+mdurl==0.1.2
+mpmath==1.3.0
+msgpack==1.2.4
+narwhals==2.28.0
+networkx==3.7
+numba==0.68.1
+numpy==2.1.2
+omegaconf==2.4.0
+packaging==25.0
+parso==0.8.7
+pillow==13.0.0
+platformdirs==4.14.2
+pooch==1.9.0
+prompt_toolkit==3.0.53
+protobuf==3.19.6
+psutil==7.2.2
+pure_eval==0.2.4
+pycparser==3.0
+pydub==0.25.1
+Pygments==2.19.2
+pyloudnorm==0.2.0
+pyparsing==3.3.3
+pystoi==0.4.1
+python-dateutil==3.0.0
+PyYAML==6.0.3
+randomname==0.2.1
+regex==2026.9.29
+requests==2.34.2
+rich==15.0.0
+safetensors==0.8.0
+scikit-learn==1.9.1
+scipy==1.18.1
+sentencepiece==0.2.2
+setuptools==78.1.0
+six==1.17.0
+soundfile==0.14.0
+soxr==1.1.0
+stack-data==0.6.3
+sympy==1.14.0
+tensorboard==2.20.0
+tensorboard-data-server==0.7.2
+termcolor==3.3.0
+threadpoolctl==3.7.0
+tiktoken==0.14.0
+timm==1.0.30
+tokenizers==0.22.2
+torch-stoi==0.2.3
+torchdiffeq==0.2.5
+tqdm==4.70.1
+traitlets==5.16.1
+transformers==4.57.6
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0
+wcwidth==0.9.4
+Werkzeug==3.1.9

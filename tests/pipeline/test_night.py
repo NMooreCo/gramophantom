@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import audio_io, lock as lock_mod, night, sam_client
+from pipeline import screen as screen_mod
 from pipeline import settings as settings_mod
 from pipeline.catalog_runner import PublishResult, RefusedFile
 from pipeline.sam_client import SamWorkerError
@@ -694,7 +695,10 @@ def test_content_screen_writes_only_categories_and_is_not_repeated(tmp_path: Pat
 def test_content_screen_failures_are_recorded_per_side(tmp_path: Path) -> None:
     e = Env(tmp_path)
     e.write_queue([], ["side-a"])
-    assert go(e, transcriber=None) == 0  # no transcriber: the loader reports the missing model
+    def missing_loader():  # a loader that cannot find the model (None would now build the real Whisper)
+        raise screen_mod.WhisperModelMissing(screen_mod.ERR_WHISPER_MODEL_MISSING)
+
+    assert go(e, transcriber=missing_loader) == 0
     assert {"side": "side-a", "error": "whisper-model-missing"} in e.report()["failed"]
     assert not (e.root / "review" / "screen.json").exists()
 

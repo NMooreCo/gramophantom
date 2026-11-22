@@ -249,91 +249,91 @@ The plan builds the overnight audio pipeline in seven top-level steps, in the or
     - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Environments (every install step needs the owner)
-  - [ ] 4.1 Dry-run the `pipeline/.venv` package set and show the owner the list. OWNER APPROVAL REQUIRED
+  - [x] 4.1 Dry-run the `pipeline/.venv` package set and show the owner the list. OWNER APPROVAL REQUIRED
     - Read `pipeline/models.json` and `C:\Nick\Kiroween\stem-test\` notes to confirm which packages the earlier experiments used.
     - Run, in order, each with `--dry-run` and nothing installed yet: `pipeline\.venv\Scripts\python.exe -m pip install --dry-run torch==2.8.0+cu128 torchaudio==2.8.0+cu128 --index-url https://download.pytorch.org/whl/cu128`, then `pipeline\.venv\Scripts\python.exe -m pip install --dry-run audio-separator demucs librosa transformers` with the torch pins as constraints (`-c pipeline\constraints-torch.txt`). Include `numba`/`llvmlite` and the rest of what the resolver adds.
     - Present the full resolved package list with versions to the owner. **OWNER APPROVAL REQUIRED**: install nothing until the owner approves the list. If the dry run reports a conflict, stop and report it instead of installing.
     - _Requirements: 7.12, 17.9, 17.10_
 
-  - [ ] 4.2 Install into `pipeline/.venv`. OWNER APPROVAL REQUIRED
+  - [x] 4.2 Install into `pipeline/.venv`. OWNER APPROVAL REQUIRED
     - **OWNER APPROVAL REQUIRED** (confirm the approval of 4.1 is still current). Install torch and torchaudio 2.8.0+cu128 from `https://download.pytorch.org/whl/cu128`, then audio-separator, demucs, librosa, transformers and the rest of the approved list into `pipeline\.venv` only. Do not install anywhere else.
     - Run `pipeline\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available())"`. It must print `2.8.0+cu128 True`. If it prints `False`, stop and report; do not continue.
     - Run `pipeline\.venv\Scripts\python.exe -m pip check` and report the result.
     - _Requirements: 1.5, 17.9, 7.12_
 
-  - [ ] 4.3 Write `pipeline/requirements.txt` and the torch constraints file
+  - [x] 4.3 Write `pipeline/requirements.txt` and the torch constraints file
     - `pipeline/requirements.txt` pins torch and torchaudio 2.8.0+cu128 with the line `--extra-index-url https://download.pytorch.org/whl/cu128`, and version constraints (from `pip freeze` of the approved install) for every other package, including the test-time packages of task 1.1. Add `pipeline/constraints-torch.txt` holding the two torch pins for use with `-c`. Write them from the real freeze output; add only packages that were approved.
     - Run `pipeline\.venv\Scripts\python.exe scripts\..` is not needed; instead check licenses of the installed packages by hand (no GPL, LGPL or AGPL imports in `pipeline/`).
     - _Requirements: 17.9, 11.9_
 
-  - [ ] 4.4 Create `pipeline/.venv-sam` and dry-run SAM Audio. OWNER APPROVAL REQUIRED
+  - [x] 4.4 Create `pipeline/.venv-sam` and dry-run SAM Audio. OWNER APPROVAL REQUIRED
     - Read `C:\Nick\Kiroween\stem-test\sam_setup.py` and its notes first, and copy its approach: `sam_audio`, `dacvae` and `perception_models` installed with `--no-deps` under a torch constraints file, and the `torchcodec` and `xformers` stubs.
     - Create the venv: `py -3.13 -m venv pipeline\.venv-sam`. Dry-run: `pipeline\.venv-sam\Scripts\python.exe -m pip install --dry-run torch==2.8.0+cu128 torchaudio==2.8.0+cu128 --index-url https://download.pytorch.org/whl/cu128`, then the `--no-deps` installs of the three SAM packages with `-c pipeline\constraints-torch.txt`, plus the small dependencies the setup notes list. Show the owner the full list. **OWNER APPROVAL REQUIRED**: install nothing until the owner approves. Stop on a conflict.
     - _Requirements: 8.4, 17.9, 17.10_
 
-  - [ ] 4.5 Install into `pipeline/.venv-sam` and write `pipeline/requirements-sam.txt`. OWNER APPROVAL REQUIRED
+  - [x] 4.5 Install into `pipeline/.venv-sam` and write `pipeline/requirements-sam.txt`. OWNER APPROVAL REQUIRED
     - **OWNER APPROVAL REQUIRED**. Install the approved list into `pipeline\.venv-sam` only, with the `--no-deps` commands exactly as approved. Write `pipeline/requirements-sam.txt` with the constraints. Do not download the `sam-audio-large` weights here; a download needs its own approval in task 5.
     - _Requirements: 8.4, 17.9_
 
-  - [ ] 4.6 Check the GPU in both environments
+  - [x] 4.6 Check the GPU in both environments
     - `pipeline\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"` and the same with `pipeline\.venv-sam\Scripts\python.exe`. Both must report `2.8.0+cu128`, `True` and the RTX 5090. Report any mismatch to the owner instead of working around it.
     - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"` again to confirm the fakes-only suite still passes with the full environment.
     - _Requirements: 1.5, 17.6, 7.12_
 
-  - [ ] 4.7 Checkpoint - environments
+  - [x] 4.7 Checkpoint - environments
     - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. The real Separator, Sam_Worker, scorer and transcriber, plus the smoke test
-  - [ ] 5.1 Implement `pipeline/voice_ensemble.py` and `pipeline/bands.py`
+- [x] 5. The real Separator, Sam_Worker, scorer and transcriber, plus the smoke test
+  - [x] 5.1 Implement `pipeline/voice_ensemble.py` and `pipeline/bands.py`
     - `voice_ensemble`: STFT with `n_fft` 4096, hop 1024, Hann window, 48 kHz; keep the quietest of the four tracks per cell with its own phase (rank 0); where one model's magnitude is at least 20 dB below the median of the other three, keep the second quietest (rank 1); `minus_voice2` uses rank 1 in every cell. Pure numpy, tested with synthetic arrays.
     - `bands`: the nine candidates (`rof_band`, `revive_band`, `resinst_band`, `fv7z_band`, `ens_band`, `demucs_band`, `ens_all_band`, `minus_voice`, `minus_voice2`); no SAM-based candidate and no `kim_band`; the highest Leak_Score wins, then the higher Kept_Score, then the earlier name in the design's table. A non-vocal Side's band is the `clean` mix.
     - _Requirements: 7.3, 7.4, 7.5, 7.6, 8.11_
 
-  - [ ]* 5.2 Write tests for the ensemble and band choice
+  - [x]* 5.2 Write tests for the ensemble and band choice
     - Synthetic arrays only: the quietest-of-four and the second-quietest rule at the 20 dB boundary; the band choice tie-break order; no SAM candidate in the list.
     - _Requirements: 7.3, 7.4, 7.6_
 
-  - [ ] 5.3 Implement `RealSeparator` in `pipeline/separator.py` (audio-separator ensemble)
+  - [x] 5.3 Implement `RealSeparator` in `pipeline/separator.py` (audio-separator ensemble)
     - Run the four voice models listed in `pipeline/models.json` through audio-separator, weights only from the weights folder in Settings, SHA-256 checked first, fp32 with no random input. Stub `torchcodec`, `xformers` and `onnxruntime` on import where the models import them without needing them. Any raise becomes `separation-failed`. Record model name, version and settings for every Stem. Missing weights are reported as `model-missing`. **OWNER APPROVAL REQUIRED** before any weight download: this task downloads nothing; if a weight is missing from the weights folder, stop and tell the owner which one.
     - _Requirements: 7.3, 7.4, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12_
 
-  - [ ] 5.4 Implement `pipeline/sam_worker.py` and `pipeline/sam_client.py`
+  - [x] 5.4 Implement `pipeline/sam_worker.py` and `pipeline/sam_client.py`
     - `sam_worker.py` runs as `<samPython> -E -P -m pipeline.sam_worker` with the repo root as working directory, imports only `pipeline.chunks`, `pipeline.models` and numpy, stubs `torchcodec` and `xformers` (as `stem-test\sam_setup.py` does), loads `sam-audio-large` once, handles every instrument of one Side with the real `chunks.generate` redraw rule, and prints exactly one JSON document (the `gramophantom-sam-request/1` reply) to standard output; everything else goes to standard error (rebind `sys.stdout` after saving the original handle). It reads only the band, never the Original, and never uses the SAM residual as a band.
     - `sam_client.py` starts the worker without a shell, sends one request on standard input, enforces the Sam_Worker timeout (kill on timeout), and maps a non-zero exit, a bad reply or `timeout` to `sam-worker-failed` with the first line of its error.
     - **OWNER APPROVAL REQUIRED**: if `sam-audio-large` is not already on this PC, do not download it; stop and ask the owner first.
     - _Requirements: 8.1, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.11_
 
-  - [ ]* 5.5 Write Sam_Worker protocol tests (no model)
+  - [x]* 5.5 Write Sam_Worker protocol tests (no model)
     - Run the worker module against a stub that replaces the model call: valid request gives one JSON document on standard output and nothing else; stray prints go to standard error; bad request, non-zero exit and timeout map to the right error; `import pipeline.sam_worker` loads no heavy module before the request is read.
     - _Requirements: 8.4, 8.5_
 
-  - [ ] 5.6 Implement the real scorer in `pipeline/scorer.py`
+  - [x] 5.6 Implement the real scorer in `pipeline/scorer.py`
     - `Scorer.score(kind, gained, stem) -> Scores` with the three listeners: `htdemucs_ft` and `htdemucs_6s` through the demucs package with two stems, and Kim's Mel-Band RoFormer through audio-separator. Load Demucs from the Hugging Face cache offline (`adefossez/HTDemucs-ft` and `adefossez/HTDemucs-6s`, `local_files_only=True`, `HF_HUB_OFFLINE=1`); no download. Models in eval mode, float32, no shifts, no random input. Sung frames (0.5 s, within 25 dB of the 90th percentile, at least two of three listeners; instrumental fallback uses the Stem's own level), per-listener leak and kept values, medians. Any listener failure gives no median and the Stem is withheld with `score-unavailable`.
     - _Requirements: 9.1, 9.2, 9.12, 7.12_
 
-  - [ ]* 5.7 Write scorer unit tests with fake listeners
+  - [x]* 5.7 Write scorer unit tests with fake listeners
     - Frame selection, per-listener leak and kept formulas, the median of three, one failing listener gives `score-unavailable`, determinism (same input, same scores). No model loaded.
     - _Requirements: 9.1, 9.2, 9.12_
 
-  - [ ] 5.8 Implement the real tempo, key and loop analysis in `pipeline/tempo.py`
+  - [x] 5.8 Implement the real tempo, key and loop analysis in `pipeline/tempo.py`
     - `analyse(band, rate, beats_per_bar, duration) -> TempoResult` with librosa: onset strength (hop 256), global tempo with `start_bpm=110` folded into 70 to 180, beat tracking with `tightness=30`, the `beatlock.py` clean pass (fill a beat after a gap over 1.6 times the recent median, drop a doubled beat under 0.6 times, Savitzky-Golay window 9 order 2), rounding, `medianBpm`, key from tuning and chroma with the Krumhansl-Schmuckler profiles, and loops from `choose_loops`. Input is the band file as written (or `clean` for a Side that is not vocal), mono at 22.05 kHz. Read `C:\Nick\Kiroween\stem-test\tempo_survey.py` and `beatlock.py` first.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9_
 
-  - [ ]* 5.9 Write tempo tests on synthetic click tracks
+  - [x]* 5.9 Write tempo tests on synthetic click tracks
     - A click track at a known tempo gives a `medianBpm` within tolerance; a flat signal gives `no-tempo-map`; a silent or flat-chroma signal gives `no-key`; the output attaches the same data to the WAV and MP3 of a Stem.
     - _Requirements: 11.1, 11.2, 11.4, 11.5, 11.7_
 
-  - [ ] 5.10 Implement the real transcriber in `pipeline/screen.py` (Whisper large-v3, offline)
+  - [x] 5.10 Implement the real transcriber in `pipeline/screen.py` (Whisper large-v3, offline)
     - Load `openai/whisper-large-v3` through `transformers` with `local_files_only=True` and `HF_HUB_OFFLINE=1`, from the Hugging Face cache already on this PC; settings from `C:\Nick\Kiroween\stem-test\asr_transcribe.py` (language `en`, temperature fallback ladder, `no_speech_threshold` 0.6). If the files are not in the cache, return `whisper-model-missing` and download nothing. **OWNER APPROVAL REQUIRED** for any download; none is part of this task. Transcript text is held in memory only and never written or logged. Isolate the voice with the same four-model ensemble before the voice transcription.
     - _Requirements: 6.1, 6.2, 6.4, 6.7, 6.8_
 
-  - [ ] 5.11 Wire the real components into `night.py` and add the slow smoke test
+  - [x] 5.11 Wire the real components into `night.py` and add the slow smoke test
     - Settings select the real Separator, scorer, transcriber and Sam client; the fakes stay the default in tests.
     - Add `tests/pipeline/test_smoke_real_models.py` marked `@pytest.mark.slow`: run the real models on the first 10 seconds of the first Original in the Originals_Manifest, check the three stems exist and sum to the Gained_Original, and that scores are finite. Skip with a reason that names the missing item (a model, the Originals_Manifest or an Original). The smoke test is excluded by `-m "not slow"` and from CI. It reads real audio only on this PC and writes no audio into the repo.
     - Run `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m "not slow"` (must still pass in under 120 s). **OWNER APPROVAL REQUIRED** before running `pipeline\.venv\Scripts\python.exe -m pytest tests/pipeline -m slow`, because it loads the real models and reads a real record.
     - _Requirements: 17.4, 17.5, 17.6, 17.2, 8.1, 9.1_
 
-  - [ ] 5.12 Checkpoint - real components
+  - [x] 5.12 Checkpoint - real components
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. First real local run on two cleared records

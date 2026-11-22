@@ -353,6 +353,182 @@ class ContentScreen:
         return out
 
 
+# ---- real transcriber: Whisper large-v3, offline ----
+
+WHISPER_REPO = "openai/whisper-large-v3"
+WHISPER_RATE = 16000
+WHISPER_CHUNK_SEC = 30
+WHISPER_GENERATE_KWARGS = {
+    "language": "en",
+    "task": "transcribe",
+    "temperature": (0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
+    "no_speech_threshold": 0.6,
+    "compression_ratio_threshold": 2.4,
+    "logprob_threshold": -1.0,
+}
+_WHISPER_REQUIRED = ("config.json", "model.safetensors", "tokenizer.json", "preprocessor_config.json")
+
+
+def hf_hub_cache_dir() -> Path:
+    """The Hugging Face hub cache folder, read from the environment only."""
+    import os
+
+    for var in ("HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE"):
+        if os.environ.get(var):
+            return Path(os.environ[var])
+    if os.environ.get("HF_HOME"):
+        return Path(os.environ["HF_HOME"]) / "hub"
+    if os.environ.get("XDG_CACHE_HOME"):
+        return Path(os.environ["XDG_CACHE_HOME"]) / "huggingface" / "hub"
+    return Path.home() / ".cache" / "huggingface" / "hub"
+
+
+def find_whisper_snapshot(cache_dir: Optional[PathLike] = None) -> Path:
+    """Snapshot folder of openai/whisper-large-v3 in the cache.
+
+    Looks at the cache folder only (no network). Raises WhisperModelMissing
+    when the repo folder, its ref or any required file is absent.
+    """
+    root = Path(cache_dir) if cache_dir is not None else hf_hub_cache_dir()
+    repo = root / ("models--" + WHISPER_REPO.replace("/", "--"))
+    candidates: List[Path] = []
+    try:
+        ref = (repo / "refs" / "main").read_text(encoding="utf-8").strip()
+        if ref:
+            candidates.append(repo / "snapshots" / ref)
+    except OSError:
+        pass
+    try:
+        candidates += sorted(p for p in (repo / "snapshots").iterdir() if p.is_dir())
+    except OSError:
+        pass
+    for snap in candidates:
+        if all((snap / name).is_file() for name in _WHISPER_REQUIRED):
+            return snap
+    raise WhisperModelMissing(ERR_WHISPER_MODEL_MISSING)
+
+
+def _to_16k(audio: Audio) -> Any:
+    """48 kHz mono float32 -> 16 kHz mono float32 (soxr)."""
+    import numpy as np
+    import soxr
+
+    x = np.ascontiguousarray(audio.samples, dtype=np.float32)
+    return soxr.resample(x, audio.rate, WHISPER_RATE, quality="HQ").astype(np.float32)
+
+
+class WhisperTranscriber:
+    """Transcriber over a transformers ASR pipeline (or any callable with the
+    same call shape, which tests inject).
+
+    `pipe(dict(raw=float32 16 kHz, sampling_rate=16000), **kwargs)` must
+    return `{"chunks": [{"timestamp": (start, end), "text": str}, ...]}`.
+    Transcript text is returned to the caller only; it is never logged,
+    printed or put into an exception message.
+    """
+
+    def __init__(self, pipe: Callable[..., Any]) -> None:
+        self._pipe = pipe
+
+    def transcribe(self, audio: Audio) -> List[Segment]:
+        if audio.n_samples == 0:
+            return []
+        try:
+            raw = _to_16k(audio)
+            result = self._pipe(
+                {"raw": raw, "sampling_rate": WHISPER_RATE},
+                chunk_length_s=WHISPER_CHUNK_SEC,
+                return_timestamps=True,
+                generate_kwargs=dict(WHISPER_GENERATE_KWARGS),
+            )
+            duration = audio.n_samples / float(audio.rate)
+            out: List[Segment] = []
+            for ch in result.get("chunks") or []:
+                ts = ch.get("timestamp") or (None, None)
+                start = float(ts[0]) if ts[0] is not None else 0.0
+                end = float(ts[1]) if ts[1] is not None else duration
+                out.append(Segment(start=start, end=max(end, start), text=str(ch.get("text", ""))))
+            return out
+        except ScreenError:
+            raise
+        except Exception:  # drop message and context: they may hold text
+            raise ScreenFailed("transcription failed") from None
+
+
+_whisper_cache: Optional[WhisperTranscriber] = None
+
+
+def load_whisper(cache_dir: Optional[PathLike] = None) -> WhisperTranscriber:
+    """Zero-argument loader for ContentScreen (loaded once per process).
+
+    Offline only: HF_HUB_OFFLINE=1 is set before transformers is imported, the
+    model is read from the local snapshot folder with local_files_only=True and
+    runs in fp16 on the GPU. Raises WhisperModelMissing, downloads nothing.
+    """
+    global _whisper_cache
+    if _whisper_cache is not None and cache_dir is None:
+        return _whisper_cache
+    import os
+
+    snap = find_whisper_snapshot(cache_dir)  # raises before any heavy import
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    try:
+        import torch
+        from transformers import (
+            AutoProcessor,
+            WhisperForConditionalGeneration,
+            pipeline,
+        )
+
+        if not torch.cuda.is_available():
+            raise ScreenFailed("no GPU available for Whisper")
+        model = WhisperForConditionalGeneration.from_pretrained(
+            str(snap), torch_dtype=torch.float16, local_files_only=True
+        ).to("cuda")
+        model.eval()
+        proc = AutoProcessor.from_pretrained(str(snap), local_files_only=True)
+        pipe = pipeline(
+            "automatic-speech-recognition",
+            model=model,
+            tokenizer=proc.tokenizer,
+            feature_extractor=proc.feature_extractor,
+            torch_dtype=torch.float16,
+            device="cuda",
+        )
+    except ScreenError:
+        raise
+    except OSError:
+        raise WhisperModelMissing(ERR_WHISPER_MODEL_MISSING) from None
+    except Exception:
+        raise ScreenFailed("whisper model could not be loaded") from None
+    tr = WhisperTranscriber(pipe)
+    if cache_dir is None:
+        _whisper_cache = tr
+    return tr
+
+
+def release_whisper() -> None:
+    """Drop the process-wide Whisper model and return its GPU memory.
+
+    Does nothing (and imports nothing) when no Whisper model was loaded.
+    """
+    global _whisper_cache
+    tr, _whisper_cache = _whisper_cache, None
+    if tr is None:
+        return
+    tr._pipe = None  # the pipeline holds the model, tokenizer and feature extractor
+    del tr
+    import gc
+    import sys
+
+    gc.collect()
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
+
+
 def term_list_failures(sides: Sequence[ScreenSide]) -> List[ScreenOutcome]:
     """Outcomes for when `read_term_list` raised: every Side failed with
     `term-list-invalid`, nothing is written."""

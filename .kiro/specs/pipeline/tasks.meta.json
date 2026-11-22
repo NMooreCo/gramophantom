@@ -546,6 +546,221 @@
         "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
         "timestamp": 1795331809089
       }
+    ],
+    "4.1 Dry-run the `pipeline/.venv` package set and show the owner the list. OWNER APPROVAL REQUIRED": [
+      {
+        "executionId": "23dafb09-d4c0-40d0-9e16-db13976a5da0",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795332341587
+      },
+      {
+        "executionId": "23dafb09-d4c0-40d0-9e16-db13976a5da0",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795332645445
+      }
+    ],
+    "4.2 Install into `pipeline/.venv`. OWNER APPROVAL REQUIRED": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333085020
+      },
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333583429
+      }
+    ],
+    "4.4 Create `pipeline/.venv-sam` and dry-run SAM Audio. OWNER APPROVAL REQUIRED": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333085064
+      },
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333583366
+      }
+    ],
+    "4.3 Write `pipeline/requirements.txt` and the torch constraints file": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333583490
+      }
+    ],
+    "4.5 Install into `pipeline/.venv-sam` and write `pipeline/requirements-sam.txt`. OWNER APPROVAL REQUIRED": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333584134
+      }
+    ],
+    "4.6 Check the GPU in both environments": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333584693
+      },
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333704661
+      }
+    ],
+    "4.7 Checkpoint - environments": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333704715
+      }
+    ],
+    "5.1 Implement `pipeline/voice_ensemble.py` and `pipeline/bands.py`": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333704986
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334112531
+      }
+    ],
+    "5.4 Implement `pipeline/sam_worker.py` and `pipeline/sam_client.py`": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333705789
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334148813
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334679300
+      }
+    ],
+    "5.6 Implement the real scorer in `pipeline/scorer.py`": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333706593
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334112736
+      }
+    ],
+    "5.8 Implement the real tempo, key and loop analysis in `pipeline/tempo.py`": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333707385
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334114082
+      }
+    ],
+    "5.10 Implement the real transcriber in `pipeline/screen.py` (Whisper large-v3, offline)": [
+      {
+        "executionId": "d8f9f88c-8361-41e3-9a4e-b456747eac26",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795333707922
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334115690
+      }
+    ],
+    "5.2 Write tests for the ensemble and band choice": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334112486
+      }
+    ],
+    "5.7 Write scorer unit tests with fake listeners": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334113538
+      }
+    ],
+    "5.9 Write tempo tests on synthetic click tracks": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334114881
+      }
+    ],
+    "5.5 Write Sam_Worker protocol tests (no model)": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334680291
+      }
+    ],
+    "5.3 Implement `RealSeparator` in `pipeline/separator.py` (audio-separator ensemble)": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795334680844
+      },
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335046616
+      },
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335392854
+      }
+    ],
+    "5.11 Wire the real components into `night.py` and add the slow smoke test": [
+      {
+        "executionId": "ec4d463a-dffe-49b4-9ac8-29adddf1f661",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335046058
+      },
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335380661
+      },
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335849054
+      }
+    ],
+    "5.12 Checkpoint - real components": [
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795335849011
+      },
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336235156
+      }
+    ],
+    "5. The real Separator, Sam_Worker, scorer and transcriber, plus the smoke test": [
+      {
+        "executionId": "236f547b-4254-423d-ab38-0d98c6a4395f",
+        "chatSessionId": "sess_4021cf69-622d-4f62-b582-f89e12f14f06",
+        "timestamp": 1795336235208
+      }
     ]
   }
 }

@@ -13,7 +13,7 @@ import math
 import re
 import statistics
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import NamedTuple, Optional, Sequence
 
 MIN_BEATS = 2
 MAX_BEATS = 20_000
@@ -183,3 +183,155 @@ def choose_loops(
 
 def loop_to_dict(loop: Loop) -> dict:
     return {"startSec": loop.startSec, "endSec": loop.endSec}
+
+
+# ----------------------------------------------------------- audio analysis
+# librosa, numpy and scipy are imported inside the functions below only.
+
+ANALYSIS_RATE = 22_050
+ONSET_HOP = 256
+MIN_ANALYSIS_BPM = 70.0
+MAX_ANALYSIS_BPM = 180.0
+START_BPM = 110.0
+TIGHTNESS = 30
+LOW_BAND_FMAX = 200
+SKIP_FACTOR = 1.6
+DOUBLE_FACTOR = 0.6
+SAVGOL_WINDOW = 9
+SAVGOL_ORDER = 2
+# Krumhansl-Schmuckler key profiles (index 0 = tonic).
+KS_MAJOR: tuple[float, ...] = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+KS_MINOR: tuple[float, ...] = (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+FLAT_CHROMA_RATIO = 1e-3
+
+
+class AnalysisResult(NamedTuple):
+    """Same shape as `night.TempoAnalysis(beats, key, strength, rms)`."""
+
+    beats: Sequence[float] = ()
+    key: Optional[str] = None
+    strength: Sequence[float] = ()
+    rms: Optional[Sequence[float]] = None
+
+
+def fold_bpm(bpm: float, low: float = MIN_ANALYSIS_BPM, high: float = MAX_ANALYSIS_BPM) -> float:
+    """Halve or double a tempo until it lies in [low, high]."""
+    if not math.isfinite(bpm) or bpm <= 0:
+        return START_BPM
+    while bpm < low:
+        bpm *= 2.0
+    while bpm > high:
+        bpm /= 2.0
+    return bpm
+
+
+def clean_beats(beats: Sequence[float]) -> list[float]:
+    """Beatlock clean pass: fill a beat after a gap over 1.6x the recent median, drop a beat
+    that follows under 0.6x of it, then Savitzky-Golay smoothing (window 9, order 2)."""
+    if len(beats) == 0:
+        return []
+    out = [float(beats[0])]
+    for raw in beats[1:]:
+        b = float(raw)
+        gap = b - out[-1]
+        if gap <= 0:
+            continue
+        if len(out) > 2:
+            window = out[-9:]
+            recent = statistics.median([q - p for p, q in zip(window, window[1:])])
+        else:
+            recent = gap
+        if gap < DOUBLE_FACTOR * recent:
+            continue
+        if gap > SKIP_FACTOR * recent:
+            out.append(out[-1] + gap / 2)
+        out.append(b)
+    if len(out) >= SAVGOL_WINDOW:
+        from scipy.signal import savgol_filter
+
+        out = [float(v) for v in savgol_filter(out, SAVGOL_WINDOW, SAVGOL_ORDER)]
+    return out
+
+
+def _mono_float(samples, rate: int):
+    import librosa
+    import numpy as np
+
+    y = np.asarray(samples, dtype=np.float32)
+    if y.ndim > 1:
+        y = y.mean(axis=0) if y.shape[0] < y.shape[-1] else y.mean(axis=1)
+    y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+    if int(rate) != ANALYSIS_RATE and y.size:
+        y = librosa.resample(y, orig_sr=int(rate), target_sr=ANALYSIS_RATE)
+    return np.ascontiguousarray(y, dtype=np.float32)
+
+
+def estimate_key(y, sr: int = ANALYSIS_RATE) -> Optional[str]:
+    """Key text from tuning (cents from A440, folded to -50..+50) and CQT chroma matched
+    against the Krumhansl-Schmuckler profiles. None when the chroma is flat."""
+    import librosa
+    import numpy as np
+
+    if y.size < sr // 2 or float(np.max(np.abs(y))) < 1e-5:
+        return None
+    tuning = float(librosa.estimate_tuning(y=y, sr=sr))  # fractions of a semitone
+    if not math.isfinite(tuning):
+        tuning = 0.0
+    chroma = librosa.feature.chroma_cqt(y=y, sr=sr, tuning=tuning)
+    profile = chroma.sum(axis=1).astype(np.float64)
+    if not np.all(np.isfinite(profile)) or profile.sum() <= 0:
+        return None
+    if float(profile.max() - profile.min()) <= FLAT_CHROMA_RATIO * float(profile.max()):
+        return None
+    best: Optional[tuple[float, int, str]] = None
+    for mode, ks in (("major", KS_MAJOR), ("minor", KS_MINOR)):
+        k = np.asarray(ks, dtype=np.float64)
+        for tonic in range(12):
+            r = float(np.corrcoef(profile, np.roll(k, tonic))[0, 1])
+            if math.isfinite(r) and (best is None or r > best[0]):
+                best = (r, tonic, mode)
+    if best is None:
+        return None
+    return format_key(TONICS[best[1]], best[2], tuning * 100.0)
+
+
+def analyse(band_samples, rate: int, beats_per_bar: int, duration_sec: float) -> AnalysisResult:
+    """Beats (seconds), key text, low-band onset strength and band RMS at each beat.
+
+    Deterministic; never raises on silence or featureless audio (returns no beats / no key).
+    """
+    import librosa
+    import numpy as np
+
+    y = _mono_float(band_samples, rate)
+    if y.size < ANALYSIS_RATE // 4 or float(np.max(np.abs(y))) < 1e-6:
+        return AnalysisResult()
+    sr = ANALYSIS_RATE
+    onset = librosa.onset.onset_strength(y=y, sr=sr, hop_length=ONSET_HOP)
+    beats: list[float] = []
+    if onset.size and float(np.max(onset)) > 0:
+        tempo = float(np.atleast_1d(
+            librosa.feature.tempo(onset_envelope=onset, sr=sr, hop_length=ONSET_HOP, start_bpm=START_BPM)
+        )[0])
+        tempo = fold_bpm(tempo)
+        _, raw = librosa.beat.beat_track(
+            onset_envelope=onset, sr=sr, hop_length=ONSET_HOP, bpm=tempo, tightness=TIGHTNESS, units="time"
+        )
+        beats = sanitize_beats(clean_beats([float(b) for b in np.asarray(raw, dtype=float)]), duration_sec)
+    try:
+        key = estimate_key(y, sr)
+    except Exception:  # noqa: BLE001 - key is optional
+        key = None
+    if len(beats) < MIN_BEATS:
+        return AnalysisResult(beats=tuple(beats), key=key)
+    low = librosa.onset.onset_strength(y=y, sr=sr, hop_length=ONSET_HOP, fmax=LOW_BAND_FMAX, n_mels=32)
+    level = librosa.feature.rms(y=y, frame_length=1024, hop_length=ONSET_HOP)[0]
+    frames = np.rint(np.asarray(beats) * sr / ONSET_HOP).astype(int)
+    strength = [float(low[min(max(f, 0), len(low) - 1)]) for f in frames]
+    rms = [float(level[min(max(f, 0), len(level) - 1)]) for f in frames]
+    return AnalysisResult(beats=tuple(beats), key=key, strength=tuple(strength), rms=tuple(rms))
+
+
+def analyse_tempo(band, rate: int, beats_per_bar: int, duration_sec: float) -> AnalysisResult:
+    """The seam `night.run` calls: `analyse_tempo(band, rate, beats_per_bar, duration_sec)`."""
+    return analyse(band, rate, beats_per_bar, duration_sec)

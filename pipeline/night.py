@@ -22,6 +22,7 @@ import inspect
 import io
 import json
 import os
+import shutil
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -64,6 +65,7 @@ BAND_MODEL_PREFIX = "gramophantom-band-"
 DAHR = "UCSB Library, Discography of American Historical Recordings"
 
 TMP = "_tmp"
+SCREEN_TMP = "_screen_tmp"
 STEPS = store.STEP_NAMES
 
 
@@ -107,12 +109,13 @@ def default_gpu_available() -> bool:
     return bool(torch.cuda.is_available())
 
 
+def _real_analyse_tempo(band: Audio, rate: int, beats_per_bar: int, duration_sec: float) -> Any:
+    """`tempo.analyse_tempo` takes the samples; night passes the `Audio` of the band."""
+    return tempo_mod.analyse_tempo(getattr(band, "samples", band), rate, beats_per_bar, duration_sec)
+
+
 def default_clock() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _no_transcriber() -> Any:
-    raise screen_mod.WhisperModelMissing(screen_mod.ERR_WHISPER_MODEL_MISSING)
 
 
 @dataclass(frozen=True)
@@ -234,23 +237,30 @@ def run(
     read_terms: Callable[[Any], Any] = screen_mod.read_term_list,
     decode: Callable[[Any, Any], np.ndarray] = audio_io.decode_to_mono48k,
     make_encoder: Callable[[Any], mixes.Mp3Encoder] = audio_io.make_mp3_encoder,
-    analyse_tempo: Callable[..., Any] = default_analyse_tempo,
+    analyse_tempo: Optional[Callable[..., Any]] = None,
     restore: Callable[[Audio], Any] = default_restore,
     models: Optional[models_mod.ModelsFile] = None,
     clock: Callable[[], datetime] = default_clock,
 ) -> int:
     """One Night_Run with injectable collaborators. Returns the exit code.
 
+    Defaults. A collaborator left as `None` is replaced by the real one, built
+    lazily inside the run once Settings and the GPU check have passed (so
+    importing this module loads no torch): `separator` becomes
+    `separator.RealSeparator`, `scorer` becomes `scorer.Scorer.from_weights`,
+    `transcriber` becomes `screen.load_whisper` (the loader), `analyse_tempo`
+    becomes `tempo.analyse_tempo`. `restore` defaults to `default_restore`,
+    an honest pass-through (no declick or denoise yet). Tests inject fakes.
+
     `pipeline_root` is the `pipeline/` folder (a tmp folder in tests); the
     repo root, which manifest paths are relative to, is its parent.
     `runner` is an object with `queue() -> bool` and `publish(path) ->
     PublishResult`; without it `runner_factory(settings, remote)` or the real
     `Runner` is used. `originals` is an `OriginalsManifest`-like object
-    (`find(side) -> Original`). `separator` is the Separator Protocol; `None`
-    fails every Side with `separation-failed`. `scorer.score(kind, [gained=],
-    stem=)` returns an object with `leak_db` and `kept` (or None); `None`
-    leaves every scored Stem `score-unavailable`. `transcriber` is a
-    Transcriber or a loader (default: fails with `whisper-model-missing`).
+    (`find(side) -> Original`). `separator` is the Separator Protocol (it may also
+    have `run_info()` and `release()`). `scorer.score(kind, [gained=], stem=)`
+    returns an object with `leak_db` and `kept` (or None). `transcriber` is a
+    Transcriber or a zero-argument loader that may raise `whisper-model-missing`.
     """
     root = Path(pipeline_root) if pipeline_root is not None else PIPELINE_ROOT
     started = clock()
@@ -359,6 +369,11 @@ def _abs_corr(a: np.ndarray, b: np.ndarray) -> float:
     return abs(float(np.sum(x * y)) / denom)
 
 
+def _finite_or_none(scores: Mapping[str, float]) -> dict[str, Optional[float]]:
+    """Scores for JSON: a candidate with no score (-inf) or a NaN is recorded as null."""
+    return {k: (float(v) if v is not None and np.isfinite(v) else None) for k, v in scores.items()}
+
+
 def _as_analysis(raw: Any) -> TempoAnalysis:
     if isinstance(raw, TempoAnalysis):
         return raw
@@ -375,6 +390,8 @@ class _Night:
         self._sequence: Optional[int] = None
         self._encoder: Optional[mixes.Mp3Encoder] = None
         self._models_file: Optional[models_mod.ModelsFile] = self.models
+        self._real_scorer = False  # True when this run built the real Scorer (so it frees the listeners)
+        self._real_models = False  # True when any real model component was built here
         self.catalog: Mapping[str, CatalogSide] = {}
         self.runs_date = self.started.astimezone(timezone.utc).date()
 
@@ -421,6 +438,8 @@ class _Night:
             print("pipeline: GPU check failed: torch.cuda.is_available() is false", file=sys.stderr)
             return self.stop("gpu-unavailable", "torch.cuda.is_available() is false", 3)
 
+        self._build_defaults()
+
         # 4. temp cleanup
         store.cleanup_temp(store.cleanup_roots(self.root))
 
@@ -463,6 +482,51 @@ class _Night:
         # 8-10. decisions, manifest, publish
         return self._finish()
 
+    def _build_defaults(self) -> None:
+        """Replace every collaborator still `None` by the real component.
+
+        Nothing here loads a model: the Scorer loads its listeners and the
+        RealSeparator its RoFormers on first use; Whisper loads on the first
+        transcription; the Sam_Worker is a separate process.
+        """
+        s = self.settings
+        if self.scorer is None:
+            self.scorer = scorer_mod.Scorer.from_weights(s.weights_folder, MODELS_JSON)
+            self._real_scorer = self._real_models = True
+        if self.separator is None:
+            from .separator import RealSeparator  # noqa: PLC0415 - no torch at import either way
+
+            self.separator = RealSeparator(s, scorer=self.scorer if self._real_scorer else None)
+            self._real_models = True
+        if self.transcriber is None:
+            self.transcriber = screen_mod.load_whisper
+            self._real_models = True
+        if self.analyse_tempo is None:
+            self.analyse_tempo = _real_analyse_tempo
+
+    def _release_models(self) -> None:
+        """Free every model the run holds (GPU and RAM). Safe with fakes."""
+        for obj in (self.separator, self.scorer):
+            fn = getattr(obj, "release", None) or getattr(obj, "close", None)
+            if callable(fn):
+                try:
+                    fn()
+                except Exception:  # noqa: BLE001 - freeing is best effort
+                    pass
+        if self._real_scorer:
+            try:
+                scorer_mod.release_listeners()
+            except Exception:  # noqa: BLE001
+                pass
+        if self._real_models:
+            try:
+                from . import lowmem  # noqa: PLC0415
+
+                lowmem.free_gpu()
+                lowmem.trim_working_set()
+            except Exception:  # noqa: BLE001
+                pass
+
     @staticmethod
     def _real_runner(s: settings_mod.Settings, remote: bool) -> Runner:
         return Runner(str(s.npm_path), remote=remote, queue_timeout=s.queue_timeout_sec)
@@ -470,6 +534,16 @@ class _Night:
     # ---- content screen ----
 
     def _screen_phase(self, pending: Sequence[queue_io.QueueEntry]) -> None:
+        """Screen each pending vocal Side.
+
+        With the default voice isolation (no injected `isolate_voice`) the phase
+        runs in two passes so only one big model family sits on the GPU at a
+        time: pass 1 isolates every voice with the separator (the gained record
+        is the same as the voice step's), then the separator is released; pass 2
+        loads Whisper once, transcribes every Side, and releases it before
+        separation starts. With an injected `isolate_voice` each Side runs in
+        one pass, as before.
+        """
         if not pending:
             return
         s = self.settings
@@ -485,47 +559,89 @@ class _Night:
         except screen_mod.TermListInvalid:
             terms, terms_ok = [], False
 
-        isolate = self.isolate_voice or self._default_isolate
-        cs = screen_mod.ContentScreen(
-            self.transcriber if self.transcriber is not None else _no_transcriber,
-            terms,
-            isolate_voice=isolate,
-            screen_path=screen_path,
-        )
+        todo: list[tuple[str, originals_mod.Original, str]] = []
         for entry in pending:
             side = entry.side
-            try:
+
+            def check(side: str = side) -> None:
                 original = self.originals.find(side)
                 sha = originals_mod.verify(original)
                 if not screen_ok:
                     self.fail(side, screen_mod.ERR_SCREEN_FAILED)
-                    continue
+                    return
                 existing = entries.get(side)
                 if existing is not None and existing.original_sha256 == sha:
-                    continue
+                    return
                 if not terms_ok:
                     self.fail(side, screen_mod.ERR_TERM_LIST_INVALID)
-                    continue
-                raw = self._decode(original)
-                gained = mixes.apply_gain(raw, mixes.shared_gain(raw))
-                cs.run_checked(screen_mod.ScreenSide(side, sha, Audio(gained)))
-                self.rep.processed.append({"side": side, "work": "screen"})
-            except originals_mod.OriginalsError as exc:
-                self.fail(side, exc.code)
-            except SideFailure as exc:
-                self.fail(side, exc.code, exc.detail)
-            except screen_mod.ScreenError as exc:
-                self.fail(side, exc.code)
-            except Exception as exc:  # noqa: BLE001
-                self.fail(side, "internal-error", type(exc).__name__)
+                    return
+                todo.append((side, original, sha))
 
-    def _default_isolate(self, side: screen_mod.ScreenSide) -> Audio:
-        if self.separator is None:
-            raise screen_mod.ScreenFailed("no separator")
-        voice = self.separator.voice(side.record, vocal=True)
-        if voice is None:
-            raise screen_mod.ScreenFailed("no voice")
-        return voice
+            self._guard(side, check)
+        if not todo:
+            return
+
+        voices: dict[str, Path] = {}
+        voice_dir = self.root / "work" / SCREEN_TMP
+        isolate = self.isolate_voice
+        try:
+            if isolate is None:
+                shutil.rmtree(voice_dir, ignore_errors=True)
+                voice_dir.mkdir(parents=True, exist_ok=True)
+                kept: list[tuple[str, originals_mod.Original, str]] = []
+                for side, original, sha in todo:
+                    def isolate_one(side: str = side, original: originals_mod.Original = original) -> None:
+                        if self.separator is None:
+                            raise screen_mod.ScreenFailed("no separator")
+                        voice = self.separator.voice(self._screen_record(original), vocal=True)
+                        if voice is None:
+                            raise screen_mod.ScreenFailed("no voice")
+                        p = voice_dir / f"{len(voices)}.npy"
+                        _save_npy(p, voice.samples)
+                        voices[side] = p
+
+                    if self._guard(side, isolate_one, isolate_failure=True):
+                        kept.append((side, original, sha))
+                todo = kept
+                self._release_models()  # the voice models leave the GPU before Whisper loads
+                isolate = lambda sd: Audio(_load_npy(voices[sd.side]))  # noqa: E731
+
+            cs = screen_mod.ContentScreen(
+                self.transcriber, terms, isolate_voice=isolate, screen_path=screen_path
+            )
+            for side, original, sha in todo:
+                def screen_one(side: str = side, original: originals_mod.Original = original, sha: str = sha) -> None:
+                    cs.run_checked(screen_mod.ScreenSide(side, sha, Audio(self._screen_record(original))))
+                    self.rep.processed.append({"side": side, "work": "screen"})
+
+                self._guard(side, screen_one)
+        finally:
+            screen_mod.release_whisper()
+            if voices:
+                shutil.rmtree(voice_dir, ignore_errors=True)
+
+    def _screen_record(self, original: originals_mod.Original) -> np.ndarray:
+        """The decoded record with the shared gain (the same array the voice step builds)."""
+        raw = self._decode(original)
+        return mixes.apply_gain(raw, mixes.shared_gain(raw))
+
+    def _guard(self, side: str, fn: Callable[[], None], isolate_failure: bool = False) -> bool:
+        """Run one Side's screen work; a failure goes to the report and the phase goes on."""
+        try:
+            fn()
+            return True
+        except originals_mod.OriginalsError as exc:
+            self.fail(side, exc.code)
+        except SideFailure as exc:
+            self.fail(side, exc.code, exc.detail)
+        except screen_mod.ScreenError as exc:
+            self.fail(side, exc.code)
+        except Exception as exc:  # noqa: BLE001
+            if isolate_failure:
+                self.fail(side, screen_mod.ERR_SCREEN_FAILED)  # same code the one-pass screen gives
+            else:
+                self.fail(side, "internal-error", type(exc).__name__)
+        return False
 
     def _decode(self, original: originals_mod.Original) -> np.ndarray:
         try:
@@ -609,6 +725,12 @@ class _Night:
             self.fail(side, exc.code)
         except Exception as exc:  # noqa: BLE001 - one Side never stops the run
             self.fail(side, "internal-error", type(exc).__name__)
+        finally:
+            if self._real_scorer:  # the three listeners leave the GPU at the end of each Side
+                try:
+                    scorer_mod.release_listeners()
+                except Exception:  # noqa: BLE001
+                    pass
 
     def _report_side(self, state: store.SideState) -> None:
         for kind, stem in sorted(state.stems.items()):
@@ -713,19 +835,57 @@ class _Night:
                 p = ctx.tmp / "voice.npy"
                 _save_npy(p, voice.samples)
                 paths.append(p)
+                info = self._run_info()
+                if info is not None:  # the four voice models and the ensemble settings
+                    _save_json(
+                        ctx.tmp / "voice.json",
+                        {"models": info.get("models", []), "settings": info.get("settings", {})},
+                    )
+                    paths.append(ctx.tmp / "voice.json")
         self._done(ctx, "voice", paths)
+
+    def _run_info(self) -> Optional[dict[str, Any]]:
+        """`separator.run_info()` when the separator has one (the real one does; fakes do not)."""
+        fn = getattr(self.separator, "run_info", None)
+        if not callable(fn):
+            return None
+        try:
+            info = fn()
+        except Exception:  # noqa: BLE001 - a missing record must not fail the Side
+            return None
+        return info if isinstance(info, dict) else None
 
     def _step_band(self, ctx: _Ctx) -> None:
         gained = Audio(self._gained(ctx))
+        extra: list[Path] = []
         vp = ctx.tmp / "voice.npy"
         voice = Audio(_load_npy(vp)) if self._has_output(ctx, "voice", "_tmp/voice.npy") else None
-        choice = self._sep(lambda: self.separator.band(gained, voice))
+        source = gained
+        if voice is None:
+            # No voice (a non-vocal Side): no band candidates; the band is the clean (restored)
+            # record. Restore here, before the band exists; the mixes step reuses the result.
+            source = self._restore_clean(ctx)
+            extra = [ctx.tmp / "clean.npy", ctx.tmp / "clean.json"]
+        choice = self._sep(lambda: self.separator.band(source, voice))
         _save_npy(ctx.tmp / "band.npy", choice.audio.samples)
-        _save_json(
-            ctx.tmp / "band.json",
-            {"name": choice.name, "leak": dict(choice.leak_scores), "kept": dict(choice.kept_scores)},
-        )
-        self._done(ctx, "band", [ctx.tmp / "band.npy", ctx.tmp / "band.json"])
+        doc: dict[str, Any] = {
+            "name": choice.name,
+            "leak": _finite_or_none(choice.leak_scores),
+            "kept": _finite_or_none(choice.kept_scores),
+        }
+        info = self._run_info()
+        if info is not None:
+            doc["runInfo"] = info
+        _save_json(ctx.tmp / "band.json", doc)
+        self._done(ctx, "band", [ctx.tmp / "band.npy", ctx.tmp / "band.json"] + extra)
+
+    def _restore_clean(self, ctx: _Ctx) -> Audio:
+        """Run `restore` on the Gained_Original and save the clean mix and its settings."""
+        clean, settings = self.restore(Audio(self._gained(ctx)))
+        samples = clean.samples if isinstance(clean, Audio) else np.asarray(clean, dtype=np.float32)
+        _save_npy(ctx.tmp / "clean.npy", samples)
+        _save_json(ctx.tmp / "clean.json", dict(settings))
+        return Audio(np.asarray(samples, dtype=np.float32))
 
     def _step_instruments(self, ctx: _Ctx) -> None:
         requests = personnel.instrument_requests(ctx.cat.personnel)
@@ -754,9 +914,15 @@ class _Night:
             p = ctx.tmp / f"instrument-{r.kind}.npy"
             _save_npy(p, r.audio.samples)
             paths.append(p)
-            meta.append({"kind": r.kind, "status": r.status, "draws": list(r.draws)})
+            prompt = next((q.prompt for q in requests if q.kind == r.kind), "")
+            meta.append({"kind": r.kind, "status": r.status, "draws": list(r.draws), "prompt": prompt})
         _save_json(ctx.tmp / "instruments.json", meta)
-        self._done(ctx, "instruments", paths + [ctx.tmp / "instruments.json"])
+        outputs = paths + [ctx.tmp / "instruments.json"]
+        sam = (self._run_info() or {}).get("sam")
+        if isinstance(sam, dict) and sam.get("version"):  # name and version the worker reported
+            _save_json(ctx.tmp / "instruments-info.json", {"name": sam.get("name"), "version": sam["version"]})
+            outputs.append(ctx.tmp / "instruments-info.json")
+        self._done(ctx, "instruments", outputs)
 
     def _instrument_meta(self, ctx: _Ctx) -> list[dict[str, Any]]:
         if not self._has_output(ctx, "instruments", "_tmp/instruments.json"):
@@ -764,12 +930,8 @@ class _Night:
         return list(_load_json(ctx.tmp / "instruments.json"))
 
     def _step_mixes(self, ctx: _Ctx) -> None:
-        gained = Audio(self._gained(ctx))
-        out = self.restore(gained)
-        clean, settings = out
-        samples = clean.samples if isinstance(clean, Audio) else np.asarray(clean, dtype=np.float32)
-        _save_npy(ctx.tmp / "clean.npy", samples)
-        _save_json(ctx.tmp / "clean.json", dict(settings))
+        if not self._has_output(ctx, "band", "_tmp/clean.npy"):  # a non-vocal Side restored in the band step
+            self._restore_clean(ctx)
         self._done(ctx, "mixes", [ctx.tmp / "clean.npy", ctx.tmp / "clean.json"])
 
     def _step_export(self, ctx: _Ctx) -> None:
@@ -796,23 +958,42 @@ class _Night:
         s = self.settings
         base: dict[str, Any] = {"sharedGainDb": ctx.state.shared_gain_db}
         if kind == "voice":
+            if self._has_output(ctx, "voice", "_tmp/voice.json"):
+                vj = _load_json(ctx.tmp / "voice.json")  # the four voice models (name, version) and the ensemble
+                return VOICE_MODEL[0], VOICE_MODEL[1], {**base, "models": vj.get("models", []), **vj.get("settings", {})}
             return VOICE_MODEL[0], VOICE_MODEL[1], {**base, "models": self._model_refs("voice")}
         if kind == "band":
-            name = _load_json(ctx.tmp / "band.json")["name"]
+            bj = _load_json(ctx.tmp / "band.json")
+            name = bj["name"]
+            info = bj.get("runInfo")
+            scoring = {"leak": bj.get("leak", {}), "kept": bj.get("kept", {})}
+            if isinstance(info, dict):
+                # the chosen candidate, the models that made it (voice models, Demucs when used), the scoring
+                models = [] if name == "clean" else list(info.get("models", []))
+                return (
+                    BAND_MODEL_PREFIX + name, "1",
+                    {**base, "candidate": name, "models": models, "scoring": scoring, **info.get("settings", {})},
+                )
             return (
                 BAND_MODEL_PREFIX + name, "1",
-                {**base, "candidate": name, "models": self._model_refs("voice")},
+                {**base, "candidate": name, "models": self._model_refs("voice"), "scoring": scoring},
             )
         if kind == "clean":
             return CLEAN_MODEL[0], CLEAN_MODEL[1], {**base, **_load_json(ctx.tmp / "clean.json")}
         if kind == "dust":
-            return DUST_MODEL[0], DUST_MODEL[1], {**base}
+            return DUST_MODEL[0], DUST_MODEL[1], {**base, "residual": "gained original minus voice minus band"}
+        version = self._sam_version() or ""
+        if self._has_output(ctx, "instruments", "_tmp/instruments-info.json"):
+            version = str(_load_json(ctx.tmp / "instruments-info.json").get("version") or version)
+        prompt = next(
+            (m.get("prompt", "") for m in self._instrument_meta(ctx) if f"instrument-{m['kind']}" == kind), ""
+        )
         return (
-            SAM_MODEL_NAME, self._sam_version() or "",
+            SAM_MODEL_NAME, version,
             {
                 **base, "chunkSec": s.chunk_sec, "crossfadeSec": s.crossfade_sec,
                 "retryLimit": s.retry_limit, "draws": list(sam_draws.get(kind, [])),
-                "models": self._model_refs("instrument"),
+                "prompt": prompt, "models": self._model_refs("instrument"),
             },
         )
 
