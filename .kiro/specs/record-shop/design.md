@@ -457,7 +457,7 @@ No data is stored: the app persists nothing, and the Session_Tempo, grid pattern
 
 Five properties apply, one for each pure function with a large input space: the tempo fold, the scheduled length, the slice tiling, the export offer and the file name. Everything else in the requirements is covered by example tests, edge-case tests, a scan, or manual checks on real devices, because it is UI wiring, Web Audio behavior or timing on real hardware. Prework found no redundancy among the five; P10 uses the fold that P13 pins down, but it checks a different outcome (a duration) and would catch a different bug.
 
-**P-ID numbering.** The ids P10, P13, P20, P21 and P22 come from the requirements. Ids in use elsewhere: rights-gate P1 to P5, P14, P16, P17, P24; catalog-api P6, P7, P11, P12, P15, P18, P19, P25. P11 is catalog-api's, which is why the fold is P13. Unused: P8, P9, P23 and anything from P26. A new record-shop property takes the next free id from P26 up, after a search of `tests/` for `^P<N>-`. Each test file name is `P<N>-<slug>.property.test.ts` under `tests/app/`, and each test title starts with its P-ID.
+**P-ID numbering.** The ids P10, P13, P20, P21 and P22 come from the requirements. Ids in use elsewhere: rights-gate P1 to P5, P14, P16, P17, P24; catalog-api P6, P7, P11, P12, P15, P18, P19, P25. P11 is catalog-api's, which is why the fold is P13. Unused: P8, P9, P23 and anything from P28 (the pipeline spec uses P26 and P27). A new record-shop property takes the next free id from P28 up, after a search of `tests/` for `^P<N>-`. Each test file name is `P<N>-<slug>.property.test.ts` under `tests/app/`, and each test title starts with its P-ID.
 
 ### Property 1: P10 - n Bars of scheduled playback last n × 4 × 60 ÷ Session_Tempo seconds (R4.4)
 

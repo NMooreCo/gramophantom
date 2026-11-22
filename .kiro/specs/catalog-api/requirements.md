@@ -151,7 +151,9 @@ DECISION (recorded): `@cloudflare/vitest-plugin` has the peer range `"vitest": "
 
 #### Acceptance Criteria
 
-1. WHEN the Publisher receives a Manifest, THE Publisher SHALL validate that its `format` is `gramophantom-manifest/1` and that every file lists exactly these fields: side, kind, format, path, sha256, bytes, kbps, sourceUrl, model, version, settings, quality and status.
+1. WHEN the Publisher receives a Manifest, THE Publisher SHALL validate that its `format` is `gramophantom-manifest/1` and that every file lists the 13 required fields (side, kind, format, path, sha256, bytes, kbps, sourceUrl, model, version, settings, quality and status) and may list the four optional fields `tempoMap`, `musicalKey`, `loopPoints` and `durationSec`, and THE Publisher SHALL refuse any other field with the reason `bad-file-field`.
+
+    Amendment note: this rule comes from the pipeline spec (Requirement 16). The optional fields are bounded as follows, and a `null` or wrong-type value is refused: `tempoMap` is an object with `medianBpm` (finite, greater than 0, at most 400) and `beats` (2 to 20,000 finite, non-negative, strictly increasing numbers); `musicalKey` is a string of 1 to 64 characters that is not only whitespace; `loopPoints` is 1 to 16 objects, each with finite `startSec` and `endSec` where 0 <= `startSec` < `endSec`; `durationSec` is finite, greater than 0 and at most 3600.
 2. IF the Manifest `format` is not `gramophantom-manifest/1`, THEN THE Publisher SHALL refuse the whole Manifest.
 3. WHEN the Publisher processes a file, THE Publisher SHALL read the local file at `path` and compare its SHA-256 and byte count with the Manifest's `sha256` and `bytes`.
 4. (R2.1) WHEN the Publisher accepts a file, THE Publisher SHALL upload the bytes unchanged to R2 under the key `<side id>/<kind>.<format>` and SHALL store the SHA-256, byte count and source URL in the Stem row.
