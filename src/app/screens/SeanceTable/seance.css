@@ -250,6 +250,31 @@
   text-decoration: none;
 }
 
+/* "More" and its panel exist only on phones (see the 720 px block below). On wider screens the
+   panel dissolves into the bar and the button is hidden. */
+.st-more {
+  display: none;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--amber);
+  font-family: var(--font-plain);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-more[aria-expanded="true"] {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+.st-more-panel {
+  display: contents;
+}
+
 /* ── Lane controls (used by Lane.tsx and GreyedLane.tsx) ── */
 
 .st-toggle {
@@ -374,13 +399,116 @@
   }
 }
 
+/* ── Phones, 720 px and under: the transport is one sticky row, at most 64 px tall ──
+   Play / Stop, the BPM number with - and +, Loop and More. Tap tempo, master volume and
+   "Leave an offering" sit in the More panel, which opens under the bar. Touch targets stay 44 px. */
+
+@media (max-width: 720px) {
+  .st-transport {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    max-height: 64px;
+    padding: var(--space-1);
+  }
+
+  .st-play {
+    min-width: 56px;
+    padding: 0 var(--space-1);
+  }
+
+  .st-loop {
+    min-width: 56px;
+    padding: 0 var(--space-1);
+  }
+
+  .st-tempo {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  /* The label stays for screen readers; the number says what it is by sitting between - and +. */
+  .st-tempo-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .st-tempo-input {
+    width: 56px;
+    padding: 0;
+  }
+
+  /* Tempo feedback ("Set to 180, the table's top tempo") appears under the bar, only when there is some. */
+  .st-tempo-note {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    padding: var(--space-1);
+    border-radius: var(--radius-1);
+    background: var(--surface-3);
+    color: var(--parchment);
+  }
+
+  .st-tempo-note:empty {
+    display: none;
+  }
+
+  .st-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+  }
+
+  .st-more-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    border: 1px solid var(--surface-3);
+    border-radius: var(--radius-1);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-2);
+  }
+
+  .st-more-panel[data-open="true"] {
+    display: flex;
+  }
+
+  .st-more-panel .st-volume {
+    width: 100%;
+  }
+
+  .st-more-panel .st-volume input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+
+  .st-more-panel .st-offer {
+    justify-content: center;
+    margin-left: 0;
+  }
+}
+
 /* ── Below 1024 px: one column ── */
 
 @media (max-width: 1023px) {
   .st-desk {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .st-offer {
-    margin-left: 0;
   }
 }

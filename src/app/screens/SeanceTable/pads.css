@@ -69,6 +69,18 @@
   font-size: var(--text-small);
 }
 
+/* Phones: still 4 x 2, at least 64 px tall, with room for the key letter and a short waveform. */
+@media (max-width: 720px) {
+  .pad {
+    min-height: 72px;
+    padding: var(--space-1);
+  }
+
+  .pad-wave {
+    height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pad[data-flash="true"] {
     transition: opacity var(--dur-fade);

@@ -23,6 +23,8 @@
 .lane-surface {
   position: absolute;
   inset: 0;
+  /* Above the waveform's own layers, so a drag on the lane reaches the surface. */
+  z-index: 1;
   background: transparent;
   cursor: crosshair;
   touch-action: pan-y;

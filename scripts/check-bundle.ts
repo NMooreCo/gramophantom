@@ -70,6 +70,24 @@ export function entriesFromHtml(html: string): string[] {
   return [...out];
 }
 
+/**
+ * The ear-review tool (scripts/review.ts) must never reach the Worker or the site. It carries a
+ * unique marker, and writes the decisions format string; neither may appear in any built file.
+ */
+export const REVIEW_MARKER = "__GRAMOPHANTOM_REVIEW_TOOL__";
+export const REVIEW_MARKERS: readonly string[] = [REVIEW_MARKER, "gramophantom-decisions/1", "scripts/review"];
+
+/** Every file under `dir`, as a path relative to `dir` with forward slashes. */
+export function listAllFiles(dir: string, base = dir): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listAllFiles(full, base));
+    else out.push(full.slice(base.length + 1).split("\\").join("/"));
+  }
+  return out;
+}
+
 function listJs(dir: string, base = dir): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -113,6 +131,26 @@ function main(): void {
   if (tone.length === 0) failures.push("no chunk holds Tone: the markers may be stale, or Tone was dropped");
   if (stretcher.length === 0) failures.push("no chunk holds the stretcher: the markers may be stale");
   if (table.length === 0) failures.push("no chunk holds the table marker");
+
+  // The review tool: not in any built file (Worker bundle, assets, config), not imported by any source file.
+  const reviewSource = join(root, "scripts", "review.ts");
+  if (!existsSync(reviewSource) || !readFileSync(reviewSource, "utf8").includes(REVIEW_MARKER)) {
+    failures.push("scripts/review.ts is missing or lost its marker, so the review-tool check proves nothing");
+  }
+  const built = join(root, ".cloudflare", "output", "v1");
+  const builtFiles: Record<string, string> = {};
+  for (const name of existsSync(built) ? listAllFiles(built) : []) builtFiles[name] = readFileSync(join(built, name), "latin1");
+  for (const leak of findLeaks(builtFiles, REVIEW_MARKERS)) failures.push(`review tool string "${leak.marker}" in built file ${leak.file}`);
+  console.log(`Review tool: checked ${Object.keys(builtFiles).length} built file(s) for ${REVIEW_MARKERS.length} markers.`);
+  const sources: Record<string, string> = {};
+  for (const name of existsSync(join(root, "src")) ? listAllFiles(join(root, "src")) : []) {
+    if (/\.(tsx?|css|html)$/.test(name)) sources[`src/${name}`] = readFileSync(join(root, "src", name), "utf8");
+  }
+  for (const name of ["cloudflare.config.ts", "vite.config.ts", "index.html"]) {
+    if (existsSync(join(root, name))) sources[name] = readFileSync(join(root, name), "utf8");
+  }
+  for (const leak of findLeaks(sources, ["scripts/review", REVIEW_MARKER])) failures.push(`${leak.file} refers to the review tool ("${leak.marker}")`);
+  console.log(`Review tool: checked ${Object.keys(sources).length} source file(s) for imports of it.`);
 
   const eager = new Set(entries.flatMap((entry) => eagerChunks(entry, files)));
   console.log(`Eager chunks (entry plus static imports): ${[...eager].join(", ")}`);

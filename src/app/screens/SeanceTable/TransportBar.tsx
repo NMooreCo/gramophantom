@@ -2,7 +2,7 @@
 // offering link. Presentational: everything arrives as props and leaves through callbacks, so it
 // renders statically. The engine behind the callbacks is useTable's.
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { addTap, tapTempo } from "../../audio/taptempo.js";
 import { DEFAULT_SESSION_TEMPO, SESSION_MAX, SESSION_MIN, clampSessionTempo, parseSessionTempo } from "../../audio/tempo.js";
@@ -50,6 +50,9 @@ export function TransportBar({
 }: TransportBarProps) {
   const inputId = useId();
   const noteId = useId();
+  const panelId = useId();
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [note, setNote] = useState("");
@@ -94,10 +97,30 @@ export function TransportBar({
     }
   }
 
+  // The popover closes on Escape (focus returns to More) and on a press outside the bar.
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== "Escape") return;
+      setMoreOpen(false);
+      barRef.current?.querySelector<HTMLButtonElement>(".st-more")?.focus();
+    };
+    const onPress = (e: PointerEvent): void => {
+      if (e.target instanceof Node && barRef.current?.contains(e.target)) return;
+      setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPress);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPress);
+    };
+  }, [moreOpen]);
+
   const volumePercent = Math.round(Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 1)) * 100);
 
   return (
-    <div className="st-transport" role="group" aria-label="Transport">
+    <div className="st-transport" role="group" aria-label="Transport" ref={barRef}>
       <button
         type="button"
         className="st-play"
@@ -149,9 +172,6 @@ export function TransportBar({
         >
           <span aria-hidden="true">+</span>
         </button>
-        <button type="button" className="st-tap" disabled={!ready} onClick={tap}>
-          Tap tempo
-        </button>
         <span id={noteId} className="st-tempo-note" aria-live="polite">
           {note}
         </span>
@@ -167,30 +187,50 @@ export function TransportBar({
         Loop
       </button>
 
-      <label className="st-volume">
-        <span className="st-volume-label">Master volume</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={volumePercent}
-          disabled={!ready}
-          aria-label="Master volume"
-          aria-valuetext={`${volumePercent} percent`}
-          onChange={(e) => onVolume(Number(e.target.value) / 100)}
-        />
-      </label>
+      {/* One element, two layouts: on wide screens the panel dissolves into the bar; at 720 px and
+          under it is the "More" popover under the bar. */}
+      <button
+        type="button"
+        className="st-more"
+        aria-expanded={moreOpen}
+        aria-controls={panelId}
+        onClick={() => setMoreOpen((o) => !o)}
+      >
+        More
+      </button>
+      <div id={panelId} className="st-more-panel" data-open={moreOpen}>
+        <button type="button" className="st-tap" disabled={!ready} onClick={tap}>
+          Tap tempo
+        </button>
 
-      {cleared && recordId !== undefined ? (
-        <a
-          className="st-offer"
-          href={exportHash(recordId)}
-          onClick={(e) => setOpener({ element: e.currentTarget, id: recordId })}
-        >
-          Leave an offering
-        </a>
-      ) : null}
+        <label className="st-volume">
+          <span className="st-volume-label">Master volume</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={volumePercent}
+            disabled={!ready}
+            aria-label="Master volume"
+            aria-valuetext={`${volumePercent} percent`}
+            onChange={(e) => onVolume(Number(e.target.value) / 100)}
+          />
+        </label>
+
+        {cleared && recordId !== undefined ? (
+          <a
+            className="st-offer"
+            href={exportHash(recordId)}
+            onClick={(e) => {
+              setOpener({ element: e.currentTarget, id: recordId });
+              setMoreOpen(false);
+            }}
+          >
+            Leave an offering
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }

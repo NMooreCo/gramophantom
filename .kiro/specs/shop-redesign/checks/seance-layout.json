@@ -1,9 +1,9 @@
 {
   "origin": "http://localhost:5173",
-  "at": "2026-11-23T03:40:36.254Z",
+  "at": "2026-11-23T04:02:47.903Z",
   "summary": {
-    "total": 140,
-    "passed": 140,
+    "total": 151,
+    "passed": 151,
     "failed": 0
   },
   "checks": [
@@ -518,9 +518,24 @@
       "detail": "4 lanes: voice, band, instrument-guitar, original"
     },
     {
-      "id": "lane-min-height:drunkards-dream@360x780",
+      "id": "phone-lane-shape:drunkards-dream@360x780",
       "status": "passed",
-      "detail": "heights 132, 132, 132, 132"
+      "detail": "voice: head 48, wave 328 x 56; band: head 48, wave 328 x 56; instrument-guitar: head 48, wave 328 x 56; original: head 48, wave 328 x 56"
+    },
+    {
+      "id": "phone-head-one-row:drunkards-dream@360x780",
+      "status": "passed",
+      "detail": "title and controls share one row"
+    },
+    {
+      "id": "phone-transport-compact:drunkards-dream@360x780",
+      "status": "passed",
+      "detail": "transport 62 px tall, 1 row(s)"
+    },
+    {
+      "id": "phone-touch-targets:drunkards-dream@360x780",
+      "status": "passed",
+      "detail": "every visible button and slider is at least 44 px"
     },
     {
       "id": "greyed-same-height-labelled:drunkards-dream@360x780",
@@ -528,9 +543,9 @@
       "detail": "0 greyed lane(s)"
     },
     {
-      "id": "pads-4x2-88:drunkards-dream@360x780",
+      "id": "pads-4x2-64:drunkards-dream@360x780",
       "status": "passed",
-      "detail": "8 pads, 4 columns, 2 rows, min height 96"
+      "detail": "8 pads, 4 columns, 2 rows, min height 84"
     },
     {
       "id": "pad-waves:drunkards-dream@360x780",
@@ -545,12 +560,12 @@
     {
       "id": "order-lanes-pads-steps:drunkards-dream@360x780",
       "status": "passed",
-      "detail": "lanes end 1027, pads 1043, steps 1535"
+      "detail": "lanes end 651, pads 667, steps 1135"
     },
     {
       "id": "step-cells:drunkards-dream@360x780",
       "status": "passed",
-      "detail": "80 cells expected, 80; width 50 to 50, height 32 to 32, border 1px"
+      "detail": "80 cells expected, 80; width 50 to 50, height 44 to 44, border 1px"
     },
     {
       "id": "step-cells-inside:drunkards-dream@360x780",
@@ -561,6 +576,16 @@
       "id": "beat-groups-shaded:drunkards-dream@360x780",
       "status": "passed",
       "detail": "2 cell fills"
+    },
+    {
+      "id": "phone-more-panel:drunkards-dream@360x780",
+      "status": "passed",
+      "detail": "closed hides Tap tempo: true; open shows Tap tempo, Master volume and Leave an offering in view at 44 px or more"
+    },
+    {
+      "id": "phone-more-escape:drunkards-dream@360x780",
+      "status": "passed",
+      "detail": "Escape closes the panel"
     },
     {
       "id": "no-sideways-scroll:down-home-blues@360x780",
@@ -588,9 +613,24 @@
       "detail": "6 lanes: voice, band, instrument-cornet, instrument-piano, instrument-tuba, original"
     },
     {
-      "id": "lane-min-height:down-home-blues@360x780",
+      "id": "phone-lane-shape:down-home-blues@360x780",
       "status": "passed",
-      "detail": "heights 132, 134, 134, 132, 134, 132"
+      "detail": "voice: head 48, wave 328 x 56; band: head 48, wave 326 x 56; instrument-cornet: head 48, wave 326 x 56; instrument-piano: head 48, wave 328 x 56; instrument-tuba: head 48, wave 326 x 56; original: head 48, wave 328 x 56"
+    },
+    {
+      "id": "phone-head-one-row:down-home-blues@360x780",
+      "status": "passed",
+      "detail": "title and controls share one row"
+    },
+    {
+      "id": "phone-transport-compact:down-home-blues@360x780",
+      "status": "passed",
+      "detail": "transport 62 px tall, 1 row(s)"
+    },
+    {
+      "id": "phone-touch-targets:down-home-blues@360x780",
+      "status": "passed",
+      "detail": "every visible button and slider is at least 44 px"
     },
     {
       "id": "greyed-same-height-labelled:down-home-blues@360x780",
@@ -598,9 +638,9 @@
       "detail": "3 greyed lane(s)"
     },
     {
-      "id": "pads-4x2-88:down-home-blues@360x780",
+      "id": "pads-4x2-64:down-home-blues@360x780",
       "status": "passed",
-      "detail": "8 pads, 4 columns, 2 rows, min height 96"
+      "detail": "8 pads, 4 columns, 2 rows, min height 84"
     },
     {
       "id": "pad-waves:down-home-blues@360x780",
@@ -615,12 +655,12 @@
     {
       "id": "order-lanes-pads-steps:down-home-blues@360x780",
       "status": "passed",
-      "detail": "lanes end 1339, pads 1355, steps 1847"
+      "detail": "lanes end 907, pads 923, steps 1391"
     },
     {
       "id": "step-cells:down-home-blues@360x780",
       "status": "passed",
-      "detail": "80 cells expected, 80; width 50 to 50, height 32 to 32, border 1px"
+      "detail": "80 cells expected, 80; width 50 to 50, height 44 to 44, border 1px"
     },
     {
       "id": "step-cells-inside:down-home-blues@360x780",
@@ -658,9 +698,24 @@
       "detail": "4 lanes: voice, band, instrument-guitar, original"
     },
     {
-      "id": "lane-min-height:silver-threads@360x780",
+      "id": "phone-lane-shape:silver-threads@360x780",
       "status": "passed",
-      "detail": "heights 132, 132, 132, 132"
+      "detail": "voice: head 48, wave 328 x 56; band: head 48, wave 328 x 56; instrument-guitar: head 48, wave 328 x 56; original: head 48, wave 328 x 56"
+    },
+    {
+      "id": "phone-head-one-row:silver-threads@360x780",
+      "status": "passed",
+      "detail": "title and controls share one row"
+    },
+    {
+      "id": "phone-transport-compact:silver-threads@360x780",
+      "status": "passed",
+      "detail": "transport 62 px tall, 1 row(s)"
+    },
+    {
+      "id": "phone-touch-targets:silver-threads@360x780",
+      "status": "passed",
+      "detail": "every visible button and slider is at least 44 px"
     },
     {
       "id": "greyed-same-height-labelled:silver-threads@360x780",
@@ -668,9 +723,9 @@
       "detail": "0 greyed lane(s)"
     },
     {
-      "id": "pads-4x2-88:silver-threads@360x780",
+      "id": "pads-4x2-64:silver-threads@360x780",
       "status": "passed",
-      "detail": "8 pads, 4 columns, 2 rows, min height 96"
+      "detail": "8 pads, 4 columns, 2 rows, min height 84"
     },
     {
       "id": "pad-waves:silver-threads@360x780",
@@ -685,12 +740,12 @@
     {
       "id": "order-lanes-pads-steps:silver-threads@360x780",
       "status": "passed",
-      "detail": "lanes end 1053, pads 1069, steps 1561"
+      "detail": "lanes end 677, pads 693, steps 1161"
     },
     {
       "id": "step-cells:silver-threads@360x780",
       "status": "passed",
-      "detail": "80 cells expected, 80; width 50 to 50, height 32 to 32, border 1px"
+      "detail": "80 cells expected, 80; width 50 to 50, height 44 to 44, border 1px"
     },
     {
       "id": "step-cells-inside:silver-threads@360x780",
@@ -795,28 +850,28 @@
     },
     "drunkards-dream@360x780": {
       "lanes": [
-        "voice:132",
-        "band:132",
-        "instrument-guitar:132",
-        "original:132"
+        "voice:104",
+        "band:104",
+        "instrument-guitar:104",
+        "original:104"
       ],
       "header": "Phrase: voice, 1.6 to 7.1 s. Drag on any lane to change it",
-      "pageH": 2562,
-      "lanesBottom": 1027,
+      "pageH": 2402,
+      "lanesBottom": 651,
       "greyNotes": []
     },
     "down-home-blues@360x780": {
       "lanes": [
-        "voice:132",
-        "band:134",
-        "instrument-cornet:134",
-        "instrument-piano:132",
-        "instrument-tuba:134",
-        "original:132"
+        "voice:104",
+        "band:106",
+        "instrument-cornet:106",
+        "instrument-piano:104",
+        "instrument-tuba:106",
+        "original:104"
       ],
       "header": "Phrase: voice, 14.9 to 19.0 s. Drag on any lane to change it",
-      "pageH": 2874,
-      "lanesBottom": 1339,
+      "pageH": 2658,
+      "lanesBottom": 907,
       "greyNotes": [
         "didn't separate cleanly yet",
         "didn't separate cleanly yet",
@@ -825,14 +880,14 @@
     },
     "silver-threads@360x780": {
       "lanes": [
-        "voice:132",
-        "band:132",
-        "instrument-guitar:132",
-        "original:132"
+        "voice:104",
+        "band:104",
+        "instrument-guitar:104",
+        "original:104"
       ],
       "header": "Phrase: voice, 1.7 to 6.3 s. Drag on any lane to change it",
-      "pageH": 2588,
-      "lanesBottom": 1053,
+      "pageH": 2428,
+      "lanesBottom": 677,
       "greyNotes": []
     }
   }

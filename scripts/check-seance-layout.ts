@@ -40,7 +40,16 @@ const FLASH_KEY_A = "(() => { window.dispatchEvent(new KeyboardEvent('keydown', 
 
 const MEASURE = `(() => {
   const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top + scrollY, bottom: b.bottom + scrollY, left: b.left, right: b.right, width: b.width, height: b.height }; };
-  const lanes = [...document.querySelectorAll(".lane")].map((el) => ({ kind: el.dataset.lane, greyed: el.classList.contains("lane-greyed"), ...r(el), head: r(el.querySelector(".lane-head")).width, wave: r(el.querySelector(".lane-wave")).width }));
+  const lanes = [...document.querySelectorAll(".lane")].map((el) => {
+    const ct = el.querySelector(".lane-controls");
+    return { kind: el.dataset.lane, greyed: el.classList.contains("lane-greyed"), ...r(el), head: r(el.querySelector(".lane-head")).width, wave: r(el.querySelector(".lane-wave")).width,
+      headHeight: r(el.querySelector(".lane-head")).height, waveHeight: r(el.querySelector(".lane-wave")).height,
+      titleTop: r(el.querySelector(".lane-title")).top, controlsTop: ct ? r(ct).top : null };
+  });
+  const tbar = document.querySelector(".st-transport");
+  const transportH = tbar ? tbar.getBoundingClientRect().height : 0;
+  const transportRows = tbar ? new Set([...tbar.children].filter((c) => c.getBoundingClientRect().width > 1).map((c) => Math.round(c.getBoundingClientRect().top / 8))).size : 0;
+  const smallTargets = [...document.querySelectorAll(".st-ready button, .st-ready a[href], .st-ready input")].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 && (b.width < 44 || b.height < 44); }).map((el) => (el.getAttribute("aria-label") || el.textContent || el.className).trim().slice(0, 24) + " " + Math.round(el.getBoundingClientRect().width) + "x" + Math.round(el.getBoundingClientRect().height));
   const scrollers = [];
   for (const el of document.querySelectorAll(".st-ready *, .st-ready")) {
     const cs = getComputedStyle(el);
@@ -50,7 +59,7 @@ const MEASURE = `(() => {
   const cells = [...document.querySelectorAll(".sg-cell")].map((el) => ({ ...r(el), bg: getComputedStyle(el).backgroundColor, bw: getComputedStyle(el).borderTopWidth }));
   const tr = document.querySelector(".st-transport");
   return {
-    lanes, scrollers, pads, cells,
+    lanes, scrollers, pads, cells, transportH, transportRows, smallTargets,
     pageW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
     pageH: document.documentElement.scrollHeight, innerH: innerHeight,
     transportPos: tr ? getComputedStyle(tr).position : null,
@@ -64,7 +73,10 @@ const MEASURE = `(() => {
 })()`;
 
 type Measured = {
-  lanes: { kind: string; greyed: boolean; top: number; bottom: number; left: number; right: number; width: number; height: number; head: number; wave: number }[];
+  lanes: { kind: string; greyed: boolean; top: number; bottom: number; left: number; right: number; width: number; height: number; head: number; wave: number; headHeight: number; waveHeight: number; titleTop: number | null; controlsTop: number | null }[];
+  transportH: number;
+  transportRows: number;
+  smallTargets: string[];
   scrollers: string[];
   pads: { top: number; left: number; width: number; height: number }[];
   cells: { top: number; left: number; right: number; width: number; height: number; bg: string; bw: string }[];
@@ -123,6 +135,7 @@ async function main(): Promise<void> {
           const m = (await page.evaluate(MEASURE)) as Measured;
           data[tag] = { lanes: m.lanes.map((l) => `${l.kind}:${Math.round(l.height)}`), header: m.header, pageH: m.pageH, lanesBottom: Math.round(m.lanesBottom), greyNotes: m.greyNotes };
           const desktop = size.width >= 1024;
+          const phone = size.width <= 720;
 
           record(`no-sideways-scroll:${tag}`, m.pageW === m.clientW, `scrollWidth ${m.pageW}, clientWidth ${m.clientW}`);
           record(`no-inner-scroll:${tag}`, m.scrollers.length === 0, m.scrollers.length === 0 ? "no scroll box inside the workspace" : m.scrollers.join(", "));
@@ -138,21 +151,29 @@ async function main(): Promise<void> {
             record(`lane-height-72:${tag}`, heights.every((h) => h === 72), `heights ${heights.join(", ")}`);
             record(`lane-head-224:${tag}`, m.lanes.every((l) => Math.abs(l.head - 224) <= 1), `heads ${m.lanes.map((l) => Math.round(l.head)).join(", ")}; wave ${Math.round(m.lanes[0]?.wave ?? 0)}`);
             record(`lanes-in-first-screen:${tag}`, m.lanesBottom <= m.innerH, `last lane ends at ${Math.round(m.lanesBottom)} of ${m.innerH}`);
-          } else {
+          } else if (!phone) {
             record(`lane-min-height:${tag}`, m.lanes.every((l) => l.height >= 72), `heights ${m.lanes.map((l) => Math.round(l.height)).join(", ")}`);
           }
-          record(`greyed-same-height-labelled:${tag}`, m.lanes.filter((l) => l.greyed).every((l) => (desktop ? Math.round(l.height) === 72 : l.height >= 72)) && m.greyNotes.every((n) => n === "didn't separate cleanly yet"), `${m.greyNotes.length} greyed lane(s)`);
+          if (phone) {
+            // Head row above a full-width waveform about 56 px tall, for every lane, greyed ones included.
+            const shaped = m.lanes.every((l) => l.wave >= size.width - 48 && Math.abs(l.waveHeight - 56) <= 2 && l.headHeight >= 44 && l.headHeight <= 56);
+            record(`phone-lane-shape:${tag}`, shaped, m.lanes.map((l) => `${l.kind}: head ${Math.round(l.headHeight)}, wave ${Math.round(l.wave)} x ${Math.round(l.waveHeight)}`).join("; "));
+            record(`phone-head-one-row:${tag}`, m.lanes.every((l) => l.titleTop !== null && l.controlsTop !== null && Math.abs(l.titleTop - l.controlsTop) < 24), "title and controls share one row");
+            record(`phone-transport-compact:${tag}`, m.transportH <= 64 && m.transportRows === 1, `transport ${Math.round(m.transportH)} px tall, ${m.transportRows} row(s)`);
+            record(`phone-touch-targets:${tag}`, m.smallTargets.length === 0, m.smallTargets.length === 0 ? "every visible button and slider is at least 44 px" : m.smallTargets.join(", "));
+          }
+          record(`greyed-same-height-labelled:${tag}`, m.lanes.filter((l) => l.greyed).every((l) => (desktop ? Math.round(l.height) === 72 : phone ? l.waveHeight >= 54 : l.height >= 72)) && m.greyNotes.every((n) => n === "didn't separate cleanly yet"), `${m.greyNotes.length} greyed lane(s)`);
 
           const lefts = new Set(m.pads.map((p) => Math.round(p.left)));
           const tops = new Set(m.pads.map((p) => Math.round(p.top)));
-          record(`pads-4x2-88:${tag}`, m.pads.length === 8 && lefts.size === 4 && tops.size === 2 && m.pads.every((p) => p.height >= 88), `${m.pads.length} pads, ${lefts.size} columns, ${tops.size} rows, min height ${Math.min(...m.pads.map((p) => p.height))}`);
+          record(`pads-4x2-${phone ? "64" : "88"}:${tag}`, m.pads.length === 8 && lefts.size === 4 && tops.size === 2 && m.pads.every((p) => p.height >= (phone ? 64 : 88)), `${m.pads.length} pads, ${lefts.size} columns, ${tops.size} rows, min height ${Math.min(...m.pads.map((p) => p.height))}`);
           record(`pad-waves:${tag}`, m.padWaves === 8, `${m.padWaves} mini waveforms; ${m.padGlow ?? "no glow"}`);
           record(`phrase-header:${tag}`, m.header !== null && /^Phrase: .+, \d+\.\d to \d+\.\d s\. Drag on any lane to change it$/.test(m.header), m.header ?? "missing");
           record(`order-lanes-pads-steps:${tag}`, m.padsTop >= m.lanesBottom && m.stepsTop > m.padsTop, `lanes end ${Math.round(m.lanesBottom)}, pads ${Math.round(m.padsTop)}, steps ${Math.round(m.stepsTop)}`);
 
           const cw = m.cells.map((c) => c.width);
           const ch = m.cells.map((c) => c.height);
-          record(`step-cells:${tag}`, m.cells.length === 80 && Math.min(...cw) >= 40 && ch.every((h) => Math.round(h) === 32) && m.cells.every((c) => c.bw === "1px"), `80 cells expected, ${m.cells.length}; width ${Math.round(Math.min(...cw))} to ${Math.round(Math.max(...cw))}, height ${Math.min(...ch)} to ${Math.max(...ch)}, border ${m.cells[0]?.bw}`);
+          record(`step-cells:${tag}`, m.cells.length === 80 && Math.min(...cw) >= 40 && ch.every((h) => Math.round(h) === (phone ? 44 : 32)) && m.cells.every((c) => c.bw === "1px"), `80 cells expected, ${m.cells.length}; width ${Math.round(Math.min(...cw))} to ${Math.round(Math.max(...cw))}, height ${Math.min(...ch)} to ${Math.max(...ch)}, border ${m.cells[0]?.bw}`);
           record(`step-cells-inside:${tag}`, m.cells.every((c) => c.left >= 0 && c.right <= size.width), `rightmost ${Math.round(Math.max(...m.cells.map((c) => c.right)))} of ${size.width}`);
           const bgs = new Set(m.cells.map((c) => c.bg));
           record(`beat-groups-shaded:${tag}`, bgs.size === 2, `${bgs.size} cell fills`);
@@ -163,6 +184,19 @@ async function main(): Promise<void> {
 
           await page.screenshot({ path: join(OUT_DIR, `seance-${rec.short}-${size.width}x${size.height}.png`), fullPage: false });
           await page.screenshot({ path: join(OUT_DIR, `seance-${rec.short}-${size.width}x${size.height}-full.png`), fullPage: true });
+
+          if (phone && rec === RECORDS[0]) {
+            const hiddenBefore = !(await page.getByRole("button", { name: "Tap tempo" }).isVisible());
+            await page.getByRole("button", { name: "More", exact: true }).click();
+            const tap = await page.getByRole("button", { name: "Tap tempo" }).boundingBox();
+            const vol = await page.getByRole("slider", { name: "Master volume" }).boundingBox();
+            const offer = await page.getByRole("link", { name: "Leave an offering" }).boundingBox();
+            await page.screenshot({ path: join(OUT_DIR, `seance-${rec.short}-${size.width}x${size.height}-more.png`), fullPage: false });
+            const inView = (b: { x: number; y: number; width: number; height: number } | null): boolean => b !== null && b.x >= 0 && b.x + b.width <= size.width && b.y >= 0 && b.y + b.height <= size.height && b.height >= 44;
+            record(`phone-more-panel:${tag}`, hiddenBefore && inView(tap) && inView(vol) && inView(offer), `closed hides Tap tempo: ${hiddenBefore}; open shows Tap tempo, Master volume and Leave an offering in view at 44 px or more`);
+            await page.keyboard.press("Escape");
+            record(`phone-more-escape:${tag}`, !(await page.getByRole("button", { name: "Tap tempo" }).isVisible()), "Escape closes the panel");
+          }
 
           // Behaviour at the main size on the first record only, to keep the run short.
           if (size.width === 1280 && rec === RECORDS[0]) {

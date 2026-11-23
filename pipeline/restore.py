@@ -86,6 +86,14 @@ def restore(
     return y.astype(out_dtype, copy=False), used
 
 
+def declick_only(x: np.ndarray, rate: int, settings: Optional[Mapping[str, Any]] = None) -> "tuple[np.ndarray, int]":
+    """The declick stage alone (no denoise): `(y, clicks_repaired)`. Used by the restoration study."""
+    given = settings.get("restore", settings) if isinstance(settings, Mapping) else None
+    dk = _merged(DECLICK_DEFAULTS, given.get("declick") if isinstance(given, Mapping) else None)
+    y, repaired = _declick(np.asarray(x, dtype=np.float64), rate, dk)
+    return y.astype(np.float32 if np.asarray(x).dtype == np.float32 else np.float64, copy=False), repaired
+
+
 # --------------------------------------------------------------------------
 # Declick
 # --------------------------------------------------------------------------

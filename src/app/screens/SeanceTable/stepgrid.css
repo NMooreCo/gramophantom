@@ -190,3 +190,19 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Phones: step cells and their row labels are 44 px tall touch targets. */
+@media (max-width: 720px) {
+  .sg-beat-cells {
+    grid-auto-rows: 44px;
+  }
+
+  .sg-cell {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .sg-label {
+    height: 44px;
+  }
+}

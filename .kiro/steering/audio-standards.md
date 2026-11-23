@@ -14,6 +14,7 @@ fileMatchPattern: "pipeline/**"
 
 - Work at 48 kHz mono, 32-bit float. Export WAV at 48 kHz, 24-bit, mono. Streaming copies are 160 kbps mono MP3.
 - All files from one record share one gain, set so the loudest peak is -1 dBFS. Never normalize stems one by one: voice, band and dust must add back up to the original (P8).
+- The shared gain fits the original only; a stem or the clean mix can peak higher. So no published file (WAV or MP3) may peak above -1 dBFS: a file that would is attenuated, never boosted, by its own gain (`pipeline/master.py`), recorded as `masterGainDb` in its settings. P8 holds on the unscaled signals, with the recorded gains undone.
 - File names: `<side id>/<kind>.<ext>`, where kind is `original`, `clean`, `dust`, `voice`, `band` or `instrument-<name>`.
 
 ## What a record gets

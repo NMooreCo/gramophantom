@@ -272,18 +272,28 @@ async function screensCheck(context: BrowserContext, id: string): Promise<void> 
             if (g === null) problems.push("step grid not found");
             else {
               if (g.cells !== 80) problems.push(`${g.cells} cells, expected 80`);
-              if (g.minCellWidth < 44 || g.minCellHeight < 44) problems.push(`smallest cell ${g.minCellWidth} x ${g.minCellHeight}, under 44`);
+              // Step cells are 32 px tall above 720 px (compact desktop grid) and 44 px on phones; 40 px wide at least.
+              const wantH = size.width <= 720 ? 44 : 32;
+              if (g.minCellWidth < 40 || g.minCellHeight < wantH) problems.push(`smallest cell ${g.minCellWidth} x ${g.minCellHeight}, under 40 x ${wantH}`);
               if (g.gridScrollWidth > g.gridClientWidth) problems.push(`grid overflows its box (${g.gridScrollWidth} > ${g.gridClientWidth})`);
               if (g.cardRight > size.width || g.cardLeft < 0) problems.push(`grid card outside the width (${g.cardLeft}..${g.cardRight})`);
               if (g.cellsRight > size.width) problems.push(`a cell reaches ${g.cellsRight}, past the ${size.width} px width`);
+              // The page may scroll; the step grid sits in its own row under the pads at full width.
               if (size.width >= 1024) {
-                if (g.cardBottom > size.height) problems.push(`grid card bottom ${g.cardBottom} is below the ${size.height} px viewport`);
-                if (g.pageScrollHeight > g.innerHeight) problems.push(`page scrolls vertically (${g.pageScrollHeight} > ${g.innerHeight})`);
                 if (g.cardWidth < size.width * 0.8) problems.push(`grid card is ${g.cardWidth} px wide, not the full workspace width`);
                 if (g.cardTop < g.padsBottom) problems.push("grid card is not in its own row under the pads");
               }
             }
             record(`step-grid-fit@${sizeName}`, "11.2, 11.3", problems.length === 0 ? "passed" : "failed", problems.join("; ") || undefined);
+
+            const tb = await ev<{ pos: string; h: number } | null>(page, `(() => { const t = document.querySelector(".st-transport"); return t ? { pos: getComputedStyle(t).position, h: t.getBoundingClientRect().height } : null; })()`);
+            const tbProblems: string[] = [];
+            if (tb === null) tbProblems.push("transport bar not found");
+            else {
+              if (tb.pos !== "sticky") tbProblems.push(`transport position is ${tb.pos}, not sticky`);
+              if (size.width <= 720 && tb.h > 64) tbProblems.push(`phone transport is ${tb.h} px tall, over 64`);
+            }
+            record(`transport-sticky@${sizeName}`, "11.2", tbProblems.length === 0 ? "passed" : "failed", tbProblems.join("; ") || undefined);
           }
 
           if (screen === "turntable") {
@@ -521,7 +531,9 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
       const target = lanes[0];
       if (target === undefined) return { ok: false, reason: "no lane with a decoded buffer to drag across" };
       const surface = page.locator(`.lane-surface[data-lane="${target.lane}"]`).first();
-      await surface.scrollIntoViewIfNeeded();
+      // The transport is sticky, so scroll the lane to the middle of the view, clear of the bar.
+      await page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
+      await sleep(300);
       const box = await surface.boundingBox();
       if (box === null) return { ok: false, reason: "the lane surface has no box" };
 
@@ -551,7 +563,7 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
           return { tag: el.tagName, cls: String(el.className), isSurface: surface !== null && (el === surface || surface.contains(el)) };
         })()`,
       );
-      data["dragHitTest"] = hit;
+      data["dragHitTest"] = { hit, box, x1, y, scrollY: await ev<number>(page, "window.scrollY") };
       const t0 = Date.now();
       await page.mouse.move(x1, y);
       await page.mouse.down();

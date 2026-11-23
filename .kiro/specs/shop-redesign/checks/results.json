@@ -1,9 +1,9 @@
 {
   "origin": "http://localhost:5173",
-  "at": "2026-11-23T03:16:46.417Z",
+  "at": "2026-11-23T04:02:29.042Z",
   "summary": {
-    "total": 42,
-    "passed": 42,
+    "total": 45,
+    "passed": 45,
     "failed": 0,
     "notRun": 0
   },
@@ -44,6 +44,11 @@
       "status": "passed"
     },
     {
+      "id": "transport-sticky@1280x800",
+      "requirement": "11.2",
+      "status": "passed"
+    },
+    {
       "id": "screen:export-sheet@1280x800",
       "requirement": "11.2, 11.3",
       "status": "passed"
@@ -69,6 +74,11 @@
       "status": "passed"
     },
     {
+      "id": "transport-sticky@768x1024",
+      "requirement": "11.2",
+      "status": "passed"
+    },
+    {
       "id": "screen:export-sheet@768x1024",
       "requirement": "11.2, 11.3",
       "status": "passed"
@@ -91,6 +101,11 @@
     {
       "id": "step-grid-fit@360x780",
       "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "transport-sticky@360x780",
+      "requirement": "11.2",
       "status": "passed"
     },
     {
@@ -411,57 +426,57 @@
         "size": "1280x800",
         "found": true,
         "cells": 80,
-        "minCellWidth": 65.5,
-        "minCellHeight": 44,
+        "minCellWidth": 66.5,
+        "minCellHeight": 32,
         "gridScrollWidth": 1200,
         "gridClientWidth": 1200,
         "cardLeft": 24,
         "cardRight": 1256,
-        "cardTop": 455.96875,
-        "cardBottom": 746.3125,
+        "cardTop": 1039.03125,
+        "cardBottom": 1317.375,
         "cardWidth": 1232,
-        "cellsRight": 1232,
-        "padsBottom": 447.96875,
+        "cellsRight": 1240,
+        "padsBottom": 1031.03125,
         "innerHeight": 800,
-        "pageScrollHeight": 800,
+        "pageScrollHeight": 1459,
         "rowsOfCells": 5
       },
       {
         "size": "768x1024",
         "found": true,
         "cells": 80,
-        "minCellWidth": 73,
-        "minCellHeight": 44,
+        "minCellWidth": 75,
+        "minCellHeight": 32,
         "gridScrollWidth": 704,
         "gridClientWidth": 704,
         "cardLeft": 16,
         "cardRight": 752,
-        "cardTop": 1885.640625,
-        "cardBottom": 2486.328125,
+        "cardTop": 1095.03125,
+        "cardBottom": 1575.71875,
         "cardWidth": 736,
-        "cellsRight": 728,
-        "padsBottom": 1877.640625,
+        "cellsRight": 736,
+        "padsBottom": 1087.03125,
         "innerHeight": 1024,
-        "pageScrollHeight": 2628,
+        "pageScrollHeight": 1717,
         "rowsOfCells": 10
       },
       {
         "size": "360x780",
         "found": true,
         "cells": 80,
-        "minCellWidth": 46,
+        "minCellWidth": 50,
         "minCellHeight": 44,
         "gridScrollWidth": 296,
         "gridClientWidth": 296,
         "cardLeft": 16,
         "cardRight": 344,
-        "cardTop": 2497.046875,
-        "cardBottom": 3622.421875,
+        "cardTop": 1391.40625,
+        "cardBottom": 2516.78125,
         "cardWidth": 328,
-        "cellsRight": 320,
-        "padsBottom": 2489.046875,
+        "cellsRight": 328,
+        "padsBottom": 1383.40625,
         "innerHeight": 780,
-        "pageScrollHeight": 3764,
+        "pageScrollHeight": 2658,
         "rowsOfCells": 20
       }
     ],
@@ -502,7 +517,7 @@
         "pad": 0,
         "key": "A",
         "via": "click",
-        "flashMs": 0.8,
+        "flashMs": 0.7,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 0,
@@ -514,7 +529,7 @@
         "pad": 1,
         "key": "S",
         "via": "click",
-        "flashMs": 0.5,
+        "flashMs": 0.7,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 1,
@@ -526,7 +541,7 @@
         "pad": 2,
         "key": "D",
         "via": "click",
-        "flashMs": 0.2,
+        "flashMs": 0.5,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 2,
@@ -550,7 +565,7 @@
         "pad": 4,
         "key": "J",
         "via": "click",
-        "flashMs": 0.2,
+        "flashMs": 0.5,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 4,
@@ -562,19 +577,19 @@
         "pad": 5,
         "key": "K",
         "via": "click",
-        "flashMs": 0.3,
+        "flashMs": 0.2,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 5,
         "lastBufferPeak": 0.40487322211265564,
-        "lastOutputPeak": 0.40487322211265564,
+        "lastOutputPeak": 0.39481595158576965,
         "audio": true
       },
       {
         "pad": 6,
         "key": "L",
         "via": "click",
-        "flashMs": 0.1,
+        "flashMs": 0.4,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 6,
@@ -591,14 +606,14 @@
         "playsDelta": 1,
         "lastIndex": 7,
         "lastBufferPeak": 0.20289339125156403,
-        "lastOutputPeak": 0.123680979013443,
+        "lastOutputPeak": 0.15090902149677277,
         "audio": true
       },
       {
         "pad": 0,
         "key": "A",
         "via": "key",
-        "flashMs": 0.5,
+        "flashMs": 0.4,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 0,
@@ -610,7 +625,7 @@
         "pad": 1,
         "key": "S",
         "via": "key",
-        "flashMs": 0.4,
+        "flashMs": 0.2,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 1,
@@ -622,7 +637,7 @@
         "pad": 2,
         "key": "D",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.1,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 2,
@@ -634,7 +649,7 @@
         "pad": 3,
         "key": "F",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.3,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 3,
@@ -663,7 +678,7 @@
         "playsDelta": 1,
         "lastIndex": 5,
         "lastBufferPeak": 0.40487322211265564,
-        "lastOutputPeak": 0.45362669229507446,
+        "lastOutputPeak": 0.39481595158576965,
         "audio": true
       },
       {
@@ -687,19 +702,30 @@
         "playsDelta": 1,
         "lastIndex": 7,
         "lastBufferPeak": 0.20289339125156403,
-        "lastOutputPeak": 0.19531717896461487,
+        "lastOutputPeak": 0.15090902149677277,
         "audio": true
       }
     ],
     "dragHitTest": {
-      "tag": "DIV",
-      "cls": "lane-surface",
-      "isSurface": true
+      "hit": {
+        "tag": "DIV",
+        "cls": "lane-surface",
+        "isSurface": true
+      },
+      "box": {
+        "x": 248,
+        "y": 188.34375,
+        "width": 1008,
+        "height": 72
+      },
+      "x1": 500,
+      "y": 224.34375,
+      "scrollY": 0
     },
     "drag": {
       "lane": "voice",
       "laneDuration": 166.99501133786848,
-      "dragWallMs": 414,
+      "dragWallMs": 390,
       "audioSpanSeconds": 50.09850340136055,
       "preselection": {
         "lane": "voice",
@@ -713,7 +739,7 @@
       "selectionAfter": {
         "lane": "voice",
         "start": 41.74875283446712,
-        "end": 91.84725832875715
+        "end": 91.84726028049695
       }
     },
     "greyedRecord": {
@@ -727,17 +753,17 @@
     "greyedLanes": [
       {
         "kind": "band",
-        "text": "banddidn't separate cleanly yetSoloMuteLock",
+        "text": "bandSMLdidn't separate cleanly yet",
         "hasWave": false
       },
       {
         "kind": "instrument-cornet",
-        "text": "cornetdidn't separate cleanly yetSoloMuteLock",
+        "text": "cornetSMLdidn't separate cleanly yet",
         "hasWave": false
       },
       {
         "kind": "instrument-tuba",
-        "text": "tubadidn't separate cleanly yetSoloMuteLock",
+        "text": "tubaSMLdidn't separate cleanly yet",
         "hasWave": false
       }
     ]

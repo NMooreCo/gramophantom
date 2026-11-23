@@ -8,6 +8,7 @@
     "check:browser": "tsx scripts/check-browser.ts",
     "check:bundle": "tsx scripts/check-bundle.ts",
     "check:licenses": "tsx scripts/check-licenses.ts",
+    "review": "tsx scripts/review.ts",
     "spike": "vite --config scripts/spike/vite.config.ts",
     "typecheck": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.cli.json && tsc --noEmit -p scripts/spike/tsconfig.json",
     "test": "vitest --run",

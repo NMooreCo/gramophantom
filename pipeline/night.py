@@ -35,6 +35,7 @@ from . import audio_io
 from . import decisions as decisions_mod
 from . import lock as lock_mod
 from . import manifest_out
+from . import master as master_mod
 from . import mixes
 from . import models as models_mod
 from . import originals as originals_mod
@@ -966,17 +967,29 @@ class _Night:
         for m in sorted(self._instrument_meta(ctx), key=lambda m: m["kind"]):
             parts[f"instrument-{m['kind']}"] = _fit(_load_npy(ctx.tmp / f"instrument-{m['kind']}.npy"), n)
         parts["clean"] = _fit(_load_npy(ctx.tmp / "clean.npy"), n)
-        written = mixes.write_stems(ctx.work, parts, ctx.tags, self._encoder)
-        residual = mixes.dust(gained, {k: v for k, v in written.items() if k in ("voice", "band")})
-        written.update(mixes.write_stems(ctx.work, {"dust": residual}, ctx.tags, self._encoder))
-        paths = []
-        for kind in sorted(written):
-            paths += [written[kind].wav_path, written[kind].mp3_path]
+        # Each file gets the smallest gain that keeps its WAV and its MP3 at or under -1 dBFS; the
+        # shared gain only fits the original. The gains are kept in `_tmp/master.json`.
+        try:
+            mastered = master_mod.master_side(ctx.work, gained, parts, ctx.tags, self._encoder)
+        except master_mod.MasterError:
+            raise SideFailure(master_mod.CEILING_NOT_REACHED) from None
+        _save_json(ctx.tmp / "master.json", {k: m.as_json() for k, m in mastered.items()})
+        paths = [ctx.tmp / "master.json"]
+        for kind in sorted(mastered):
+            paths += [mastered[kind].wav_path, mastered[kind].mp3_path]
         self._done(ctx, "export", paths)
 
     def _model_for(self, ctx: _Ctx, kind: str, sam_draws: Mapping[str, list[int]]) -> tuple[str, str, dict[str, Any]]:
         s = self.settings
         base: dict[str, Any] = {"sharedGainDb": ctx.state.shared_gain_db}
+        if self._has_output(ctx, "export", "_tmp/master.json"):
+            mine = _load_json(ctx.tmp / "master.json").get(kind)
+            if isinstance(mine, dict):  # the per-file gain and the peaks it gave
+                base.update(
+                    masterGainDb=mine.get("gainDb"), peakBeforeDbfs=mine.get("peakBeforeDbfs"),
+                    wavPeakDbfs=mine.get("wavPeakDbfs"), mp3PeakDbfs=mine.get("mp3PeakDbfs"),
+                    ceilingDbfs=master_mod.CEILING_DBFS,
+                )
         if kind == "voice":
             if self._has_output(ctx, "voice", "_tmp/voice.json"):
                 vj = _load_json(ctx.tmp / "voice.json")  # the four voice models (name, version) and the ensemble

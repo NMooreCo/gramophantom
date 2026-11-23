@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gramophantom ear review</title>
+<link rel="icon" href="data:,">
+<!-- __GRAMOPHANTOM_REVIEW_TOOL__ : served by scripts/review.ts on 127.0.0.1 only. Not part of the site. -->
+<style>
+  :root { color-scheme: dark; --bg: #14100c; --card: #221b14; --card2: #2c231a; --text: #f0e6d2; --dim: #b9aa8f; --amber: #f0b44c; --amber-ink: #1b1308; --ok: #8fd18f; --bad: #ff8a7a; --line: #5a4a35; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  h1 { font-size: 20px; margin: 0; color: var(--amber); }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  details.side { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  details.side > summary { cursor: pointer; padding: 8px 16px; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .sub { color: var(--dim); font-weight: 400; }
+  .stem { margin: 8px; padding: 16px; border: 2px solid transparent; border-radius: 8px; background: var(--card2); }
+  .stem.current { border-color: var(--amber); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .kind { font-size: 18px; font-weight: 700; margin-right: 8px; }
+  .badge { padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; }
+  .badge.published { border-color: var(--ok); color: var(--ok); }
+  .badge.withheld { border-color: var(--bad); color: var(--bad); }
+  .approve { color: var(--ok); } .reject { color: var(--bad); }
+  button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 1px solid var(--amber); border-radius: 8px; background: transparent; color: var(--amber); font: inherit; font-weight: 700; cursor: pointer; }
+  button[aria-pressed="true"], button.on { background: var(--amber); color: var(--amber-ink); }
+  button.yes[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--amber-ink); }
+  button.no[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: var(--amber-ink); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  input[type="range"] { flex: 1 1 200px; min-height: 44px; accent-color: var(--amber); }
+  textarea { width: 100%; min-height: 64px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; margin: 0; }
+  label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; }
+  .scores, .meta { color: var(--dim); font-size: 14px; margin: 0; }
+  .saved { color: var(--dim); font-size: 14px; min-width: 120px; }
+  .err { color: var(--bad); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--bg); }
+  #help { display: none; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; background: var(--card); }
+  #help.open { display: block; }
+  #help ul { columns: 2; margin: 0; padding-left: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ear review</h1>
+  <span id="counts" aria-live="polite"></span>
+  <label>Show
+    <select id="filter" style="min-height:44px">
+      <option value="all">every stem</option>
+      <option value="undecided">undecided</option>
+      <option value="withheld">withheld by the scorer</option>
+      <option value="decided">decided</option>
+    </select>
+  </label>
+  <button type="button" id="helpbtn" aria-expanded="false" aria-controls="help">Keys (?)</button>
+  <span id="problem" class="err" role="alert"></span>
+</header>
+<main>
+  <div id="help">
+    <p>Shortcuts act on the highlighted stem. They are off while you type in a notes field (Esc leaves it).</p>
+    <ul>
+      <li><kbd>Space</kbd> play / stop</li>
+      <li><kbd>B</kbd> switch stem / original (same position)</li>
+      <li><kbd>A</kbd> approve &nbsp; <kbd>R</kbd> reject &nbsp; <kbd>C</kbd> clear</li>
+      <li><kbd>V</kbd> restored / raw version</li>
+      <li><kbd>N</kbd> write a note</li>
+      <li><kbd>J</kbd> / <kbd>K</kbd> or <kbd>&darr;</kbd> / <kbd>&uarr;</kbd> next / previous stem</li>
+      <li><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> back / forward 5 s</li>
+      <li><kbd>?</kbd> this list</li>
+    </ul>
+  </div>
+  <div id="sides">Loading&hellip;</div>
+</main>
+<script>
+"use strict";
+const REASONS = {
+  "leak-below-threshold": "other parts are still audible in it",
+  "kept-below-threshold": "it lost too much of its own part",
+  "score-unavailable": "it could not be scored",
+  "no-threshold": "no threshold is set for it",
+  "silent-chunk": "a chunk came back silent, so parts are missing",
+  "model-missing": "the instrument model was not available",
+};
+const reasonText = (r) => REASONS[r] || (r.startsWith("correlated-with-") ? "it sounds like " + r.slice(16) + " (probably a copy of it)" : r);
+const VERSION_LABEL = { raw: "As separated (raw)", restored: "Declick + denoise (restored)" };
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, String(v));
+  }
+  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const fmt = (x, d = 1) => (typeof x === "number" ? x.toFixed(d) : "n/a");
+const clock = (s) => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+
+let data = { sides: [] };
+const cards = new Map();   // key -> card object
+let order = [];            // keys in display order
+let currentKey = null;
+let playing = null;        // card currently playing
+const $ = (id) => document.getElementById(id);
+
+class Card {
+  constructor(side, stem) {
+    this.side = side; this.stem = stem; this.key = side.id + "/" + stem.kind;
+    this.version = stem.decision ? stem.decision.version : (stem.versions.includes("raw") ? "raw" : stem.versions[0]);
+    this.hearing = "stem";
+    this.stemEl = null; this.refEl = null;
+    this.note = stem.decision ? stem.decision.note : "";
+    this.build();
+  }
+  url(version) { return "/audio/" + this.side.id + "/" + this.stem.kind + "." + version + ".mp3"; }
+  refUrl() { return "/audio/" + this.side.id + "/reference.raw.mp3"; }
+  ensureAudio() {
+    if (this.stemEl) return;
+    this.stemEl = new Audio(this.url(this.version)); this.stemEl.preload = "auto";
+    this.refEl = this.side.hasReference ? new Audio(this.refUrl()) : null;
+    if (this.refEl) this.refEl.preload = "auto";
+    this.stemEl.addEventListener("timeupdate", () => this.tick());
+    this.stemEl.addEventListener("ended", () => this.stop());
+    this.applyHearing();
+  }
+  applyHearing() {
+    if (!this.stemEl) return;
+    this.stemEl.muted = this.hearing !== "stem";
+    if (this.refEl) this.refEl.muted = this.hearing !== "original";
+    this.ab.setAttribute("aria-pressed", String(this.hearing === "original"));
+    this.ab.textContent = this.hearing === "stem" ? "Hearing: stem (B for original)" : "Hearing: original (B for stem)";
+  }
+  tick() {
+    const t = this.stemEl.currentTime, d = this.stemEl.duration || 0;
+    if (!this.seeking) { this.seek.max = String(d || 1); this.seek.value = String(t); }
+    this.time.textContent = clock(t) + " / " + clock(d);
+    // Keep the original on the same position as the stem.
+    if (this.refEl && Math.abs(this.refEl.currentTime - t) > 0.08) this.refEl.currentTime = t;
+  }
+  async play() {
+    if (playing && playing !== this) playing.stop();
+    this.ensureAudio();
+    const t = this.stemEl.currentTime;
+    if (this.refEl) this.refEl.currentTime = t;
+    try {
+      await Promise.all([this.stemEl.play(), this.refEl ? this.refEl.play() : Promise.resolve()]);
+      playing = this;
+      this.playBtn.textContent = "Stop"; this.playBtn.setAttribute("aria-label", "Stop " + this.stem.kind);
+      this.playBtn.classList.add("on");
+    } catch (e) { setProblem("Could not play: " + (e && e.message ? e.message : e)); }
+  }
+  stop() {
+    if (this.stemEl) { this.stemEl.pause(); if (this.refEl) this.refEl.pause(); }
+    if (playing === this) playing = null;
+    this.playBtn.textContent = "Play"; this.playBtn.setAttribute("aria-label", "Play " + this.stem.kind);
+    this.playBtn.classList.remove("on");
+  }
+  toggle() { (this.stemEl && !this.stemEl.paused) ? this.stop() : this.play(); }
+  switchAB() {
+    this.ensureAudio();
+    const t = this.stemEl.currentTime;
+    if (this.refEl) this.refEl.currentTime = t;       // same position
+    if (!this.side.hasReference) { setProblem("No original copy for this side yet; run the remaster."); return; }
+    this.hearing = this.hearing === "stem" ? "original" : "stem";
+    this.applyHearing();
+  }
+  skip(sec) { this.ensureAudio(); const t = Math.max(0, this.stemEl.currentTime + sec); this.stemEl.currentTime = t; if (this.refEl) this.refEl.currentTime = t; }
+  setVersion(v) {
+    if (v === this.version || !this.stem.versions.includes(v)) return;
+    const wasPlaying = this.stemEl && !this.stemEl.paused, t = this.stemEl ? this.stemEl.currentTime : 0;
+    this.version = v;
+    for (const r of this.radios) r.checked = r.value === v;
+    if (this.stemEl) { this.stemEl.src = this.url(v); this.stemEl.currentTime = t; if (wasPlaying) this.stemEl.play(); }
+    if (this.stem.decision) this.decide(this.stem.decision.decision);   // the decision follows the version heard
+  }
+  async decide(kind) {
+    this.note = this.noteEl.value;
+    this.saved.className = "saved"; this.saved.textContent = "Saving…";
+    try {
+      const res = await fetch("/api/decision", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ side: this.side.id, stem: this.stem.kind, decision: kind, version: this.version, note: this.note }) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || res.status);
+      this.stem.decision = body.saved;
+      this.saved.textContent = body.saved ? "Saved " + body.saved.at.replace("T", " ").replace("Z", " UTC") : "Cleared";
+      this.refreshDecision(); updateCounts();
+    } catch (e) { this.saved.className = "saved err"; this.saved.textContent = "Not saved: " + (e && e.message ? e.message : e); }
+  }
+  refreshDecision() {
+    const d = this.stem.decision;
+    this.yes.setAttribute("aria-pressed", String(!!d && d.decision === "approve"));
+    this.no.setAttribute("aria-pressed", String(!!d && d.decision === "reject"));
+    this.chip.className = "badge " + (d ? (d.decision === "approve" ? "approve" : "reject") : "");
+    this.chip.textContent = d ? (d.decision === "approve" ? "Approved (" + d.version + ")" : "Rejected") : "Undecided";
+    this.el.dataset.decided = d ? "yes" : "no";
+  }
+  build() {
+    const s = this.stem, q = s.quality || {};
+    this.playBtn = h("button", { type: "button", "aria-label": "Play " + s.kind, onclick: () => this.toggle() }, "Play");
+    this.ab = h("button", { type: "button", "aria-pressed": "false", disabled: !this.side.hasReference, onclick: () => this.switchAB() }, "Hearing: stem (B for original)");
+    this.time = h("span", { class: "meta" }, "0:00 / 0:00");
+    this.seeking = false;
+    this.seek = h("input", { type: "range", min: 0, max: 1, step: "0.1", value: 0, "aria-label": "Position in " + s.kind,
+      oninput: () => { this.seeking = true; }, onchange: () => { this.ensureAudio(); this.stemEl.currentTime = Number(this.seek.value); if (this.refEl) this.refEl.currentTime = Number(this.seek.value); this.seeking = false; } });
+    const withheld = s.status !== "published";
+    const why = withheld ? s.reasons.map(reasonText).join("; ") || s.status : "";
+    const badge = h("span", { class: "badge " + (withheld ? "withheld" : "published") }, withheld ? "Withheld by the scorer" : "Published by the scorer");
+    const scoreBits = [];
+    if (q.scored) {
+      scoreBits.push("other parts " + fmt(q.leakDb) + " dB under it" + (q.leakThreshold != null ? " (needs " + fmt(q.leakThreshold, 0) + ")" : ""));
+      if (q.keptScore != null) scoreBits.push("keeps " + fmt(q.keptScore * 100, 0) + "% of its own part" + (q.keptThreshold != null ? " (needs " + fmt(q.keptThreshold * 100, 0) + "%)" : ""));
+      if (q.listeners) scoreBits.push("listeners: " + JSON.stringify(q.listeners));
+    } else scoreBits.push("not scored (clean mix and dust are not scored)");
+    const meta = "Gain " + fmt(s.gainDb, 2) + " dB; peak wav " + fmt(s.wavPeakDbfs, 2) + ", mp3 " + fmt(s.mp3PeakDbfs, 2) + " dBFS";
+    this.radios = [];
+    const versionBox = s.versions.length > 1 ? h("fieldset", {}, h("legend", { class: "sr" }, "Version of " + s.kind),
+      s.versions.map((v) => { const r = h("input", { type: "radio", name: "ver-" + this.key, value: v, onchange: () => this.setVersion(v) }); r.checked = v === this.version; this.radios.push(r); return h("label", {}, r, VERSION_LABEL[v] || v); })) : null;
+    this.yes = h("button", { type: "button", class: "yes", "aria-pressed": "false", onclick: () => this.decide("approve") }, "Approve");
+    this.no = h("button", { type: "button", class: "no", "aria-pressed": "false", onclick: () => this.decide("reject") }, "Reject");
+    this.clear = h("button", { type: "button", onclick: () => this.decide("clear") }, "Clear");
+    this.noteEl = h("textarea", { "aria-label": "Notes on " + s.kind, placeholder: "Notes (press N to write, Esc to leave)",
+      onchange: () => { if (this.stem.decision) this.decide(this.stem.decision.decision); }, onfocus: () => setCurrent(this.key) });
+    this.noteEl.value = this.note;
+    this.saved = h("span", { class: "saved", "aria-live": "polite" });
+    this.chip = h("span", { class: "badge" });
+    this.el = h("section", { class: "stem", id: "card-" + this.key.replace(/[^a-z0-9-]/g, "_"), "aria-label": s.kind + " of " + this.side.title, onclick: () => setCurrent(this.key) },
+      h("div", { class: "row" }, h("span", { class: "kind" }, s.kind), badge, this.chip, withheld ? h("span", { class: "meta" }, "Why: " + why) : null),
+      h("p", { class: "scores" }, scoreBits.join(" · ")),
+      h("p", { class: "meta" }, meta),
+      h("div", { class: "row" }, this.playBtn, this.ab, this.seek, this.time),
+      versionBox ? h("div", { class: "row" }, versionBox) : null,
+      h("div", { class: "row" }, this.yes, this.no, this.clear, this.saved),
+      this.noteEl);
+    this.refreshDecision();
+  }
+  matches(f) {
+    const d = this.stem.decision;
+    return f === "all" || (f === "undecided" && !d) || (f === "decided" && !!d) || (f === "withheld" && this.stem.status !== "published");
+  }
+}
+
+function setProblem(t) { $("problem").textContent = t || ""; }
+function updateCounts() {
+  let a = 0, r = 0, u = 0;
+  for (const c of cards.values()) { const d = c.stem.decision; if (!d) u++; else if (d.decision === "approve") a++; else r++; }
+  $("counts").textContent = a + " approved, " + r + " rejected, " + u + " undecided";
+}
+function visibleKeys() { return order.filter((k) => !cards.get(k).el.hidden && !cards.get(k).el.closest("details.side").hidden); }
+function setCurrent(key) {
+  currentKey = key;
+  for (const [k, c] of cards) c.el.classList.toggle("current", k === key);
+  const c = cards.get(key);
+  if (c) c.el.scrollIntoView({ block: "nearest" });
+}
+function move(delta) {
+  const keys = visibleKeys(); if (!keys.length) return;
+  let i = keys.indexOf(currentKey); i = i < 0 ? 0 : Math.min(keys.length - 1, Math.max(0, i + delta));
+  const c = cards.get(keys[i]); const det = c.el.closest("details"); if (det) det.open = true;
+  setCurrent(keys[i]);
+}
+function applyFilter() {
+  const f = $("filter").value;
+  for (const det of document.querySelectorAll("details.side")) {
+    let any = false;
+    for (const el of det.querySelectorAll(".stem")) { const c = [...cards.values()].find((x) => x.el === el); const show = c.matches(f); el.hidden = !show; any = any || show; }
+    det.hidden = !any;
+  }
+}
+
+async function load() {
+  const res = await fetch("/api/sides"); data = await res.json();
+  if (!data.decisionsOk) setProblem("decisions.json is damaged. Nothing can be saved until it is fixed.");
+  const root = $("sides"); root.textContent = "";
+  cards.clear(); order = [];
+  for (const side of data.sides) {
+    const det = h("details", { class: "side" }, h("summary", {}, side.title, h("span", { class: "sub" }, side.performers), h("span", { class: "sub" }, side.rating === "mild" ? "mild content note" : side.rating === "pending" ? "content rating pending" : "")));
+    for (const stem of side.stems) {
+      const c = new Card(side, stem); cards.set(c.key, c); order.push(c.key); det.append(c.el);
+    }
+    if (!side.stems.length) det.append(h("p", { class: "meta", style: "padding:0 16px" }, "No stems in the work folder."));
+    root.append(det);
+  }
+  if (!data.sides.length) root.textContent = "No sides found in pipeline/work.";
+  updateCounts(); applyFilter();
+  if (order.length) { const first = order.find((k) => !cards.get(k).stem.decision) || order[0]; cards.get(first).el.closest("details").open = true; setCurrent(first); }
+}
+
+$("filter").addEventListener("change", applyFilter);
+$("helpbtn").addEventListener("click", () => { const o = $("help").classList.toggle("open"); $("helpbtn").setAttribute("aria-expanded", String(o)); });
+
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  const typing = t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" && t.type !== "range" && t.type !== "radio" || t.tagName === "SELECT");
+  if (typing) { if (e.key === "Escape") { t.blur(); e.preventDefault(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // Space plays and stops the highlighted stem even when a button or a side's heading has focus;
+  // Enter presses the button or opens the side.
+  const c = cards.get(currentKey);
+  const k = e.key.toLowerCase();
+  let handled = true;
+  if (k === "?") $("helpbtn").click();
+  else if (k === "j" || e.key === "ArrowDown") move(1);
+  else if (k === "k" || e.key === "ArrowUp") move(-1);
+  else if (!c) handled = false;
+  else if (e.key === " ") c.toggle();
+  else if (k === "b") c.switchAB();
+  else if (k === "a") c.decide("approve");
+  else if (k === "r") c.decide("reject");
+  else if (k === "c") c.decide("clear");
+  else if (k === "v") { const other = c.stem.versions.find((v) => v !== c.version); if (other) c.setVersion(other); }
+  else if (k === "n") c.noteEl.focus();
+  else if (e.key === "ArrowLeft") c.skip(-5);
+  else if (e.key === "ArrowRight") c.skip(5);
+  else handled = false;
+  if (handled) e.preventDefault();
+});
+
+load().catch((e) => setProblem("Could not load: " + e.message));
+</script>
+</body>
+</html>
