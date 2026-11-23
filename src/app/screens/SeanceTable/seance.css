@@ -1,9 +1,9 @@
 /* The séance table. Tokens only: no colour literals and no colour variables of its own.
    Dark by design; no light theme.
-   Layout: at 1024 px and wider the screen is one full-height grid (transport bar, lanes area,
-   bottom band) and the page does not scroll; only the lanes area scrolls. Below 1024 px it is one
-   column and the transport bar sticks to the top. Lane, pad, readout, step grid and surface rules
-   live in lanes.css, pads.css, stepgrid.css and surface.css. */
+   Layout: one column at every width, top to bottom: the transport bar (sticky), the lanes, the pads
+   with the phrase header, the step grid. The page scrolls vertically; nothing scrolls inside its own
+   box. Lane, pad, readout, step grid and surface rules live in lanes.css, pads.css, stepgrid.css
+   and surface.css. */
 
 /* ── The lamp: a fixed background layer, drawn from tokens ── */
 
@@ -32,12 +32,13 @@
   }
 }
 
-/* ── Frame and screen grid ── */
+/* ── Frame and screen layout ── */
 
 .seance .tt-main {
   width: 100%;
 }
 
+/* One column at every width. The page scrolls; the transport bar stays at the top. */
 .st-ready {
   position: relative;
   z-index: 1;
@@ -46,83 +47,48 @@
   gap: var(--space-2);
 }
 
+/* The lamp's light falls on the lanes: a warm cone behind the lanes area, and a thin wash over the
+   rows themselves so they are lit rather than flat panels. */
 .st-lanes-area {
+  position: relative;
+  isolation: isolate;
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .seance {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .seance .tt-main {
-    min-height: 0;
-    padding-bottom: var(--space-1);
-  }
-
-  .seance .shop-foot {
-    padding-top: 0;
-    padding-bottom: var(--space-1);
-  }
-
-  .st-ready {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    height: 100%;
-    min-height: 0;
-    gap: var(--space-1);
-  }
-
-  /* More lanes than fit scroll here, and nowhere else. */
-  .st-lanes-area {
-    min-height: 0;
-    overflow-y: auto;
-  }
-
-  /* The bottom area is never clipped: the readout and pads share one row, the step grid has its own
-     row across the full width. */
-  .st-ready > .st-desk {
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  }
-
-  .st-grid-card {
-    grid-column: 1 / -1;
-    position: relative;
-  }
-
-  /* The "Steps" heading sits in the empty corner above the voice names, which saves a row of height. */
-  .st-grid-card > .st-heading {
-    position: absolute;
-    top: var(--space-1);
-    left: var(--space-2);
-    margin: 0;
-  }
-
-  /* Compact bottom area so the lanes keep room: the whole grid must fit at 1280 x 800. */
-  .st-desk .st-card {
-    padding: var(--space-1) var(--space-2);
-  }
-
-  .st-desk .st-heading {
-    margin-bottom: 0;
-  }
-
-  .st-lanes-area .st-title,
-  .st-lanes-area .st-record-line {
-    display: inline-block;
-    margin-right: var(--space-2);
-  }
-
-  .st-pads-card .pad-grid {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
+.st-lanes-area::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-4)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  background: radial-gradient(ellipse 70% 90% at 30% 0%, var(--amber), transparent 75%);
+  opacity: 0.2;
+  pointer-events: none;
+  animation: lamp-flicker var(--dur-flicker) ease-in-out infinite alternate;
 }
 
+.st-table {
+  position: relative;
+}
+
+.st-table::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 120% at 30% 0%, var(--amber), transparent 70%);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.st-lanes-area .st-title,
+.st-lanes-area .st-record-line {
+  display: inline-block;
+  margin-right: var(--space-2);
+}
+
+.st-desk .st-card {
+  padding: var(--space-2);
+}
 .st-title {
   font-size: var(--text-h3);
   color: var(--amber);
@@ -162,12 +128,11 @@
   box-shadow: var(--shadow-1);
 }
 
-@media (max-width: 1023px) {
-  .st-transport {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
+/* The transport bar stays at the top while the page scrolls, at every width. */
+.st-transport {
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .st-play,
@@ -403,7 +368,8 @@
 /* ── Reduced motion: base.css stops the lamp flicker ── */
 
 @media (prefers-reduced-motion: reduce) {
-  .st-lamp-glow {
+  .st-lamp-glow,
+  .st-lanes-area::before {
     animation: none;
   }
 }

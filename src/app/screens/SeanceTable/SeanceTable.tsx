@@ -222,6 +222,13 @@ export function Table({ record }: { record: TableRecord }) {
 
   const ready = status === "ready";
 
+  // The nudge buttons send the same event as the arrow keys on a lane, sized to the lane that holds the phrase.
+  const nudgePhrase = (mode: "move" | "end", delta: number): void => {
+    const lane = phrase.model.lane;
+    const duration = lane === null ? 0 : (buffers.get(lane)?.duration ?? 0);
+    if (duration > 0) phrase.dispatch({ type: "nudge", mode, delta, duration });
+  };
+
   return (
     <article className="st-ready" aria-labelledby="st-title" onPointerDownCapture={prime} onKeyDownCapture={prime}>
       <Lamp />
@@ -311,16 +318,13 @@ export function Table({ record }: { record: TableRecord }) {
       </div>
 
       <section className="st-desk" aria-label="Rhythm and chops">
-        <div className="st-card st-phrase-card">
-          <h2 className="st-heading">Phrase</h2>
+        <div className="st-card st-pads-card">
           <PhraseReadout
             selection={phrase.model.selection}
             laneLabel={laneLabel(phrase.model.lane)}
             note={phrase.note}
+            onNudge={nudgePhrase}
           />
-        </div>
-        <div className="st-card st-pads-card">
-          <h2 className="st-heading">Pads</h2>
           <Pads
             mapped={ready}
             hasPhrase={state.phrase !== null}

@@ -1,13 +1,15 @@
 /* The step grid: four beat groups of four steps, five voice rows. Tokens only.
-   Three layouts, all with 44 px cells and no horizontal scrolling:
+   Compact cells, 40 x 32 px or wider, with visible borders. Beat groups are shaded alternately.
+   Active steps are lit amber; the current column is filled and ringed while playing.
+   Three layouts, no horizontal scrolling:
    - 1024 px and wider: one row of 16 steps across the whole width, voice names on the left.
    - 560 to 1023 px: two rows of 8 steps (steps 1-8, then 9-16), voice names on the left of each row.
    - under 560 px: one row block per beat (4 steps), voice names on the left of each block, because
-     8 cells of 44 px (352 px) do not fit a 360 px screen with the page margins. */
+     8 cells of 40 px plus the names do not fit a 360 px screen. */
 
 .sg-scroll {
   max-width: 100%;
-  padding: var(--space-1);
+  padding: var(--space-1) 0;
 }
 
 .sg {
@@ -54,7 +56,7 @@
 }
 
 .sg-label {
-  height: 44px;
+  height: 32px;
   display: flex;
   align-items: center;
   color: var(--parchment);
@@ -63,26 +65,35 @@
 
 .sg-beat-cells {
   display: grid;
-  grid-template-columns: repeat(4, minmax(44px, 1fr));
-  grid-auto-rows: 44px;
-  background: var(--surface-1);
+  grid-template-columns: repeat(4, minmax(40px, 1fr));
+  grid-auto-rows: 32px;
   border-radius: var(--radius-1);
+  overflow: hidden;
 }
 
 .sg-cell {
   width: 100%;
-  min-width: 44px;
-  height: 44px;
+  min-width: 40px;
+  height: 32px;
+  /* base.css gives every button a 44 px minimum; the compact grid is 32 px tall by design. */
+  min-height: 32px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-2);
+  background: var(--surface-1);
   color: var(--amber-ink);
-  border: 1px solid var(--surface-3);
+  border: 1px solid var(--parchment-dim);
+  border-radius: 0;
   cursor: pointer;
-  font-size: var(--text-lead);
+  font-size: var(--text-small);
+  font-weight: 700;
   line-height: 1;
+}
+
+/* Beat groups of four, shaded alternately. */
+.sg-beat-b .sg-cell {
+  background: var(--surface-3);
 }
 
 /* Two rows of 8: the row header sits left of the first beat of each row. */
@@ -153,8 +164,14 @@
   border-color: var(--amber);
 }
 
-/* The playhead column: an outline in the parchment colour, the same with or without reduced motion. */
+/* The current step column: a filled column with a parchment ring, the same with or without reduced motion. */
 .sg-cell[data-playing="true"] {
+  background: var(--parchment-dim);
+  box-shadow: inset 0 0 0 2px var(--parchment);
+}
+
+.sg-cell[data-playing="true"][data-on="true"] {
+  background: var(--amber);
   box-shadow: inset 0 0 0 3px var(--parchment);
 }
 
@@ -162,7 +179,7 @@
   position: relative;
   z-index: 1;
   outline: 3px solid var(--amber);
-  outline-offset: 0;
+  outline-offset: -3px;
 }
 
 .sg-cell[data-on="true"]:focus-visible {

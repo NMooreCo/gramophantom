@@ -1,7 +1,10 @@
-/* Lanes: tokens only. See Lanes.tsx for the shared waveform column contract. */
+/* Lanes: tokens only. See Lanes.tsx for the shared waveform column contract.
+   One compact row per lane, 72 px tall: a 224 px head (glow dot, name, status, solo / mute / lock
+   toggles and a thin volume slider) and the waveform filling the rest. The original and the greyed
+   lanes use the same row. On phones the head grows taller and the toggles return to 44 px. */
 
 .lanes {
-  --lanes-head-w: 256px;
+  --lanes-head-w: 224px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -12,40 +15,73 @@
   display: grid;
   grid-template-columns: var(--lanes-head-w) minmax(0, 1fr);
   align-items: stretch;
-  border: 1px solid var(--lane-glow, var(--parchment-dim));
+  height: 72px;
+  overflow: hidden;
+  /* An inset ring, not a border, so the row is exactly 72 px inside. */
+  box-shadow: inset 0 0 0 1px var(--lane-glow, var(--parchment-dim));
   border-radius: var(--radius-1);
   background: var(--surface-2);
   color: var(--parchment);
 }
 
-.lane-quiet,
-.lane-unavailable,
-.lane-greyed {
+.lane-quiet {
   background: var(--surface-1);
   color: var(--parchment-dim);
 }
 
 .lane-unavailable {
-  border-style: dashed;
+  background: var(--surface-1);
+  color: var(--parchment-dim);
+  box-shadow: inset 0 0 0 1px var(--parchment-dim);
 }
 
+/* Withheld: clearly dimmed, dashed, hatched where the waveform would be. */
 .lane-greyed {
-  border-color: var(--parchment-dim);
-  border-style: dashed;
+  background: var(--surface-1);
+  color: var(--parchment-dim);
+  box-shadow: none;
+  border: 1px dashed var(--parchment-dim);
 }
 
 .lane-head {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.lane-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 24px;
+}
+
+.lane-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lane-glow, var(--parchment));
+}
+
+.lane-greyed .lane-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--parchment-dim);
 }
 
 .lane-name {
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-display);
-  font-size: var(--text-lead);
+  font-size: var(--text-body);
+  line-height: 24px;
   color: var(--lane-glow, var(--parchment));
 }
 
@@ -53,37 +89,100 @@
   color: var(--parchment-dim);
 }
 
+.lane-title .st-ribbon-status {
+  font-size: var(--text-small);
+  line-height: 24px;
+  color: var(--parchment-dim);
+}
+
+.lane-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 32px;
+}
+
 .lane-buttons {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: var(--space-1);
 }
 
-.lane-volume {
-  width: 100%;
-  min-height: 44px;
-  accent-color: var(--lane-glow, var(--amber));
+/* Compact toggles: 32 px, with a visible pressed state. */
+.lane .st-toggle {
+  flex: none;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-width: 2px;
+  border-radius: var(--radius-1);
+  font-size: var(--text-small);
+  line-height: 1;
 }
 
-.lane-greyed-note {
-  font-size: var(--text-small);
-  color: var(--parchment-dim);
+.lane .st-toggle:focus-visible,
+.lane-volume:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.lane-volume {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--lane-glow, var(--amber));
 }
 
 .lane-wave {
   position: relative;
   min-width: 0;
-  min-height: 64px;
   padding: var(--space-1) 0;
 }
 
 .lane-wave-draw {
   width: 100%;
-  min-height: 64px;
+  height: 56px;
+  min-height: 0;
 }
 
+/* Where the waveform would be, for a lane that has none. */
 .lane-wave-empty {
-  background: transparent;
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--surface-2) 8px 16px);
+}
+
+.lane-greyed-note {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  color: var(--parchment-dim);
+  font-size: var(--text-small);
+  font-style: italic;
+}
+
+/* Tempo and stretch readout: a small label over the waveform's lower right, never in the way of a drag. */
+.lane-tempo {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  max-width: 60%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  color: var(--parchment-dim);
+  line-height: 24px;
+  pointer-events: none;
 }
 
 .lanes-wave-column {
@@ -98,5 +197,48 @@
 @media (max-width: 720px) {
   .lanes {
     --lanes-head-w: 168px;
+  }
+
+  .lane {
+    height: auto;
+    min-height: 72px;
+  }
+
+  .lane-head {
+    padding: var(--space-1);
+  }
+
+  .lane-controls {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .lane .st-toggle {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .lane-volume {
+    flex: 1 0 100%;
+    height: 32px;
+  }
+
+  .lane-wave {
+    display: flex;
+    align-items: center;
+  }
+
+  .lane-wave-draw {
+    flex: 1 1 auto;
+  }
+
+  .lane-wave-empty {
+    padding: var(--space-1);
+  }
+
+  .lane-tempo {
+    max-width: 90%;
   }
 }

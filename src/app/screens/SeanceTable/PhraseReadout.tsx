@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import type { PhraseSelection } from "../../audio/chop";
 import type { PhraseNote } from "../../audio/phrase";
-import { seconds3 } from "../../audio/surface";
+import { NUDGE_SHIFT_SECONDS, seconds3 } from "../../audio/surface";
 import { say } from "../../components/Announcer.js";
 import "./pads.css";
 
@@ -34,12 +34,29 @@ export function noteMessage(note: ReadoutNote | null | undefined): string | null
 
 export interface PhraseReadoutProps {
   selection: PhraseSelection | null;
-  /** The lane's name, shown beside the numbers. */
+  /** The lane's name, shown in the header. */
   laneLabel?: string | undefined;
   note?: ReadoutNote | null | undefined;
+  /** Nudges the phrase: "move" shifts both ends, "end" moves the end only. Absent: no nudge buttons. */
+  onNudge?: ((mode: "move" | "end", delta: number) => void) | undefined;
 }
 
-export function PhraseReadout({ selection, laneLabel, note = null }: PhraseReadoutProps) {
+/** The header line, with the times to one decimal. The exact times follow in the list below it. */
+export function phraseHeader(selection: PhraseSelection | null, laneLabel: string | undefined): string {
+  if (selection === null) return "Phrase: none yet. Drag on any lane to pick one";
+  const from = selection.start.toFixed(1);
+  const to = selection.end.toFixed(1);
+  return `Phrase: ${laneLabel ?? "lane"}, ${from} to ${to} s. Drag on any lane to change it`;
+}
+
+const NUDGES: readonly { text: string; label: string; mode: "move" | "end"; sign: 1 | -1 }[] = [
+  { text: "Earlier", label: "Earlier by 0.1 seconds", mode: "move", sign: -1 },
+  { text: "Later", label: "Later by 0.1 seconds", mode: "move", sign: 1 },
+  { text: "Shorter", label: "Shorter by 0.1 seconds", mode: "end", sign: -1 },
+  { text: "Longer", label: "Longer by 0.1 seconds", mode: "end", sign: 1 },
+];
+
+export function PhraseReadout({ selection, laneLabel, note = null, onNudge }: PhraseReadoutProps) {
   const message = noteMessage(note);
   useEffect(() => {
     if (message !== null) say(message);
@@ -47,9 +64,24 @@ export function PhraseReadout({ selection, laneLabel, note = null }: PhraseReado
 
   return (
     <section className="phrase-readout" aria-label="Phrase" data-note={note ?? undefined}>
-      {selection === null ? (
-        <p className="phrase-empty">No phrase selected. Drag across a lane.</p>
-      ) : (
+      <h2 className="phrase-head">{phraseHeader(selection, laneLabel)}</h2>
+      {onNudge !== undefined ? (
+        <div className="phrase-nudges" role="group" aria-label="Nudge the phrase">
+          {NUDGES.map((n) => (
+            <button
+              key={n.text}
+              type="button"
+              className="phrase-nudge"
+              aria-label={n.label}
+              disabled={selection === null}
+              onClick={() => onNudge(n.mode, n.sign * NUDGE_SHIFT_SECONDS)}
+            >
+              {n.text}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {selection === null ? null : (
         <dl className="phrase-numbers" data-lane-label={laneLabel}>
           <div>
             <dt>Start</dt>
@@ -65,8 +97,7 @@ export function PhraseReadout({ selection, laneLabel, note = null }: PhraseReado
           </div>
         </dl>
       )}
-      {laneLabel !== undefined && selection !== null ? <p className="phrase-lane">On {laneLabel}</p> : null}
-      <p className="phrase-note">{message ?? ""}</p>
+      {message !== null ? <p className="phrase-note">{message}</p> : null}
     </section>
   );
 }

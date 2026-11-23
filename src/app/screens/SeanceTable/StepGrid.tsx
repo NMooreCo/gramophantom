@@ -109,7 +109,7 @@ export function StepGrid({
             {Array.from({ length: BEATS / HALVES }, (_, k) => {
               const beat = half * (BEATS / HALVES) + k;
               return (
-                <div className="sg-beat" role="group" aria-label={`Beat ${beat + 1}`} key={beat}>
+                <div className={beat % 2 === 0 ? "sg-beat sg-beat-a" : "sg-beat sg-beat-b"} role="group" aria-label={`Beat ${beat + 1}`} key={beat}>
                   {/* Row headers. CSS shows them once per row block, so the page never repeats them needlessly. */}
                   <div className="sg-labels" aria-hidden="true">
                     <span className="sg-corner" />

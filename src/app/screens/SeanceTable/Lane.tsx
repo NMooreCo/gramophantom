@@ -56,7 +56,7 @@ function useWaveform(host: React.RefObject<HTMLDivElement | null>, kind: string,
       .then((w) => {
         if (cancelled) return;
         const color = token(glowToken(kind));
-        handle = w.drawBuffer(el, buffer, { height: 64, waveColor: color, progressColor: color, cursorColor: "transparent" });
+        handle = w.drawBuffer(el, buffer, { height: 56, waveColor: color, progressColor: color, cursorColor: "transparent" });
       })
       .catch(() => {});
     return () => {
@@ -126,46 +126,56 @@ export function Lane({
       }}
     >
       <div className="lane-head">
-        <span className="lane-name">
-          {label}
-          {gone ? <span className="st-sr-only">, unavailable</span> : null}
-        </span>
-        <span className={`st-ribbon-status st-status-${status}`}>
-          {status === "loading" ? "Raising\u2026" : gone ? "Unavailable" : "Ready"}
-        </span>
-        <span className="lane-buttons">
-          <button type="button" className="st-toggle st-solo" aria-pressed={soloed} aria-label={`Solo ${label}`} disabled={gone} onClick={() => onSolo(kind)}>
-            Solo
-          </button>
-          <button type="button" className="st-toggle st-mute" aria-pressed={muted} aria-label={`Mute ${label}`} disabled={gone} onClick={() => onMute(kind)}>
-            Mute
-          </button>
-          {onToggleLock ? (
-            <button
-              type="button"
-              className="st-toggle st-lock"
-              aria-pressed={locked}
-              aria-label={`Lock ${label} to the session tempo`}
-              disabled={gone}
-              onClick={() => onToggleLock(kind)}
-            >
-              Lock
+        <div className="lane-title">
+          <span className="lane-dot" aria-hidden="true" />
+          <span className="lane-name">
+            {label}
+            {gone ? <span className="st-sr-only">, unavailable</span> : null}
+          </span>
+          <span className={`st-ribbon-status st-status-${status}`}>
+            {status === "loading" ? "Raising\u2026" : gone ? "Unavailable" : "Ready"}
+          </span>
+        </div>
+        <div className="lane-controls">
+          <span className="lane-buttons">
+            <button type="button" className="st-toggle st-solo" aria-pressed={soloed} aria-label={`Solo ${label}`} title="Solo" disabled={gone} onClick={() => onSolo(kind)}>
+              S
             </button>
-          ) : null}
-        </span>
-        <input
-          type="range"
-          className="lane-volume"
-          min={0}
-          max={1}
-          step={0.01}
-          value={volume}
-          aria-label={`Volume ${label}`}
-          disabled={gone || !onVolume}
-          onChange={(e) => onVolume?.(kind, Number(e.currentTarget.value))}
-        />
+            <button type="button" className="st-toggle st-mute" aria-pressed={muted} aria-label={`Mute ${label}`} title="Mute" disabled={gone} onClick={() => onMute(kind)}>
+              M
+            </button>
+            {onToggleLock ? (
+              <button
+                type="button"
+                className="st-toggle st-lock"
+                aria-pressed={locked}
+                aria-label={`Lock ${label} to the session tempo`}
+                title="Lock to the session tempo"
+                disabled={gone}
+                onClick={() => onToggleLock(kind)}
+              >
+                L
+              </button>
+            ) : null}
+          </span>
+          <input
+            type="range"
+            className="lane-volume"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            aria-label={`Volume ${label}`}
+            disabled={gone || !onVolume}
+            onChange={(e) => onVolume?.(kind, Number(e.currentTarget.value))}
+          />
+        </div>
+      </div>
+      <div className="lane-wave" data-lane={kind}>
+        <div className="lane-wave-draw" ref={host} aria-hidden="true" />
+        {surface}
         {tempoLine ? (
-          <span className="st-ribbon-tempo">
+          <span className="st-ribbon-tempo lane-tempo">
             <span className="st-tempo-text">{tempoLine.tempo}</span>
             {tempoLine.rate ? <span className="st-tempo-rate">{tempoLine.rate}</span> : null}
             {tempoLine.note ? (
@@ -175,10 +185,6 @@ export function Lane({
             ) : null}
           </span>
         ) : null}
-      </div>
-      <div className="lane-wave" data-lane={kind}>
-        <div className="lane-wave-draw" ref={host} aria-hidden="true" />
-        {surface}
       </div>
     </div>
   );

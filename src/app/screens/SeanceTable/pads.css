@@ -6,14 +6,15 @@
   gap: var(--space-1);
 }
 
+/* Big pads: at least 88 px tall, the key letter above the slice's mini waveform. */
 .pad {
   position: relative;
   min-width: 44px;
-  min-height: 64px;
-  padding: var(--space-1);
+  min-height: 96px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: var(--space-1);
   background: var(--surface-2);
@@ -21,7 +22,7 @@
   border: 2px solid var(--pad-glow, var(--surface-3));
   border-radius: var(--radius-1);
   font-family: var(--font-display);
-  font-size: var(--text-lead);
+  font-size: var(--text-h3);
   cursor: pointer;
 }
 
@@ -32,11 +33,12 @@
 
 .pad-key {
   line-height: 1;
+  text-align: left;
 }
 
 .pad-wave {
   width: 100%;
-  height: 16px;
+  height: 40px;
   color: var(--pad-glow, var(--parchment-dim));
 }
 
@@ -73,24 +75,74 @@
   }
 }
 
-/* Phrase readout */
+/* Phrase readout: the pad panel's header. */
 
 .phrase-readout {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.phrase-head {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  color: var(--amber);
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.phrase-nudges {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+.phrase-nudge {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--amber);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.phrase-nudge:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.phrase-nudge:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .phrase-numbers {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   margin: 0;
+  color: var(--parchment-dim);
+  font-size: var(--text-small);
+}
+
+.phrase-numbers > div {
+  display: flex;
+  gap: var(--space-1);
 }
 
 .phrase-numbers dt {
   color: var(--parchment-dim);
-  font-size: var(--text-small);
 }
 
 .phrase-numbers dd {
@@ -99,14 +151,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.phrase-empty,
-.phrase-lane {
-  margin: 0;
-  color: var(--parchment-dim);
-}
-
 .phrase-note {
-  min-height: 1.5em;
+  flex: 1 0 100%;
   margin: 0;
   color: var(--parchment);
   font-size: var(--text-small);

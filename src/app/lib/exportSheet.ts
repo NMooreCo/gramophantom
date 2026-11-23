@@ -212,7 +212,11 @@ export function plainDate(iso: string): string {
 }
 
 function ruleName(rule: string | null): string | null {
-  return rule === null || rule.trim() === "" ? null : rule.replaceAll(/[-_]/g, " ");
+  if (rule === null || rule.trim() === "") return null;
+  // A span of years such as "1923-1946" reads with an en dash; other rule names read as words.
+  const years = /^(\d{4})-(\d{4})$/.exec(rule.trim());
+  if (years !== null) return `${years[1]}\u2013${years[2]}`;
+  return rule.replaceAll(/[-_]/g, " ");
 }
 
 /** The rule applied and the date it was checked, in plain words. */
