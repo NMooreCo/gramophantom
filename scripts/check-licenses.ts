@@ -27,7 +27,7 @@ export interface LicenseException {
   reason: string;
 }
 
-const SHARP_REASON = "dev-time tooling via miniflare; not in the browser bundle; owner to confirm";
+const SHARP_REASON = "accepted by owner: dev-time tooling via miniflare, not in the bundle";
 
 /** Exact package names allowed despite a banned license. See .kiro/specs/record-shop/license-notes.md. */
 export const ALLOWED_EXCEPTIONS: Readonly<Record<string, LicenseException>> = {
@@ -123,8 +123,34 @@ function enrich(deps: Record<string, NpmNode> | undefined, dir: string, root: st
   return out;
 }
 
+/** The two typefaces ship in npm wrappers whose LICENSE file holds the font's own license. */
+export const TYPEFACE_PACKAGES = ["@fontsource-variable/fraunces", "@fontsource/atkinson-hyperlegible"] as const;
+
+export const OFL_NAME = "SIL Open Font License";
+
+/** Returns "SIL Open Font License" when the LICENSE text is the OFL, otherwise undefined. */
+export function typefaceLicense(licenseText: string): string | undefined {
+  return /SIL\s+OPEN\s+FONT\s+LICENSE/i.test(licenseText) ? OFL_NAME : undefined;
+}
+
+/** Reads each typeface's LICENSE file, prints it, and returns the packages that are not OFL. */
+function checkTypefaces(root: string): string[] {
+  const bad: string[] = [];
+  for (const name of TYPEFACE_PACKAGES) {
+    const file = join(root, "node_modules", name, "LICENSE");
+    const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+    const license = typefaceLicense(text);
+    if (license) console.log(`typeface: ${name} license="${license}" (read from LICENSE)`);
+    else bad.push(name);
+  }
+  return bad;
+}
+
 function main(): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const badTypefaces = checkTypefaces(root);
+  for (const name of badTypefaces) console.error(`missing: ${name} LICENSE is absent or is not the SIL Open Font License`);
+  if (badTypefaces.length > 0) process.exit(1);
   let json: string;
   try {
     json = execSync("npm ls --all --json", { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });

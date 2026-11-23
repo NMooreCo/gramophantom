@@ -8,7 +8,14 @@
 
 import * as room from "./room.js";
 
-export type NeedleEventName = "canplay" | "playing" | "waiting" | "ended" | "error";
+export type NeedleEventName =
+  | "canplay"
+  | "playing"
+  | "waiting"
+  | "ended"
+  | "error"
+  | "timeupdate"
+  | "pause";
 
 export interface NeedleEvent {
   readonly type: NeedleEventName;
@@ -44,7 +51,15 @@ export interface Needle {
 /** A media element may have one source node for its whole life. */
 const sources = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
 
-const EVENTS: readonly NeedleEventName[] = ["canplay", "playing", "waiting", "ended", "error"];
+const EVENTS: readonly NeedleEventName[] = [
+  "canplay",
+  "playing",
+  "waiting",
+  "ended",
+  "error",
+  "timeupdate",
+  "pause",
+];
 
 type DevModule = typeof import("./clickToSound.js");
 

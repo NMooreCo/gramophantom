@@ -1,0 +1,97 @@
+/* Design tokens. This is the only file in src/app with colour literals.
+   Dark by design: there is no light theme and no prefers-color-scheme rule anywhere.
+   Starting values; tests/app/colour.test.ts sets the final ones.
+   Space and size tokens are multiples of 8px. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --ink: #0b0908;
+  --surface-1: #191411;
+  --surface-2: #241d18;
+  --surface-3: #30271f;
+
+  /* Text */
+  --parchment: #efe3cc;
+  --parchment-dim: #bba98c;
+
+  /* Accent */
+  --amber: #f0b24a;
+  --amber-ink: #1a1208;
+
+  /* Warning */
+  --oxblood: #7d2025;
+  --oxblood-text: #e7867d;
+
+  /* Waveform and selection colours read by the engine through engine/tokens.ts */
+  --wave: rgba(187, 169, 140, 0.55);
+  --wave-progress: var(--amber);
+  --region: rgba(240, 178, 74, 0.3);
+
+  /* Glow: three lightness tiers with spread hues, each at least 3:1 on --surface-1 and --surface-2 */
+  --glow-voice: #9ae7f0;
+  --glow-band: #f0b24a;
+  --glow-reference: #bba98c;
+  --glow-instrument-piano: #775cff;
+  --glow-instrument-cornet: #ff5c77;
+  --glow-instrument-tuba: #d9ff1a;
+  --glow-instrument-guitar: #c6538c;
+  --glow-instrument-banjo: #e83030;
+  --glow-instrument-clarinet: #9f53c6;
+  --glow-instrument-violin: #acacf6;
+  --glow-instrument-bass-saxophone: #ffe0a3;
+  --glow-fallback-0: #e6a0ff;
+  --glow-fallback-1: #8fe0a8;
+  --glow-fallback-2: #ffa8a0;
+  --glow-fallback-3: #8ec5ff;
+  --glow-fallback-4: #e8d27a;
+  --glow-fallback-5: #7fe3e3;
+  --glow-fallback-6: #c9b0ff;
+  --glow-fallback-7: #ffc48a;
+
+  /* Crates (keys from src/app/lib/sleeve.ts CRATE_KEYS) */
+  --crate-blues: #3f5f8a;
+  --crate-hot-jazz: #a8482f;
+  --crate-dance-band: #7a5a8f;
+  --crate-old-time: #6b7f3f;
+  --crate-stage-and-parlor: #8f3f58;
+  --crate-default: #6b5d4a;
+
+  /* Shadows */
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.6);
+
+  /* Space */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  /* Radius */
+  --radius-1: 8px;
+  --radius-2: 16px;
+
+  /* Layout */
+  --miniplayer-h: 72px;
+
+  /* Type */
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-plain: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1.0625rem;
+  --text-lead: 1.25rem;
+  --text-h3: 1.5rem;
+  --text-h2: 2rem;
+  --text-h1: 3rem;
+  --line-body: 1.55;
+
+  /* Motion, 100 to 1200 ms */
+  --dur-flash: 120ms;
+  --dur-playhead: 150ms;
+  --dur-fade: 200ms;
+  --dur-sheet: 450ms;
+  --dur-rise: 600ms;
+  --dur-flicker: 1100ms;
+}

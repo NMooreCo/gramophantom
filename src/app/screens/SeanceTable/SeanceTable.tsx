@@ -1,24 +1,36 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
+import { togglePattern } from "../../audio/grid.js";
+import { slicePeaks } from "../../audio/padwave.js";
 import { Dust } from "../../components/Dust.js";
+import { say } from "../../components/Announcer.js";
+import { glowToken } from "../../lib/glow.js";
 import { recordHash } from "../../lib/route.js";
-import type { Ribbon, TrackStatus } from "../../lib/seance.js";
-import { EMPTY_MIX, PREVIEW_RIBBONS, toggleMute, toggleSolo, tracksOf } from "../../lib/seance.js";
+import { lanesOf, toggleMute, toggleSolo } from "../../lib/seance.js";
+import type { Track, TrackStatus } from "../../lib/seance.js";
 import { useLoad } from "../../lib/useLoad.js";
-import { Desk } from "./Desk.js";
 import { Lamp } from "./Lamp.js";
-import { RibbonList, TRACK_DRAG_TYPE } from "./Ribbons.js";
+import { Lanes } from "./Lanes.js";
+import { LaneSurface } from "./LaneSurface.js";
+import { TRACK_DRAG_TYPE } from "./Lane.js";
+import { Pads } from "./Pads.js";
+import { PhraseReadout } from "./PhraseReadout.js";
+import { PlayheadOverlay } from "./PlayheadOverlay.js";
+import { StepGrid } from "./StepGrid.js";
+import { TransportBar } from "./TransportBar.js";
+import { usePhrase } from "./usePhrase.js";
 import { useTable } from "./useTable.js";
 import "../Turntable/turntable.css";
 import "./seance.css";
 
-// The séance table: a round table under one hanging lamp. Summon on the turntable brings you here.
-// The record's stems rise out of it as ribbons, each with solo, mute and lock. The desk below holds
-// the step grid, the pads, the phrase card, the tempo and the offering link.
+// The séance table: one workspace. A transport bar, a lane per stem (and the muted original) with
+// one shared playhead, a phrase readout, eight pads and the step grid. The lamp is the background.
+// This component holds no route logic, so the session stays mounted under the export overlay.
 
 export const NOT_ON_TABLE = "That record is not on the table.";
+export const NO_STEMS_MESSAGE = "This record\u2019s spirits haven\u2019t been separated yet.";
 
 /** What the screen shows before there is a record to put on the table. */
 export type SeanceView =
@@ -51,21 +63,7 @@ export function SeanceTable({ id }: { id: string }) {
     view = { kind: "loading" };
   }
   return (
-    <SeanceFrame
-      view={view}
-      backTo={recordHash(id)}
-      onRetry={load}
-      table={(record) => (
-        <Table
-          record={record}
-          preview={
-            import.meta.env.DEV
-              ? { button: "Development preview: raise placeholder spirits", ribbons: PREVIEW_RIBBONS }
-              : undefined
-          }
-        />
-      )}
-    />
+    <SeanceFrame view={view} backTo={recordHash(id)} onRetry={load} table={(record) => <Table record={record} />} />
   );
 }
 
@@ -120,29 +118,29 @@ export function SeanceFrame({
 type TableRecord = Pick<RecordDetail, "title" | "artist" | "year" | "stems"> & {
   id?: string | undefined;
   status?: RecordDetail["status"] | undefined;
+  withheld?: RecordDetail["withheld"] | undefined;
 };
 
-/** Placeholder ribbons for checking the look, and the words on the button that raises them. */
-export interface Preview {
-  button: string;
-  ribbons: readonly Ribbon[];
-}
-
-/**
- * The room itself, with its engine. `preview` is passed only in a development build (its text and
- * ribbons are written inline under `import.meta.env.DEV` above, so a production build drops them).
- * It offers placeholder ribbons for a record that has no stems.
- */
-export function Table({ record, preview }: { record: TableRecord; preview?: Preview | undefined }) {
+/** The room itself, with its engine. */
+export function Table({ record }: { record: TableRecord }) {
   const cleared = record.status === "cleared";
-  const table = useTable({ cleared, stems: record.stems });
-  const { state, status } = table;
+  const recordId = record.id;
 
-  const tracks = tracksOf(record.stems);
-  const real = tracks.length > 0;
-  const [previewing, setPreviewing] = useState(false);
-  const [previewMix, setPreviewMix] = useState(EMPTY_MIX);
-  const [over, setOver] = useState(false);
+  const lanes = useMemo(
+    () => lanesOf({ id: recordId ?? "", stems: record.stems, withheld: record.withheld }),
+    [recordId, record.stems, record.withheld],
+  );
+  const hasStems = lanes.some((l) => l.type === "stem");
+  // The engine gets the stem lanes and the reference lane, or nothing when there is no stem.
+  const engineTracks = useMemo<Track[]>(
+    () => (hasStems ? lanes.flatMap((l) => (l.type === "withheld" ? [] : [l.track])) : []),
+    [lanes, hasStems],
+  );
+  const shownLanes = hasStems ? lanes : lanes.filter((l) => l.type === "withheld");
+
+  const table = useTable({ cleared, tracks: engineTracks });
+  const { state, status } = table;
+  const phrase = usePhrase(table, engineTracks);
 
   // The first pointer or key event primes the audio context (it must happen inside a gesture).
   // It is retried until the engine exists, then not again.
@@ -153,13 +151,24 @@ export function Table({ record, preview }: { record: TableRecord; preview?: Prev
     table.prime();
   };
 
-  const showPreview = !real && preview !== undefined && previewing;
-  const mix = real ? state.mix : previewMix;
+  // Announce playback start and stop (stop includes the end of the track).
+  const wasPlaying = useRef(false);
+  useEffect(() => {
+    if (state.playing !== wasPlaying.current) {
+      say(state.playing ? "Playing." : "Stopped.");
+      wasPlaying.current = state.playing;
+    }
+  }, [state.playing]);
+
+  const [volumes, setVolumes] = useState<Record<string, number>>({});
+  const [over, setOver] = useState(false);
 
   const statuses: Record<string, TrackStatus> = {};
-  for (const t of state.tracks) statuses[t.kind] = t.status;
   const locks: Record<string, (typeof state.tracks)[number]["lock"]> = {};
-  for (const t of state.tracks) locks[t.kind] = t.lock;
+  for (const t of state.tracks) {
+    statuses[t.kind] = t.status;
+    locks[t.kind] = t.lock;
+  }
 
   const toggleLock = (kind: string): void => {
     const t = state.tracks.find((x) => x.kind === kind);
@@ -167,9 +176,14 @@ export function Table({ record, preview }: { record: TableRecord; preview?: Prev
     void (t.locked ? table.unlockTrack(kind) : table.lockTrack(kind));
   };
 
+  const onVolume = (kind: string, volume: number): void => {
+    setVolumes((v) => ({ ...v, [kind]: volume }));
+    table.setLaneVolume(kind, volume);
+  };
+
   const draggedKind = (e: DragEvent<HTMLDivElement>): boolean => e.dataTransfer.types.includes(TRACK_DRAG_TYPE);
   const onDragOver = (e: DragEvent<HTMLDivElement>): void => {
-    if (!real || !draggedKind(e)) return;
+    if (!hasStems || !draggedKind(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
     setOver(true);
@@ -178,7 +192,7 @@ export function Table({ record, preview }: { record: TableRecord; preview?: Prev
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
   };
   const onDrop = (e: DragEvent<HTMLDivElement>): void => {
-    if (!real || !draggedKind(e)) return;
+    if (!hasStems || !draggedKind(e)) return;
     e.preventDefault();
     setOver(false);
     const kind = e.dataTransfer.getData(TRACK_DRAG_TYPE);
@@ -186,67 +200,152 @@ export function Table({ record, preview }: { record: TableRecord; preview?: Prev
     if (t !== undefined && t.status !== "unavailable" && !t.locked) void table.lockTrack(kind);
   };
 
+  // The buffers are read on every render; the engine's state changes re-render this component.
+  const buffers = table.getBuffers();
+  const anchor =
+    state.tracks.find((t) => t.status === "ready" && !t.locked && buffers.has(t.kind)) ??
+    state.tracks.find((t) => t.status === "ready" && buffers.has(t.kind));
+  const anchorDuration = anchor === undefined ? 0 : (buffers.get(anchor.kind)?.duration ?? 0);
+
+  const held = state.phrase;
+  const heldBuffer = held ? buffers.get(held.kind) : undefined;
+  const waveforms = useMemo(
+    () =>
+      held && heldBuffer
+        ? slicePeaks(heldBuffer.getChannelData(0), heldBuffer.sampleRate, { start: held.start, end: held.end })
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [held?.kind, held?.start, held?.end, heldBuffer],
+  );
+  const laneLabel = (kind: string | null): string | undefined =>
+    kind === null ? undefined : lanes.find((l) => l.kind === kind)?.label;
+
+  const ready = status === "ready";
+
   return (
     <article className="st-ready" aria-labelledby="st-title" onPointerDownCapture={prime} onKeyDownCapture={prime}>
-      <h1 className="tt-title" id="st-title">
-        Séance table
-      </h1>
-      <p className="tt-artist">
-        {record.title}, {record.artist}, {record.year}
-      </p>
+      <Lamp />
+      <TransportBar
+        ready={ready}
+        playing={state.playing}
+        tempo={state.tempo}
+        loop={state.loop}
+        volume={state.masterVolume}
+        onPlay={() => void table.play()}
+        onStop={table.stop}
+        onTempo={table.setTempo}
+        onLoop={table.setLoop}
+        onVolume={table.setMasterVolume}
+        recordId={recordId}
+        cleared={cleared}
+      />
 
-      <div className="st-room">
-        <Lamp />
-        <div
-          className={`st-table${over ? " st-table-over" : ""}`}
-          onDragOver={onDragOver}
-          onDragEnter={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-        >
-          {real ? (
-            <RibbonList
-              ribbons={tracks}
-              mix={mix}
+      <div className="st-lanes-area">
+        <h1 className="st-title" id="st-title">
+          Séance table
+        </h1>
+        <p className="st-record-line">
+          {record.title}, {record.artist}, {record.year}
+        </p>
+        {status === "failed" ? (
+          <p className="st-failed" role="alert">
+            {table.message}{" "}
+            <button type="button" className="link-button" onClick={table.retry}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+        {!hasStems ? (
+          <p className="st-quiet" role="status">
+            {NO_STEMS_MESSAGE}
+          </p>
+        ) : null}
+        {shownLanes.length > 0 ? (
+          <div
+            className={`st-table${over ? " st-table-over" : ""}`}
+            onDragOver={onDragOver}
+            onDragEnter={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+          >
+            <Lanes
+              lanes={shownLanes}
+              mix={state.mix}
               statuses={statuses}
               locked={state.tracks.filter((t) => t.locked).map((t) => t.kind)}
               locks={locks}
               stretchFailed={state.tracks.filter((t) => t.stretchFailed).map((t) => t.kind)}
+              volumes={volumes}
+              buffers={buffers}
               sessionTempo={state.tempo}
               onSolo={(kind) => table.setMix(toggleSolo(state.mix, kind))}
               onMute={(kind) => table.setMix(toggleMute(state.mix, kind))}
               onToggleLock={toggleLock}
+              onVolume={onVolume}
+              surfaceFor={(lane) => {
+                const buffer = buffers.get(lane.kind);
+                if (lane.type === "withheld" || buffer === undefined || statuses[lane.kind] !== "ready") return null;
+                return (
+                  <LaneSurface
+                    lane={lane.kind}
+                    kind={lane.kind}
+                    label={lane.label}
+                    duration={buffer.duration}
+                    glow={glowToken(lane.kind)}
+                    selection={phrase.model.selection}
+                    selectionLane={phrase.model.lane}
+                    position={table.position}
+                    dispatch={phrase.dispatch}
+                    onSeek={table.seek}
+                  />
+                );
+              }}
+              overlay={
+                hasStems ? (
+                  <PlayheadOverlay position={table.position} duration={anchorDuration} running={state.playing} />
+                ) : undefined
+              }
             />
-          ) : showPreview ? (
-            <RibbonList
-              ribbons={preview.ribbons}
-              mix={mix}
-              onSolo={(kind) => setPreviewMix((m) => toggleSolo(m, kind))}
-              onMute={(kind) => setPreviewMix((m) => toggleMute(m, kind))}
-            />
-          ) : (
-            <p className="st-quiet" role="status">
-              This record&rsquo;s spirits haven&rsquo;t been separated yet.
-            </p>
-          )}
-          <div className="st-record" aria-hidden="true">
-            <svg viewBox="0 0 120 120">
-              <circle className="vinyl" cx="60" cy="60" r="58" />
-              <circle className="groove" cx="60" cy="60" r="48" />
-              <circle className="groove" cx="60" cy="60" r="38" />
-              <circle className="label" cx="60" cy="60" r="18" />
-              <circle className="spindle" cx="60" cy="60" r="2.5" />
-            </svg>
           </div>
-        </div>
-        {!real && preview !== undefined && !previewing ? (
-          <button type="button" className="st-preview" onClick={() => setPreviewing(true)}>
-            {preview.button}
-          </button>
         ) : null}
       </div>
 
-      <Desk recordId={record.id} cleared={cleared} table={table} />
+      <section className="st-desk" aria-label="Rhythm and chops">
+        <div className="st-card st-phrase-card">
+          <h2 className="st-heading">Phrase</h2>
+          <PhraseReadout
+            selection={phrase.model.selection}
+            laneLabel={laneLabel(phrase.model.lane)}
+            note={phrase.note}
+          />
+        </div>
+        <div className="st-card st-pads-card">
+          <h2 className="st-heading">Pads</h2>
+          <Pads
+            mapped={ready}
+            hasPhrase={state.phrase !== null}
+            busy={state.padsBusy}
+            waveforms={waveforms}
+            glow={state.phrase ? glowToken(state.phrase.kind) : undefined}
+            sourceLabel={laneLabel(state.phrase?.kind ?? null)}
+            onPlay={(i) => table.playPad(i)}
+          />
+        </div>
+        <div className="st-card st-grid-card">
+          <h2 className="st-heading">Steps</h2>
+          <StepGrid
+            pattern={state.pattern}
+            playingStep={state.step}
+            disabled={!ready}
+            playing={state.playing}
+            tempo={state.tempo}
+            // beatPosition is in beats of the session tempo and already allows for output latency.
+            getPosition={() => (table.beatPosition() * 60) / state.tempo}
+            getLatency={() => 0}
+            onToggle={(voice, step) => table.setPattern(togglePattern(state.pattern, voice, step))}
+          />
+        </div>
+      </section>
     </article>
   );
 }

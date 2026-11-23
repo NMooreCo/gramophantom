@@ -45,7 +45,6 @@ function deck(record: RecordDetail, state: PlaybackState): string {
     onDrop: () => {},
     onLift: () => {},
     onVersion: () => {},
-    onSummon: () => {},
   };
   return renderToStaticMarkup(createElement(DeckView, p));
 }
@@ -113,10 +112,26 @@ describe("the deck", () => {
     expect(s).toContain("adp.library.ucsb.edu");
   });
 
-  it("gives a cleared record Summon and a link to Leave an offering", () => {
+  it("gives a cleared record with stems a Summon link and a link to Leave an offering", () => {
+    const withStems = { ...cleared, stems: [stem("band"), stem("voice")] };
+    const out = deck(withStems, state(withStems));
+    expect(out).toContain('<a class="summon" href="#/record/r-1/seance">Summon the spirits</a>');
+    expect(out).toMatch(/<a class="offering" href="#\/record\/r-1\/export">Leave an offering<\/a>/);
+    expect(out.indexOf("voice")).toBeLessThan(out.indexOf("band"));
+  });
+
+  it("disables Summon with a visible reason when no stem is published", () => {
     const out = deck(cleared, state(cleared));
-    expect(out).toContain("Summon");
-    expect(out).toMatch(/<a class="offering" href="[^"]+">Leave an offering<\/a>/);
+    const id = /<button type="button" class="summon" disabled="" aria-describedby="([^"]+)">Summon the spirits<\/button>/.exec(out)?.[1];
+    expect(id).toBeDefined();
+    expect(out).toContain(`id="${id}">This record’s spirits haven’t been separated yet.`);
+    expect(out).toContain("Leave an offering");
+  });
+
+  it("shows the content note in the title block and not in the details card", () => {
+    const out = deck({ ...cleared, contentNote: "A dated joke at 1:10." }, state(cleared));
+    expect(out.split("A dated joke at 1:10.").length - 1).toBe(1);
+    expect(out.indexOf("A dated joke")).toBeLessThan(out.indexOf("About this record"));
   });
 
   it("shows a retry after a playback failure and keeps the details", () => {
@@ -124,6 +139,6 @@ describe("the deck", () => {
     expect(out).toContain("would not play");
     expect(out).toContain("Try again");
     expect(out).toContain("About this record");
-    expect(out).toContain("Summon");
+    expect(out).toContain("Summon the spirits");
   });
 });

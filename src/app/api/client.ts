@@ -1,4 +1,17 @@
-import type { Arrivals, CrateContents, CrateSummary, ListItem, RecordDetail, RecordRights, RecordSleeve, SearchResult, StemInfo } from "./types.js";
+import { ribbonLabel } from "../lib/seance.js";
+import type {
+  Arrivals,
+  CrateContents,
+  CrateSummary,
+  ListItem,
+  LoopPoint,
+  RecordDetail,
+  RecordRights,
+  RecordSleeve,
+  SearchResult,
+  StemInfo,
+  WithheldStem,
+} from "./types.js";
 
 export type ApiErrorKind = "network" | "status" | "shape";
 
@@ -122,7 +135,46 @@ function parseStem(x: unknown): StemInfo {
   // A bad tempo never fails the record; the stem just has no tempo.
   const tempo = x["tempoBpm"];
   if (typeof tempo === "number" && Number.isFinite(tempo) && tempo > 0) stem.tempoBpm = tempo;
+  const beats = x["beats"];
+  if (beats !== undefined) stem.beats = parseBeats(beats);
+  const loops = x["loopPoints"];
+  if (loops !== undefined) stem.loopPoints = parseLoopPoints(loops);
   return stem;
+}
+
+function parseBeats(v: unknown): number[] {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 20_000) return shape("stem.beats is not 2 to 20000 numbers");
+  let prev = -1;
+  for (const b of v) {
+    if (typeof b !== "number" || !Number.isFinite(b) || b < 0 || b <= prev) return shape("stem.beats is not increasing finite times");
+    prev = b;
+  }
+  return v as number[];
+}
+
+function parseLoopPoints(v: unknown): LoopPoint[] {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 16) return shape("stem.loopPoints is not 1 to 16 entries");
+  return v.map((p): LoopPoint => {
+    if (!isObject(p)) return shape("stem.loopPoints holds a non-object");
+    const s = p["startSec"];
+    const e = p["endSec"];
+    if (typeof s !== "number" || typeof e !== "number" || !Number.isFinite(s) || !Number.isFinite(e) || s < 0 || e <= s) {
+      return shape("stem.loopPoints holds an invalid loop");
+    }
+    return { startSec: s, endSec: e };
+  });
+}
+
+function parseWithheld(v: unknown): WithheldStem[] {
+  if (!Array.isArray(v)) return shape("record.withheld is not a list");
+  return v.map((w): WithheldStem => {
+    if (!isObject(w)) return shape("withheld entry is not an object");
+    const keys = Object.keys(w);
+    if (keys.length !== 1 || keys[0] !== "kind") return shape("withheld entry has keys other than kind");
+    const kind = w["kind"];
+    if (typeof kind !== "string" || ribbonLabel(kind) === null) return shape("withheld entry kind is not a stem kind");
+    return { kind };
+  });
 }
 
 function parseRights(x: unknown): RecordRights {
@@ -163,6 +215,8 @@ export function parseRecordDetail(x: unknown): RecordDetail {
     if (!Array.isArray(stems)) return shape("record.stems is not a list");
     detail.stems = stems.map(parseStem);
   }
+  const withheld = x["withheld"];
+  if (withheld !== undefined) detail.withheld = parseWithheld(withheld);
   const rights = x["rights"];
   if (rights !== undefined) detail.rights = parseRights(rights);
   return detail;
@@ -176,8 +230,39 @@ export interface Api {
   search(q: string, signal?: AbortSignal): Promise<SearchResult>;
   /** The provenance text, unchanged. The caller must already hold the user's US-use confirmation. */
   provenance(id: string, signal?: AbortSignal): Promise<string>;
-  /** Fetches a same-origin /audio/ file as a Blob. */
-  file(url: string, signal?: AbortSignal): Promise<Blob>;
+  /**
+   * Fetches a same-origin /audio/ file as a Blob. With `onProgress`, the body is read as a stream and
+   * the callback gets the fraction 0 to 1 after each chunk, or null when Content-Length is unknown.
+   */
+  file(url: string, signal?: AbortSignal, onProgress?: ProgressCallback): Promise<Blob>;
+}
+
+/** Fraction 0 to 1 of a body read so far, or null when the total size is unknown. */
+export type ProgressCallback = (fraction: number | null) => void;
+
+/** Reads a response body as a stream, reporting progress; falls back to `blob()` with no stream. */
+export async function readBlobWithProgress(res: Response, onProgress: ProgressCallback): Promise<Blob> {
+  const type = res.headers.get("content-type") ?? "";
+  const total = Number(res.headers.get("content-length"));
+  const known = Number.isFinite(total) && total > 0;
+  if (res.body === null) {
+    const blob = await res.blob();
+    onProgress(1);
+    return blob;
+  }
+  const reader = res.body.getReader();
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let got = 0;
+  onProgress(known ? 0 : null);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value as Uint8Array<ArrayBuffer>);
+    got += value.byteLength;
+    onProgress(known ? Math.min(1, got / total) : null);
+  }
+  onProgress(1);
+  return new Blob(parts, { type });
 }
 
 export interface ApiOptions {
@@ -274,9 +359,9 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     provenance(id, signal) {
       return run(`/api/records/${encodeURIComponent(id)}/provenance?us=confirmed`, "text/plain", signal, (res) => res.text());
     },
-    file(url, signal) {
+    file(url, signal, onProgress) {
       if (!isAudioPath(url)) return Promise.reject(new ApiError("shape", "Unexpected response: the file url is not an /audio/ path."));
-      return run(url, "*/*", signal, (res) => res.blob());
+      return run(url, "*/*", signal, (res) => (onProgress === undefined ? res.blob() : readBlobWithProgress(res, onProgress)));
     },
   };
 }

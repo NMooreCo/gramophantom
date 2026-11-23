@@ -1,0 +1,114 @@
+/* Reset, body type, focus ring, control size and reduced-motion rules. Reads tokens only. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  margin: 0;
+}
+h1 {
+  font-size: var(--text-h1);
+}
+h2 {
+  font-size: var(--text-h2);
+}
+h3 {
+  font-size: var(--text-h3);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+/* Focus ring: amber on near-black is well over 3:1 against every surface. */
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* 44 px minimum for controls (WCAG 2.2 target size, enhanced). */
+button,
+[role="button"],
+select,
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+a.control,
+.control {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+@keyframes gp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: every decorative movement becomes a fade of at most 300 ms,
+   the lamp flicker stops, and the Playhead has no easing. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-name: gp-fade !important;
+    animation-duration: var(--dur-fade) !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    animation-fill-mode: both !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: var(--dur-fade) !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .parallax,
+  [data-parallax] {
+    transform: none !important;
+  }
+  .flicker,
+  [data-flicker] {
+    animation: none !important;
+  }
+  .playhead,
+  [data-playhead] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -53,7 +53,9 @@ describe("the export sheet", () => {
   it.each(closed)("a %s record renders no download controls and the same message", (_name, answer) => {
     const out = render(answer);
     expect(out).toContain(NOT_ON_TABLE);
-    expect(out).not.toMatch(/<button|<input|<dialog|<a /);
+    // The sheet is a dialog with a close control, but no row, no download control and no audio link.
+    expect(out).not.toMatch(/<input|ex-offer|<a /);
+    expect(out).toMatch(/^<dialog [^>]*aria-labelledby="ex-title"[^>]* open=""/);
     expect(out).not.toContain("/audio/");
   });
 
@@ -74,12 +76,14 @@ describe("the export sheet", () => {
     expect(out).toContain(SEPARATED);
     expect(out).toContain('href="#/record/r-1"');
     expect(out).toContain("Back to the turntable");
-    expect(out).not.toMatch(/<button|<input|<dialog/);
+    expect(out).not.toMatch(/<input|ex-offer/);
     expect(out).not.toContain(NOT_ON_TABLE);
   });
 
-  it("a cleared record offers its stems and the offering control", () => {
+  it("a cleared record offers its stems and the offering control inside a labelled dialog", () => {
     const out = render({ kind: "record", record: base });
+    expect(out).toContain('<dialog class="ex-sheet" aria-labelledby="ex-title" open="">');
+    expect(out).toContain('id="ex-title"');
     expect(out).toContain("Leave an offering");
     expect(out.match(/type="checkbox"/g)?.length).toBe(2);
   });

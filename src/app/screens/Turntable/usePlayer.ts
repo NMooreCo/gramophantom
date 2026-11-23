@@ -2,7 +2,9 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import { createNeedle, absoluteUrl } from "../../engine/needle.js";
 import type { Needle } from "../../engine/needle.js";
 import * as room from "../../engine/room.js";
+import { token } from "../../engine/tokens.js";
 import type { WaveformHandle } from "../../engine/waveform.js";
+import { nowPlaying } from "../../lib/nowPlaying.js";
 import { initialPlayback, needleIsDown, playbackReducer } from "../../lib/playback.js";
 import type { PlaybackAction, PlaybackState, Version } from "../../lib/playback.js";
 
@@ -11,8 +13,8 @@ import type { PlaybackAction, PlaybackState, Version } from "../../lib/playback.
 // runs synchronously in the click turn, before any await, so the browser counts it as the gesture.
 // The waveform module (wavesurfer) loads at sleeve open, never in the click.
 
-const WAVE_COLOR = "rgba(205, 185, 149, 0.45)";
-const PROGRESS_COLOR = "#ffb347";
+const WAVE_COLOR = (): string => token("wave");
+const PROGRESS_COLOR = (): string => token("wave-progress");
 
 export interface Player {
   state: PlaybackState;
@@ -30,6 +32,7 @@ export function usePlayer(
   urlFor: (version: Version) => string | null,
   playable: boolean,
   versions: readonly Version[],
+  owner?: { id: string; title: string },
 ): Player {
   const [state, dispatch] = useReducer(playbackReducer, undefined, () => initialPlayback(playable, versions));
   const stateRef = useRef(state);
@@ -52,8 +55,8 @@ export function usePlayer(
         if (!alive.current || token !== waveToken.current || !el || !host) return;
         wave.current = attachWaveform(el, host, absoluteUrl(url), {
           height: 88,
-          waveColor: WAVE_COLOR,
-          progressColor: PROGRESS_COLOR,
+          waveColor: WAVE_COLOR(),
+          progressColor: PROGRESS_COLOR(),
         });
       });
     },
@@ -164,6 +167,52 @@ export function usePlayer(
     },
     [attachWave, start],
   );
+
+  // Register as the now-playing owner while the needle is down or lifted mid-record. When
+  // another owner claims the player, `stop` lifts the needle and this stays released until the
+  // needle is dropped again.
+  const dropRef = useRef(drop);
+  dropRef.current = drop;
+  const liftRef = useRef(lift);
+  liftRef.current = lift;
+  const releasedByClaim = useRef(false);
+  const ownerId = owner?.id ?? null;
+  const ownerTitle = owner?.title ?? "";
+  const down = needleIsDown(state);
+  const downRef = useRef(down);
+  downRef.current = down;
+  const paused = state.phase === "paused";
+  useEffect(() => {
+    if (ownerId === null) return;
+    if (down || (paused && !releasedByClaim.current)) {
+      if (down) releasedByClaim.current = false;
+      const np = nowPlaying.getState();
+      if (np.owner !== "turntable" || np.recordId !== ownerId) {
+        nowPlaying.claim("turntable", ownerId, {
+          title: ownerTitle,
+          toggle: () => (downRef.current ? liftRef.current() : dropRef.current()),
+          stop: () => {
+            releasedByClaim.current = true;
+            liftRef.current();
+          },
+        });
+      }
+      nowPlaying.setState("turntable", down ? "playing" : "paused");
+    } else {
+      const np = nowPlaying.getState();
+      if (np.owner === "turntable" && np.recordId === ownerId) nowPlaying.release("turntable");
+    }
+  }, [ownerId, ownerTitle, down, paused]);
+
+  // Leaving the screen (the séance table, the floor) unmounts the arm effect above, which stops
+  // the needle; this also gives the player up so the bar disappears.
+  useEffect(() => {
+    if (ownerId === null) return;
+    return () => {
+      const np = nowPlaying.getState();
+      if (np.owner === "turntable" && np.recordId === ownerId) nowPlaying.release("turntable");
+    };
+  }, [ownerId]);
 
   return { state, dispatch, drop, lift, switchTake };
 }

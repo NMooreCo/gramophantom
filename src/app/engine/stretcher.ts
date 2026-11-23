@@ -160,7 +160,8 @@ export class BufferVoice implements Voice {
   }
 
   start(at: number, offset = 0): void {
-    this.halt(this.ctx.currentTime);
+    // The old source runs until `at`, so a loop restart has no gap: stop it there, not now.
+    this.halt(Math.max(at, this.ctx.currentTime));
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     src.connect(this.out);
@@ -215,7 +216,12 @@ export class BufferVoice implements Voice {
     } catch {
       /* never started or already stopped */
     }
-    src.disconnect();
+    if (when > this.ctx.currentTime) {
+      // Still sounding until `when`: disconnect only once it has ended.
+      src.onended = () => src.disconnect();
+    } else {
+      src.disconnect();
+    }
   }
 }
 

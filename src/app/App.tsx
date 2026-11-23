@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { parseHash } from "./lib/route.js";
+import { clearOpener, getOpener } from "./lib/overlay.js";
+import { FLOOR_HASH, parseHash, recordHash, seanceHash } from "./lib/route.js";
 import type { Route } from "./lib/route.js";
 import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
 import { SeanceTable } from "./screens/SeanceTable/SeanceTable.js";
 import { ExportSheet } from "./screens/ExportSheet/ExportSheet.js";
 import { Turntable } from "./screens/Turntable/Turntable.js";
+import { Announcer } from "./components/Announcer.js";
+import { MiniPlayer, miniPlayerShowing, useNowPlaying } from "./components/MiniPlayer.js";
 
 // Four places, chosen by the URL hash: the shop floor, a record's turntable, its séance table and its export sheet. The floor stays
 // mounted (hidden) once visited, so Back returns to the same open crates and scroll position.
@@ -21,8 +24,27 @@ function useRoute(): Route {
 
 export function App() {
   const route = useRoute();
-  const onRecord = route.screen !== "floor";
-  const where = route.screen === "floor" ? "" : `${route.screen}/${route.id}`;
+  const miniShowing = miniPlayerShowing(useNowPlaying());
+
+  // The export sheet is an overlay: the screen it was opened from stays mounted underneath, with the same
+  // key and position, so its session and playback are untouched. A cold open shows the Turntable.
+  const base = useRef<Route | null>(null);
+  if (route.screen !== "export") base.current = route;
+  const last = base.current;
+  const baseRoute: Route =
+    route.screen !== "export"
+      ? route
+      : last !== null && (last.screen === "seance" || last.screen === "record") && last.id === route.id
+        ? last
+        : { screen: "record", id: route.id };
+  const closeHash =
+    baseRoute.screen === "seance" ? seanceHash(baseRoute.id) : baseRoute.screen === "record" ? recordHash(baseRoute.id) : FLOOR_HASH;
+  const closeSheet = () => {
+    window.location.hash = closeHash;
+  };
+
+  const onRecord = baseRoute.screen !== "floor";
+  const where = baseRoute.screen === "floor" ? "" : `${baseRoute.screen}/${baseRoute.id}`;
   const [floorSeen, setFloorSeen] = useState(!onRecord);
   const floorScroll = useRef(0);
   const first = useRef(true);
@@ -58,16 +80,40 @@ export function App() {
     screen.current?.focus({ preventScroll: true });
   }, [onRecord, where]);
 
+  // When the sheet closes, return focus to the control that opened it, or to the screen's heading when it is gone.
+  const wasExport = useRef(route.screen === "export");
+  useEffect(() => {
+    const was = wasExport.current;
+    wasExport.current = route.screen === "export";
+    if (!was || route.screen === "export") return;
+    const opener = getOpener();
+    clearOpener();
+    if (route.screen === "floor") return;
+    if (opener?.element?.isConnected) {
+      opener.element.focus();
+      return;
+    }
+    const heading = screen.current?.querySelector<HTMLElement>("h1");
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    } else {
+      screen.current?.focus({ preventScroll: true });
+    }
+  }, [route.screen]);
+
   return (
-    <div ref={screen} tabIndex={-1} className="screen">
+    <div ref={screen} tabIndex={-1} className={miniShowing ? "screen has-miniplayer" : "screen"}>
       {floorSeen ? (
         <div hidden={onRecord}>
           <ShopFloor />
         </div>
       ) : null}
-      {route.screen === "record" ? <Turntable key={route.id} id={route.id} /> : null}
-      {route.screen === "seance" ? <SeanceTable key={route.id} id={route.id} /> : null}
-      {route.screen === "export" ? <ExportSheet key={route.id} id={route.id} /> : null}
+      {baseRoute.screen === "record" ? <Turntable key={baseRoute.id} id={baseRoute.id} /> : null}
+      {baseRoute.screen === "seance" ? <SeanceTable key={baseRoute.id} id={baseRoute.id} /> : null}
+      {route.screen === "export" ? <ExportSheet key={route.id} id={route.id} onClose={closeSheet} /> : null}
+      <Announcer />
+      <MiniPlayer />
     </div>
   );
 }

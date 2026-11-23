@@ -15,7 +15,8 @@ import { emptyPattern } from "../audio/grid.js";
 import type { Pattern } from "../audio/grid.js";
 import { sliceSelection, validatePhrase } from "../audio/chop.js";
 import type { Slice } from "../audio/chop.js";
-import { EMPTY_MIX, effectiveMix, isAudible } from "../lib/seance.js";
+import { loopBars, loopSeconds, nextBoundary } from "../audio/loop.js";
+import { INITIAL_MIX, effectiveMix, isAudible } from "../lib/seance.js";
 import type { Mix, Track, TrackStatus } from "../lib/seance.js";
 import { RATE_CHANGE_LEAD } from "./stretcher.js";
 import type { RenderSlicesInput, Voice } from "./stretcher.js";
@@ -31,6 +32,15 @@ export const GAIN_TIME_CONSTANT = 0.01;
 export const SWAP_LEAD = 0.02;
 /** Wait after the last lock or tempo change before pads are re-rendered. */
 export const RERENDER_DEBOUNCE_MS = 250;
+/** The transport timer: loop restarts and the end-of-track check run on it. */
+export const SCHEDULER_INTERVAL_MS = 50;
+/** How far ahead of now a loop restart is scheduled, in seconds. */
+export const LOOK_AHEAD = 0.2;
+/** Time constant for the master volume. */
+export const MASTER_TIME_CONSTANT = 0.01;
+
+/** What playPad answers: it played, or why it did not. */
+export type PadResult = { ok: true } | { ok: false; reason: "rendering" | "unavailable" };
 
 // ---------------------------------------------------------------------------
 // Dependencies
@@ -116,9 +126,39 @@ export interface TableState {
   padsReady: boolean;
   /** Pads are being re-rendered; the previous buffers still play. */
   padsBusy: boolean;
+  /** The transport loops the phrase, or the whole record in whole bars. */
+  loop: boolean;
+  /** 0 to 1. */
+  masterVolume: number;
+}
+
+/** Development-only pad probe: what the last pads played and how loud they were. */
+export interface PadMeter {
+  plays: number;
+  lastIndex: number;
+  lastBufferPeak: number;
+  lastOutputPeak: number;
+}
+
+/** How long after a pad hit the analyser is read. */
+export const PAD_METER_WINDOW_MS = 100;
+const PAD_METER_POLL_MS = 10;
+
+function peakOfBuffer(buffer: AudioBuffer): number {
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) {
+      const a = Math.abs(data[i] ?? 0);
+      if (a > peak) peak = a;
+    }
+  }
+  return peak;
 }
 
 export interface TableEngine {
+  /** Development probe for the pads. Reads only; it changes no playback. */
+  padMeter(): PadMeter;
   getState(): TableState;
   /** Calls `listener` after every state change. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
@@ -132,8 +172,20 @@ export interface TableEngine {
   lockTrack(kind: string): Promise<void>;
   unlockTrack(kind: string): Promise<void>;
   setMix(mix: Mix): void;
-  /** Plays one pad now. False when the pad has no buffer yet. */
-  playPad(index: number): boolean;
+  /** Plays one pad now. Not ok with "rendering" while the pads are still being cut, else "unavailable". */
+  playPad(index: number): PadResult;
+  /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
+  position(): number;
+  /** Moves the playhead. While playing, every lane restarts there at once. */
+  seek(seconds: number): void;
+  /** Loops the phrase when there is one, else the whole record rounded up to whole bars. */
+  setLoop(on: boolean): void;
+  /** 0 to 1, applied to everything the table plays. Changes ease in over about 50 ms. */
+  setMasterVolume(volume: number): void;
+  /** 0 to 1 for one lane, on top of its mute and solo state. */
+  setLaneVolume(kind: string, volume: number): void;
+  /** The playhead in beats of the session tempo, for the step grid. */
+  beatPosition(): number;
   /** Replaces the phrase, stops pads still sounding, and renders 8 new buffers. `null` clears. */
   setPhrase(phrase: PhraseRequest | null): Promise<PhraseResult>;
   setPattern(pattern: Pattern): void;
@@ -170,7 +222,11 @@ interface Runtime {
   track: Track;
   status: TrackStatus;
   buffer: AudioBuffer | null;
+  /** Mute and solo. */
   gain: GainNode | null;
+  /** The lane's own volume, in series after `gain`. */
+  vol: GainNode | null;
+  volume: number;
   voice: Voice | null;
   voiceKind: VoiceKind | null;
   /** Source seconds per context second this Track currently plays at. */
@@ -187,6 +243,24 @@ interface PadSource {
   gain: GainNode;
 }
 
+/** Silence threshold of the silent-render guard. */
+const AUDIBLE_PEAK = 0.001;
+
+/** Largest absolute sample of `buffer` between `start` and `end` seconds. */
+function windowPeak(buffer: AudioBuffer, start: number, end: number): number {
+  const from = Math.max(0, Math.floor(start * buffer.sampleRate));
+  const to = Math.min(buffer.length, Math.ceil(end * buffer.sampleRate));
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = from; i < to; i++) {
+      const v = Math.abs(data[i] ?? 0);
+      if (v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+
 function channelsOf(buffer: AudioBuffer): Float32Array[] {
   const out: Float32Array[] = [];
   for (let c = 0; c < buffer.numberOfChannels; c++) out.push(buffer.getChannelData(c));
@@ -200,6 +274,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     status: "loading",
     buffer: null,
     gain: null,
+    vol: null,
+    volume: 1,
     voice: null,
     voiceKind: null,
     rate: 1,
@@ -211,7 +287,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const byKind = (kind: string): Runtime | undefined => rts.find((r) => r.track.kind === kind);
 
   let tempo = clampSessionTempo(options.sessionTempo ?? DEFAULT_SESSION_TEMPO);
-  let mix: Mix = EMPTY_MIX;
+  let mix: Mix = INITIAL_MIX;
   let pattern: Pattern = options.pattern ?? emptyPattern();
   let step: number | null = null;
   let playing = false;
@@ -222,6 +298,18 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  /** The master volume stage, between `master` and the destination. */
+  let out: GainNode | null = null;
+  let masterVolume = 1;
+  let loop = false;
+  /** Where the playhead rests when stopped: a seek, or where stop() was pressed; 0 after the end. */
+  let stopPosition = 0;
+  /** The context time and source offset the current pass started at. */
+  let passStart = 0;
+  let passOffset = 0;
+  /** Loop boundaries are `loopStart + k * period`; this is the last one scheduled. */
+  let lastBoundary = 0;
+  let schedulerTimer: ReturnType<typeof setInterval> | null = null;
   let transport: TransportLike | null = null;
   let kit: { dispose(): void } | null = null;
 
@@ -233,6 +321,9 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let renderAgain = false;
   let renderTimer: ReturnType<typeof setTimeout> | null = null;
   const padSources = new Set<PadSource>();
+  const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
+  let analyser: AnalyserNode | null = null;
+  let meterTimer: ReturnType<typeof setInterval> | null = null;
   const retiring = new Set<{ voice: Voice; timer: ReturnType<typeof setTimeout> }>();
 
   const listeners = new Set<() => void>();
@@ -268,6 +359,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       phrase,
       padsReady: pads !== null,
       padsBusy,
+      loop,
+      masterVolume,
     };
   }
 
@@ -298,10 +391,21 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     transport = tone.getTransport();
     transport.bpm.value = tempo;
     master = native.createGain();
-    master.connect(native.destination);
+    out = native.createGain();
+    out.gain.value = masterVolume;
+    master.connect(out);
+    out.connect(native.destination);
+    // A tap for the pad meter: nothing is connected after it, so it changes no sound.
+    if (typeof native.createAnalyser === "function") {
+      analyser = native.createAnalyser();
+      master.connect(analyser);
+    }
     for (const r of rts) {
       r.gain = native.createGain();
-      r.gain.connect(master);
+      r.vol = native.createGain();
+      r.vol.gain.value = r.volume;
+      r.gain.connect(r.vol);
+      r.vol.connect(master);
     }
     applyGains(true);
     kit = deps.createKit(
@@ -437,6 +541,30 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     }
   }
 
+  /** Keeps the largest absolute sample the analyser sees over the next 100 ms. */
+  function watchOutput(): void {
+    const a = analyser;
+    if (a === null) return;
+    if (meterTimer !== null) clearInterval(meterTimer);
+    const data = new Float32Array(a.fftSize);
+    const until = Date.now() + PAD_METER_WINDOW_MS;
+    meter.lastOutputPeak = 0;
+    const read = (): void => {
+      a.getFloatTimeDomainData(data);
+      for (let i = 0; i < data.length; i++) {
+        const v = Math.abs(data[i] ?? 0);
+        if (v > meter.lastOutputPeak) meter.lastOutputPeak = v;
+      }
+    };
+    meterTimer = setInterval(() => {
+      read();
+      if (Date.now() >= until && meterTimer !== null) {
+        clearInterval(meterTimer);
+        meterTimer = null;
+      }
+    }, PAD_METER_POLL_MS);
+  }
+
   function activeRate(r: Runtime): number {
     return r.locked && r.lock !== null && !r.stretchFailed ? r.lock.rate : 1;
   }
@@ -465,6 +593,19 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     } catch {
       try {
         result = await deps.renderSlices(c, input(1)); // the stretch failed: pads at their own speed
+      } catch {
+        result = null;
+      }
+    }
+    // Silent-render guard: a window with sound must not come back as all-silent slices.
+    if (
+      result !== null &&
+      activeRate(r) !== 1 &&
+      windowPeak(r.buffer as AudioBuffer, p.start, p.end) > AUDIBLE_PEAK &&
+      result.every((b) => peakOfBuffer(b) <= AUDIBLE_PEAK)
+    ) {
+      try {
+        result = await deps.renderSlices(c, input(1)); // the same path the catch above takes
       } catch {
         result = null;
       }
@@ -503,6 +644,108 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     return phrase !== null && phrase.kind === r.track.kind;
   }
 
+  // ----- transport -----
+
+  const isReady = (r: Runtime): boolean => r.status === "ready" && r.buffer !== null;
+
+  /** The first ready unlocked lane in lane order, else the first ready lane. */
+  function anchorRuntime(): Runtime | null {
+    return rts.find((r) => isReady(r) && !r.locked) ?? rts.find(isReady) ?? null;
+  }
+
+  /** Source seconds of the longest ready stem. */
+  function longestReady(): number {
+    return rts.reduce((m, r) => (isReady(r) ? Math.max(m, (r.buffer as AudioBuffer).duration) : m), 0);
+  }
+
+  function position(): number {
+    const c = ctx;
+    const a = anchorRuntime();
+    if (!playing || c === null || a === null || a.voice === null) return stopPosition;
+    const latency = (c as { outputLatency?: number }).outputLatency;
+    const heard = a.voice.position() - (Number.isFinite(latency) ? (latency as number) : 0) * a.rate;
+    return Math.min((a.buffer as AudioBuffer).duration, Math.max(0, heard));
+  }
+
+  /** Where the loop starts (source seconds) and how long it lasts (context seconds). */
+  function loopGeometry(): { start: number; period: number } | null {
+    if (phrase !== null && phrase.end > phrase.start) {
+      const rate = byKind(phrase.kind)?.rate ?? 1;
+      return { start: phrase.start, period: (phrase.end - phrase.start) / (rate > 0 ? rate : 1) };
+    }
+    let longest = 0;
+    for (const r of rts) {
+      if (isReady(r)) longest = Math.max(longest, (r.buffer as AudioBuffer).duration / (r.rate > 0 ? r.rate : 1));
+    }
+    if (longest <= 0) return null;
+    return { start: 0, period: loopSeconds(loopBars(longest, tempo), tempo) };
+  }
+
+  /** Notes that a pass began at context time `at` from source second `offset`, and where loop boundaries fall. */
+  function beginPass(at: number, offset: number): void {
+    passStart = at;
+    passOffset = offset;
+    const g = loopGeometry();
+    lastBoundary = at;
+    if (g === null) return;
+    const rate = anchorRuntime()?.rate ?? 1;
+    const rel = (offset - g.start) / (rate > 0 ? rate : 1);
+    lastBoundary = rel < 0 ? at - rel : at - (rel % g.period);
+  }
+
+  function endOfPass(): number {
+    let end = -Infinity;
+    for (const r of rts) {
+      if (isReady(r)) end = Math.max(end, passStart + ((r.buffer as AudioBuffer).duration - passOffset) / (r.rate > 0 ? r.rate : 1));
+    }
+    return end;
+  }
+
+  function tick(): void {
+    const c = ctx;
+    if (c === null || !playing || disposed) return;
+    const t = c.currentTime;
+    if (!loop) {
+      if (t >= endOfPass()) halt(0);
+      return;
+    }
+    const g = loopGeometry();
+    if (g === null) return;
+    for (let n = 0; n < 64; n++) {
+      const b = nextBoundary(lastBoundary, g.period, t, LOOK_AHEAD);
+      if (b === null) break;
+      for (const r of rts) if (isReady(r)) r.voice?.start(b, g.start);
+      transport?.stop(b);
+      transport?.start(b);
+      lastBoundary = b;
+      passStart = b;
+      passOffset = g.start;
+    }
+  }
+
+  function startScheduler(): void {
+    if (schedulerTimer !== null) clearInterval(schedulerTimer);
+    schedulerTimer = setInterval(tick, SCHEDULER_INTERVAL_MS);
+  }
+
+  function stopScheduler(): void {
+    if (schedulerTimer !== null) clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+
+  /** Stops playback. `rest` is where the playhead rests; null keeps where it was. */
+  function halt(rest: number | null): void {
+    playSeq += 1; // cancels a play() still preparing its voices
+    if (!playing) return;
+    stopPosition = rest ?? position();
+    playing = false;
+    step = null;
+    stopScheduler();
+    transport?.stop();
+    for (const r of rts) r.voice?.stop();
+    emit();
+  }
+
   // ----- public -----
 
   async function setLocked(kind: string, locked: boolean): Promise<void> {
@@ -533,6 +776,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const engine: TableEngine = {
     getState: () => state,
 
+    padMeter: () => ({ ...meter }),
+
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -558,24 +803,69 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         if (disposed || seq !== playSeq || transport === null) return;
         const lead = Math.max(MIN_LEAD, ...latencies);
         const at = tone.now() + lead;
+        const longest = longestReady();
+        const from = stopPosition > 0 && stopPosition < longest ? stopPosition : 0;
         transport.start(at);
-        for (const r of rts) r.voice?.start(at, 0);
+        for (const r of rts) r.voice?.start(at, from);
         playAt = at;
         playing = true;
+        beginPass(at, from);
+        startScheduler();
         emit();
       } finally {
         starting = false;
       }
     },
 
-    stop() {
-      playSeq += 1; // cancels a play() still preparing its voices
-      if (!playing) return;
-      playing = false;
-      step = null;
-      transport?.stop();
-      for (const r of rts) r.voice?.stop();
+    stop: () => halt(null),
+
+    position,
+
+    seek(seconds) {
+      if (disposed || !Number.isFinite(seconds)) return;
+      const longest = longestReady();
+      const to = Math.min(Math.max(0, seconds), longest > 0 ? longest : Math.max(0, seconds));
+      const c = ctx;
+      if (!playing || c === null || transport === null) {
+        stopPosition = to;
+        emit();
+        return;
+      }
+      const at = c.currentTime + SWAP_LEAD;
+      for (const r of rts) if (r.status === "ready") r.voice?.start(at, to);
+      transport.stop(at);
+      transport.start(at);
+      beginPass(at, to);
       emit();
+    },
+
+    setLoop(on) {
+      if (disposed) return;
+      loop = on;
+      if (playing && on && ctx !== null) {
+        const raw = anchorRuntime()?.voice?.position() ?? passOffset;
+        beginPass(ctx.currentTime, raw);
+      }
+      emit();
+    },
+
+    setMasterVolume(volume) {
+      if (disposed || !Number.isFinite(volume)) return;
+      masterVolume = Math.min(1, Math.max(0, volume));
+      if (out !== null && ctx !== null) out.gain.setTargetAtTime(masterVolume, ctx.currentTime, MASTER_TIME_CONSTANT);
+      emit();
+    },
+
+    setLaneVolume(kind, volume) {
+      const r = byKind(kind);
+      if (disposed || r === undefined || !Number.isFinite(volume)) return;
+      r.volume = Math.min(1, Math.max(0, volume));
+      if (r.vol !== null && ctx !== null) r.vol.gain.setTargetAtTime(r.volume, ctx.currentTime, GAIN_TIME_CONSTANT);
+    },
+
+    beatPosition() {
+      const rate = anchorRuntime()?.rate ?? 1;
+      return ((position() / (rate > 0 ? rate : 1)) * tempo) / 60;
     },
 
     setTempo(bpm) {
@@ -606,32 +896,48 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     },
 
     playPad(index) {
-      if (disposed) return false;
+      if (disposed) return { ok: false, reason: "unavailable" };
       const c = prime();
       const buf = pads?.[index];
-      if (buf === undefined || master === null) return false;
-      const t = c.currentTime;
-      const fade = Math.min(PAD_FADE, buf.duration / 2);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(1, t + fade);
-      g.gain.setValueAtTime(1, t + buf.duration - fade);
-      g.gain.linearRampToValueAtTime(0, t + buf.duration);
-      g.connect(master);
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      src.connect(g);
-      const entry: PadSource = { src, gain: g };
-      src.onended = () => {
-        padSources.delete(entry);
-        src.disconnect();
-        g.disconnect();
+      if (buf === undefined || master === null) {
+        const cutting = padsBusy || (phrase !== null && pads === null);
+        return { ok: false, reason: cutting ? "rendering" : "unavailable" };
+      }
+      const sound = (): void => {
+        if (disposed || master === null) return;
+        const t = c.currentTime;
+        const fade = Math.min(PAD_FADE, buf.duration / 2);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(1, t + fade);
+        g.gain.setValueAtTime(1, t + buf.duration - fade);
+        g.gain.linearRampToValueAtTime(0, t + buf.duration);
+        g.connect(master);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(g);
+        const entry: PadSource = { src, gain: g };
+        src.onended = () => {
+          padSources.delete(entry);
+          src.disconnect();
+          g.disconnect();
+        };
+        padSources.add(entry);
+        src.start(t);
+        meter.plays += 1;
+        meter.lastIndex = index;
+        meter.lastBufferPeak = peakOfBuffer(buf);
+        watchOutput();
       };
-      padSources.add(entry);
-      src.start(t);
-      return true;
+      const state = (c as { state?: string }).state;
+      if (state !== undefined && state !== "running" && room.resumed !== undefined) {
+        // A suspended context is resumed first, so the first pad's start is not lost.
+        void room.resumed().then(sound);
+      } else {
+        sound();
+      }
+      return { ok: true };
     },
-
     async setPhrase(next) {
       if (disposed) return "invalid";
       if (next === null) {
@@ -683,6 +989,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       abort.abort();
       if (renderTimer !== null) clearTimeout(renderTimer);
       stopPads();
+      if (meterTimer !== null) clearInterval(meterTimer);
+      meterTimer = null;
       for (const e of retiring) {
         clearTimeout(e.timer);
         e.voice.dispose();
@@ -692,8 +1000,10 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         r.voice?.dispose();
         r.voice = null;
         r.gain?.disconnect();
+        r.vol?.disconnect();
       }
       master?.disconnect();
+      out?.disconnect();
       kit?.dispose();
       kit = null;
       listeners.clear();

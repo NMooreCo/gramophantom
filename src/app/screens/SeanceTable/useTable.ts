@@ -5,14 +5,13 @@
 // engine exists, and nothing at all if the chunk failed to load.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { StemInfo } from "../../api/index.js";
 import { emptyPattern } from "../../audio/grid.js";
 import type { Pattern } from "../../audio/grid.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
-import type { PhraseRequest, PhraseResult, TableEngine, TableState } from "../../engine/tableCore.js";
-import { EMPTY_MIX, tracksOf } from "../../lib/seance.js";
-import type { Mix } from "../../lib/seance.js";
+import type { PadResult, PhraseRequest, PhraseResult, TableEngine, TableState } from "../../engine/tableCore.js";
+import { INITIAL_MIX } from "../../lib/seance.js";
+import type { Mix, Track } from "../../lib/seance.js";
 
 export const TABLE_FAILED_MESSAGE = "The room would not light. Try again.";
 
@@ -22,7 +21,8 @@ export type TableStatus = "idle" | "loading" | "ready" | "failed";
 export interface UseTableInput {
   /** The rights gate cleared this record. Nothing loads otherwise. */
   cleared: boolean;
-  stems: readonly StemInfo[] | undefined;
+  /** The engine's tracks: the stem lanes and the reference lane (from `lanesOf`), in lane order. Empty loads nothing. */
+  tracks: readonly Track[];
   sessionTempo?: number;
   pattern?: Pattern;
 }
@@ -38,11 +38,20 @@ export interface UseTable {
   play(): Promise<void>;
   stop(): void;
   setTempo(bpm: number): void;
+  setLoop(on: boolean): void;
+  setMasterVolume(volume: number): void;
   lockTrack(kind: string): Promise<void>;
   unlockTrack(kind: string): Promise<void>;
   setMix(mix: Mix): void;
   setPattern(pattern: Pattern): void;
-  playPad(index: number): boolean;
+  playPad(index: number): PadResult;
+  /** Seconds into the anchor lane: live while playing, else where it stopped. 0 before the engine exists. */
+  position(): number;
+  /** Moves the playhead without starting playback. */
+  seek(seconds: number): void;
+  setLaneVolume(kind: string, volume: number): void;
+  /** The playhead in beats of the session tempo (already allows for output latency). */
+  beatPosition(): number;
   setPhrase(phrase: PhraseRequest | null): Promise<PhraseResult>;
   getBuffers(): ReadonlyMap<string, AudioBuffer>;
 }
@@ -51,8 +60,7 @@ const NO_BUFFERS: ReadonlyMap<string, AudioBuffer> = new Map();
 const noopUnsubscribe = (): void => undefined;
 
 export function useTable(input: UseTableInput): UseTable {
-  const { cleared, stems, sessionTempo, pattern } = input;
-  const tracks = useMemo(() => tracksOf(stems), [stems]);
+  const { cleared, tracks, sessionTempo, pattern } = input;
   const wanted = cleared && tracks.length > 0;
 
   const [engine, setEngine] = useState<TableEngine | null>(null);
@@ -107,7 +115,7 @@ export function useTable(input: UseTableInput): UseTable {
     () => ({
       playing: false,
       tempo: optionsRef.current.sessionTempo ?? DEFAULT_SESSION_TEMPO,
-      mix: EMPTY_MIX,
+      mix: INITIAL_MIX,
       tracks: tracks.map((t) => ({
         kind: t.kind,
         label: t.label,
@@ -122,6 +130,8 @@ export function useTable(input: UseTableInput): UseTable {
       phrase: null,
       padsReady: false,
       padsBusy: false,
+      loop: false,
+      masterVolume: 1,
     }),
     [tracks],
   );
@@ -141,11 +151,17 @@ export function useTable(input: UseTableInput): UseTable {
       play: () => engineRef.current?.play() ?? Promise.resolve(),
       stop: () => engineRef.current?.stop(),
       setTempo: (bpm: number) => engineRef.current?.setTempo(bpm),
+      setLoop: (on: boolean) => engineRef.current?.setLoop(on),
+      setMasterVolume: (volume: number) => engineRef.current?.setMasterVolume(volume),
       lockTrack: (kind: string) => engineRef.current?.lockTrack(kind) ?? Promise.resolve(),
       unlockTrack: (kind: string) => engineRef.current?.unlockTrack(kind) ?? Promise.resolve(),
       setMix: (mix: Mix) => engineRef.current?.setMix(mix),
       setPattern: (p: Pattern) => engineRef.current?.setPattern(p),
-      playPad: (index: number) => engineRef.current?.playPad(index) ?? false,
+      playPad: (index: number): PadResult => engineRef.current?.playPad(index) ?? { ok: false, reason: "unavailable" },
+      position: (): number => engineRef.current?.position() ?? 0,
+      seek: (seconds: number) => engineRef.current?.seek(seconds),
+      setLaneVolume: (kind: string, volume: number) => engineRef.current?.setLaneVolume(kind, volume),
+      beatPosition: (): number => engineRef.current?.beatPosition() ?? 0,
       setPhrase: (phrase: PhraseRequest | null): Promise<PhraseResult> =>
         engineRef.current?.setPhrase(phrase) ?? Promise.resolve("no-track"),
       getBuffers: (): ReadonlyMap<string, AudioBuffer> => engineRef.current?.getBuffers() ?? NO_BUFFERS,

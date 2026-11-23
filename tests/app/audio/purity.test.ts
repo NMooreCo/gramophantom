@@ -9,6 +9,12 @@ const files = [
     .map((f) => `src/app/audio/${f}`),
   "src/app/lib/exportSheet.ts",
   "src/app/lib/fileName.ts",
+  "src/app/lib/glow.ts",
+  "src/app/lib/chips.ts",
+  "src/app/lib/sleeve.ts",
+  "src/app/lib/countdown.ts",
+  "src/app/lib/colour.ts",
+  "src/app/lib/announce.ts",
 ];
 
 describe("purity of the pure shop modules", () => {

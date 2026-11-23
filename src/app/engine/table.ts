@@ -39,7 +39,17 @@ function realDeps(): TableDeps {
 
 /** Builds the table engine. Starts loading stems at once; makes no sound until play() or playPad(). */
 export function createTable(options: TableOptions, overrides: Partial<TableDeps> = {}): TableEngine {
-  return createTableCore({ ...realDeps(), ...overrides }, options);
+  const engine = createTableCore({ ...realDeps(), ...overrides }, options);
+  // Development builds only: Vite turns this condition into `false` in production and drops the
+  // block, marker included. scripts/check-bundle.ts fails a build that still holds the marker.
+  if (import.meta.env.DEV) {
+    (window as unknown as { __gpTable?: unknown }).__gpTable = {
+      engine,
+      padMeter: () => engine.padMeter(),
+      marker: "__GRAMOPHANTOM_DEV_ONLY__",
+    };
+  }
+  return engine;
 }
 
 // Assigned to the exported function so the bundler keeps the marker string in the table chunk.

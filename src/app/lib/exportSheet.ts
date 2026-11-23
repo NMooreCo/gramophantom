@@ -52,6 +52,41 @@ export function exportOffer(answer: RecordAnswer): ExportOffer {
   return found.length === 0 ? NONE : { choices: found };
 }
 
+/**
+ * What Escape (the dialog's cancel event) does: while the US-use confirmation shows it dismisses only
+ * the confirmation and the sheet stays open; otherwise it closes the sheet.
+ */
+export function cancelEffect(confirming: boolean): "decline" | "close" {
+  return confirming ? "decline" : "close";
+}
+
+/** Bytes in one second of the pipeline's WAV: 48 kHz, 24-bit, mono. */
+const WAV_BYTES_PER_SECOND = 48000 * 3;
+const WAV_HEADER_BYTES = 44;
+
+/**
+ * Seconds of audio in a pipeline WAV of this size. Used only when no decoded buffer duration is known.
+ * A size that is not a finite number, or smaller than the header, gives 0.
+ */
+export function wavSeconds(bytes: number): number {
+  if (!Number.isFinite(bytes)) return 0;
+  return Math.max(0, (bytes - WAV_HEADER_BYTES) / WAV_BYTES_PER_SECOND);
+}
+
+/** Seconds as `m:ss`, rounded to the nearest second. */
+export function formatDuration(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  const s = total % 60;
+  return `${Math.floor(total / 60)}:${s < 10 ? "0" : ""}${s}`;
+}
+
+/** A size in KB below one megabyte, otherwise in MB with one decimal. */
+export function formatSize(bytes: number): string {
+  const b = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  if (b < 1_000_000) return `${Math.max(1, Math.round(b / 1000))} KB`;
+  return `${(b / 1_000_000).toFixed(1)} MB`;
+}
+
 export const NO_STEM_HINT = "Choose at least one Stem to leave an offering.";
 
 /** The export control is on only when at least one offered kind is selected. */
@@ -81,6 +116,24 @@ export type ExportAction =
   | { type: "fileFailed"; id: string; retry: boolean }
   | { type: "retry"; id: string }
   | { type: "refused" };
+
+/** Files finished out of files chosen, the provenance file counted. */
+export function fileCount(files: Readonly<Record<string, FileStatus>>): { done: number; total: number } {
+  const all = Object.values(files);
+  return { done: all.filter((f) => f.state === "done").length, total: all.length };
+}
+
+/** A file's percentage 0 to 100, or null while it is working and its size is unknown. */
+export function filePercent(status: FileStatus, fraction: number | null | undefined): number | null {
+  if (status.state === "done") return 100;
+  if (status.state === "queued") return 0;
+  if (status.state === "failed") return fraction === null || fraction === undefined ? 0 : clampPercent(fraction);
+  return fraction === null || fraction === undefined ? null : clampPercent(fraction);
+}
+
+function clampPercent(fraction: number): number {
+  return Math.min(100, Math.max(0, Math.floor(fraction * 100)));
+}
 
 export const initialExportState: ExportState = { phase: "choosing", selected: [], confirmed: false, files: {} };
 

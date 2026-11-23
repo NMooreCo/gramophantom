@@ -1,0 +1,745 @@
+{
+  "origin": "http://localhost:5173",
+  "at": "2026-11-23T03:16:46.417Z",
+  "summary": {
+    "total": 42,
+    "passed": 42,
+    "failed": 0,
+    "notRun": 0
+  },
+  "checks": [
+    {
+      "id": "screen:shop-floor@1280x800",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:turntable@1280x800",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "turntable-fit:summon@1280x800",
+      "requirement": "11.4",
+      "status": "passed"
+    },
+    {
+      "id": "turntable-fit:offering@1280x800",
+      "requirement": "11.4",
+      "status": "passed"
+    },
+    {
+      "id": "turntable-fit:cleanDustSwitch@1280x800",
+      "requirement": "11.4",
+      "status": "passed"
+    },
+    {
+      "id": "screen:seance-table@1280x800",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "step-grid-fit@1280x800",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:export-sheet@1280x800",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:shop-floor@768x1024",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:turntable@768x1024",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:seance-table@768x1024",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "step-grid-fit@768x1024",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:export-sheet@768x1024",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:shop-floor@360x780",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:turntable@360x780",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:seance-table@360x780",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "step-grid-fit@360x780",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "screen:export-sheet@360x780",
+      "requirement": "11.2, 11.3",
+      "status": "passed"
+    },
+    {
+      "id": "phrase-preselected",
+      "requirement": "11.6",
+      "status": "passed"
+    },
+    {
+      "id": "preselected-slices-audible",
+      "requirement": "11.5, 5.5",
+      "status": "passed"
+    },
+    {
+      "id": "pads-ready-before-input",
+      "requirement": "11.6",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:A",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:S",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:D",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:F",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:J",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:K",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:L",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:click:;",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:A",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:S",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:D",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:F",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:J",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:K",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:L",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "pad-hit:key:;",
+      "requirement": "11.5",
+      "status": "passed"
+    },
+    {
+      "id": "drag-replaces-selection",
+      "requirement": "11.7",
+      "status": "passed"
+    },
+    {
+      "id": "greyed-lane-count",
+      "requirement": "11.8",
+      "status": "passed"
+    },
+    {
+      "id": "greyed-lane:band",
+      "requirement": "11.8",
+      "status": "passed"
+    },
+    {
+      "id": "greyed-lane:instrument-cornet",
+      "requirement": "11.8",
+      "status": "passed"
+    },
+    {
+      "id": "greyed-lane:instrument-tuba",
+      "requirement": "11.8",
+      "status": "passed"
+    }
+  ],
+  "blockedRequests": [],
+  "reachable": true,
+  "record": "columbia-14093-d-down-home-blues",
+  "data": {
+    "screens": [
+      {
+        "screen": "shop-floor",
+        "size": "1280x800",
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "pass": true
+      },
+      {
+        "screen": "turntable",
+        "size": "1280x800",
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "pass": true
+      },
+      {
+        "screen": "seance-table",
+        "size": "1280x800",
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "pass": true
+      },
+      {
+        "screen": "export-sheet",
+        "size": "1280x800",
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "pass": true
+      },
+      {
+        "screen": "shop-floor",
+        "size": "768x1024",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "pass": true
+      },
+      {
+        "screen": "turntable",
+        "size": "768x1024",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "pass": true
+      },
+      {
+        "screen": "seance-table",
+        "size": "768x1024",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "pass": true
+      },
+      {
+        "screen": "export-sheet",
+        "size": "768x1024",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "pass": true
+      },
+      {
+        "screen": "shop-floor",
+        "size": "360x780",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "pass": true
+      },
+      {
+        "screen": "turntable",
+        "size": "360x780",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "pass": true
+      },
+      {
+        "screen": "seance-table",
+        "size": "360x780",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "pass": true
+      },
+      {
+        "screen": "export-sheet",
+        "size": "360x780",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "pass": true
+      }
+    ],
+    "turntableFit1280x800": {
+      "summon": {
+        "found": true,
+        "insideViewport": true,
+        "rect": {
+          "left": 589.328125,
+          "top": 199.078125,
+          "right": 849.859375,
+          "bottom": 247.078125,
+          "width": 260.53125,
+          "height": 48
+        }
+      },
+      "offering": {
+        "found": true,
+        "insideViewport": true,
+        "rect": {
+          "left": 873.859375,
+          "top": 201.078125,
+          "right": 1035.765625,
+          "bottom": 245.078125,
+          "width": 161.90625,
+          "height": 44
+        }
+      },
+      "cleanDustSwitch": {
+        "found": true,
+        "insideViewport": true,
+        "rect": {
+          "left": 605.328125,
+          "top": 408.765625,
+          "right": 787.640625,
+          "bottom": 454.765625,
+          "width": 182.3125,
+          "height": 46
+        }
+      }
+    },
+    "summonAndOfferingPositions": [
+      {
+        "size": "1280x800",
+        "summon": {
+          "left": 589.328125,
+          "top": 199.078125,
+          "right": 849.859375,
+          "bottom": 247.078125,
+          "width": 260.53125,
+          "height": 48
+        },
+        "offering": {
+          "left": 873.859375,
+          "top": 201.078125,
+          "right": 1035.765625,
+          "bottom": 245.078125,
+          "width": 161.90625,
+          "height": 44
+        }
+      },
+      {
+        "size": "768x1024",
+        "summon": {
+          "left": 332,
+          "top": 189.484375,
+          "right": 576.53125,
+          "bottom": 237.484375,
+          "width": 244.53125,
+          "height": 48
+        },
+        "offering": {
+          "left": 332,
+          "top": 245.484375,
+          "right": 493.90625,
+          "bottom": 289.484375,
+          "width": 161.90625,
+          "height": 44
+        }
+      },
+      {
+        "size": "360x780",
+        "summon": {
+          "left": 16,
+          "top": 497.828125,
+          "right": 260.53125,
+          "bottom": 545.828125,
+          "width": 244.53125,
+          "height": 48
+        },
+        "offering": {
+          "left": 16,
+          "top": 553.828125,
+          "right": 177.90625,
+          "bottom": 597.828125,
+          "width": 161.90625,
+          "height": 44
+        }
+      }
+    ],
+    "stepGrid": [
+      {
+        "size": "1280x800",
+        "found": true,
+        "cells": 80,
+        "minCellWidth": 65.5,
+        "minCellHeight": 44,
+        "gridScrollWidth": 1200,
+        "gridClientWidth": 1200,
+        "cardLeft": 24,
+        "cardRight": 1256,
+        "cardTop": 455.96875,
+        "cardBottom": 746.3125,
+        "cardWidth": 1232,
+        "cellsRight": 1232,
+        "padsBottom": 447.96875,
+        "innerHeight": 800,
+        "pageScrollHeight": 800,
+        "rowsOfCells": 5
+      },
+      {
+        "size": "768x1024",
+        "found": true,
+        "cells": 80,
+        "minCellWidth": 73,
+        "minCellHeight": 44,
+        "gridScrollWidth": 704,
+        "gridClientWidth": 704,
+        "cardLeft": 16,
+        "cardRight": 752,
+        "cardTop": 1885.640625,
+        "cardBottom": 2486.328125,
+        "cardWidth": 736,
+        "cellsRight": 728,
+        "padsBottom": 1877.640625,
+        "innerHeight": 1024,
+        "pageScrollHeight": 2628,
+        "rowsOfCells": 10
+      },
+      {
+        "size": "360x780",
+        "found": true,
+        "cells": 80,
+        "minCellWidth": 46,
+        "minCellHeight": 44,
+        "gridScrollWidth": 296,
+        "gridClientWidth": 296,
+        "cardLeft": 16,
+        "cardRight": 344,
+        "cardTop": 2497.046875,
+        "cardBottom": 3622.421875,
+        "cardWidth": 328,
+        "cellsRight": 320,
+        "padsBottom": 2489.046875,
+        "innerHeight": 780,
+        "pageScrollHeight": 3764,
+        "rowsOfCells": 20
+      }
+    ],
+    "preselection": [
+      {
+        "lane": "voice",
+        "start": 14.873,
+        "end": 19
+      }
+    ],
+    "preselectedSlicePeaks": {
+      "lane": "voice",
+      "start": 14.873,
+      "end": 19,
+      "peaks": [
+        0.3451155424118042,
+        0.5308600664138794,
+        0.4660363793373108,
+        0.43369200825691223,
+        0.4681100845336914,
+        0.40487322211265564,
+        0.2761634886264801,
+        0.20289339125156403
+      ]
+    },
+    "padStatesBeforeInput": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ],
+    "padHits": [
+      {
+        "pad": 0,
+        "key": "A",
+        "via": "click",
+        "flashMs": 0.8,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 0,
+        "lastBufferPeak": 0.3451155424118042,
+        "lastOutputPeak": 0.00012499673175625503,
+        "audio": true
+      },
+      {
+        "pad": 1,
+        "key": "S",
+        "via": "click",
+        "flashMs": 0.5,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 1,
+        "lastBufferPeak": 0.5308600664138794,
+        "lastOutputPeak": 0.5308600664138794,
+        "audio": true
+      },
+      {
+        "pad": 2,
+        "key": "D",
+        "via": "click",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 2,
+        "lastBufferPeak": 0.4660363793373108,
+        "lastOutputPeak": 0.156663179397583,
+        "audio": true
+      },
+      {
+        "pad": 3,
+        "key": "F",
+        "via": "click",
+        "flashMs": 0.3,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 3,
+        "lastBufferPeak": 0.43369200825691223,
+        "lastOutputPeak": 0.16142411530017853,
+        "audio": true
+      },
+      {
+        "pad": 4,
+        "key": "J",
+        "via": "click",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 4,
+        "lastBufferPeak": 0.4681100845336914,
+        "lastOutputPeak": 0.4681100845336914,
+        "audio": true
+      },
+      {
+        "pad": 5,
+        "key": "K",
+        "via": "click",
+        "flashMs": 0.3,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 5,
+        "lastBufferPeak": 0.40487322211265564,
+        "lastOutputPeak": 0.40487322211265564,
+        "audio": true
+      },
+      {
+        "pad": 6,
+        "key": "L",
+        "via": "click",
+        "flashMs": 0.1,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 6,
+        "lastBufferPeak": 0.2761634886264801,
+        "lastOutputPeak": 0.2736007571220398,
+        "audio": true
+      },
+      {
+        "pad": 7,
+        "key": ";",
+        "via": "click",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 7,
+        "lastBufferPeak": 0.20289339125156403,
+        "lastOutputPeak": 0.123680979013443,
+        "audio": true
+      },
+      {
+        "pad": 0,
+        "key": "A",
+        "via": "key",
+        "flashMs": 0.5,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 0,
+        "lastBufferPeak": 0.3451155424118042,
+        "lastOutputPeak": 0.00012499673175625503,
+        "audio": true
+      },
+      {
+        "pad": 1,
+        "key": "S",
+        "via": "key",
+        "flashMs": 0.4,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 1,
+        "lastBufferPeak": 0.5308600664138794,
+        "lastOutputPeak": 0.5308600664138794,
+        "audio": true
+      },
+      {
+        "pad": 2,
+        "key": "D",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 2,
+        "lastBufferPeak": 0.4660363793373108,
+        "lastOutputPeak": 0.156663179397583,
+        "audio": true
+      },
+      {
+        "pad": 3,
+        "key": "F",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 3,
+        "lastBufferPeak": 0.43369200825691223,
+        "lastOutputPeak": 0.16142411530017853,
+        "audio": true
+      },
+      {
+        "pad": 4,
+        "key": "J",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 4,
+        "lastBufferPeak": 0.4681100845336914,
+        "lastOutputPeak": 0.4681100845336914,
+        "audio": true
+      },
+      {
+        "pad": 5,
+        "key": "K",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 5,
+        "lastBufferPeak": 0.40487322211265564,
+        "lastOutputPeak": 0.45362669229507446,
+        "audio": true
+      },
+      {
+        "pad": 6,
+        "key": "L",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 6,
+        "lastBufferPeak": 0.2761634886264801,
+        "lastOutputPeak": 0.4334351122379303,
+        "audio": true
+      },
+      {
+        "pad": 7,
+        "key": ";",
+        "via": "key",
+        "flashMs": 0.2,
+        "flashWithin50ms": true,
+        "playsDelta": 1,
+        "lastIndex": 7,
+        "lastBufferPeak": 0.20289339125156403,
+        "lastOutputPeak": 0.19531717896461487,
+        "audio": true
+      }
+    ],
+    "dragHitTest": {
+      "tag": "DIV",
+      "cls": "lane-surface",
+      "isSurface": true
+    },
+    "drag": {
+      "lane": "voice",
+      "laneDuration": 166.99501133786848,
+      "dragWallMs": 414,
+      "audioSpanSeconds": 50.09850340136055,
+      "preselection": {
+        "lane": "voice",
+        "start": 14.873,
+        "end": 19
+      },
+      "dragged": {
+        "start": 41.74875283446712,
+        "end": 91.84725623582767
+      },
+      "selectionAfter": {
+        "lane": "voice",
+        "start": 41.74875283446712,
+        "end": 91.84725832875715
+      }
+    },
+    "greyedRecord": {
+      "id": "columbia-14093-d-down-home-blues",
+      "withheld": [
+        "band",
+        "instrument-cornet",
+        "instrument-tuba"
+      ]
+    },
+    "greyedLanes": [
+      {
+        "kind": "band",
+        "text": "banddidn't separate cleanly yetSoloMuteLock",
+        "hasWave": false
+      },
+      {
+        "kind": "instrument-cornet",
+        "text": "cornetdidn't separate cleanly yetSoloMuteLock",
+        "hasWave": false
+      },
+      {
+        "kind": "instrument-tuba",
+        "text": "tubadidn't separate cleanly yetSoloMuteLock",
+        "hasWave": false
+      }
+    ]
+  }
+}

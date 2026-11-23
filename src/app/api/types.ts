@@ -49,6 +49,21 @@ export interface StemInfo {
   url: string;
   /** The stem's tempo in beats per minute, when the pipeline measured one. */
   tempoBpm?: number;
+  /** Beat times in seconds: 2 to 20,000 finite numbers, 0 or more, strictly increasing. */
+  beats?: number[];
+  /** 1 to 16 loop points, each ending after it starts. */
+  loopPoints?: LoopPoint[];
+}
+
+/** A loop the pipeline found in a stem, in seconds. */
+export interface LoopPoint {
+  startSec: number;
+  endSec: number;
+}
+
+/** A stem the quality check kept back. Only the kind is ever sent. */
+export interface WithheldStem {
+  kind: string;
 }
 
 /** The rights block of GET /api/records/:id. */
@@ -76,6 +91,8 @@ export interface RecordDetail extends ListItem {
   bio?: { text: string; sources: string[] };
   /** Present only for a cleared record. */
   stems?: StemInfo[];
+  /** Stems that failed the quality check. Present only when the API sends it. */
+  withheld?: WithheldStem[];
   /** Present when the API sends its rights block. */
   rights?: RecordRights;
 }

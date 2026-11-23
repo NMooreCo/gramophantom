@@ -4,20 +4,25 @@ import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
 import { Dust } from "../../components/Dust.js";
 import { Sleeve } from "../../components/Sleeve.js";
+import { SpiritBadge } from "../../components/SpiritBadge.js";
+import { setOpener } from "../../lib/overlay.js";
 import { announcement, audioPath, clock, needleIsDown, versionLabel, versionsOf } from "../../lib/playback.js";
 import type { PlaybackState, Version } from "../../lib/playback.js";
 import { exportHash, FLOOR_HASH, seanceHash } from "../../lib/route.js";
 import { longDate } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
+import { spiritKinds } from "../../lib/useSpirits.js";
 import { Details } from "./Details.js";
 import { Platter } from "./Platter.js";
 import { ToneArm } from "./ToneArm.js";
 import { usePlayer } from "./usePlayer.js";
 import "./turntable.css";
 
-// The turntable: the chosen sleeve slides aside, the record sits on the platter under the tone
-// arm, and the sleeve's details sit beside it. Dropping the needle plays /audio/:id/original.
-// A sealed (arriving) record opens the same screen with no arm and no audio request.
+// The turntable: the record sits on the platter under the tone arm on the left; on the right are
+// the title block, the spirit badges, Summon the spirits and Leave an offering, then the waveform
+// and the clean / with-dust switch, with the details card below. Dropping the needle plays
+// /audio/:id/original. A sealed (arriving) record opens the same screen with no arm, no audio
+// request and neither button.
 
 // Development-only readout. The conditional keeps the module out of a production build.
 const DevReadout = import.meta.env.DEV ? lazy(() => import("./DevReadout.js")) : null;
@@ -104,7 +109,10 @@ function Deck({ record }: { record: RecordDetail }) {
   const wave = useRef<HTMLDivElement | null>(null);
   const versions = versionsOf(record.stems);
   const playable = record.status !== "arriving";
-  const { state, drop, lift, switchTake } = usePlayer(wave, (v) => audioPath(record.id, v, record.stems), playable, versions);
+  const { state, drop, lift, switchTake } = usePlayer(wave, (v) => audioPath(record.id, v, record.stems), playable, versions, {
+    id: record.id,
+    title: record.title,
+  });
 
   return (
     <DeckView
@@ -115,9 +123,6 @@ function Deck({ record }: { record: RecordDetail }) {
       onDrop={drop}
       onLift={lift}
       onVersion={switchTake}
-      onSummon={() => {
-        window.location.hash = seanceHash(record.id);
-      }}
       dev={
         DevReadout === null ? null : (
           <Suspense fallback={null}>
@@ -137,80 +142,118 @@ export interface DeckViewProps {
   onDrop: (at?: number) => void;
   onLift: () => void;
   onVersion: (version: Version) => void;
-  onSummon: () => void;
   dev?: ReactNode;
 }
 
 /** The record on the deck with its details. Presentational: the player state comes in as props. */
-export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion, onSummon, dev = null }: DeckViewProps) {
+export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion, dev = null }: DeckViewProps) {
   const sealed = record.status === "arriving";
   const hintId = useId();
   const down = needleIsDown(state);
-  // The note is shown once, in the details; the sleeve here is drawn without it.
+  // The content note is shown once, in the title block; the sleeve here is drawn without it.
   const { contentNote: _note, ...forSleeve } = record;
 
   return (
     <article className="tt-ready" aria-labelledby="tt-title">
+      <div className="tt-layout">
+        <div className="tt-deck">
+          <div className="deck-stage" ref={stage}>
+            <Platter spinning={state.phase === "playing"} hasRecord={!sealed} year={record.year} />
+            {sealed ? null : (
+              <ToneArm stage={stage} down={down} progress={state.progress} hintId={hintId} onDrop={onDrop} onLift={onLift} />
+            )}
+          </div>
+          <p className="deck-hint" id={hintId}>
+            {sealed
+              ? "The platter is empty. This record is still sealed."
+              : "Click the tone arm, or press Space or Enter on it, to drop the needle. You can also drag it onto the record."}
+          </p>
+          {sealed && record.freeOn !== undefined ? <p className="free-on">Free on {longDate(record.freeOn)}.</p> : null}
+          <p className="sr-only" role="status">
+            {announcement(state)}
+          </p>
+        </div>
+
+        <div className="tt-side">
+          <TitleBlock record={record} sealed={sealed} />
+          {sealed ? null : (
+            <PlayerPanel
+              wave={wave}
+              elapsed={state.progress * state.duration}
+              duration={state.duration}
+              phase={state.phase}
+              versions={state.versions}
+              version={state.version}
+              onRetry={() => onDrop()}
+              onVersion={onVersion}
+              dev={dev}
+            />
+          )}
+          <Details record={record} />
+        </div>
+
+        <div className={`tt-sleeve${sealed ? "" : " tt-sleeve-aside"}`}>
+          <Sleeve record={forSleeve} crate={record.sleeve.crate} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// Title, artist and year, the content note (mild records), the spirit badges, and the two
+// actions. A sealed record shows the title only: no badges, no buttons.
+function TitleBlock({ record, sealed }: { record: RecordDetail; sealed: boolean }) {
+  const noSpiritsId = useId();
+  const kinds = sealed ? [] : spiritKinds(record.stems);
+  const separated = kinds.length > 0;
+  return (
+    <header className="tt-title-block">
       <h1 className="tt-title" id="tt-title">
         {record.title}
       </h1>
       <p className="tt-artist">
         {record.artist}, {record.year}
       </p>
-
-      <div className="tt-layout">
-        <div className="tt-deck">
-          <div className={`tt-sleeve${sealed ? "" : " tt-sleeve-aside"}`}>
-            <Sleeve record={forSleeve} crate={record.sleeve.crate} />
-          </div>
-
-          <div className="tt-machine">
-            <div className="deck-stage" ref={stage}>
-              <Platter spinning={state.phase === "playing"} hasRecord={!sealed} year={record.year} />
-              {sealed ? null : (
-                <ToneArm
-                  stage={stage}
-                  down={down}
-                  progress={state.progress}
-                  hintId={hintId}
-                  onDrop={onDrop}
-                  onLift={onLift}
-                />
-              )}
-            </div>
-            <p className="deck-hint" id={hintId}>
-              {sealed
-                ? "The platter is empty. This record is still sealed."
-                : "Click the tone arm, or press Space or Enter on it, to drop the needle. You can also drag it onto the record."}
-            </p>
-            {sealed && record.freeOn !== undefined ? (
-              <p className="free-on">Free on {longDate(record.freeOn)}.</p>
-            ) : null}
-            <p className="sr-only" role="status">
-              {announcement(state)}
-            </p>
-          </div>
+      {record.contentNote !== undefined ? (
+        <p className="tt-note">
+          <span className="note-label">Content note.</span> {record.contentNote}
+        </p>
+      ) : null}
+      {separated ? (
+        <ul className="tt-badges" aria-label="Spirits on this record">
+          {kinds.map((k) => (
+            <li key={k}>
+              <SpiritBadge kind={k} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {sealed ? null : (
+        <div className="tt-actions">
+          {separated ? (
+            <a className="summon" href={seanceHash(record.id)}>
+              Summon the spirits
+            </a>
+          ) : (
+            <>
+              <button type="button" className="summon" disabled aria-describedby={noSpiritsId}>
+                Summon the spirits
+              </button>
+              <p className="tt-no-spirits" id={noSpiritsId}>
+                This record&rsquo;s spirits haven&rsquo;t been separated yet.
+              </p>
+            </>
+          )}
+          <a
+            className="offering"
+            href={exportHash(record.id)}
+            onClick={(e) => setOpener({ element: e.currentTarget, id: record.id })}
+          >
+            Leave an offering
+          </a>
         </div>
-
-        {sealed ? null : (
-          <PlayerPanel
-            wave={wave}
-            elapsed={state.progress * state.duration}
-            duration={state.duration}
-            phase={state.phase}
-            versions={state.versions}
-            version={state.version}
-            onSummon={onSummon}
-            onRetry={() => onDrop()}
-            onVersion={onVersion}
-            offering={exportHash(record.id)}
-            dev={dev}
-          />
-        )}
-
-        <Details record={record} />
-      </div>
-    </article>
+      )}
+    </header>
   );
 }
 
@@ -221,16 +264,14 @@ interface PanelProps {
   phase: PlaybackState["phase"];
   versions: readonly Version[];
   version: Version;
-  offering: string;
   dev: ReactNode;
   onVersion: (version: Version) => void;
-  onSummon: () => void;
   onRetry: () => void;
 }
 
-// The waveform, the clock, the clean / with dust switch (only when the API lists both), Summon
-// and Leave an offering. Only a cleared record gets this panel.
-function PlayerPanel({ wave, elapsed, duration, phase, versions, version, offering, dev, onVersion, onSummon, onRetry }: PanelProps) {
+// The waveform with its progress, the clock, and the clean / with dust switch (only when the API
+// lists both). Only a cleared record gets this panel.
+function PlayerPanel({ wave, elapsed, duration, phase, versions, version, dev, onVersion, onRetry }: PanelProps) {
   const name = useId();
   return (
     <section className="tt-panel" aria-label="Playback">
@@ -252,8 +293,8 @@ function PlayerPanel({ wave, elapsed, duration, phase, versions, version, offeri
           </button>
         </p>
       ) : null}
-      <div className="tt-controls">
-        {versions.length > 1 ? (
+      {versions.length > 1 ? (
+        <div className="tt-controls">
           <fieldset className="version-switch">
             <legend>Sound</legend>
             {versions.map((v) => (
@@ -263,16 +304,8 @@ function PlayerPanel({ wave, elapsed, duration, phase, versions, version, offeri
               </label>
             ))}
           </fieldset>
-        ) : null}
-        <div className="tt-actions">
-          <button type="button" className="summon" onClick={onSummon}>
-            Summon
-          </button>
-          <a className="offering" href={offering}>
-            Leave an offering
-          </a>
         </div>
-      </div>
+      ) : null}
       {dev}
     </section>
   );

@@ -21,7 +21,10 @@ export interface ExportDeps {
   getState: () => ExportState;
   dispatch: (action: ExportAction) => void;
   fetchProvenance: (id: string) => Promise<string>;
-  fetchStem: (url: string) => Promise<Blob>;
+  /** Fetches a Stem; calls `progress` with a fraction 0 to 1, or null when the size is unknown. */
+  fetchStem: (url: string, progress?: (fraction: number | null) => void) => Promise<Blob>;
+  /** Called as a file's bytes arrive. Optional: without it nothing is reported. */
+  onProgress?: (fileId: string, fraction: number | null) => void;
   save: (fileName: string, data: Blob) => void | Promise<void>;
 }
 
@@ -58,7 +61,7 @@ async function deliverStem(deps: ExportDeps, choice: StemChoice): Promise<FileOu
   const { dispatch, record } = deps;
   dispatch({ type: "fileStarted", id: choice.kind });
   try {
-    const blob = await deps.fetchStem(choice.url);
+    const blob = await deps.fetchStem(choice.url, (fraction) => deps.onProgress?.(choice.kind, fraction));
     await deps.save(nameFor(record, choice.kind, ".wav"), blob);
   } catch (e) {
     dispatch({ type: "fileFailed", id: choice.kind, retry: !is404(e) });

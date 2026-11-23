@@ -96,3 +96,162 @@ export const arrivingAnswer = fc.record({
 export const refusedAnswer = fc.constant({ kind: "refused" as const });
 export const lockedAnswer = fc.oneof(arrivingAnswer, refusedAnswer);
 export const selection = fc.array(kindPart, { maxLength: 8 });
+
+// ---------------------------------------------------------------------------
+// shop-redesign (task 4.1). Types are local so no generator imports a module that
+// may not exist yet. Existing generators above are unchanged.
+// ---------------------------------------------------------------------------
+
+const finite = { noNaN: true, noDefaultInfinity: true } as const;
+const round3 = (n: number): number => Math.round(n * 1000) / 1000;
+
+export interface GenTempoMap {
+  medianBpm: number;
+  beats: number[];
+}
+
+// 0 to 200 strictly increasing beats, spacing 0.2 to 1.5 s, with or without a marker at 0.
+export const beatTimes = fc
+  .tuple(
+    fc.boolean(),
+    fc.double({ min: 0.2, max: 5, ...finite }),
+    fc.array(fc.double({ min: 0.2, max: 1.5, ...finite }), { minLength: 0, maxLength: 200 }),
+  )
+  .map(([startsAtZero, first, gaps]) => {
+    if (gaps.length === 0) return [] as number[];
+    const out: number[] = [];
+    let t = startsAtZero ? 0 : first;
+    out.push(t);
+    for (const g of gaps.slice(0, 199)) {
+      t += g;
+      out.push(t);
+    }
+    return out.slice(0, 200);
+  });
+export const tempoMap: fc.Arbitrary<GenTempoMap> = fc.record({
+  medianBpm: fc.double({ min: 40, max: 240, ...finite }),
+  beats: beatTimes,
+});
+
+export interface GenLoopPoint {
+  startSec: number;
+  endSec: number;
+}
+
+// Track duration 0.1 to 600 s, non-integers included.
+export const trackDuration = fc.oneof(
+  fc.double({ min: 0.1, max: 600, ...finite }),
+  fc.integer({ min: 1, max: 600 }),
+);
+
+// Duration that can be shorter than the last marker: a map plus a duration drawn
+// either well past the markers or anywhere in 0.1..600.
+export const mapAndDuration = fc
+  .tuple(beatTimes, trackDuration, fc.boolean())
+  .map(([beats, dur, cutShort]) => {
+    const last = beats[beats.length - 1] ?? 0;
+    const duration = cutShort && last > 0.1 ? Math.max(0.1, last * 0.5) : dur;
+    return { beats, duration };
+  });
+
+// 0 to 16 loop-point pairs: on the markers, off the markers, and past the duration.
+export const loopPointsFor = (beats: readonly number[], duration: number): fc.Arbitrary<GenLoopPoint[]> => {
+  const anyTime = fc.double({ min: 0, max: duration * 1.5 + 1, ...finite });
+  const time = beats.length
+    ? fc.oneof(fc.constantFrom(...beats), anyTime, fc.double({ min: duration, max: duration + 100, ...finite }))
+    : anyTime;
+  return fc
+    .array(fc.tuple(time, fc.double({ min: 0.001, max: 20, ...finite })), { minLength: 0, maxLength: 16 })
+    .map((pairs) => pairs.map(([s, len]) => ({ startSec: s, endSec: round3(s + len) + 0.001 })));
+};
+export const loopPoints = fc
+  .tuple(beatTimes, trackDuration)
+  .chain(([beats, duration]) => loopPointsFor(beats, duration));
+
+// Everything the phrase preselection reads.
+export const marksAndDuration = fc
+  .tuple(mapAndDuration, fc.boolean())
+  .chain(([{ beats, duration }, hasLoops]) =>
+    (hasLoops ? loopPointsFor(beats, duration) : fc.constant([] as GenLoopPoint[])).map((lps) => ({
+      marks: { beats, loopPoints: lps } as { beats: number[]; loopPoints: GenLoopPoint[] },
+      duration,
+    })),
+  );
+
+// Drag: pointer times from below 0 to above the duration, either direction.
+export const dragFor = (duration: number) =>
+  fc.record({
+    fromTime: fc.double({ min: -5, max: duration + 5, ...finite }),
+    toTime: fc.double({ min: -5, max: duration + 5, ...finite }),
+  });
+export const drag = trackDuration.chain((duration) =>
+  dragFor(duration).map((d) => ({ ...d, duration })),
+);
+
+// Stem list with withheld (kinds only), as the record detail carries it.
+const stemKind = fc.constantFrom(
+  "voice",
+  "band",
+  "instrument-cornet",
+  "instrument-tuba",
+  "instrument-banjo",
+  "instrument-piano",
+  "instrument-clarinet",
+);
+export interface GenStemEntry {
+  kind: string;
+  format: "wav" | "mp3";
+  bytes: number;
+  url: string;
+  tempoBpm?: number;
+}
+export const publishedStems: fc.Arbitrary<GenStemEntry[]> = fc.array(
+  fc.record(
+    {
+      kind: stemKind,
+      format: fc.constantFrom("wav" as const, "mp3" as const),
+      bytes: fc.integer({ min: 1, max: 50_000_000 }),
+      url: fc.constant("/audio/x/voice?format=wav"),
+      tempoBpm: fc.double({ min: 40, max: 240, ...finite }),
+    },
+    { requiredKeys: ["kind", "format", "bytes", "url"] },
+  ),
+  { maxLength: 8 },
+);
+// Withheld kinds may overlap the published ones; order and duplicates are free.
+export const withheldKinds: fc.Arbitrary<{ kind: string }[]> = fc.array(
+  stemKind.map((kind) => ({ kind })),
+  { maxLength: 6 },
+);
+export const stemListWithWithheld = fc.record({
+  id: fc.constant("rec-1"),
+  stems: publishedStems,
+  withheld: fc.option(withheldKinds, { nil: undefined }),
+});
+
+// Transport position 0 to 3600 s with a session tempo 60 to 180.
+export const transportPosition = fc.double({ min: 0, max: 3600, ...finite });
+export const positionAndTempo = fc.record({ position: transportPosition, tempo: sessionTempo });
+
+// Chip records: published kinds, or undefined while unknown.
+export const CHIP_CRATES = ["blues", "jazz", "dance", "vocal", "novelty"] as const;
+export interface GenChipRecord {
+  id: string;
+  crate: string;
+  kinds: readonly string[] | undefined;
+}
+export const chipRecord: fc.Arbitrary<GenChipRecord> = fc.record({
+  id: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
+  crate: fc.constantFrom(...CHIP_CRATES),
+  kinds: fc.option(
+    fc.array(fc.oneof(stemKind, fc.constantFrom("", "original", "other")), { maxLength: 6 }),
+    { nil: undefined },
+  ),
+});
+export const chipRecords = fc.array(chipRecord, { maxLength: 40 });
+export const chipState = fc.record({
+  crate: fc.option(fc.constantFrom(...CHIP_CRATES), { nil: null }),
+  stems: fc.uniqueArray(fc.constantFrom("voice" as const, "band" as const, "instrumental" as const), {
+    maxLength: 3,
+  }),
+});

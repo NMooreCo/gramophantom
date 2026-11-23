@@ -4,7 +4,14 @@
 // file never loads Tone.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-import { createTableCore, SWAP_LEAD } from "../../../src/app/engine/tableCore";
+import {
+  createTableCore,
+  GAIN_TIME_CONSTANT,
+  LOOK_AHEAD,
+  MASTER_TIME_CONSTANT,
+  SCHEDULER_INTERVAL_MS,
+  SWAP_LEAD,
+} from "../../../src/app/engine/tableCore";
 import type { TableDeps, TableEngine } from "../../../src/app/engine/tableCore";
 import type { Voice } from "../../../src/app/engine/stretcher";
 import type { StemResult } from "../../../src/app/engine/stems";
@@ -255,7 +262,7 @@ describe("table engine: nothing plays unprompted (requirement 3.9)", () => {
     expect(r.bufferVoices).toHaveLength(0);
     expect(r.stretchVoices).toHaveLength(0);
     expect(r.raw.createBufferSource).not.toHaveBeenCalled();
-    expect(r.engine.playPad(0)).toBe(false); // no phrase yet, so no sound
+    expect(r.engine.playPad(0)).toEqual({ ok: false, reason: "unavailable" }); // no phrase yet, so no sound
     expect(r.raw.createBufferSource).not.toHaveBeenCalled();
     expect(r.engine.getState().playing).toBe(false);
   });
@@ -377,8 +384,8 @@ describe("table engine: mix and pads", () => {
     await r.engine.whenLoaded();
     expect(await r.engine.setPhrase({ kind: "voice", start: 0, end: 1 })).toBe("ok");
     expect(r.engine.getState().padsReady).toBe(true);
-    expect(r.engine.playPad(0)).toBe(true);
-    expect(r.engine.playPad(1)).toBe(true); // polyphonic
+    expect(r.engine.playPad(0)).toEqual({ ok: true });
+    expect(r.engine.playPad(1)).toEqual({ ok: true }); // polyphonic
     expect(r.sources).toHaveLength(2);
 
     await r.engine.setPhrase({ kind: "voice", start: 1, end: 2 });
@@ -390,5 +397,218 @@ describe("table engine: mix and pads", () => {
     await r.engine.whenLoaded();
     expect(await r.engine.setPhrase({ kind: "voice", start: 0, end: 0.05 })).toBe("too-short");
     expect(r.engine.getState().phrase).toBeNull();
+  });
+});
+
+// ---- shop redesign: loop, end of track, volumes, pad reasons, reference lane ----
+
+/** The gain nodes prime() makes, in order: master, out, then gain and vol for each Track. */
+function gains(r: Rig) {
+  const made = r.raw.createGain.mock.results.map((x) => x.value as ReturnType<typeof fakeGain>);
+  return { master: made[0], out: made[1], lanes: (i: number) => ({ gain: made[2 + 2 * i], vol: made[3 + 2 * i] }) };
+}
+
+describe("table engine: loop and end of track (requirements 4.7, 4.9, 4.10)", () => {
+  it("schedules every loop restart at the boundary exactly, never earlier, and only inside the look-ahead", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = rig([track("voice", null), track("band", null)]);
+      await r.engine.whenLoaded();
+      r.engine.setLoop(true);
+      await r.engine.play();
+      const at = r.transport.start.mock.calls[0]?.[0] as number;
+      const voice = r.bufferVoices[0] as FakeVoice;
+      const band = r.bufferVoices[1] as FakeVoice;
+      expect(voice.start).toHaveBeenCalledTimes(1);
+
+      // 4 s stem at 90 BPM: 2 bars, 240 * 2 / 90 seconds.
+      const period = (2 * 240) / 90;
+
+      // Far from the first boundary: no restart.
+      r.raw.currentTime = at + 1;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(voice.start).toHaveBeenCalledTimes(1);
+
+      // Inside the look-ahead of the first boundary: one restart, at the boundary, from 0.
+      r.raw.currentTime = at + period - LOOK_AHEAD / 2;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(voice.start).toHaveBeenCalledTimes(2);
+      expect(band.start).toHaveBeenCalledTimes(2);
+      const first = voice.start.mock.calls[1] as [number, number];
+      expect(first[0]).toBeCloseTo(at + period, 9);
+      expect(first[1]).toBe(0);
+      expect(band.start.mock.calls[1]?.[0]).toBe(first[0]);
+      expect(r.transport.stop).toHaveBeenCalledWith(first[0]);
+
+      // The same boundary is not scheduled twice.
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(voice.start).toHaveBeenCalledTimes(2);
+
+      // The next one is exactly one period later.
+      r.raw.currentTime = at + 2 * period - LOOK_AHEAD / 2;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(voice.start).toHaveBeenCalledTimes(3);
+      expect(voice.start.mock.calls[2]?.[0]).toBeCloseTo(at + 2 * period, 9);
+      expect(r.engine.getState().playing).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops at the end of the longest stem with loop off and rests at 0", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = rig([track("voice", null), track("band", null)]);
+      await r.engine.whenLoaded();
+      await r.engine.play();
+      const at = r.transport.start.mock.calls[0]?.[0] as number;
+
+      r.raw.currentTime = at + 3.9;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(r.engine.getState().playing).toBe(true);
+
+      r.raw.currentTime = at + 4.05;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(r.engine.getState().playing).toBe(false);
+      expect(r.engine.position()).toBe(0);
+      expect(r.transport.stop).toHaveBeenCalled();
+      for (const v of r.bufferVoices) expect(v.stop).toHaveBeenCalled();
+
+      // The scheduler is off: no restart happens afterwards.
+      const starts = (r.bufferVoices[0] as FakeVoice).start.mock.calls.length;
+      r.raw.currentTime = at + 100;
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS * 4);
+      expect((r.bufferVoices[0] as FakeVoice).start.mock.calls.length).toBe(starts);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not stop at the end of the track when loop is on", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = rig([track("voice", null)]);
+      await r.engine.whenLoaded();
+      r.engine.setLoop(true);
+      await r.engine.play();
+      const at = r.transport.start.mock.calls[0]?.[0] as number;
+      r.raw.currentTime = at + 4.05; // past the 4 s stem, inside the 5.33 s loop
+      vi.advanceTimersByTime(SCHEDULER_INTERVAL_MS);
+      expect(r.engine.getState().playing).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("table engine: volumes (requirements 4.11, 4.16)", () => {
+  it("master volume eases the master stage and leaves every lane volume alone", async () => {
+    const r = rig([track("voice", null), track("band", null)]);
+    await r.engine.whenLoaded();
+    r.engine.prime();
+    const g = gains(r);
+
+    r.engine.setLaneVolume("voice", 0.3);
+    const laneCalls = g.lanes(0).vol?.gain.setTargetAtTime.mock.calls.length;
+    expect(laneCalls).toBe(1);
+    expect(g.lanes(0).vol?.gain.setTargetAtTime).toHaveBeenCalledWith(0.3, now, GAIN_TIME_CONSTANT);
+
+    r.engine.setMasterVolume(0.5);
+    expect(g.out?.gain.setTargetAtTime).toHaveBeenCalledWith(0.5, now, MASTER_TIME_CONSTANT);
+    expect(g.lanes(0).vol?.gain.setTargetAtTime).toHaveBeenCalledTimes(1);
+    expect(g.lanes(1).vol?.gain.setTargetAtTime).not.toHaveBeenCalled();
+    expect(g.lanes(1).vol?.gain.value).toBe(1);
+
+    // And the other way round: a lane volume never touches the master stage.
+    r.engine.setLaneVolume("band", 0.8);
+    expect(g.out?.gain.setTargetAtTime).toHaveBeenCalledTimes(1);
+  });
+
+  it("clamps volumes to 0..1 and ignores a value that is not a number", async () => {
+    const r = rig([track("voice", null)]);
+    r.engine.prime();
+    const g = gains(r);
+    r.engine.setMasterVolume(2);
+    r.engine.setMasterVolume(Number.NaN);
+    expect(g.out?.gain.setTargetAtTime).toHaveBeenCalledTimes(1);
+    expect(g.out?.gain.setTargetAtTime.mock.calls[0]?.[0]).toBe(1);
+    r.engine.setLaneVolume("voice", -1);
+    expect(g.lanes(0).vol?.gain.setTargetAtTime.mock.calls[0]?.[0]).toBe(0);
+  });
+
+  it("a master volume set before the context exists is applied when it is made", async () => {
+    const r = rig([track("voice", null)]);
+    r.engine.setMasterVolume(0.25);
+    r.engine.prime();
+    expect(gains(r).out?.gain.value).toBe(0.25);
+  });
+});
+
+describe("table engine: playPad reasons (requirements 5.22)", () => {
+  it("answers unavailable with no phrase, rendering while the pads are cut, then ok", async () => {
+    const r = rig([track("voice", null)]);
+    await r.engine.whenLoaded();
+    expect(r.engine.playPad(0)).toEqual({ ok: false, reason: "unavailable" });
+
+    let release: (b: AudioBuffer[]) => void = () => undefined;
+    (r.deps.renderSlices as Mock).mockImplementationOnce(
+      () => new Promise<AudioBuffer[]>((resolve) => (release = resolve)),
+    );
+    const pending = r.engine.setPhrase({ kind: "voice", start: 0, end: 1 });
+    expect(r.engine.playPad(3)).toEqual({ ok: false, reason: "rendering" });
+    expect(r.sources).toHaveLength(0);
+
+    release(Array.from({ length: 8 }, () => fakeBuffer(0.1)));
+    expect(await pending).toBe("ok");
+    expect(r.engine.playPad(3)).toEqual({ ok: true });
+    expect(r.sources).toHaveLength(1);
+  });
+
+  it("answers unavailable for a pad that does not exist and after dispose", async () => {
+    const r = rig([track("voice", null)]);
+    await r.engine.whenLoaded();
+    await r.engine.setPhrase({ kind: "voice", start: 0, end: 1 });
+    expect(r.engine.playPad(8)).toEqual({ ok: false, reason: "unavailable" });
+    r.engine.dispose();
+    expect(r.engine.playPad(0)).toEqual({ ok: false, reason: "unavailable" });
+  });
+});
+
+describe("table engine: the reference lane in solo and mute (requirements 4.19, 4.20, 4.21)", () => {
+  const lanes = () => [track("voice", null), track("band", null), track("original", null)];
+  const audible = (r: Rig) => Object.fromEntries(r.engine.getState().tracks.map((t) => [t.kind, t.audible]));
+
+  it("starts with the original muted and everything else heard", async () => {
+    const r = rig(lanes());
+    await r.engine.whenLoaded();
+    expect(audible(r)).toEqual({ voice: true, band: true, original: false });
+  });
+
+  it("soloing the reference lane silences the stems", async () => {
+    const r = rig(lanes());
+    await r.engine.whenLoaded();
+    r.engine.setMix({ solo: ["original"], mute: [] });
+    expect(audible(r)).toEqual({ voice: false, band: false, original: true });
+  });
+
+  it("soloing a stem silences the reference lane even when it is not muted", async () => {
+    const r = rig(lanes());
+    await r.engine.whenLoaded();
+    r.engine.setMix({ solo: ["voice"], mute: [] });
+    expect(audible(r)).toEqual({ voice: true, band: false, original: false });
+  });
+
+  it("muting the reference lane keeps it silent when it is also soloed", async () => {
+    const r = rig(lanes());
+    await r.engine.whenLoaded();
+    r.engine.setMix({ solo: ["original"], mute: ["original"] });
+    expect(audible(r)).toEqual({ voice: false, band: false, original: false });
+  });
+
+  it("an unavailable reference lane that is soloed does not silence the stems", async () => {
+    const r = rig(lanes(), { unavailable: ["original"] });
+    await r.engine.whenLoaded();
+    r.engine.setMix({ solo: ["original"], mute: [] });
+    expect(audible(r)).toEqual({ voice: true, band: true, original: true });
   });
 });

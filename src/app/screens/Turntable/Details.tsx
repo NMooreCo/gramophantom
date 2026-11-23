@@ -1,7 +1,8 @@
 import type { RecordDetail } from "../../api/index.js";
 import { longDate, webUrl } from "../../lib/text.js";
 
-// The sleeve's details, beside the deck. Everything comes from GET /api/records/:id; a field the
+// The sleeve's details card, below the waveform. The content note is shown in the title block, not
+// here. Everything comes from GET /api/records/:id; a field the
 // API leaves out leaves its place out too.
 
 function Row({ term, children }: { term: string; children: React.ReactNode }) {
@@ -55,12 +56,6 @@ export function Details({ record }: { record: RecordDetail }) {
       ) : (
         <p className="rights-line">Public domain in the US on today&rsquo;s date. Our reading of US law, not legal advice.</p>
       )}
-
-      {record.contentNote !== undefined ? (
-        <p className="sleeve-note detail-note">
-          <span className="note-label">Content note.</span> {record.contentNote}
-        </p>
-      ) : null}
 
       {record.bio !== undefined ? (
         <section className="bio" aria-labelledby="bio-title">

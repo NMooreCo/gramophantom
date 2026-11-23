@@ -2,7 +2,7 @@
 // for the US-wide date, and shapes what the Policy allowed. No rights or visibility rule lives here.
 
 import { calendarToText } from "../../catalog/d1-mapping.js";
-import { arrivals, assessedSides, crateCounts, crateList, search, toListItem } from "../../catalog/listing.js";
+import { arrivals, assessedSides, crateCounts, crateList, search, toListItem, withheldListing } from "../../catalog/listing.js";
 import { loadDiscs, loadSideStems } from "../../catalog/store.js";
 import { ARCHIVE_CREDIT_TEXT, CRATE_NAMES, CRATES } from "../../catalog/types.js";
 import type { Crate } from "../../catalog/types.js";
@@ -12,7 +12,8 @@ import type { WorkerDeps } from "../deps.js";
 import { badRequest, json, logRefusal, methodNotAllowed, refusal } from "../response.js";
 import { lookupSide, parseId, today } from "./common.js";
 import { handleProvenance } from "./provenance.js";
-import { loadStemTempos } from "./tempo.js";
+import { loadStemMarks } from "./tempo.js";
+import type { StemMarks } from "./tempo.js";
 
 const MAX_QUERY_CHARS = 100;
 
@@ -149,11 +150,11 @@ async function record(env: Env, deps: WorkerDeps, id: string): Promise<Response>
   if (side.bio !== null) body.bio = { text: side.bio.text, sources: side.bio.sources };
   if (page.value.status === "cleared") {
     const stems = await loadSideStems(db, id);
-    let tempos = new Map<string, number>();
+    let marks = new Map<string, StemMarks>();
     try {
-      tempos = await loadStemTempos(db, id);
+      marks = await loadStemMarks(db, id);
     } catch {
-      // A failed tempo lookup only means no tempoBpm; the record still answers.
+      // A failed marks lookup only means no tempoBpm, beats or loopPoints; the record still answers.
     }
     body.stems = stems
       .filter((s) => s.status === "published")
@@ -164,10 +165,14 @@ async function record(env: Env, deps: WorkerDeps, id: string): Promise<Response>
           bytes: s.bytes,
           url: `/audio/${id}/${s.kind}?format=${s.format}`,
         };
-        const bpm = tempos.get(`${s.kind}/${s.format}`);
-        if (bpm !== undefined) out.tempoBpm = bpm;
+        const mark = marks.get(`${s.kind}/${s.format}`);
+        if (mark?.bpm !== undefined) out.tempoBpm = mark.bpm;
+        if (mark?.beats !== undefined) out.beats = mark.beats;
+        if (mark?.loopPoints !== undefined) out.loopPoints = mark.loopPoints;
         return out;
       });
+    const withheld = withheldListing(stems);
+    if (withheld.length > 0) body.withheld = withheld;
   }
   return json(body);
 }

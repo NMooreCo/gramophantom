@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StemInfo } from "../../../src/app/api/index.js";
-import { EMPTY_MIX, PREVIEW_RIBBONS, effectiveMix, isAudible, ribbonsOf, toggleMute, toggleSolo, tracksOf } from "../../../src/app/lib/seance.js";
+import { EMPTY_MIX, INITIAL_MIX, PREVIEW_RIBBONS, effectiveMix, isAudible, lanesOf, ribbonsOf, toggleMute, toggleSolo, tracksOf } from "../../../src/app/lib/seance.js";
 
 const stem = (kind: string, format = "mp3"): StemInfo => ({ kind, format, bytes: 1, url: `/audio/x/${kind}` });
 
@@ -121,5 +121,109 @@ describe("effectiveMix", () => {
     const soloed = toggleSolo(EMPTY_MIX, "voice");
     expect(isAudible(soloed, "band")).toBe(false);
     expect(isAudible(effectiveMix(soloed, ["voice"]), "band")).toBe(true);
+  });
+});
+
+describe("lanesOf", () => {
+  const rec = (stems: StemInfo[] | undefined, withheld?: { kind: string }[]) => ({ id: "rec-1", stems, withheld });
+  const kinds = (lanes: ReturnType<typeof lanesOf>) => lanes.map((l) => `${l.type}:${l.kind}`);
+
+  it("gives a record with nothing just the reference lane", () => {
+    expect(kinds(lanesOf(rec(undefined)))).toEqual(["reference:original"]);
+  });
+
+  it("orders voice, band, instruments, then the reference lane last, with greyed lanes interleaved", () => {
+    const lanes = lanesOf(
+      rec(
+        [stem("instrument-piano"), stem("voice")],
+        [{ kind: "band" }, { kind: "instrument-banjo" }, { kind: "instrument-zither" }],
+      ),
+    );
+    expect(kinds(lanes)).toEqual([
+      "stem:voice",
+      "withheld:band",
+      "withheld:instrument-banjo",
+      "stem:instrument-piano",
+      "withheld:instrument-zither",
+      "reference:original",
+    ]);
+  });
+
+  it("shows only the published lane for a kind that is both published and withheld", () => {
+    const lanes = lanesOf(rec([stem("voice")], [{ kind: "voice" }, { kind: "band" }]));
+    expect(kinds(lanes)).toEqual(["stem:voice", "withheld:band", "reference:original"]);
+  });
+
+  it("makes one lane for a stem offered in two formats", () => {
+    const lanes = lanesOf(rec([stem("voice", "mp3"), stem("voice", "wav")]));
+    const voice = lanes.filter((l) => l.kind === "voice");
+    expect(voice).toHaveLength(1);
+    expect(voice[0]?.type === "stem" && voice[0].track.sources.map((s) => s.format)).toEqual(["mp3", "wav"]);
+  });
+
+  it("lists a record with only withheld stems as greyed lanes and the reference lane", () => {
+    const lanes = lanesOf(rec([], [{ kind: "voice" }, { kind: "band" }]));
+    expect(kinds(lanes)).toEqual(["withheld:voice", "withheld:band", "reference:original"]);
+  });
+
+  it("lists a withheld kind once and ignores a kind that is not a stem", () => {
+    const lanes = lanesOf(rec([], [{ kind: "band" }, { kind: "band" }, { kind: "clean" }]));
+    expect(kinds(lanes)).toEqual(["withheld:band", "reference:original"]);
+  });
+
+  it("points the reference lane at the original transfer and borrows tempo, beats and loop points", () => {
+    const lanes = lanesOf(
+      rec([
+        stem("voice"),
+        { ...stem("band"), tempoBpm: 100, beats: [0.5, 1, 1.5], loopPoints: [{ startSec: 0.5, endSec: 1.5 }] },
+      ]),
+    );
+    const ref = lanes[lanes.length - 1];
+    expect(ref?.type).toBe("reference");
+    if (ref?.type !== "reference") return;
+    expect(ref.track.sources).toEqual([{ format: "mp3", url: "/audio/rec-1/original", bytes: 0 }]);
+    expect(ref.track.tempoBpm).toBe(100);
+    expect(ref.track.beats).toEqual([0.5, 1, 1.5]);
+    expect(ref.track.loopPoints).toEqual([{ startSec: 0.5, endSec: 1.5 }]);
+  });
+
+  it("gives the reference lane no tempo, beats or loop points when no stem has them", () => {
+    const ref = lanesOf(rec([stem("voice")])).at(-1);
+    if (ref?.type !== "reference") throw new Error("no reference lane");
+    expect(ref.track.tempoBpm).toBeNull();
+    expect("beats" in ref.track).toBe(false);
+    expect("loopPoints" in ref.track).toBe(false);
+  });
+
+  it("carries beats and loop points on a stem lane from the first format that has them", () => {
+    const lanes = lanesOf(rec([stem("voice", "mp3"), { ...stem("voice", "wav"), beats: [0, 1] }]));
+    const voice = lanes[0];
+    expect(voice?.type === "stem" && voice.track.beats).toEqual([0, 1]);
+  });
+
+  it("requests no audio for a greyed lane: only stem and reference lanes carry a track and url", () => {
+    const lanes = lanesOf(rec([stem("voice")], [{ kind: "band" }, { kind: "instrument-banjo" }]));
+    const withheld = lanes.filter((l) => l.type === "withheld");
+    expect(withheld).toHaveLength(2);
+    for (const l of withheld) expect(Object.keys(l).sort()).toEqual(["kind", "label", "type"]);
+    const urls = lanes.flatMap((l) => (l.type === "withheld" ? [] : l.track.sources.map((s) => s.url)));
+    expect(urls).toEqual(["/audio/x/voice", "/audio/rec-1/original"]);
+  });
+});
+
+describe("the reference lane in solo and mute", () => {
+  it("starts muted, so the stems are heard and the original is not", () => {
+    expect(isAudible(INITIAL_MIX, "original")).toBe(false);
+    expect(isAudible(INITIAL_MIX, "voice")).toBe(true);
+  });
+
+  it("is heard alone when soloed, and silences the stems", () => {
+    const mix = { solo: ["original"], mute: [] };
+    expect(isAudible(mix, "original")).toBe(true);
+    expect(isAudible(mix, "voice")).toBe(false);
+  });
+
+  it("is silenced by a stem solo", () => {
+    expect(isAudible({ solo: ["voice"], mute: [] }, "original")).toBe(false);
   });
 });

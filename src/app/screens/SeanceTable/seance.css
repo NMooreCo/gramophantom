@@ -1,291 +1,317 @@
-/* The séance table. CSS and inline SVG only. Uses the shop floor's variables (shop.css) and the
-   turntable's bar and title, so all three screens are one shop. Dark by design; no light theme. */
+/* The séance table. Tokens only: no colour literals and no colour variables of its own.
+   Dark by design; no light theme.
+   Layout: at 1024 px and wider the screen is one full-height grid (transport bar, lanes area,
+   bottom band) and the page does not scroll; only the lanes area scrolls. Below 1024 px it is one
+   column and the transport bar sticks to the top. Lane, pad, readout, step grid and surface rules
+   live in lanes.css, pads.css, stepgrid.css and surface.css. */
 
-/* ── The room: one lamp, one table ──────────────────────── */
-
-.st-room {
-  /* How long a stem takes to rise out of the record (requirement 3.8: 600 to 1200 ms). */
-  --rise: 900ms;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: 1.5rem;
-  /* The lamp's light, falling from the top of the room. */
-  background: radial-gradient(ellipse 55% 75% at 50% 14%, rgba(255, 179, 71, 0.2), rgba(255, 179, 71, 0.05) 55%, transparent 75%);
-}
+/* ── The lamp: a fixed background layer, drawn from tokens ── */
 
 .st-lamp {
-  position: relative;
-  z-index: 2;
-  width: clamp(8rem, 24vw, 11rem);
-  margin-bottom: -2.2rem;
-  transform-origin: 50% 0;
-  animation: lamp-sway 9s ease-in-out infinite alternate;
-  filter: drop-shadow(0 0 22px rgba(255, 179, 71, 0.55));
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.st-lamp-art {
-  display: block;
-  width: 100%;
+.st-lamp-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--amber), transparent 70%);
+  opacity: 0.16;
+  animation: lamp-flicker var(--dur-flicker) ease-in-out infinite alternate;
 }
 
-@keyframes lamp-sway {
+@keyframes lamp-flicker {
   from {
-    transform: rotate(-0.7deg);
+    opacity: 0.14;
   }
   to {
-    transform: rotate(0.7deg);
+    opacity: 0.18;
   }
 }
 
-.lamp-cord {
-  stroke: #6b5a40;
-  stroke-width: 2;
-}
-.lamp-socket {
-  fill: #2a2018;
-  stroke: #0e0906;
-  stroke-width: 1.5;
-}
-.lamp-shade {
-  fill: #5a3d22;
-  stroke: #1a120a;
-  stroke-width: 2;
-}
-.lamp-shade-shine {
-  fill: none;
-  stroke: rgba(255, 217, 160, 0.35);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.lamp-mouth {
-  fill: #ffd9a0;
-  stroke: #1a120a;
-  stroke-width: 1.5;
-}
-.lamp-bulb {
-  fill: #fff3d6;
+/* ── Frame and screen grid ── */
+
+.seance .tt-main {
+  width: 100%;
 }
 
-/* ── The round table ────────────────────────────────────── */
-
-.st-table {
+.st-ready {
   position: relative;
   z-index: 1;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1rem;
-  width: min(100%, 36rem);
-  aspect-ratio: 1;
-  padding: 14% 10% 9%;
-  border-radius: 50%;
-  border: 3px solid #1e130b;
-  background:
-    radial-gradient(circle at 50% 30%, rgba(255, 179, 71, 0.22), transparent 62%),
-    radial-gradient(circle at 50% 50%, var(--wood-light), var(--wood) 62%, var(--wood-dark));
-  box-shadow:
-    inset 0 0 0 10px rgba(0, 0, 0, 0.18),
-    inset 0 0 46px rgba(0, 0, 0, 0.6),
-    0 18px 26px rgba(0, 0, 0, 0.6);
+  gap: var(--space-2);
 }
 
-.st-record {
-  flex: none;
-  width: 26%;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+.st-lanes-area {
+  min-width: 0;
 }
 
-.st-record svg {
-  display: block;
-  width: 100%;
+@media (min-width: 1024px) {
+  .seance {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .seance .tt-main {
+    min-height: 0;
+    padding-bottom: var(--space-1);
+  }
+
+  .seance .shop-foot {
+    padding-top: 0;
+    padding-bottom: var(--space-1);
+  }
+
+  .st-ready {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 0;
+    gap: var(--space-1);
+  }
+
+  /* More lanes than fit scroll here, and nowhere else. */
+  .st-lanes-area {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* The bottom area is never clipped: the readout and pads share one row, the step grid has its own
+     row across the full width. */
+  .st-ready > .st-desk {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+
+  .st-grid-card {
+    grid-column: 1 / -1;
+    position: relative;
+  }
+
+  /* The "Steps" heading sits in the empty corner above the voice names, which saves a row of height. */
+  .st-grid-card > .st-heading {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-2);
+    margin: 0;
+  }
+
+  /* Compact bottom area so the lanes keep room: the whole grid must fit at 1280 x 800. */
+  .st-desk .st-card {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .st-desk .st-heading {
+    margin-bottom: 0;
+  }
+
+  .st-lanes-area .st-title,
+  .st-lanes-area .st-record-line {
+    display: inline-block;
+    margin-right: var(--space-2);
+  }
+
+  .st-pads-card .pad-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.st-title {
+  font-size: var(--text-h3);
+  color: var(--amber);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.st-record-line {
+  margin: 0 0 var(--space-1);
+  color: var(--parchment-dim);
 }
 
 .st-quiet {
-  margin: 0 0 0.5rem;
-  max-width: 20rem;
-  color: var(--cream);
-  font-family: var(--display);
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-1);
+  color: var(--parchment);
+  font-family: var(--font-display);
   font-style: italic;
-  text-align: center;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
-/* ── Ribbons ────────────────────────────────────────────── */
-
-.st-ribbons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A lane dragged over the table: the table says it will take it. */
+.st-table-over {
+  outline: 3px dashed var(--amber);
+  outline-offset: -8px;
 }
 
-.st-ribbon {
+/* ── Transport bar ── */
+
+.st-transport {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.2rem 0.75rem;
-  padding: 0.3rem 0.5rem 0.3rem 1.1rem;
-  border-radius: 1.6rem;
-  background: linear-gradient(90deg, #d9892b, #ffd9a0 50%, #d9892b);
-  color: var(--ink);
-  box-shadow:
-    0 0 18px rgba(255, 179, 71, 0.6),
-    0 0 4px rgba(255, 217, 160, 0.8);
-  transition:
-    background 0.5s ease,
-    color 0.5s ease,
-    box-shadow 0.5s ease;
-  /* Rising out of the record, one after another. */
-  animation: ribbon-rise var(--rise) cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 0.35s);
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--surface-3);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
 }
 
-@keyframes ribbon-rise {
-  from {
-    opacity: 0;
-    transform: translateY(5.5rem) scale(0.55, 0.25);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+@media (max-width: 1023px) {
+  .st-transport {
+    position: sticky;
+    top: 0;
+    z-index: 5;
   }
 }
 
-.st-ribbon-quiet {
-  background: #241810;
-  color: var(--cream-dim);
-  box-shadow: 0 0 0 1px #6a4a2f;
-}
-
-.st-ribbon-name {
-  min-width: 0;
-  font-family: var(--display);
-  font-size: 1.25rem;
-  font-style: italic;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.st-ribbon-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  gap: 0.35rem;
-}
-
-.st-toggle {
-  min-width: 3.4rem;
-  min-height: 2.25rem;
-  padding: 0.15rem 0.7rem;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
+.st-play,
+.st-nudge,
+.st-tap,
+.st-loop {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-1);
   background: transparent;
-  color: var(--ink);
-  font-family: var(--plain);
-  font-size: 0.85rem;
+  color: var(--amber);
+  font-family: var(--font-plain);
   font-weight: 700;
   cursor: pointer;
 }
 
-.st-ribbon-quiet .st-toggle {
-  border-color: var(--cream-dim);
-  color: var(--cream-dim);
+.st-play {
+  min-width: 96px;
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-display);
+  font-style: italic;
 }
 
-.st-solo[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--candle-soft);
+.st-nudge {
+  padding: 0;
+}
+
+.st-loop[aria-pressed="true"] {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+.st-play:disabled,
+.st-nudge:disabled,
+.st-tap:disabled,
+.st-loop:disabled,
+.st-tempo-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.st-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.st-tempo-label {
+  color: var(--parchment);
+  font-size: var(--text-small);
+}
+
+.st-tempo-input {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--parchment-dim);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+}
+
+.st-tempo-input {
+  width: 80px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-tempo-input[aria-invalid="true"] {
+  border-color: var(--oxblood-text);
+}
+
+.st-tempo-note {
+  min-width: 0;
+  color: var(--parchment-dim);
+  font-size: var(--text-small);
+}
+
+.st-tempo-input[aria-invalid="true"] ~ .st-tempo-note {
+  color: var(--oxblood-text);
+}
+
+.st-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--parchment);
+  font-size: var(--text-small);
+}
+
+.st-volume input[type="range"] {
+  width: 120px;
+  min-height: 44px;
+  accent-color: var(--amber);
+}
+
+.st-offer {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-1);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ── Lane controls (used by Lane.tsx and GreyedLane.tsx) ── */
+
+.st-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--parchment-dim);
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-solo[aria-pressed="true"],
+.st-lock[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
 }
 
 .st-mute[aria-pressed="true"] {
-  border-color: #7d2318;
-  background: #7d2318;
-  color: var(--cream);
-}
-
-.st-ribbon-quiet .st-solo[aria-pressed="true"] {
-  border-color: var(--candle-soft);
-  background: var(--candle-soft);
-  color: var(--ink);
-}
-
-.st-ribbon-quiet .st-mute[aria-pressed="true"] {
-  border-color: var(--cream);
-  color: var(--cream);
-}
-
-.st-toggle:focus-visible,
-.st-pad:focus-visible,
-.st-offer:focus-visible,
-.st-play:focus-visible,
-.st-phrase-slice:focus-visible,
-.st-preview:focus-visible {
-  outline: 3px solid var(--candle-soft);
-  outline-offset: 2px;
-}
-
-.st-ribbon .st-toggle:focus-visible {
-  outline-color: var(--ink);
-}
-
-.st-ribbon-quiet .st-toggle:focus-visible {
-  outline-color: var(--candle-soft);
-}
-
-.st-preview {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  border: 1px dashed var(--cream-dim);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--cream-dim);
-  font-family: var(--plain);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-/* ── Ribbon details: status, lock, tempo line, unavailable ── */
-
-.st-ribbon-status {
-  flex: none;
-  font-family: var(--plain);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.st-status-loading {
-  font-style: italic;
-}
-
-.st-ribbon-quiet .st-ribbon-status {
-  color: var(--cream-dim);
-}
-
-.st-ribbon-unavailable {
-  background: #241810;
-  color: var(--cream-dim);
-  box-shadow: 0 0 0 1px var(--cream-dim);
-  border-style: dashed;
-}
-
-.st-ribbon-unavailable .st-ribbon-status {
-  color: var(--cream);
-}
-
-.st-ribbon-unavailable .st-toggle {
-  border-color: var(--cream-dim);
-  color: var(--cream-dim);
+  border-color: var(--oxblood);
+  background: var(--oxblood);
+  color: var(--parchment);
 }
 
 .st-toggle:disabled {
@@ -293,24 +319,24 @@
   cursor: not-allowed;
 }
 
-.st-lock[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--candle-soft);
+.st-ribbon-status {
+  flex: none;
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  font-weight: 700;
 }
 
-.st-ribbon-quiet .st-lock[aria-pressed="true"] {
-  border-color: var(--candle-soft);
-  background: var(--candle-soft);
-  color: var(--ink);
+.st-status-loading {
+  font-style: italic;
 }
 
 .st-ribbon-tempo {
   flex: 1 0 100%;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem 0.75rem;
-  font-family: var(--plain);
-  font-size: 0.8rem;
+  gap: 0 var(--space-2);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
 }
 
 .st-tempo-text {
@@ -323,13 +349,9 @@
 
 .st-tempo-error {
   flex-basis: 100%;
+  color: var(--oxblood-text);
   font-weight: 700;
   text-decoration: underline;
-}
-
-.st-ribbon-quiet .st-tempo-error,
-.st-ribbon-unavailable .st-tempo-error {
-  color: #ffb3a7;
 }
 
 .st-sr-only {
@@ -344,431 +366,55 @@
   border: 0;
 }
 
-/* A Track dragged over the table: the table says it will take it. */
-.st-table-over {
-  outline: 3px dashed var(--candle-soft);
-  outline-offset: -10px;
-  box-shadow:
-    inset 0 0 0 10px rgba(0, 0, 0, 0.18),
-    inset 0 0 46px rgba(255, 179, 71, 0.45),
-    0 18px 26px rgba(0, 0, 0, 0.6);
-}
-
-/* ── Below the table ────────────────────────────────────── */
+/* ── Bottom band: phrase readout, pads and step grid ── */
 
 .st-desk {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  grid-template-areas:
-    "failed failed"
-    "steps steps"
-    "phrase phrase"
-    "pads dial"
-    "offer offer";
-  gap: 1.25rem 1.5rem;
-  margin-top: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
   width: 100%;
 }
 
 .st-card {
   min-width: 0;
-  padding: 0.9rem 1rem 1.1rem;
-  border-top: 4px solid var(--wood);
-  border-bottom: 8px solid var(--wood-dark);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 179, 71, 0.04));
+  padding: var(--space-2);
+  border-top: 4px solid var(--surface-3);
+  border-bottom: 8px solid var(--surface-1);
+  background: var(--surface-1);
 }
 
 .st-failed {
-  grid-area: failed;
-  margin: 0;
-  padding: 0.6rem 0.9rem;
-  border-left: 4px solid #ffb3a7;
-  background: rgba(0, 0, 0, 0.4);
-  color: var(--cream);
-}
-
-.st-grid-card {
-  grid-area: steps;
-}
-.st-phrase-card {
-  grid-area: phrase;
-}
-.st-pads-card {
-  grid-area: pads;
-}
-.st-dial-card {
-  grid-area: dial;
-}
-.st-offering {
-  grid-area: offer;
+  margin: 0 0 var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-left: 4px solid var(--oxblood-text);
+  background: var(--surface-1);
+  color: var(--parchment);
 }
 
 .st-heading {
-  margin: 0 0 0.6rem;
-  color: var(--candle-soft);
-  font-family: var(--display);
-  font-size: 1.15rem;
+  margin: 0 0 var(--space-1);
+  color: var(--amber);
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
   font-style: italic;
   font-weight: 400;
 }
 
-/* The step grid. Below 640px it scrolls sideways inside its card; the page does not. */
-.st-grid-scroll {
-  padding: 4px;
-}
-
-.st-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.st-grid-row {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.st-grid-label {
-  color: var(--cream);
-  font-size: 0.85rem;
-}
-
-.st-steps {
-  display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 3px;
-}
-
-.st-step {
-  min-width: 24px;
-  height: 1.7rem;
-  padding: 0;
-  border: 1px solid #8f7b55;
-  border-radius: 2px;
-  background: #1c1612;
-  cursor: pointer;
-}
-
-.st-step-odd {
-  background: #2e2218;
-}
-
-.st-step-on {
-  border-color: var(--candle-soft);
-  background: var(--candle);
-}
-
-/* The step playing now: a static outline, the same with or without reduced motion. */
-.st-step-playing {
-  box-shadow: 0 0 0 2px var(--cream);
-}
-
-.st-step:focus-visible {
-  outline: 3px solid var(--candle-soft);
-  outline-offset: 1px;
-  position: relative;
-  z-index: 1;
-}
-
-.st-step-on:focus-visible {
-  outline-color: var(--cream);
-}
-
-.st-step:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Pads: 4 by 2, never wider than the card, so nothing scrolls sideways at 360px. */
-.st-pads {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.st-pad {
-  min-width: 0;
-  min-height: 2.75rem;
-  aspect-ratio: 1.15;
-  border: 1px solid #1e130b;
-  border-radius: 6px;
-  background: linear-gradient(180deg, var(--wood-light), var(--wood));
-  box-shadow: 0 3px 0 var(--wood-dark);
-  color: var(--cream);
-  font-family: var(--display);
-  font-size: 1.3rem;
-  cursor: pointer;
-}
-
-.st-pad:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--wood-dark);
-}
-
-.st-pad:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Tempo and transport */
-.st-dial-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.st-play {
-  min-width: 6rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 1.4rem;
-  border: 1px solid var(--candle);
-  border-radius: 3px;
-  background: linear-gradient(180deg, #ffc56e, var(--candle));
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 1.1rem;
-  font-style: italic;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.st-play:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.st-fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.st-fieldset:disabled {
-  opacity: 0.6;
-}
-
-.st-tempo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin: 0;
-}
-
-.st-tempo-label {
-  color: var(--cream);
-  font-size: 0.9rem;
-}
-
-.st-tempo-input,
-.st-phrase-input,
-.st-phrase-select {
-  box-sizing: border-box;
-  min-height: 2.5rem;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid var(--cream-dim);
-  border-radius: 3px;
-  background: #1c1612;
-  color: var(--cream);
-  font-family: var(--plain);
-  font-size: 1rem;
-}
-
-.st-tempo-input {
-  width: 6rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.st-tempo-input[aria-invalid="true"] {
-  border-color: #ffb3a7;
-}
-
-.st-tempo-input:focus-visible,
-.st-phrase-input:focus-visible,
-.st-phrase-select:focus-visible {
-  outline: 3px solid var(--candle-soft);
-  outline-offset: 2px;
-}
-
-/* The note reserves its line so a message does not push the card around. */
-.st-tempo-note {
-  min-height: 1.3em;
-  margin: 0;
-  color: var(--cream-dim);
-  font-size: 0.85rem;
-}
-
-.st-tempo-input[aria-invalid="true"] ~ .st-tempo-note {
-  color: #ffb3a7;
-}
-
-/* Phrase card */
-.st-phrase {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.st-phrase-title {
-  margin: 0;
-  color: var(--candle-soft);
-  font-family: var(--display);
-  font-size: 1.15rem;
-  font-style: italic;
-  font-weight: 400;
-}
-
-.st-phrase-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.6rem 1rem;
-}
-
-.st-phrase-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  color: var(--cream);
-  font-size: 0.85rem;
-}
-
-.st-phrase-input {
-  width: 7rem;
-}
-
-.st-phrase-wave {
-  min-height: 80px;
-  border: 1px solid #4a3a2a;
-  background: #1c1612;
-}
-
-.st-phrase-slice {
-  min-height: 2.5rem;
-  padding: 0.3rem 1rem;
-  border: 1px solid var(--candle);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--candle-soft);
-  font-family: var(--plain);
-  font-size: 0.95rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.st-phrase-note,
-.st-phrase-hint {
-  margin: 0;
-  color: var(--cream-dim);
-  font-size: 0.85rem;
-}
-
-.st-phrase-error {
-  min-height: 1.4em;
-  margin: 0;
-  color: #ffb3a7;
-  font-size: 0.9rem;
-}
-
-/* The offering link */
-.st-offering {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-}
-
-.st-offer {
-  display: inline-block;
-  padding: 0.7rem 2rem;
-  border: 1px solid var(--candle);
-  border-radius: 3px;
-  background: linear-gradient(180deg, #ffc56e, var(--candle));
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 1.2rem;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  box-shadow: 0 0 18px rgba(255, 179, 71, 0.35);
-  cursor: pointer;
-}
-
-.st-offer-note {
-  margin: 0;
-  color: var(--cream-dim);
-  font-size: 0.85rem;
-}
-
-/* ── Reduced motion: ribbons fade in without rising (200 ms at most), the lamp hangs still ── */
+/* ── Reduced motion: base.css stops the lamp flicker ── */
 
 @media (prefers-reduced-motion: reduce) {
-  .st-lamp {
+  .st-lamp-glow {
     animation: none;
   }
-  .st-ribbon {
-    animation: ribbon-fade 200ms ease both;
-    animation-delay: 0s;
-    transition: none;
-  }
-  .st-pad:active:not(:disabled) {
-    transform: none;
-  }
 }
 
-@keyframes ribbon-fade {
-  from {
-    opacity: 0;
-  }
-}
+/* ── Below 1024 px: one column ── */
 
-/* ── Phone width: the table can be desktop-first, but nothing breaks ── */
-
-@media (max-width: 40rem) {
+@media (max-width: 1023px) {
   .st-desk {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "failed"
-      "steps"
-      "phrase"
-      "pads"
-      "dial"
-      "offer";
   }
-  .st-grid-scroll {
-    overflow-x: auto;
-  }
-  .st-grid {
-    min-width: 30rem;
-  }
-  .st-grid-row {
-    grid-template-columns: 3.6rem minmax(0, 1fr);
-  }
-  .st-grid-label {
-    font-size: 0.75rem;
-  }
-  .st-table {
-    padding: 12% 6% 8%;
-  }
-  .st-ribbon-name {
-    font-size: 1.05rem;
-  }
-  /* The ribbon ends in a curve, so keep the buttons well inside it and make them smaller. */
-  .st-ribbon {
-    padding: 0.3rem 1rem 0.3rem 1rem;
-    gap: 0.2rem 0.5rem;
-  }
-  .st-ribbon .st-toggle {
-    min-width: 2.75rem;
-    padding: 0.15rem 0.5rem;
-    font-size: 0.8rem;
-  }
-  .st-ribbon-buttons {
-    gap: 0.25rem;
+  .st-offer {
+    margin-left: 0;
   }
 }

@@ -1,0 +1,102 @@
+/* Lanes: tokens only. See Lanes.tsx for the shared waveform column contract. */
+
+.lanes {
+  --lanes-head-w: 256px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: var(--lanes-head-w) minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--lane-glow, var(--parchment-dim));
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+
+.lane-quiet,
+.lane-unavailable,
+.lane-greyed {
+  background: var(--surface-1);
+  color: var(--parchment-dim);
+}
+
+.lane-unavailable {
+  border-style: dashed;
+}
+
+.lane-greyed {
+  border-color: var(--parchment-dim);
+  border-style: dashed;
+}
+
+.lane-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+}
+
+.lane-name {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  color: var(--lane-glow, var(--parchment));
+}
+
+.lane-greyed .lane-name {
+  color: var(--parchment-dim);
+}
+
+.lane-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.lane-volume {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--lane-glow, var(--amber));
+}
+
+.lane-greyed-note {
+  font-size: var(--text-small);
+  color: var(--parchment-dim);
+}
+
+.lane-wave {
+  position: relative;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-1) 0;
+}
+
+.lane-wave-draw {
+  width: 100%;
+  min-height: 64px;
+}
+
+.lane-wave-empty {
+  background: transparent;
+}
+
+.lanes-wave-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--lanes-head-w);
+  right: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .lanes {
+    --lanes-head-w: 168px;
+  }
+}

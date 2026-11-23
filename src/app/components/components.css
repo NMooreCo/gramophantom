@@ -1,0 +1,215 @@
+/* Shared components: sleeve, spirit badge, announcer. Tokens only. */
+
+.sleeve {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 200 / 220;
+  overflow: hidden;
+  background: var(--parchment);
+  color: var(--ink);
+  border: 1px solid var(--surface-3);
+  border-radius: var(--radius-1);
+  box-shadow: var(--shadow-1);
+  container-type: inline-size;
+}
+
+.sleeve-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sleeve-pattern {
+  opacity: 0.35;
+}
+
+.sl-tint {
+  fill: var(--sleeve-tint, var(--crate-default));
+}
+
+.sl-line {
+  fill: none;
+  stroke: var(--sleeve-tint, var(--crate-default));
+  stroke-width: 3;
+}
+
+.sleeve .wax {
+  fill: var(--oxblood);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.sleeve .wax-ring,
+.sleeve .wax-mark {
+  fill: none;
+  stroke: var(--oxblood-text);
+  stroke-width: 1.5;
+}
+
+.sleeve-lettering {
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: var(--space-1);
+  padding: var(--space-1);
+  background: var(--parchment);
+  border-radius: var(--radius-1);
+  text-align: center;
+  font-family: var(--font-display);
+  color: var(--ink);
+}
+
+.sleeve-lettering p {
+  margin: 0;
+}
+
+.sleeve-title {
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.sleeve-artist {
+  font-size: var(--text-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sleeve-year {
+  font-size: var(--text-small);
+  letter-spacing: 0.12em;
+}
+
+.sleeve-sealed .sleeve-art {
+  filter: saturate(0.8) brightness(0.92);
+}
+
+.sleeve-tape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--space-6);
+  margin: 0;
+  padding: 0 var(--space-1);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sleeve-content-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 0 var(--space-1);
+  background: var(--oxblood);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+}
+
+.spirit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  border: 1px solid var(--badge-glow, var(--glow-fallback-0));
+  border-radius: var(--radius-1);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.spirit-dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: var(--badge-glow, var(--glow-fallback-0));
+  box-shadow: 0 0 8px var(--badge-glow, var(--glow-fallback-0));
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Mini player: fixed to the bottom; the root class below keeps content clear of it. */
+.mini-player {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--miniplayer-h);
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+  border-top: 1px solid var(--surface-3);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+}
+.mini-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-button,
+.mini-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-1);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mini-button {
+  background: var(--amber);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber);
+}
+.mini-open {
+  background: transparent;
+  color: var(--parchment);
+  border: 1px solid var(--parchment-dim);
+}
+
+.screen.has-miniplayer {
+  padding-bottom: calc(var(--miniplayer-h) + var(--space-1));
+}

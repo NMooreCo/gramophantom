@@ -42,7 +42,7 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          include: ["tests/rights/**/*.test.ts", "tests/catalog/**/*.test.ts", "tests/app/**/*.test.ts", ...NODE_WORKER_TESTS],
+          include: ["tests/rights/**/*.test.ts", "tests/catalog/**/*.test.ts", "tests/app/**/*.test.ts", "tests/app/**/*.test.tsx", ...NODE_WORKER_TESTS],
           exclude: WORKERD_CATALOG_TESTS,
         },
       },

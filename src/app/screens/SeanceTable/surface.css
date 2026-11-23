@@ -1,0 +1,57 @@
+/* Playhead overlay and lane surface. Tokens only. */
+
+.playhead-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+  will-change: transform;
+  /* Never a transition on transform: the line shows the transport position, with or without reduced motion. */
+  transition: none;
+}
+
+.playhead-overlay::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--amber);
+}
+
+.lane-surface {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.lane-surface:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: -3px;
+}
+
+.lane-region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--lane-glow);
+  opacity: 0.3;
+  border-left: 2px solid var(--lane-glow);
+  border-right: 2px solid var(--lane-glow);
+  pointer-events: none;
+}
+
+.lane-readout {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface-3);
+  color: var(--parchment);
+  font-size: var(--text-small);
+  border-radius: var(--radius-1);
+  pointer-events: none;
+}

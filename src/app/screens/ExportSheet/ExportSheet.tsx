@@ -1,17 +1,26 @@
-import { useCallback, useId, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import type { MouseEvent, ReactNode, RefObject, SyntheticEvent } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
-import { Dust } from "../../components/Dust.js";
-import { exportControl, exportOffer, exportReducer, initialExportState, ruleWords } from "../../lib/exportSheet.js";
-import type { ExportAction, ExportState, FileStatus } from "../../lib/exportSheet.js";
+import { dispatchRun, getRunView, resetRun, retryRun, startRun, subscribeRun } from "../../lib/exportRun.js";
+import {
+  cancelEffect,
+  exportControl,
+  exportOffer,
+  fileCount,
+  filePercent,
+  formatDuration,
+  formatSize,
+  ruleWords,
+  wavSeconds,
+} from "../../lib/exportSheet.js";
+import type { ExportState, FileStatus } from "../../lib/exportSheet.js";
 import { recordHash } from "../../lib/route.js";
 import { ribbonLabel } from "../../lib/seance.js";
 import { longDate, webUrl } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { ConfirmUs } from "./ConfirmUs.js";
-import { NOT_ON_TABLE, retryFile, runExport, save as saveFile } from "./runExport.js";
-import type { ExportDeps } from "./runExport.js";
+import { NOT_ON_TABLE } from "./runExport.js";
 import "../Turntable/turntable.css";
 import "./export.css";
 
@@ -32,6 +41,10 @@ export interface ExportSheetViewProps {
   onRetry: (id: string) => void;
   /** The "Leave an offering" control, where focus returns when the dialog closes. */
   offerRef?: RefObject<HTMLButtonElement | null>;
+  /** Closes the sheet (Escape, the close control, a click outside). */
+  onClose?: () => void;
+  /** Each working file's fraction 0 to 1, or null when its size is unknown. */
+  progress?: Readonly<Record<string, number | null>>;
 }
 
 export const NOT_SEPARATED =
@@ -54,6 +67,76 @@ function statusText(s: FileStatus): string {
   }
 }
 
+/** "Saving… 42%" while working, "Saved 100%" when done, and the plain status otherwise. */
+function progressText(s: FileStatus, fraction: number | null | undefined): string {
+  if (s.state === "failed" || s.state === "queued") return statusText(s);
+  const pct = filePercent(s, fraction);
+  return pct === null ? statusText(s) : `${statusText(s)} ${pct}%`;
+}
+
+const TITLE_ID = "ex-title";
+
+interface SheetProps {
+  /** Closes the sheet (back to the screen underneath). */
+  onClose?: () => void;
+  /** True while the US-use confirmation shows: Escape then dismisses only the confirmation. */
+  confirming?: boolean;
+  onDecline?: () => void;
+  children: ReactNode;
+}
+
+/**
+ * The shell: a modal <dialog> opened with showModal() on mount, which gives the focus trap, the inert
+ * background and the dialog role. A static render (no document) uses the `open` attribute instead.
+ */
+function Sheet({ onClose, confirming = false, onDecline, children }: SheetProps) {
+  const ref = useRef<HTMLDialogElement | null>(null);
+  const isStatic = typeof document === "undefined";
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  // Escape: while the confirmation shows, only it is dismissed; otherwise the sheet closes.
+  const onCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    e.preventDefault();
+    if (cancelEffect(confirming) === "decline") onDecline?.();
+    else onClose?.();
+  };
+
+  // A click on the dialog element itself (it has no padding) is a click outside the panel.
+  const onDialogClick = (e: MouseEvent<HTMLDialogElement>) => {
+    if (e.target === e.currentTarget && !confirming) onClose?.();
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      className="ex-sheet"
+      aria-labelledby={TITLE_ID}
+      open={isStatic}
+      onCancel={onCancel}
+      onClick={onDialogClick}
+    >
+      <div className="ex-body">
+        <header className="ex-head">
+          <h2 className="ex-title" id={TITLE_ID}>
+            Leave an offering
+          </h2>
+          <button type="button" className="ex-close" onClick={onClose}>
+            Close<span className="sr-only"> the offering sheet</span>
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
 export function ExportSheetView(props: ExportSheetViewProps) {
   const { answer, state } = props;
   const fallbackRef = useRef<HTMLButtonElement | null>(null);
@@ -71,24 +154,26 @@ export function ExportSheetView(props: ExportSheetViewProps) {
     offer.choices.length === 0
   ) {
     return (
-      <div className="ex-gone">
-        <p className="shop-note" role="status">
+      <Sheet onClose={props.onClose}>
+        <p className="ex-gone" role="status">
           {NOT_SEPARATED}
         </p>
-        <p>
-          <a className="back-link" href={recordHash(answer.record.id)}>
+        <p className="ex-back">
+          <a className="ex-link" href={recordHash(answer.record.id)}>
             <span aria-hidden="true">&larr; </span>Back to the turntable
           </a>
         </p>
-      </div>
+      </Sheet>
     );
   }
 
   if (!open || answer.kind !== "record") {
     return (
-      <p className="shop-note ex-gone" role="status">
-        {NOT_ON_TABLE}
-      </p>
+      <Sheet onClose={props.onClose}>
+        <p className="ex-gone" role="status">
+          {NOT_ON_TABLE}
+        </p>
+      </Sheet>
     );
   }
 
@@ -96,14 +181,12 @@ export function ExportSheetView(props: ExportSheetViewProps) {
   const control = exportControl(offer, state.selected);
   const busy = state.phase === "running";
   const entries = Object.entries(state.files);
+  const count = fileCount(state.files);
   const sourceUrl = webUrl(record.archiveCredit.url);
 
   return (
-    <article className="ex-sheet" aria-labelledby="ex-title">
-      <h1 className="tt-title" id="ex-title">
-        Leave an offering
-      </h1>
-      <p className="tt-artist">
+    <Sheet onClose={props.onClose} confirming={state.phase === "confirming"} onDecline={props.onDecline}>
+      <p className="ex-record">
         {record.artist}, <em>{record.title}</em>, {record.year}
       </p>
 
@@ -113,6 +196,9 @@ export function ExportSheetView(props: ExportSheetViewProps) {
           <label key={c.kind} className="ex-choice">
             <input type="checkbox" checked={state.selected.includes(c.kind)} onChange={() => props.onToggle(c.kind)} />
             <span className="ex-choice-name">{c.label}</span>
+            <span className="ex-choice-meta">
+              {formatDuration(wavSeconds(c.bytes))}, {formatSize(c.bytes)}
+            </span>
           </label>
         ))}
       </fieldset>
@@ -121,7 +207,7 @@ export function ExportSheetView(props: ExportSheetViewProps) {
         <button
           type="button"
           ref={offerRef}
-          className="summon ex-offer"
+          className="ex-offer"
           disabled={!control.enabled || busy}
           aria-describedby={control.hint === null ? undefined : hintId}
           onClick={props.onStart}
@@ -159,13 +245,18 @@ export function ExportSheetView(props: ExportSheetViewProps) {
         {record.rights !== undefined ? <p>Free in the US from {longDate(record.rights.freeOn ?? record.rights.evaluatedOn)}.</p> : null}
       </section>
 
-      <ul className="ex-files" aria-live="polite" aria-label="Files">
+      {entries.length > 0 ? (
+        <p className="ex-count">
+          {count.done} of {count.total} files done
+        </p>
+      ) : null}
+      <ul className="ex-files" aria-label="Files">
         {entries.map(([id, s]) => (
           <li key={id} className={`ex-file ex-file-${s.state}`}>
             <span className="ex-file-name">{fileLabel(id)}</span>
-            <span className="ex-file-state">{statusText(s)}</span>
+            <span className="ex-file-state">{progressText(s, props.progress?.[id])}</span>
             {s.state === "failed" && s.retry ? (
-              <button type="button" className="link-button ex-retry" onClick={() => props.onRetry(id)}>
+              <button type="button" className="ex-retry" onClick={() => props.onRetry(id)}>
                 Retry<span className="sr-only"> {fileLabel(id)}</span>
               </button>
             ) : null}
@@ -179,7 +270,7 @@ export function ExportSheetView(props: ExportSheetViewProps) {
         onDecline={props.onDecline}
         returnFocusRef={offerRef}
       />
-    </article>
+    </Sheet>
   );
 }
 
@@ -192,82 +283,62 @@ async function loadAnswer(id: string, signal: AbortSignal): Promise<LoadedAnswer
   }
 }
 
-export function ExportSheet({ id }: { id: string }) {
+/** The sheet over its base screen. `onClose` sets the address back to the base route. */
+export function ExportSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { result, load } = useLoad((signal) => loadAnswer(id, signal), true);
 
+  if (result.state === "ready") return <Loaded answer={result.value} onClose={onClose} />;
+
   return (
-    <div className="shop turntable export">
-      <Dust />
-      <header className="tt-bar">
-        <a className="back-link" href={recordHash(id)}>
-          <span aria-hidden="true">&larr; </span>Back to the turntable
-        </a>
-      </header>
-      <main className="tt-main">
-        {result.state === "loading" || result.state === "idle" ? (
-          <p className="shop-note" role="status">
-            Setting out the offering plate…
-          </p>
-        ) : null}
-        {result.state === "error" ? (
-          <p className="shop-note" role="alert">
-            The shop could not be reached.{" "}
-            <button type="button" className="link-button" onClick={load}>
-              Try again
-            </button>
-          </p>
-        ) : null}
-        {result.state === "ready" ? <Loaded answer={result.value} /> : null}
-      </main>
-      <footer className="shop-foot">
-        <p>This is our reading of US law, not legal advice.</p>
-      </footer>
-    </div>
+    <Sheet onClose={onClose}>
+      {result.state === "error" ? (
+        <p className="ex-status" role="alert">
+          The shop could not be reached.{" "}
+          <button type="button" className="ex-again" onClick={load}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p className="ex-status" role="status">
+          Setting out the offering plate…
+        </p>
+      )}
+    </Sheet>
   );
 }
 
-function Loaded({ answer }: { answer: LoadedAnswer }) {
-  const [state, setState] = useState<ExportState>(initialExportState);
-  const live = useRef<ExportState>(initialExportState);
+function Loaded({ answer, onClose }: { answer: LoadedAnswer; onClose: () => void }) {
   const offerRef = useRef<HTMLButtonElement | null>(null);
-
-  const dispatch = useCallback((action: ExportAction) => {
-    live.current = exportReducer(live.current, action);
-    setState(live.current);
-  }, []);
-
   const offer = useMemo(() => exportOffer(answer), [answer]);
+  const rid = answer.kind === "record" ? answer.record.id : "";
 
-  const deps = (): ExportDeps | null => {
-    if (answer.kind !== "record") return null;
-    const { record } = answer;
-    return {
-      record: { id: record.id, artist: record.artist, title: record.title, year: record.year },
-      choices: offer.choices.filter((c) => live.current.selected.includes(c.kind)),
-      getState: () => live.current,
-      dispatch,
-      fetchProvenance: (rid) => api.provenance(rid),
-      fetchStem: (url) => api.file(url),
-      save: saveFile,
-    };
-  };
+  // The export lives in the controller, so it keeps running when this sheet closes and is shown again on reopening.
+  const view = useSyncExternalStore(subscribeRun, () => getRunView(rid), () => getRunView(rid));
+
+  useEffect(() => {
+    if (getRunView(rid).state.phase === "refused") resetRun(rid);
+  }, [rid]);
+
+  const record =
+    answer.kind === "record"
+      ? { id: answer.record.id, artist: answer.record.artist, title: answer.record.title, year: answer.record.year }
+      : null;
 
   return (
     <ExportSheetView
       answer={answer}
-      state={state}
+      state={view.state}
+      progress={view.progress}
       offerRef={offerRef}
-      onToggle={(kind) => dispatch({ type: "toggle", kind })}
-      onStart={() => dispatch({ type: "start" })}
-      onDecline={() => dispatch({ type: "decline" })}
+      onClose={onClose}
+      onToggle={(kind) => dispatchRun(rid, { type: "toggle", kind })}
+      onStart={() => dispatchRun(rid, { type: "start" })}
+      onDecline={() => dispatchRun(rid, { type: "decline" })}
       onConfirm={() => {
-        dispatch({ type: "confirm" });
-        const d = deps();
-        if (d) void runExport(d);
+        if (record) void startRun(record, offer.choices);
       }}
-      onRetry={(rid) => {
-        const d = deps();
-        if (d) void retryFile(d, rid);
+      onRetry={(fileId) => {
+        if (record) void retryRun(record, offer.choices, fileId);
       }}
     />
   );

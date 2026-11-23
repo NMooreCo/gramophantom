@@ -1,0 +1,196 @@
+// The transport bar: play and stop, session tempo (field, nudges, tap), loop, master volume and the
+// offering link. Presentational: everything arrives as props and leaves through callbacks, so it
+// renders statically. The engine behind the callbacks is useTable's.
+
+import { useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { addTap, tapTempo } from "../../audio/taptempo.js";
+import { DEFAULT_SESSION_TEMPO, SESSION_MAX, SESSION_MIN, clampSessionTempo, parseSessionTempo } from "../../audio/tempo.js";
+import { setOpener } from "../../lib/overlay.js";
+import { exportHash } from "../../lib/route.js";
+
+export interface TransportBarProps {
+  /** The engine is ready; every control but the offering link is disabled until then. */
+  ready: boolean;
+  playing: boolean;
+  /** Session tempo in BPM. */
+  tempo?: number;
+  loop: boolean;
+  /** Master volume, 0 to 1. */
+  volume: number;
+  onPlay: () => void;
+  onStop: () => void;
+  onTempo: (bpm: number) => void;
+  onLoop: (on: boolean) => void;
+  onVolume: (volume: number) => void;
+  /** The record the offering link is for. Absent or not cleared: no link. */
+  recordId?: string | undefined;
+  cleared: boolean;
+}
+
+/** The tempo one nudge leads to, or null when the value would not change (at the range edge). */
+export function nudgedTempo(tempo: number, delta: 1 | -1): number | null {
+  const next = clampSessionTempo(tempo + delta);
+  return next === clampSessionTempo(tempo) ? null : next;
+}
+
+export function TransportBar({
+  ready,
+  playing,
+  tempo = DEFAULT_SESSION_TEMPO,
+  loop,
+  volume,
+  onPlay,
+  onStop,
+  onTempo,
+  onLoop,
+  onVolume,
+  recordId,
+  cleared,
+}: TransportBarProps) {
+  const inputId = useId();
+  const noteId = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const [note, setNote] = useState("");
+  const taps = useRef<number[]>([]);
+
+  function commit(): void {
+    if (draft === null) return;
+    const parsed = parseSessionTempo(draft);
+    if (!parsed.ok) {
+      setInvalid(true);
+      setNote("That is not a tempo.");
+    } else {
+      setInvalid(false);
+      setNote(
+        parsed.clamped
+          ? parsed.value === SESSION_MAX
+            ? `Set to ${SESSION_MAX}, the table's top tempo`
+            : `Set to ${SESSION_MIN}, the table's bottom tempo`
+          : "",
+      );
+      onTempo(parsed.value);
+    }
+    setDraft(null);
+  }
+
+  function nudge(delta: 1 | -1): void {
+    setDraft(null);
+    setInvalid(false);
+    setNote("");
+    const next = nudgedTempo(tempo, delta);
+    if (next !== null) onTempo(next);
+  }
+
+  function tap(): void {
+    taps.current = addTap(taps.current, performance.now());
+    const bpm = tapTempo(taps.current);
+    if (bpm !== null) {
+      setDraft(null);
+      setInvalid(false);
+      setNote("");
+      onTempo(bpm);
+    }
+  }
+
+  const volumePercent = Math.round(Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 1)) * 100);
+
+  return (
+    <div className="st-transport" role="group" aria-label="Transport">
+      <button
+        type="button"
+        className="st-play"
+        disabled={!ready}
+        onClick={playing ? onStop : onPlay}
+      >
+        {playing ? "Stop" : "Play"}
+      </button>
+
+      <form
+        className="st-tempo"
+        noValidate
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          commit();
+        }}
+      >
+        <label className="st-tempo-label" htmlFor={inputId}>
+          Tempo (BPM)
+        </label>
+        <button
+          type="button"
+          className="st-nudge"
+          aria-label="Decrease tempo by 1 BPM"
+          disabled={!ready}
+          onClick={() => nudge(-1)}
+        >
+          <span aria-hidden="true">&minus;</span>
+        </button>
+        <input
+          id={inputId}
+          className="st-tempo-input"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          disabled={!ready}
+          value={draft ?? String(tempo)}
+          aria-invalid={invalid}
+          aria-describedby={noteId}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+        />
+        <button
+          type="button"
+          className="st-nudge"
+          aria-label="Increase tempo by 1 BPM"
+          disabled={!ready}
+          onClick={() => nudge(1)}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+        <button type="button" className="st-tap" disabled={!ready} onClick={tap}>
+          Tap tempo
+        </button>
+        <span id={noteId} className="st-tempo-note" aria-live="polite">
+          {note}
+        </span>
+      </form>
+
+      <button
+        type="button"
+        className="st-loop"
+        aria-pressed={loop}
+        disabled={!ready}
+        onClick={() => onLoop(!loop)}
+      >
+        Loop
+      </button>
+
+      <label className="st-volume">
+        <span className="st-volume-label">Master volume</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={volumePercent}
+          disabled={!ready}
+          aria-label="Master volume"
+          aria-valuetext={`${volumePercent} percent`}
+          onChange={(e) => onVolume(Number(e.target.value) / 100)}
+        />
+      </label>
+
+      {cleared && recordId !== undefined ? (
+        <a
+          className="st-offer"
+          href={exportHash(recordId)}
+          onClick={(e) => setOpener({ element: e.currentTarget, id: recordId })}
+        >
+          Leave an offering
+        </a>
+      ) : null}
+    </div>
+  );
+}

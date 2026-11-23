@@ -7,12 +7,14 @@ import { calendarToText } from "./d1-mapping.js";
 import type { Policy } from "./policy.js";
 import { CRATE_NAMES, CRATES } from "./types.js";
 import type { CalendarDate } from "../rights/index.js";
+import { parseStemKind } from "./types.js";
 import type {
   Crate,
   CrateSummary,
   Decoded,
   ListItem,
   SideAssessment,
+  StemRow,
   StoredDisc,
   StoredSide,
 } from "./types.js";
@@ -111,4 +113,31 @@ export function arrivals(sides: readonly AssessedSide[], year: number): ListItem
       return f.year === year && f.month === 1 && f.day === 1;
     }),
   );
+}
+
+/**
+ * The separable kinds that were withheld and have no published row, as `{ kind }` only.
+ * Order: voice, band, then instruments in row order. Reads only `status` and `kind`.
+ */
+export function withheldListing(rows: readonly StemRow[]): { kind: string }[] {
+  const published = new Set<string>();
+  for (const row of rows) {
+    if (row.status === "published") published.add(row.kind);
+  }
+  const seen = new Set<string>();
+  const instruments: string[] = [];
+  for (const row of rows) {
+    if (row.status !== "withheld") continue;
+    const kind = parseStemKind(row.kind);
+    if (kind === null) continue;
+    if (kind !== "voice" && kind !== "band" && !kind.startsWith("instrument-")) continue;
+    if (published.has(kind) || seen.has(kind)) continue;
+    seen.add(kind);
+    if (kind.startsWith("instrument-")) instruments.push(kind);
+  }
+  const out: { kind: string }[] = [];
+  if (seen.has("voice")) out.push({ kind: "voice" });
+  if (seen.has("band")) out.push({ kind: "band" });
+  for (const kind of instruments) out.push({ kind });
+  return out;
 }
