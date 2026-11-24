@@ -11,14 +11,21 @@ owner approved in `pipeline/review/decisions.json`, each in the rendering the ow
 the scorer said (see `review_gate.select_for_publish`). Rejected and undecided stems are left out.
 Nothing is ever withdrawn from the catalog by this command.
 
-Exit codes: 0 published (or nothing to publish); 1 a refusal or a failure; 3 bad argument,
-Settings or decisions file.
+`--side <side-id>` (repeatable, only with `--require-review`) narrows the reviewed manifest to the
+approved stems of the named sides. Every other side is ignored: it is not read for decisions and
+not reported as left out. A side id with no `pipeline/work/<side>/state.json` (or one that is not a
+plain id) is a bad argument, and so is `--side` without `--require-review`; in both cases nothing is
+published and the Runner is never built or called.
+
+Exit codes: 0 published (or nothing to publish); 1 a refusal or a failure; 3 bad argument
+(including `--side` without `--require-review` or with an unknown side), Settings or decisions file.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,7 +37,12 @@ from . import store
 from .catalog_runner import PublishResult, Runner
 
 PIPELINE_ROOT = Path(__file__).resolve().parent
-USAGE = "usage: python -m pipeline.publish [--require-review] [--settings <path>]"
+USAGE = (
+    "usage: python -m pipeline.publish [--require-review [--side <side-id> ...]] [--settings <path>]\n"
+    "  --side <side-id>  publish only the approved stems of this side (repeatable; needs --require-review)"
+)
+
+_SIDE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 ERR_CHANGED = manifest_out.ERR_CHANGED
 ERR_MISSING = manifest_out.ERR_MISSING
@@ -153,10 +165,24 @@ def publish_local(
     runner: Any = None,
     now: Optional[datetime] = None,
     out: Any = print,
+    sides: Optional[Sequence[str]] = None,
 ) -> int:
-    """Build the manifest, publish it to the local catalog and (default mode) mark the stems sent."""
+    """Build the manifest, publish it to the local catalog and (default mode) mark the stems sent.
+
+    `sides` (reviewed mode only) limits the manifest to those sides; any other side is ignored."""
     repo_root = root.parent
     states = all_states(root)
+    if sides:
+        if not require_review:
+            print("pipeline: --side needs --require-review; nothing was published", file=sys.stderr)
+            return 3
+        wanted = list(dict.fromkeys(sides))
+        have = {s.side for s in states}
+        unknown = [s for s in wanted if not _SIDE_ID.match(s) or not (root / "work" / s / "state.json").is_file() or s not in have]
+        if unknown:
+            print(f"pipeline: unknown side {', '.join(unknown)} (no readable pipeline/work/<side>/state.json); nothing was published", file=sys.stderr)
+            return 3
+        states = [s for s in states if s.side in set(wanted)]
     stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     folder = store.runs_dir(root, stamp.date())
     name = f"publish-{stamp.strftime('%H%M%S')}{'-reviewed' if require_review else ''}.manifest.json"
@@ -213,10 +239,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="python -m pipeline.publish", add_help=False, allow_abbrev=False)
     p.add_argument("--require-review", action="store_true")
     p.add_argument("--settings", default=None)
+    p.add_argument("--side", action="append", default=None)
     try:
         args = p.parse_args(list(sys.argv[1:] if argv is None else argv))
     except SystemExit:
         print(USAGE, file=sys.stderr)
+        return 3
+    if args.side and not args.require_review:
+        print("pipeline: --side needs --require-review; nothing was published", file=sys.stderr)
         return 3
     try:
         settings = settings_mod.load(args.settings)
@@ -224,7 +254,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for line in exc.messages:
             print(line, file=sys.stderr)
         return 3
-    return publish_local(settings, require_review=bool(args.require_review))
+    return publish_local(settings, require_review=bool(args.require_review), sides=args.side)
 
 
 if __name__ == "__main__":

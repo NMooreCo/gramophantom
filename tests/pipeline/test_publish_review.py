@@ -18,13 +18,14 @@ def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def make_world(tmp_path: Path):
+def make_world(tmp_path: Path, side: str = SIDE):
     """A Side with five stems: voice and band published by the scorer, cornet withheld, piano rejected
-    earlier, tuba published. Voice and band also have a restored rendering."""
+    earlier, tuba published. Voice and band also have a restored rendering. Call again with another
+    `side` to add a second Side under the same pipeline root."""
     root = tmp_path / "pipeline"
-    work = store.work_dir(root, SIDE)
+    work = store.work_dir(root, side)
     work.mkdir(parents=True)
-    state = store.SideState(side=SIDE, original_sha256="0" * 64, source_url="https://example.invalid/a", finished=True)
+    state = store.SideState(side=side, original_sha256="0" * 64, source_url="https://example.invalid/a", finished=True)
     statuses = {"voice": "published", "band": "published", "instrument-cornet": "withheld", "instrument-piano": "rejected", "instrument-tuba": "published"}
     for kind, status in statuses.items():
         files = {}
@@ -46,7 +47,7 @@ def make_world(tmp_path: Path):
             (work / "versions" / "restored" / f"{kind}.{fmt}").write_bytes(data)
             info["files"][fmt] = {"sha256": _sha(data), "bytes": len(data)}
         rec[kind] = {"restored": info}
-    versions.save(root, SIDE, rec)
+    versions.save(root, side, rec)
     store.save_side_state(root, state)
     return root, state
 
@@ -160,3 +161,90 @@ def test_there_is_no_remote_flag_anywhere_in_the_new_commands() -> None:
     for mod in (publish_mod, remaster):
         src = Path(mod.__file__).read_text(encoding="utf-8")
         assert 'add_argument("--remote"' not in src
+
+
+# --- `--side`: a one-record (or few-record) reviewed publish -----------------------------------------
+
+SIDE_B = "side-b"
+SIDE_C = "side-c"
+
+
+def approve_voice_everywhere(root: Path, *sides: str) -> None:
+    for s in sides:
+        rg.record_decision(root / "review" / "decisions.json", rg.ReviewDecision(s, "voice", "approve", "raw", "good"))
+
+
+def sent_sides(runner: FakeRunner) -> set[str]:
+    sent = json.loads(Path(runner.manifests[0]).read_text(encoding="utf-8"))
+    return {f["side"] for f in sent["files"]}
+
+
+def test_side_limits_the_manifest_to_that_side_and_ignores_the_others_silently(tmp_path: Path) -> None:
+    root, _ = make_world(tmp_path)
+    make_world(tmp_path, SIDE_B)
+    approve_voice_everywhere(root, SIDE, SIDE_B)
+    # side-b's file changed after review: if it were looked at it would be reported as left out
+    (store.work_dir(root, SIDE_B) / "voice.wav").write_bytes(b"changed")
+    runner, lines = FakeRunner(), []
+    code = publish_mod.publish_local(fake_settings(tmp_path), require_review=True, root=root, runner=runner, out=lines.append, sides=[SIDE])
+    assert code == 0 and len(runner.manifests) == 1
+    assert sent_sides(runner) == {SIDE}
+    assert not any(SIDE_B in line for line in lines)  # not published, not reported as left out
+
+
+def test_two_side_flags_publish_both_sides_and_not_a_third(tmp_path: Path) -> None:
+    root, _ = make_world(tmp_path)
+    make_world(tmp_path, SIDE_B)
+    make_world(tmp_path, SIDE_C)
+    approve_voice_everywhere(root, SIDE, SIDE_B, SIDE_C)
+    runner = FakeRunner()
+    code = publish_mod.publish_local(fake_settings(tmp_path), require_review=True, root=root, runner=runner, out=lambda _l: None, sides=[SIDE_B, SIDE, SIDE_B])
+    assert code == 0 and sent_sides(runner) == {SIDE, SIDE_B}
+
+
+def test_side_flags_are_parsed_from_the_command_line(tmp_path: Path, monkeypatch) -> None:
+    seen: dict = {}
+
+    def fake_publish_local(settings, **kw):
+        seen.update(kw)
+        return 0
+
+    monkeypatch.setattr(publish_mod.settings_mod, "load", lambda _p: object())
+    monkeypatch.setattr(publish_mod, "publish_local", fake_publish_local)
+    assert publish_mod.main(["--require-review", "--side", "a", "--side", "b"]) == 0
+    assert seen["sides"] == ["a", "b"] and seen["require_review"] is True
+
+
+def test_side_without_require_review_is_exit_3_and_nothing_runs(tmp_path: Path, monkeypatch, capsys) -> None:
+    root, _ = make_world(tmp_path)
+    called: list = []
+    monkeypatch.setattr(publish_mod, "Runner", lambda *a, **k: called.append("runner"))
+    assert publish_mod.main(["--side", SIDE]) == 3
+    err = capsys.readouterr().err
+    assert "--side needs --require-review" in err
+    # the same refusal from the function itself, with a runner that must not be called
+    runner = FakeRunner()
+    code = publish_mod.publish_local(fake_settings(tmp_path), require_review=False, root=root, runner=runner, out=lambda _l: None, sides=[SIDE])
+    assert code == 3 and runner.manifests == [] and called == []
+    assert store.load_side_state(root, SIDE).confirmed is False
+
+
+def test_an_unknown_side_is_exit_3_and_the_runner_is_never_called(tmp_path: Path, capsys) -> None:
+    root, _ = make_world(tmp_path)
+    approve_voice_everywhere(root, SIDE)
+    for bad in (["no-such-side"], [SIDE, "no-such-side"], ["../escape"], [""]):
+        runner = FakeRunner()
+        code = publish_mod.publish_local(fake_settings(tmp_path), require_review=True, root=root, runner=runner, out=lambda _l: None, sides=bad)
+        assert code == 3 and runner.manifests == [], bad
+    assert "unknown side" in capsys.readouterr().err
+    assert not (root / "runs").exists() or not list((root / "runs").rglob("*.manifest.json"))
+
+
+def test_without_side_every_side_is_still_considered(tmp_path: Path) -> None:
+    root, _ = make_world(tmp_path)
+    make_world(tmp_path, SIDE_B)
+    approve_voice_everywhere(root, SIDE, SIDE_B)
+    runner = FakeRunner()
+    code = publish_mod.publish_local(fake_settings(tmp_path), require_review=True, root=root, runner=runner, out=lambda _l: None)
+    assert code == 0 and sent_sides(runner) == {SIDE, SIDE_B}
+    assert "--side" in publish_mod.USAGE and "--remote" not in publish_mod.USAGE
