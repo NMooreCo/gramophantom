@@ -90,6 +90,34 @@ describe("the turntable title block", () => {
   });
 });
 
+describe("the Why it's free card", () => {
+  const item = { url: "https://example.org/a", quote: "RAW OCR TEXT", kind: "newspaper ads" };
+  const proven: RecordDetail = {
+    ...withStems,
+    rights: { rule: { recording: "1923-1946", song: "song-term" }, freeOn: "2026-01-01", reason: "Cleared: recording free on 2026-01-01, song free on 2017-01-01.", evaluatedOn: "2026-11-23" },
+    evidence: { issue: { items: [item], notes: null }, song: { items: [item], notes: null, composers: [] } },
+  };
+
+  it("opens with a short summary and keeps the evidence behind a collapsed, labelled button", () => {
+    const out = deck(proven);
+    expect(out).toContain("Published in the US in 1925. Public domain in the US since January 1, 2026.");
+    expect(out).toMatch(/<button[^>]*class="why-disclosure"[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+"[^>]*>Show the evidence<\/button>/);
+    expect(out).toMatch(/<div id="[^"]+" class="why-evidence-panel" hidden="">/);
+  });
+
+  it("passes the accessibility scan", () => {
+    expect(scanMarkup(deck(proven))).toEqual([]);
+  });
+
+  it("shows each player as name, then instrument, and the label and number once", () => {
+    const out = deck({ ...proven, sleeve: { ...proven.sleeve, label: "Columbia", catalogNumber: "Columbia 1234", personnel: ["Horace Holmes (instrumentalist : cornet)"] } });
+    expect(out).toContain("<li>Horace Holmes, cornet</li>");
+    expect(out).not.toContain("instrumentalist");
+    expect(out).not.toContain("Columbia, Columbia");
+    expect(out).toContain(">Columbia 1234<");
+  });
+});
+
 describe("the turntable accessibility scan", () => {
   it.each([
     ["with stems", withStems],

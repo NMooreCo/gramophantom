@@ -10,7 +10,7 @@ import { SpiritBadge } from "../../components/SpiritBadge.js";
 import { preview } from "../../engine/preview.js";
 import { allPressed, listRecords, pressChip } from "../../lib/chips.js";
 import type { ChipPress, ChipRecord, ChipState, StemChip } from "../../lib/chips.js";
-import { countdown, nextUnlockMs } from "../../lib/countdown.js";
+import { classHeading, classYear, countdown, nextUnlockMs } from "../../lib/countdown.js";
 import { FEATURED_SIDE_IDS, pickFeatured } from "../../lib/featured.js";
 import { FLOOR_HASH, recordHash, seanceHash } from "../../lib/route.js";
 import { MAX_QUERY_UNITS, normalizeQuery } from "../../lib/search.js";
@@ -451,6 +451,11 @@ export function ShopFloorView(props: ShopFloorViewProps) {
     arrivalYear,
   );
   const unlockDate = isoOf(unlockAt);
+  // The class is named by its recording year (1926 unlocks on January 1, 2027), not by the unlock year.
+  const recordingClass = classYear(
+    sealed.map((r) => r.year),
+    new Date(unlockAt).getUTCFullYear(),
+  );
   const moreSealed = Math.max(0, sealed.length - SEALED_SHOWN);
   const age = new Date().getUTCFullYear() - LAUNCH_YEAR;
   const freeSince = longDate(`${LAUNCH_YEAR + 101}-01-01`);
@@ -560,9 +565,9 @@ export function ShopFloorView(props: ShopFloorViewProps) {
             <div className="arriving-in">
               <div className="arriving-copy">
                 <h2 id="arr-h" className="band-title">
-                  The class of {arrivalYear} arrives on New Year&rsquo;s Day
+                  {classHeading(recordingClass)}
                 </h2>
-                <ArrivalCountdown targetMs={unlockAt} year={arrivalYear} />
+                <ArrivalCountdown targetMs={unlockAt} year={recordingClass} />
                 <p className="arriving-line">
                   {sealed.length} sealed {sealed.length === 1 ? "record unseals itself" : "records unseal themselves"} on {longDate(unlockDate)}, the day{" "}
                   {sealed.length === 1 ? "it turns" : "they turn"} free in the US. Nobody has to press a button.

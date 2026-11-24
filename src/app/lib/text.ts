@@ -31,6 +31,18 @@ export function playerCredit(entry: string): string {
 }
 
 /**
+ * The disc's label and catalogue number as one plain line, each said once: "Columbia 14093-D". A catalogue number
+ * that already starts with the label is not prefixed again; either part may be missing. Empty string when both are.
+ */
+export function discLine(label: string | null | undefined, catalogNumber: string | null | undefined): string {
+  const company = typeof label === "string" ? label.trim() : "";
+  const number = typeof catalogNumber === "string" ? catalogNumber.trim() : "";
+  if (number === "") return company;
+  if (company === "" || number.toLowerCase().startsWith(company.toLowerCase())) return number;
+  return `${company} ${number}`;
+}
+
+/**
  * The catalogue number alone: "Columbia 14093-D" with the label "Columbia" becomes "14093-D". A drawn label shows
  * only the number, never a label company's name (respect.md). Null when nothing is left.
  */

@@ -1,5 +1,5 @@
 import type { RecordDetail } from "../../api/index.js";
-import { longDate, webUrl } from "../../lib/text.js";
+import { discLine, longDate, playerCredit, webUrl } from "../../lib/text.js";
 
 // The sleeve's details card, below the waveform. The content note is shown in the title block, not
 // here. Everything comes from GET /api/records/:id; a field the
@@ -23,24 +23,23 @@ export function Details({ record }: { record: RecordDetail }) {
   const { sleeve } = record;
   const sealed = record.status === "arriving";
   const showPerformers = sleeve.performers !== "" && sleeve.performers !== record.artist;
-  const issue = [sleeve.label, sleeve.catalogNumber].filter((s): s is string => s !== null && s !== "").join(", ");
+  const issue = discLine(sleeve.label, sleeve.catalogNumber);
+  const players = sleeve.personnel.map(playerCredit).filter((p) => p !== "");
 
   return (
     <aside className="details" aria-label="About this record">
       <dl className="detail-list">
-        <Row term="Artist">{record.artist}</Row>
         {showPerformers ? <Row term="Performers">{sleeve.performers}</Row> : null}
-        {sleeve.personnel.length > 0 ? (
+        {players.length > 0 ? (
           <Row term="Players">
             <ul className="players">
-              {sleeve.personnel.map((p, i) => (
+              {players.map((p, i) => (
                 <li key={`${i}-${p}`}>{p}</li>
               ))}
             </ul>
           </Row>
         ) : null}
-        <Row term="Issued">{sleeve.year}</Row>
-        {sleeve.recorded !== null && sleeve.recorded !== "" ? <Row term="Recorded">{longDate(sleeve.recorded)}</Row> : null}
+        {sleeve.year !== record.year ? <Row term="Issued">{sleeve.year}</Row> : null}
         {issue !== "" ? <Row term="On the disc">{issue}</Row> : null}
         {sealed && record.freeOn !== undefined ? <Row term="Arrives">{longDate(record.freeOn)}</Row> : null}
         <Row term="Credit">{record.credit}</Row>

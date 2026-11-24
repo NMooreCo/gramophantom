@@ -90,3 +90,44 @@ describe("label and credit text", () => {
     expect(playerCredit("A. Player")).toBe("A. Player");
   });
 });
+
+describe("the countdown label names the recording year", () => {
+  it("1926 recordings unlock on January 1, 2027: the label says 1926, never 2027", async () => {
+    const { classYear, classHeading } = await import("../../../src/app/lib/countdown.js");
+    expect(classYear([1926, 1926, 1927], 2027)).toBe(1926);
+    expect(classYear([], 2027)).toBe(1926); // unlock year minus 101
+    expect(classYear([0, Number.NaN], 2027)).toBe(1926);
+    expect(classHeading(classYear([1926], 2027))).toBe("The class of 1926 arrives on New Year\u2019s Day");
+    expect(classHeading(classYear([1926], 2027))).not.toContain("2027");
+  });
+});
+
+describe("the Why it's free summary", () => {
+  it("is plain sentences from the record's year, the gate's free-on date and the stored evidence kind", async () => {
+    const { whySummary } = await import("../../../src/app/lib/whyFree.js");
+    const s = whySummary(
+      {
+        year: 1925,
+        rights: { rule: { recording: "1923-1946", song: "song-term" }, freeOn: "2026-01-01", reason: "r", evaluatedOn: "2026-11-23" },
+        evidence: {
+          issue: { items: [{ url: "https://example.org/a", quote: "q", kind: "newspaper ads" }], notes: null },
+          song: { items: [], notes: null, composers: [] },
+        },
+      },
+      (iso) => `D(${iso})`,
+    );
+    expect(s.sentences).toEqual(["Published in the US in 1925.", "Public domain in the US since D(2026-01-01)."]);
+    expect(s.source).toEqual({ kind: "newspaper ads", url: "https://example.org/a" });
+  });
+});
+
+describe("the disc line", () => {
+  it("says the label and the catalogue number once each", async () => {
+    const { discLine } = await import("../../../src/app/lib/text.js");
+    expect(discLine("Columbia", "Columbia 14093-D")).toBe("Columbia 14093-D");
+    expect(discLine("Columbia", "14093-D")).toBe("Columbia 14093-D");
+    expect(discLine(null, "14093-D")).toBe("14093-D");
+    expect(discLine("Columbia", null)).toBe("Columbia");
+    expect(discLine(null, null)).toBe("");
+  });
+});

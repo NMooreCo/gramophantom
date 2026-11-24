@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useRef } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
@@ -14,7 +14,7 @@ import { ribbonLabel } from "../../lib/seance.js";
 import { catalogNumberOnly, longDate, playerCredit, webUrl } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { spiritKinds } from "../../lib/useSpirits.js";
-import { whyFree } from "../../lib/whyFree.js";
+import { whyFree, whySummary } from "../../lib/whyFree.js";
 import type { WhyFreeBlock } from "../../lib/whyFree.js";
 import { sleeveSpec } from "../../lib/sleeve.js";
 import { Details } from "./Details.js";
@@ -48,6 +48,11 @@ async function fetchRecord(id: string, signal: AbortSignal): Promise<Fetched> {
     if (e instanceof ApiError && e.status === 404) return { kind: "missing" };
     throw e;
   }
+}
+
+/** The development readout shows only when the address has ?debug=1, so normal use and screenshots never see it. */
+function debugRequested(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1";
 }
 
 export function Turntable({ id }: { id: string }) {
@@ -135,7 +140,7 @@ function Deck({ record }: { record: RecordDetail }) {
       onLift={lift}
       onVersion={switchTake}
       dev={
-        DevReadout === null ? null : (
+        DevReadout === null || !debugRequested() ? null : (
           <Suspense fallback={null}>
             <DevReadout />
           </Suspense>
@@ -440,24 +445,58 @@ function WhyBlock({ block }: { block: WhyFreeBlock }) {
 
 /** "Why it's free": one block for the recording and one for the song, from stored evidence and the gate's own rule text. */
 function WhyFreeCard({ record }: { record: RecordDetail }) {
+  const [open, setOpen] = useState(false);
+  const evidenceId = useId();
   const why = whyFree(record);
   if (why === null) return null;
   const credit = record.archiveCredit;
   const creditHref = webUrl(credit.url);
+  const summary = whySummary(record, longDate);
+  const sourceHref = summary.source === null ? null : webUrl(summary.source.url);
   return (
     <section className="why-card" aria-labelledby="why-free-h">
       <h2 id="why-free-h" className="why-card-h">
         Why it&rsquo;s free
       </h2>
-      <div className="why-blocks">
-        <WhyBlock block={why.recording} />
-        <WhyBlock block={why.song} />
-      </div>
-      <p className="why-verdict">
-        {why.reason} Checked on {longDate(why.evaluatedOn)}. Our reading of US law, not legal advice.
+      <p className="why-summary">
+        {summary.sentences.join(" ")}
+        {summary.source !== null ? (
+          <>
+            {" "}
+            Source: {summary.source.kind}
+            {sourceHref !== null ? (
+              <>
+                {" ("}
+                <a href={sourceHref} rel="noreferrer">
+                  link
+                </a>
+                {")"}
+              </>
+            ) : null}
+            .
+          </>
+        ) : null}
       </p>
+      <button
+        type="button"
+        className="why-disclosure"
+        aria-expanded={open}
+        aria-controls={evidenceId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {open ? "Hide the evidence" : "Show the evidence"}
+      </button>
+      <div id={evidenceId} className="why-evidence-panel" hidden={!open}>
+        <div className="why-blocks">
+          <WhyBlock block={why.recording} />
+          <WhyBlock block={why.song} />
+        </div>
+        <p className="why-verdict">
+          {why.reason} Checked on {longDate(why.evaluatedOn)}.
+        </p>
+      </div>
       <p className="why-credit">
-        Audio:{" "}
+        Our reading of US law, not legal advice. Audio:{" "}
         {creditHref === null ? credit.text : <a href={creditHref}>{credit.text}</a>}. This proof goes into every download.
       </p>
     </section>

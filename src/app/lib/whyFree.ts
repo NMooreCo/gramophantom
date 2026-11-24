@@ -64,6 +64,26 @@ function ruleText(rule: string | null): string | null {
 }
 
 /** Null when the record has no rights block or no evidence block: the card is not drawn from nothing. */
+export interface WhySummary {
+  /** One to three plain sentences filled in from the record's own data. */
+  sentences: string[];
+  /** The first piece of issue evidence, for the "Source" line. */
+  source: { kind: string; url: string } | null;
+}
+
+/**
+ * The short summary shown before the evidence: where and when it was published, since when it is public domain in
+ * the US, and the source. The sentences are fixed templates filled with the record's year, the gate's free-on date
+ * and the stored evidence kind. Nothing here is written per record.
+ */
+export function whySummary(record: Pick<RecordDetail, "year" | "rights" | "evidence">, formatDate: (iso: string) => string): WhySummary {
+  const sentences: string[] = [record.year > 0 ? `Published in the US in ${record.year}.` : "Published in the US."];
+  const freeOn = record.rights?.freeOn ?? null;
+  if (freeOn !== null) sentences.push(`Public domain in the US since ${formatDate(freeOn)}.`);
+  const first = record.evidence?.issue.items[0];
+  return { sentences, source: first === undefined ? null : { kind: first.kind, url: first.url } };
+}
+
 export function whyFree(record: Pick<RecordDetail, "rights" | "evidence">): WhyFree | null {
   const { rights, evidence } = record;
   if (rights === undefined || evidence === undefined) return null;

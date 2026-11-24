@@ -139,3 +139,11 @@ describe("the search request", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the arriving band label", () => {
+  it("names the class by its recording year (1926), not the unlock year (2027)", () => {
+    const out = html();
+    expect(out).toContain("The class of 1926 arrives on New Year");
+    expect(out).not.toContain("The class of 2027");
+  });
+});

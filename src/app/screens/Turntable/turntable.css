@@ -474,6 +474,29 @@
   font-style: italic;
 }
 
+.why-summary {
+  margin: var(--space-1) 0 0;
+  color: var(--parchment-2);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.why-disclosure {
+  margin-top: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.why-disclosure:hover {
+  border-color: var(--amber);
+}
+
 .why-blocks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

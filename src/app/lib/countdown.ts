@@ -31,6 +31,21 @@ export function nextUnlockMs(freeOns: readonly string[], fallbackYear: number): 
   return times.length > 0 ? Math.min(...times) : arrivalTargetMs(fallbackYear);
 }
 
+/**
+ * The recording year of the class that unlocks next. A recording enters the US public domain on January 1 of its
+ * issue year plus 101, so the class that unlocks on January 1, 2027 is the class of 1926. The records' own issue
+ * years decide it (the earliest one); with none, it is the unlock year minus 101. Never the unlock year itself.
+ */
+export function classYear(issueYears: readonly number[], unlockYear: number): number {
+  const years = issueYears.filter((y) => Number.isInteger(y) && y > 0);
+  return years.length > 0 ? Math.min(...years) : unlockYear - 101;
+}
+
+/** The band's heading. `recordingYear` is the class's recording year (see classYear), not the unlock year. */
+export function classHeading(recordingYear: number): string {
+  return `The class of ${recordingYear} arrives on New Year\u2019s Day`;
+}
+
 export function countdown(nowMs: number, targetMs: number): Countdown {
   const left = targetMs - nowMs;
   if (!Number.isFinite(left) || left <= 0) {
