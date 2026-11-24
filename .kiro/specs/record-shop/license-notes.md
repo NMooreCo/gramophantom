@@ -32,3 +32,16 @@ The owner has accepted the sharp packages as a documented exception. `scripts/ch
 | `@img/sharp-wasm32` | `Apache-2.0 AND LGPL-3.0-or-later AND MIT` | accepted by owner: dev-time tooling via miniflare; not in the browser bundle |
 
 The script prints each allowed exception with its reason. If either license string changes, the package fails again. Any other package with GPL, LGPL or AGPL (including `tone` or `signalsmith-stretch` if they changed) still fails.
+
+## Typefaces, Look v2 (November 23, 2026)
+
+All four are SIL Open Font License 1.1, self-hosted from Fontsource packages (the packages' `license` field is OFL-1.1; `check:licenses` also reads each `LICENSE` file and prints "SIL Open Font License"). Fraunces was removed.
+
+| Role | Font | Package |
+| --- | --- | --- |
+| Display | Bodoni Moda (variable, upright and italic) | `@fontsource-variable/bodoni-moda@5.3.0` |
+| Labels | Big Shoulders Display 600 and 800 | `@fontsource/big-shoulders-display@5.3.0` |
+| Body | Atkinson Hyperlegible 400 and 700 | `@fontsource/atkinson-hyperlegible@5.3.0` |
+| Numbers | IBM Plex Mono 500 | `@fontsource/ibm-plex-mono@5.3.0` |
+
+`npm run check:licenses` lists all four as SIL Open Font License and still reports only the two accepted `sharp` exceptions.

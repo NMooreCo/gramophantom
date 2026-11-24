@@ -2,17 +2,20 @@ import type { CSSProperties } from "react";
 import type { ListItem } from "../api/index.js";
 import { sleeveSpec } from "../lib/sleeve.js";
 import { longDate } from "../lib/text.js";
+import { RecordLabel } from "./RecordLabel.js";
 import "./components.css";
 
-// One paper sleeve: an inline SVG pattern chosen by the record's id, tinted by the crate's colour
-// token, with the title, artist and year lettered on in HTML so long text can be cut with an
-// ellipsis. No photographs, logos or label artwork. A record that is still arriving keeps the
-// same sleeve, sealed with a wax dot and a tape band that carries its arrival date.
+// One paper sleeve, drawn in the browser: a faint pattern chosen by the record's id, a hole in the
+// middle that shows the record's label (the crate's colour, with the catalogue number and title), and
+// the record peeking out behind it. No photographs, logos or label artwork. A record that is still
+// arriving keeps the same paper but is sealed: a wax seal with its date, and no label or record.
 
 export interface SleeveProps {
   record: ListItem;
   /** The crate key, which chooses the colour. An unknown or empty key gives the default. */
   crate: string;
+  /** The catalogue number alone, without a label company's name. Absent until the record's detail is known. */
+  catalogNumber?: string | null | undefined;
 }
 
 function present(text: unknown): text is string {
@@ -26,6 +29,15 @@ export function sleeveLabel(record: ListItem): string {
   const base = parts.join(", ");
   if (record.status === "arriving" && record.freeOn !== undefined) return `${base}. Sealed sleeve, arrives ${longDate(record.freeOn)}`;
   return base;
+}
+
+/** "2027-01-01" as ["JAN 1", "2027"], for the lettering on the seal. */
+export function sealLines(freeOn: string): [string, string] | null {
+  const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(freeOn);
+  if (m === null) return null;
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const month = months[Number(m[2]) - 1];
+  return month === undefined ? null : [`${month} ${Number(m[3])}`, m[1] as string];
 }
 
 function Pattern({ n }: { n: number }) {
@@ -58,7 +70,7 @@ function Pattern({ n }: { n: number }) {
       return (
         <g className="sl-line">
           {[20, 44, 68, 92, 116, 140].map((r) => (
-            <circle key={r} cx="100" cy="90" r={r} />
+            <circle key={r} cx="100" cy="100" r={r} />
           ))}
         </g>
       );
@@ -74,7 +86,7 @@ function Pattern({ n }: { n: number }) {
       return (
         <g className="sl-line">
           {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <path key={i} d={`M${i * 25},0 V220 M0,${i * 25} H200`} />
+            <path key={i} d={`M${i * 25},0 V200 M0,${i * 25} H200`} />
           ))}
         </g>
       );
@@ -90,43 +102,44 @@ function Pattern({ n }: { n: number }) {
       return (
         <g className="sl-line">
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
-            <path key={i} d={`M100,90 L${100 + 160 * Math.cos((i * Math.PI) / 6)},${90 + 160 * Math.sin((i * Math.PI) / 6)}`} />
+            <path key={i} d={`M100,100 L${100 + 160 * Math.cos((i * Math.PI) / 6)},${100 + 160 * Math.sin((i * Math.PI) / 6)}`} />
           ))}
         </g>
       );
   }
 }
 
-export function Sleeve({ record, crate }: SleeveProps) {
+export function Sleeve({ record, crate, catalogNumber }: SleeveProps) {
   const sealed = record.status === "arriving";
   const spec = sleeveSpec(record.id, crate);
-  const hasYear = Number.isFinite(record.year) && record.year > 0;
   const style = { "--sleeve-tint": `var(--${spec.crateToken})` } as CSSProperties;
+  const seal = sealed && record.freeOn !== undefined ? sealLines(record.freeOn) : null;
 
   return (
     <figure role="img" aria-label={sleeveLabel(record)} className={`sleeve${sealed ? " sleeve-sealed" : ""}`} style={style}>
-      <svg className="sleeve-art" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-        <g className="sleeve-pattern" data-pattern={spec.pattern}>
-          <Pattern n={spec.pattern} />
-        </g>
-        {sealed ? (
-          <g transform="translate(100 62)">
-            <circle r="22" className="wax" />
-            <circle r="14" className="wax-ring" />
-            <path d="M-6,0 l4,5 8,-10" className="wax-mark" />
+      {sealed ? null : <div className="sleeve-disc" aria-hidden="true" />}
+      <div className="sleeve-paper" aria-hidden="true">
+        <svg className="sleeve-art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <g className="sleeve-pattern" data-pattern={spec.pattern}>
+            <Pattern n={spec.pattern} />
           </g>
-        ) : null}
-      </svg>
-      <div className="sleeve-lettering" aria-hidden="true">
-        {present(record.title) ? <p className="sleeve-title">{record.title}</p> : null}
-        {present(record.artist) ? <p className="sleeve-artist">{record.artist}</p> : null}
-        {hasYear ? <p className="sleeve-year">{record.year}</p> : null}
+        </svg>
+        {sealed ? (
+          <div className="sleeve-seal">
+            {seal !== null ? (
+              <>
+                <span>{seal[0]}</span>
+                <span>{seal[1]}</span>
+              </>
+            ) : null}
+          </div>
+        ) : (
+          <div className="sleeve-hole">
+            <RecordLabel catalogNumber={catalogNumber} title={record.title} />
+          </div>
+        )}
+        {!sealed && present(record.style) ? <span className="sleeve-crate">{record.style}</span> : null}
       </div>
-      {sealed && record.freeOn !== undefined ? (
-        <p className="sleeve-tape" aria-hidden="true">
-          {`Arrives ${longDate(record.freeOn)}`}
-        </p>
-      ) : null}
       {record.contentNote !== undefined ? <figcaption className="sleeve-note sleeve-content-note">{record.contentNote}</figcaption> : null}
     </figure>
   );

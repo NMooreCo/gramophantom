@@ -151,7 +151,7 @@ export function StepGrid({
                       onKeyDown={(e) => onKeyDown(e, v, s)}
                       onClick={() => onToggle(v, s)}
                     >
-                      <span aria-hidden="true">{on ? "\u2713" : ""}</span>
+                      <span className="sg-hole" aria-hidden="true" />
                     </button>
                   );
                 }),

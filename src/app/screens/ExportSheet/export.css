@@ -14,8 +14,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   border: 0;
-  border-left: 1px solid var(--surface-3);
-  background: var(--surface-1);
+  border-left: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, var(--brass-plate-top), var(--brass-plate-bottom));
   color: var(--parchment);
   font-family: var(--font-plain);
   line-height: var(--line-body);
@@ -54,10 +54,11 @@
 
 .ex-title {
   margin: 0;
-  color: var(--amber);
+  color: var(--parchment);
   font-family: var(--font-display);
   font-size: var(--text-h2);
-  font-weight: 400;
+  font-style: italic;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -81,8 +82,8 @@
 .ex-close {
   flex: none;
   padding: 0 var(--space-2);
-  border: 2px solid var(--parchment-dim);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
   background: transparent;
   color: var(--parchment);
 }
@@ -114,15 +115,16 @@
 .ex-choices {
   margin: 0 0 var(--space-3);
   padding: var(--space-1) var(--space-2) var(--space-2);
-  border: 1px solid var(--surface-3);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
 }
 
 .ex-choices legend {
   padding: 0 var(--space-1);
-  color: var(--amber);
+  color: var(--parchment);
   font-family: var(--font-display);
+  font-style: italic;
   font-size: var(--text-lead);
 }
 
@@ -144,9 +146,9 @@
   width: 44px;
   height: 44px;
   margin: 0;
-  border: 2px solid var(--parchment-dim);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
+  border: 2px solid var(--line-control);
+  border-radius: 10px;
+  background: var(--ink);
   appearance: none;
   cursor: pointer;
 }
@@ -190,16 +192,17 @@
 
 .ex-offer {
   padding: 0 var(--space-3);
-  border: 2px solid var(--amber);
-  border-radius: var(--radius-1);
+  min-height: 48px;
+  border: 1px solid var(--amber);
+  border-radius: var(--pill);
   background: var(--amber);
   color: var(--amber-ink);
   font-weight: 700;
 }
 
 .ex-offer:disabled {
-  border-color: var(--surface-3);
-  background: var(--surface-2);
+  border-color: var(--line-strong);
+  background: var(--surface-3);
   color: var(--parchment-dim);
   cursor: not-allowed;
 }
@@ -219,7 +222,7 @@
 .ex-credit {
   margin-top: var(--space-3);
   padding: var(--space-1) var(--space-2);
-  border-left: 3px solid var(--surface-3);
+  border-left: 3px solid var(--line-brass);
   color: var(--parchment);
 }
 
@@ -276,8 +279,8 @@
   box-sizing: border-box;
   width: min(512px, calc(100vw - var(--space-4)));
   padding: 0;
-  border: 1px solid var(--surface-3);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
   background: var(--surface-2);
   color: var(--parchment);
   box-shadow: var(--shadow-2);
@@ -294,10 +297,11 @@
 
 .confirm-us__title {
   margin: 0 0 var(--space-1);
-  color: var(--amber);
+  color: var(--parchment);
   font-family: var(--font-display);
   font-size: var(--text-h3);
-  font-weight: 400;
+  font-style: italic;
+  font-weight: 500;
 }
 
 .confirm-us__text {
@@ -317,20 +321,20 @@
   min-width: 44px;
   min-height: 44px;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-1);
+  border-radius: var(--pill);
   font: inherit;
   cursor: pointer;
 }
 
 .confirm-us__yes {
-  border: 2px solid var(--amber);
+  border: 1px solid var(--amber);
   background: var(--amber);
   color: var(--amber-ink);
   font-weight: 700;
 }
 
 .confirm-us__no {
-  border: 2px solid var(--parchment-dim);
+  border: 1px solid var(--line-control);
   background: transparent;
   color: var(--parchment);
 }

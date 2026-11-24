@@ -15,6 +15,8 @@ export interface WaveformStyle {
   progressColor?: string;
   cursorColor?: string;
   buckets?: number;
+  /** Draw rounded bars instead of a filled outline. */
+  bars?: boolean;
 }
 
 export interface WaveformHandle {
@@ -33,6 +35,7 @@ function create(container: HTMLElement, style: WaveformStyle, media?: HTMLMediaE
     ...(style.waveColor ? { waveColor: style.waveColor } : {}),
     ...(style.progressColor ? { progressColor: style.progressColor } : {}),
     ...(style.cursorColor ? { cursorColor: style.cursorColor } : {}),
+    ...(style.bars ? { barWidth: 3, barGap: 2, barRadius: 2 } : {}),
   });
 }
 

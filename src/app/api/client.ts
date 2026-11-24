@@ -3,10 +3,13 @@ import type {
   Arrivals,
   CrateContents,
   CrateSummary,
+  EvidenceItem,
   ListItem,
   LoopPoint,
   RecordDetail,
+  RecordEvidence,
   RecordRights,
+  SideEvidence,
   RecordSleeve,
   SearchResult,
   StemInfo,
@@ -219,7 +222,41 @@ export function parseRecordDetail(x: unknown): RecordDetail {
   if (withheld !== undefined) detail.withheld = parseWithheld(withheld);
   const rights = x["rights"];
   if (rights !== undefined) detail.rights = parseRights(rights);
+  // The evidence is shown, never decided on. A block that does not read cleanly is left out; it never fails the record.
+  const evidence = parseEvidence(x["evidence"]);
+  if (evidence !== undefined) detail.evidence = evidence;
   return detail;
+}
+
+function parseEvidenceItems(v: unknown): EvidenceItem[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const items: EvidenceItem[] = [];
+  for (const it of v) {
+    if (!isObject(it)) return undefined;
+    const { url, quote, kind } = it;
+    if (typeof url !== "string" || typeof quote !== "string" || typeof kind !== "string") return undefined;
+    items.push({ url, quote, kind });
+  }
+  return items;
+}
+
+function parseSideEvidence(v: unknown): SideEvidence | undefined {
+  if (!isObject(v)) return undefined;
+  const items = parseEvidenceItems(v["items"]);
+  if (items === undefined) return undefined;
+  const notes = v["notes"];
+  return { items, notes: typeof notes === "string" && notes.trim() !== "" ? notes : null };
+}
+
+/** Reads the optional evidence block, or returns undefined when it is absent or does not have the expected shape. */
+export function parseEvidence(x: unknown): RecordEvidence | undefined {
+  if (!isObject(x)) return undefined;
+  const issue = parseSideEvidence(x["issue"]);
+  const song = parseSideEvidence(x["song"]);
+  if (issue === undefined || song === undefined) return undefined;
+  const songObj = x["song"] as Json;
+  const composers = Array.isArray(songObj["composers"]) ? songObj["composers"].filter((c): c is string => typeof c === "string") : [];
+  return { issue, song: { ...song, composers } };
 }
 
 export interface Api {

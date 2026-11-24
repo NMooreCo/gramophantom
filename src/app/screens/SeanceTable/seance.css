@@ -1,11 +1,10 @@
-/* The séance table. Tokens only: no colour literals and no colour variables of its own.
+/* The séance table, Look v2. Tokens only: no colour literals and no colour variables of its own.
    Dark by design; no light theme.
-   Layout: one column at every width, top to bottom: the transport bar (sticky), the lanes, the pads
-   with the phrase header, the step grid. The page scrolls vertically; nothing scrolls inside its own
-   box. Lane, pad, readout, step grid and surface rules live in lanes.css, pads.css, stepgrid.css
-   and surface.css. */
+   Layout: one column, top to bottom: the heading, the brass transport plate (sticky), the lanes, then the
+   pads and the drum roll side by side (a Pads / Drum roll switch on phones). The page scrolls vertically.
+   Lane, pad, readout, roll and surface rules live in lanes.css, pads.css, stepgrid.css and surface.css. */
 
-/* ── The lamp: a fixed background layer, drawn from tokens ── */
+/* ── The lamp: a fixed warm light from above, drawn from a token ── */
 
 .st-lamp {
   position: fixed;
@@ -18,27 +17,40 @@
 .st-lamp-glow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--amber), transparent 70%);
-  opacity: 0.16;
+  background: var(--tx-lamp);
   animation: lamp-flicker var(--dur-flicker) ease-in-out infinite alternate;
 }
 
 @keyframes lamp-flicker {
   from {
-    opacity: 0.14;
+    opacity: 0.8;
   }
   to {
-    opacity: 0.18;
+    opacity: 1;
   }
 }
 
 /* ── Frame and screen layout ── */
 
-.seance .tt-main {
-  width: 100%;
+.st-top {
+  position: relative;
+  z-index: 1;
+  max-width: 1376px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
 }
 
-/* One column at every width. The page scrolls; the transport bar stays at the top. */
+.st-top .back-link {
+  margin-left: 0;
+}
+
+.seance .tt-main {
+  width: 100%;
+  max-width: 1376px;
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
 .st-ready {
   position: relative;
   z-index: 1;
@@ -47,58 +59,35 @@
   gap: var(--space-2);
 }
 
-/* The lamp's light falls on the lanes: a warm cone behind the lanes area, and a thin wash over the
-   rows themselves so they are lit rather than flat panels. */
-.st-lanes-area {
-  position: relative;
-  isolation: isolate;
-  min-width: 0;
+.st-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
 }
 
-.st-lanes-area::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--space-4)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
-  background: radial-gradient(ellipse 70% 90% at 30% 0%, var(--amber), transparent 75%);
-  opacity: 0.2;
-  pointer-events: none;
-  animation: lamp-flicker var(--dur-flicker) ease-in-out infinite alternate;
+.st-title {
+  margin: 0;
+  color: var(--parchment);
+  font-size: 2.5rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.st-record-line {
+  margin: 0;
+  color: var(--parchment-2);
+  font-size: 1.0625rem;
+}
+
+.st-lanes-area {
+  position: relative;
+  min-width: 0;
+  padding-top: var(--space-1);
 }
 
 .st-table {
   position: relative;
-}
-
-.st-table::after {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  background: radial-gradient(ellipse 80% 120% at 30% 0%, var(--amber), transparent 70%);
-  opacity: 0.1;
-  pointer-events: none;
-}
-
-.st-lanes-area .st-title,
-.st-lanes-area .st-record-line {
-  display: inline-block;
-  margin-right: var(--space-2);
-}
-
-.st-desk .st-card {
-  padding: var(--space-2);
-}
-.st-title {
-  font-size: var(--text-h3);
-  color: var(--amber);
-  font-style: italic;
-  font-weight: 400;
-}
-
-.st-record-line {
-  margin: 0 0 var(--space-1);
-  color: var(--parchment-dim);
 }
 
 .st-quiet {
@@ -111,64 +100,82 @@
 /* A lane dragged over the table: the table says it will take it. */
 .st-table-over {
   outline: 3px dashed var(--amber);
-  outline-offset: -8px;
+  outline-offset: 4px;
 }
 
-/* ── Transport bar ── */
+/* ── The brass transport plate ── */
 
-.st-transport {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--surface-3);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
-}
-
-/* The transport bar stays at the top while the page scrolls, at every width. */
 .st-transport {
   position: sticky;
   top: 0;
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--brass-plate-top), var(--brass-plate-bottom));
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    var(--shadow-plate);
 }
 
-.st-play,
-.st-nudge,
-.st-tap,
-.st-loop {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--amber);
-  border-radius: var(--radius-1);
+.st-play {
+  order: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--amber);
+  color: var(--amber-ink);
+  box-shadow: 0 0 0 4px var(--amber-halo);
+  cursor: pointer;
+}
+
+.st-play:hover {
+  background: var(--amber-hi);
+}
+
+.st-rewind {
+  order: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: 50%;
   background: transparent;
-  color: var(--amber);
+  color: var(--parchment);
+  cursor: pointer;
+}
+
+.st-loop {
+  order: 3;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment);
   font-family: var(--font-plain);
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
 }
 
-.st-play {
-  min-width: 96px;
-  background: var(--amber);
-  color: var(--amber-ink);
-  font-family: var(--font-display);
-  font-style: italic;
-}
-
-.st-nudge {
-  padding: 0;
-}
-
 .st-loop[aria-pressed="true"] {
-  background: var(--amber);
-  color: var(--amber-ink);
+  border-color: var(--amber);
+  background: var(--amber-wash);
+  color: var(--amber-hi);
 }
 
 .st-play:disabled,
+.st-rewind:disabled,
 .st-nudge:disabled,
 .st-tap:disabled,
 .st-loop:disabled,
@@ -178,30 +185,53 @@
 }
 
 .st-tempo {
+  order: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-strong);
 }
 
-.st-tempo-label {
-  color: var(--parchment);
-  font-size: var(--text-small);
+.st-tempo-label,
+.st-volume-label {
+  color: var(--parchment-dim);
+  font-size: 0.875rem;
 }
 
-.st-tempo-input {
+.st-nudge,
+.st-tap {
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--parchment-dim);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: 12px;
+  background: transparent;
   color: var(--parchment);
   font-family: var(--font-plain);
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+
+.st-tap {
+  order: 5;
+  padding: 0 var(--space-2);
+  font-size: 0.9375rem;
 }
 
 .st-tempo-input {
-  width: 80px;
+  width: 82px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--amber-hi);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 1.625rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -216,53 +246,63 @@
   font-size: var(--text-small);
 }
 
+.st-tempo-note:empty {
+  display: none;
+}
+
 .st-tempo-input[aria-invalid="true"] ~ .st-tempo-note {
   color: var(--oxblood-text);
 }
 
 .st-volume {
+  order: 6;
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--parchment);
-  font-size: var(--text-small);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-strong);
 }
 
 .st-volume input[type="range"] {
-  width: 120px;
+  width: 140px;
   min-height: 44px;
   accent-color: var(--amber);
 }
 
 .st-offer {
+  order: 9;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   margin-left: auto;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--amber);
-  border-radius: var(--radius-1);
-  background: var(--amber);
+  padding: 0 22px;
+  border-radius: var(--pill);
+  background: var(--parchment);
   color: var(--amber-ink);
-  font-family: var(--font-display);
-  font-style: italic;
+  font-family: var(--font-plain);
   font-weight: 700;
+  font-size: 1rem;
   text-decoration: none;
 }
 
+.st-offer:hover {
+  background: var(--amber-hi);
+  color: var(--amber-ink);
+}
+
 /* "More" and its panel exist only on phones (see the 720 px block below). On wider screens the
-   panel dissolves into the bar and the button is hidden. */
+   panel dissolves into the plate and the button is hidden. */
 .st-more {
   display: none;
   min-width: 56px;
   min-height: 44px;
   padding: 0 var(--space-1);
-  border: 1px solid var(--amber);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line-control);
+  border-radius: 12px;
   background: transparent;
-  color: var(--amber);
+  color: var(--parchment);
   font-family: var(--font-plain);
-  font-weight: 700;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -275,31 +315,36 @@
   display: contents;
 }
 
-/* ── Lane controls (used by Lane.tsx and GreyedLane.tsx) ── */
+/* ── Lane controls (used by Lane.tsx) ── */
 
 .st-toggle {
   min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-1);
-  border: 2px solid var(--parchment-dim);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--line-control);
+  border-radius: 10px;
   background: transparent;
-  color: var(--parchment);
+  color: var(--parchment-2);
   font-family: var(--font-plain);
-  font-size: var(--text-small);
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
 
-.st-solo[aria-pressed="true"],
-.st-lock[aria-pressed="true"] {
+.st-solo[aria-pressed="true"] {
   border-color: var(--amber);
   background: var(--amber);
   color: var(--amber-ink);
 }
 
+.st-lock[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber-wash);
+  color: var(--amber-hi);
+}
+
 .st-mute[aria-pressed="true"] {
-  border-color: var(--oxblood);
+  border-color: var(--oxblood-line);
   background: var(--oxblood);
   color: var(--parchment);
 }
@@ -312,8 +357,8 @@
 .st-ribbon-status {
   flex: none;
   font-family: var(--font-plain);
-  font-size: var(--text-small);
-  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--parchment-dim);
 }
 
 .st-status-loading {
@@ -356,21 +401,71 @@
   border: 0;
 }
 
-/* ── Bottom band: phrase readout, pads and step grid ── */
+/* ── Bottom band: the pads and the drum roll ── */
+
+.st-tabs {
+  display: none;
+}
 
 .st-desk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
   width: 100%;
 }
 
 .st-card {
   min-width: 0;
-  padding: var(--space-2);
-  border-top: 4px solid var(--surface-3);
-  border-bottom: 8px solid var(--surface-1);
+  padding: var(--space-3);
+  border-radius: 20px;
   background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.st-pads-card {
+  flex: 1 1 520px;
+}
+
+.st-grid-card {
+  flex: 1.5 1 640px;
+}
+
+.st-roll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.st-heading {
+  margin: 0;
+  color: var(--parchment);
+  font-size: 1.875rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.st-sub {
+  color: var(--parchment-dim);
+  font-size: 0.9375rem;
+}
+
+.st-pill {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment-2);
+  font-family: var(--font-plain);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.st-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .st-failed {
@@ -381,50 +476,77 @@
   color: var(--parchment);
 }
 
-.st-heading {
-  margin: 0 0 var(--space-1);
-  color: var(--amber);
-  font-family: var(--font-display);
-  font-size: var(--text-lead);
-  font-style: italic;
-  font-weight: 400;
-}
-
 /* ── Reduced motion: base.css stops the lamp flicker ── */
 
 @media (prefers-reduced-motion: reduce) {
-  .st-lamp-glow,
-  .st-lanes-area::before {
+  .st-lamp-glow {
     animation: none;
   }
 }
 
-/* ── Phones, 720 px and under: the transport is one sticky row, at most 64 px tall ──
-   Play / Stop, the BPM number with - and +, Loop and More. Tap tempo, master volume and
-   "Leave an offering" sit in the More panel, which opens under the bar. Touch targets stay 44 px. */
+/* ── Phones, 720 px and under: a compact transport, lanes with head rows, a Pads / Drum roll switch ──
+   The plate is one sticky row: Play / Stop, the BPM number with - and +, Loop and More. Tap tempo,
+   volume and "Leave an offering" sit in the More panel, which opens under the plate. Targets stay 44 px. */
 
 @media (max-width: 720px) {
+  .st-top {
+    padding: var(--space-1) var(--space-2) 0;
+  }
+
+  .seance .tt-main {
+    padding: 0 var(--space-1) var(--space-2);
+  }
+
+  .st-heading-row {
+    padding: 0 var(--space-1);
+    gap: 0 var(--space-2);
+  }
+
+  .st-title {
+    font-size: 1.625rem;
+  }
+
+  .st-record-line {
+    flex: 1 1 100%;
+    font-size: 0.8125rem;
+    color: var(--parchment-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .st-transport {
     flex-wrap: nowrap;
     gap: var(--space-1);
-    max-height: 64px;
+    max-height: 72px;
     padding: var(--space-1);
+    border-radius: 16px;
   }
 
   .st-play {
-    min-width: 56px;
-    padding: 0 var(--space-1);
+    flex: none;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+  }
+
+  .st-rewind {
+    display: none;
   }
 
   .st-loop {
+    flex: none;
     min-width: 56px;
     padding: 0 var(--space-1);
+    border-radius: 12px;
   }
 
   .st-tempo {
     flex: none;
     flex-wrap: nowrap;
     gap: 0;
+    padding-left: 0;
+    border-left: 0;
   }
 
   /* The label stays for screen readers; the number says what it is by sitting between - and +. */
@@ -441,9 +563,10 @@
   .st-tempo-input {
     width: 56px;
     padding: 0;
+    font-size: 1.25rem;
   }
 
-  /* Tempo feedback ("Set to 180, the table's top tempo") appears under the bar, only when there is some. */
+  /* Tempo feedback ("Set to 180, the table's top tempo") appears under the plate, only when there is some. */
   .st-tempo-note {
     position: absolute;
     top: 100%;
@@ -456,11 +579,8 @@
     color: var(--parchment);
   }
 
-  .st-tempo-note:empty {
-    display: none;
-  }
-
   .st-more {
+    order: 10;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -479,8 +599,8 @@
     gap: var(--space-2);
     margin-top: var(--space-1);
     padding: var(--space-2);
-    border: 1px solid var(--surface-3);
-    border-radius: var(--radius-1);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-2);
     background: var(--surface-1);
     box-shadow: var(--shadow-2);
   }
@@ -489,8 +609,17 @@
     display: flex;
   }
 
+  .st-more-panel .st-tap,
+  .st-more-panel .st-volume,
+  .st-more-panel .st-offer {
+    order: 0;
+    margin-left: 0;
+  }
+
   .st-more-panel .st-volume {
     width: 100%;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .st-more-panel .st-volume input[type="range"] {
@@ -501,14 +630,55 @@
 
   .st-more-panel .st-offer {
     justify-content: center;
-    margin-left: 0;
   }
-}
 
-/* ── Below 1024 px: one column ── */
+  /* The Pads / Drum roll switch */
+  .st-tabs {
+    display: flex;
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--surface-1);
+    box-shadow: 0 0 0 1px var(--line);
+  }
 
-@media (max-width: 1023px) {
+  .st-tabs button {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--pill);
+    background: transparent;
+    color: var(--parchment-dim);
+    font-family: var(--font-plain);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .st-tabs button[aria-selected="true"] {
+    background: var(--surface-3);
+    color: var(--parchment);
+    font-weight: 700;
+  }
+
   .st-desk {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .st-card {
+    flex-basis: 100%;
+    padding: var(--space-2);
+    border-radius: var(--radius-2);
+  }
+
+  .st-desk[data-tab="pads"] .st-grid-card,
+  .st-desk[data-tab="roll"] .st-pads-card {
+    display: none;
+  }
+
+  .st-heading {
+    font-size: 1.5rem;
+  }
+
+  .st-pill {
+    margin-left: 0;
   }
 }

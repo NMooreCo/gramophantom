@@ -76,7 +76,7 @@ describe("a record with a withheld stem", () => {
   const html = renderToStaticMarkup(createElement(Table, { record }));
 
   it("greys the withheld lane and requests no audio for it", () => {
-    expect(html).toContain("didn&#x27;t separate cleanly yet");
+    expect(html).toContain("didn&#x27;t come through cleanly");
     expect(html).toMatch(/data-lane="band"/);
     expect(html).not.toContain("/audio/x/band");
   });

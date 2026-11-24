@@ -36,8 +36,10 @@
     "wavesurfer.js": "8.1.0"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource-variable/bodoni-moda": "5.3.0",
     "@fontsource/atkinson-hyperlegible": "5.3.0",
+    "@fontsource/big-shoulders-display": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
     "@modelcontextprotocol/server": "2.4.0",
     "agents": "0.34.0",
     "zod": "4.6.7"

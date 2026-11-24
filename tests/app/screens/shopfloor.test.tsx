@@ -60,7 +60,7 @@ function render(extra: Partial<ShopFloorViewProps> = {}): string {
 /** The pressed state of each chip, by its text. */
 function chipStates(html: string): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {};
-  const group = /<div class="chips"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
+  const group = /<div class="chips crate-chips"[\s\S]*?<div class="chips spirit-chips"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
   for (const m of group.matchAll(/<button[^>]*?aria-pressed="(true|false)"[^>]*>([^<]*)<\/button>/g)) out[m[2] as string] = m[1];
   return out;
 }
@@ -69,23 +69,23 @@ describe("shop floor chips", () => {
   it("reports aria-pressed on every chip, with All pressed by default", () => {
     const states = chipStates(render());
     expect(states).toEqual({
-      All: "true",
+      "Every crate": "true",
       Blues: "false",
       "Hot Jazz": "false",
-      "Has voice": "false",
-      "Has band": "false",
-      Instrumental: "false",
+      "Has a voice": "false",
+      "Has a band": "false",
+      "Single instruments": "false",
     });
   });
 
   it("reflects a pressed crate chip and a pressed stem chip, and unpresses All", () => {
     const chips: ChipState = { crate: "blues", stems: ["voice"] };
     const states = chipStates(render({ chips, spirits: spiritsOf({ a: ["voice"] }) }));
-    expect(states["All"]).toBe("false");
+    expect(states["Every crate"]).toBe("false");
     expect(states["Blues"]).toBe("true");
     expect(states["Hot Jazz"]).toBe("false");
-    expect(states["Has voice"]).toBe("true");
-    expect(states["Has band"]).toBe("false");
+    expect(states["Has a voice"]).toBe("true");
+    expect(states["Has a band"]).toBe("false");
   });
 });
 
@@ -112,7 +112,7 @@ describe("shop floor previews", () => {
   it("puts a Preview button on each cleared sleeve and none on the sealed sleeve", () => {
     const html = render();
     const buttons = [...html.matchAll(/aria-label="(Preview [^"]*)"/g)].map((m) => m[1]);
-    expect(buttons).toEqual(["Preview Alpha", "Preview Beta", "Preview Gamma"]);
+    expect(buttons).toEqual(["Preview Alpha for 15 seconds", "Preview Beta for 15 seconds", "Preview Gamma for 15 seconds"]);
     expect(html).toContain("Sealed Song");
     expect(html).not.toContain("Preview Sealed Song");
   });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { api } from "../api/index.js";
 import type { RecordDetail } from "../api/index.js";
+import { catalogNumberOnly } from "./text.js";
 
 /** Published kinds the shop floor shows as spirits, in order: voice, band, then instruments. */
 export function spiritKinds(stems: readonly { kind: string }[] | undefined): readonly string[] {
@@ -128,7 +129,18 @@ export function spiritsFor(s: SpiritsSnapshot, id: string): readonly string[] | 
 }
 
 const spiritCache = new Map<string, SpiritEntry>();
-export const spirits: SpiritsStore = createSpiritsStore({ fetchRecord: (id) => api.record(id) }, spiritCache);
+/** Catalogue numbers (without the label company) seen in the same detail requests, for the drawn labels. */
+const catalogNumbers = new Map<string, string | null>();
+export const spirits: SpiritsStore = createSpiritsStore(
+  {
+    fetchRecord: async (id) => {
+      const detail = await api.record(id);
+      catalogNumbers.set(id, catalogNumberOnly(detail.sleeve.catalogNumber, detail.sleeve.label));
+      return detail;
+    },
+  },
+  spiritCache,
+);
 
 export interface UseSpirits {
   snapshot: SpiritsSnapshot;
@@ -138,6 +150,8 @@ export interface UseSpirits {
   observe(item: { id: string; status: string }): (el: Element | null) => void;
   /** Call when a stem chip is pressed: enqueues every listed cleared record. */
   checkAll(items: readonly { id: string; status: string }[]): void;
+  /** The record's catalogue number alone, once its detail has been read; otherwise undefined. */
+  catalogOf?(id: string): string | null | undefined;
 }
 
 export function useSpirits(): UseSpirits {
@@ -184,5 +198,7 @@ export function useSpirits(): UseSpirits {
 
   const checkAll = useCallback((list: readonly { id: string; status: string }[]) => spirits.enqueueAll(list), []);
   const kindsOf = useCallback((id: string) => spiritsFor(snapshot, id), [snapshot]);
-  return { snapshot, kindsOf, observe, checkAll };
+  // The map is read on each render; the store's snapshot changes after every answered request, which re-renders the floor.
+  const catalogOf = useCallback((id: string) => (snapshot.cache.has(id) ? catalogNumbers.get(id) : undefined), [snapshot]);
+  return { snapshot, kindsOf, observe, checkAll, catalogOf };
 }

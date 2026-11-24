@@ -153,6 +153,11 @@ export function LaneSurface(p: LaneSurfaceProps) {
           style={{ left: pct(shown.start, p.duration), width: pct(shown.end - shown.start, p.duration) }}
         />
       ) : null}
+      {drag === null && holds && shown !== null ? (
+        <span className="lane-region-tag" aria-hidden="true" style={{ left: pct(shown.start, p.duration) }}>
+          {`phrase · ${shown.start.toFixed(1)}\u2013${shown.end.toFixed(1)} s`}
+        </span>
+      ) : null}
       {drag !== null && shown !== null ? (
         <output className="lane-readout" data-testid="readout">
           {`Start ${seconds3(shown.start)} End ${seconds3(shown.end)} Length ${seconds3(shown.end - shown.start)}`}

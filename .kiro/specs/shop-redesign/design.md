@@ -625,3 +625,45 @@ The workflow says to offer a return to requirements when the design finds a gap.
 | G-4 | R2.7 and R2.2 need each record's stems, but the list routes carry none and R9.12 and R10.8 forbid changing them. | One detail request per cleared record through a small cache, 4 at a time (D-10). A stem summary on the list routes would be cheaper and is out of scope. |
 | G-5 | R7.5 needs a duration per export row, and the API carries none. | Derive it from the WAV size with the pipeline's fixed format (`wavSeconds`). |
 | G-6 | R4.15 (click under 80 ms moves the Playhead) and R5.4 (drag under 80 ms shows a message) both describe a short pointer gesture. | Click is judged on unclamped pointer movement; the message shows when the clamped range is under 80 ms after a movement that was not a click. |
+
+
+## Look v2: "shellac and ectoplasm"
+
+The owner approved a new visual direction on November 23, 2026. The reference is `.kiro/specs/shop-redesign/look-v2/` (README.md and four mockups). It is a visual reference only: nothing is imported from it and none of its runtime is copied. Look v2 changes how every screen looks and how a few screens are laid out. It changes no rights decision, no refusal, no provenance text, and nothing about what the export sheet downloads. `src/rights/` and `tests/rights/` are untouched. The steering file `.kiro/steering/design-language.md` holds the tokens, type and motifs.
+
+### What changes
+
+| Area | Decision |
+|---|---|
+| Tokens | Same names where they existed, new values (`--amber` is now brass `#E2BE76`, `--ink` shellac `#0E0B09`). New tokens for lines (`--line-control` keeps input edges at 3:1), muted text steps, oxblood seals, the withheld spirit, the piano roll and the textures (`--tx-grooves`, `--tx-sheen`, `--tx-paper`, `--tx-ecto`, `--tx-lamp`, `--tx-hatch`, `--tx-bakelite`, `--tx-roll`). Every gradient lives in `tokens.css`, so the colour-literal test still holds. |
+| Glow colours | Voice, band, cornet, piano and guitar are the approved values. Banjo, tuba, clarinet, violin and bass saxophone were chosen by a search over lightness and hue for the largest minimum distance under all three colour-vision simulations (every one of the 45 pairs is 11.3 or more; the test floor is 10). Bass saxophone is close to `--glow-reference`, which is outside the test; both are labelled in text. |
+| Type | Bodoni Moda (display, italic for names), Big Shoulders Display 600 and 800 (labels), Atkinson Hyperlegible (body), IBM Plex Mono 500 (numbers). All SIL OFL, from `@fontsource-variable/bodoni-moda`, `@fontsource/big-shoulders-display`, `@fontsource/atkinson-hyperlegible` and `@fontsource/ibm-plex-mono`. Fraunces is removed (nothing else used it). `check-licenses.ts` reads each package's LICENSE file. |
+| Drawn label | New `components/RecordLabel.tsx`: crate colour, brass ring, and only catalogue number, title and artist. The catalogue number comes through `catalogNumberOnly(number, label)`, which drops the label company's name. Lettering scales with container query units. |
+| Sleeve | `Sleeve.tsx` is a paper square with a hole that shows the label and the record peeking out. A sealed sleeve shows an oxblood seal with the date. |
+| Shop floor | Header (wordmark with record mark, nav, search), hero with a Tonight card and a big 78, the countdown band with sealed sleeves, crate tabs and spirit filters, the shelf, and a "Why it's free" strip with the gate's rule text. |
+| Record page | Plinth with a slowly spinning record and a brass tone arm; kicker, title, artist and personnel lines; Summon and offering; player; Spirits waiting; "Why it's free" card; details card. |
+| Séance table | Brass plate transport (sticky), glowing lanes, greyed hatched withheld lanes, bakelite pads, the piano roll, and the phone layout with a Pads / Drum roll switch. |
+| Export sheet | Same behaviour, restyled with the plate gradient, pill buttons and the new line tokens. |
+
+### Data decisions
+
+- **Featured record.** `src/app/lib/featured.ts` holds `FEATURED_SIDE_IDS`, a short curated list that starts with `columbia-14093-d-down-home-blues`. `pickFeatured` takes the first curated id that is on the floor and cleared. Otherwise it takes the first cleared record, in floor order, whose published kinds include `voice`; records whose stems are not yet known are requested one at a time through the spirits store, so the pick never guesses.
+- **Countdown.** The target is the earliest arriving record's free-on date at 12:00 UTC (`nextUnlockMs` in `countdown.ts`). That is the rights gate's own rule: `usWideDate` subtracts 12 hours from a UTC time, so a date has begun in every US time zone at 12:00 UTC, and the unlock job runs then. No date is hard-coded. The app does not import `src/rights`; the rule is stated in the function's comment and tested.
+- **Sealed sleeves.** The first four arriving records from `/api/arrivals`, then "and N more".
+- **Spirit tags.** Published stem kinds from `GET /api/records/:id` through the existing spirits store. The hero reads the featured record's own detail.
+- **Why it's free.** The Worker already sends `evidence` and `rights` in the record detail. The client now reads `evidence` tolerantly (a malformed block is dropped and never fails the record). `lib/whyFree.ts` lays out one block per side: the gate's own rule text (a copy of `RULE_TEXT` in `src/catalog/provenance.ts`, with a test that fails if the two drift), the stored evidence quotes and kinds (two per block, with "N more in the provenance file"), the stored notes, the composers, and the gate's own reason line. The two free-on dates come from that reason line and are shown only when it has the exact "recording free on D, song free on D" form. No per-record prose is written anywhere.
+- **Withheld stems.** The lane or pill shows the stem's name and one fixed sentence ("didn't come through cleanly"). The owner's review notes are never read by the app.
+
+### Layout and behaviour notes
+
+- The drum roll reuses the step grid's DOM and behaviour (arrow-key roving focus, checkbox roles, the moving column). Cells are 44 px tall everywhere. They are 44 px wide below 1024 px and about 30 px wide at 1024 px and up, where the 16 steps share the card (above the 24 px WCAG 2.2 floor). `check:browser` now asserts exactly that.
+- The pads, transport, lane controls, phrase selection, keyboard map and engine are unchanged. New in the transport: a "Back to the start" button (calls `seek(0)`). New on the roll: "Clear the roll".
+- Reduced motion: the record spin, the hero glow, the lamp flicker, the dust and the pad's lit state are off or become a plain fade (`base.css` and each stylesheet's reduced-motion block).
+- The turntable no longer fits Summon, the offering and the waveform in one 1280 x 800 view with the title at its new size; they still do (the check passes), because the title block stays above 400 px.
+
+### Things the mockups show that the app does not
+
+- Per-record prose in the Tonight card and the "Why it's free" card (replaced by stored evidence and rule text, as above).
+- "Hear the original" as a pill on the phone lanes: the original stays a normal lane named "original", muted by default, as before.
+- The tuba lane note that names what "came back" instead (a review note); replaced by the fixed sentence.
+- Search placeholder "artist, title, instrument": search matches artist, title and style, so the placeholder says that.

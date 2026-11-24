@@ -123,8 +123,13 @@ function enrich(deps: Record<string, NpmNode> | undefined, dir: string, root: st
   return out;
 }
 
-/** The two typefaces ship in npm wrappers whose LICENSE file holds the font's own license. */
-export const TYPEFACE_PACKAGES = ["@fontsource-variable/fraunces", "@fontsource/atkinson-hyperlegible"] as const;
+/** The four typefaces ship in npm wrappers whose LICENSE file holds the font's own license. */
+export const TYPEFACE_PACKAGES = [
+  "@fontsource-variable/bodoni-moda",
+  "@fontsource/big-shoulders-display",
+  "@fontsource/atkinson-hyperlegible",
+  "@fontsource/ibm-plex-mono",
+] as const;
 
 export const OFL_NAME = "SIL Open Font License";
 

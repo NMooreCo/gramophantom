@@ -17,7 +17,8 @@
   bottom: 0;
   left: 0;
   width: 2px;
-  background: var(--amber);
+  background: var(--amber-hi);
+  box-shadow: 0 0 10px var(--amber);
 }
 
 .lane-surface {
@@ -35,14 +36,39 @@
   outline-offset: -3px;
 }
 
+/* The chosen phrase: a lit box in the lane's glow colour, ringed and haloed. */
 .lane-region {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--lane-glow),
+    0 0 24px var(--lane-glow);
+  pointer-events: none;
+}
+
+.lane-region::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--lane-glow);
-  opacity: 0.3;
-  border-left: 2px solid var(--lane-glow);
-  border-right: 2px solid var(--lane-glow);
+  opacity: 0.14;
+}
+
+.lane-region-tag {
+  position: absolute;
+  top: 8px;
+  max-width: 100%;
+  padding: 2px var(--space-1);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--lane-glow);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -56,4 +82,14 @@
   font-size: var(--text-small);
   border-radius: var(--radius-1);
   pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .lane-region {
+    top: -3px;
+    bottom: 4px;
+  }
+  .lane-region-tag {
+    display: none;
+  }
 }

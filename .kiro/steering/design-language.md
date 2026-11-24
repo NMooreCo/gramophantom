@@ -1,65 +1,82 @@
-# Gramophantom — Design Language
+# Gramophantom — Design Language (Look v2, "shellac and ectoplasm")
 
-The single source of every value is `src/app/styles/tokens.css`. This file names tokens and never copies a colour value. If a colour is needed that the token file does not define, add the token there first (a test fails on any colour literal outside it).
+The single source of every value is `src/app/styles/tokens.css`. This file names tokens and never copies a colour value. If a colour is needed that the token file does not define, add the token there first (a test fails on any colour literal outside it). The owner-approved reference mockups are in `.kiro/specs/shop-redesign/look-v2/`. They are a visual reference only: never import them or copy their runtime.
 
 ## Mood and style
 
-- **Mood:** a record shop at midnight. Warm candlelight on near-black, dust in the light, hand-lettered crate cards, worn paper and shellac. Dark by design; no light theme. `color-scheme` is `dark`, and no `prefers-color-scheme: light` rule exists anywhere.
-- **Style:** 2D and illustrated, with a little parallax. Not 3D.
+- **Mood:** 1925 record-shop objects with glowing spirits coming out of them. Shellac 78s in paper sleeves, a brass transport plate, bakelite pads and a player-piano roll, lit by candlelight on near-black. Dark by design; no light theme. `color-scheme` is `dark`, and no `prefers-color-scheme: light` rule exists anywhere.
+- **Style:** 2D and illustrated, drawn in CSS and inline SVG. Not 3D. The ghosts are the sounds rising out of a record, never the musicians.
 - **One system:** every screen reads the same tokens. No stylesheet or component style holds a colour literal (hex, `rgb()`, `hsl()` or other colour function, or named colour). `transparent`, `currentColor` and `inherit` are allowed. Canvas and engine code read colours through `engine/tokens.ts`.
 
 ## Colour tokens
 
-- **Surfaces:** `--ink` (shellac black, the page background), `--surface-1` (warm charcoal), `--surface-2`, `--surface-3`.
-- **Text:** `--parchment` (main text), `--parchment-dim` (secondary text).
-- **Accent:** `--amber` (candle amber, primary actions), `--amber-ink` (text on amber).
-- **Warning:** `--oxblood` (fill for labels and warnings, with parchment text on it), `--oxblood-text` (warning text on dark surfaces).
+- **Surfaces:** `--ink` (shellac black, the page ground), `--surface-1` (warm charcoal, cards and plates), `--surface-2`, `--surface-3` (worn paper, pressed states).
+- **Lines:** `--line` and `--line-strong` (decorative hairlines), `--line-brass`, and `--line-control` (the edge of an input, toggle or ghost button; at least 3:1 on every surface).
+- **Text:** `--parchment` (main), `--parchment-2`, `--parchment-3` (secondary), `--parchment-dim`, `--parchment-faint` (muted; still 4.5:1 on every surface).
+- **Brass:** `--amber` (primary actions, accent, focus ring), `--amber-hi` (hover, playhead), `--amber-ink` (text on brass), `--amber-wash` and `--amber-halo` (tints).
+- **Oxblood:** `--oxblood` (record labels, mute, content note fill, with parchment text), `--oxblood-seal` and `--oxblood-seal-edge` (wax seal on a sealed sleeve), `--oxblood-text` (warning text on dark surfaces), `--label-text` (lettering on a label, in brass).
 - **Waveform and selection:** `--wave`, `--wave-progress`, `--region`.
-- **Shadows:** `--shadow-1`, `--shadow-2`.
-- **Crates:** `--crate-blues`, `--crate-hot-jazz`, `--crate-dance-band`, `--crate-old-time`, `--crate-stage-and-parlor`, and `--crate-default` for any crate with no defined colour.
+- **Crates (record label colours):** `--crate-blues`, `--crate-hot-jazz`, `--crate-dance-band`, `--crate-old-time`, `--crate-stage-and-parlor`, and `--crate-default` for any crate with no defined colour.
+- **Withheld spirit:** `--withheld-edge` (dashed border), `--withheld-text`, `--withheld-ground`, and the hatch from `--tx-hatch`.
+- **Piano roll:** `--roll-paper` (cream), `--roll-ink`, `--roll-hole` (punched step), `--roll-playhead` (the moving column), with `--roll-rule*` for the lines between steps and beats.
+- **Textures** (gradients held as tokens so no colour is spelled elsewhere): `--tx-grooves`, `--tx-sheen`, `--tx-paper`, `--tx-ecto` (the glow above a record), `--tx-lamp`, `--tx-hatch`, `--tx-bakelite`, `--tx-lacquer`, `--tx-roll`.
+- **Shadows:** `--shadow-1`, `--shadow-2`, and the named shadows for a record, sleeve, plinth, plate, key and roll.
 
-## Glow_Colours
+## Glow colours
 
-Each Stem_Kind has one Glow_Colour, used for its lane accents, waveform, pads, buttons and Spirit_Badge.
+Each Stem_Kind has one glow colour, used for its lane accents, waveform, pads, buttons and badge.
 
-- `--glow-voice` (pale cyan), `--glow-band` (candle amber), `--glow-reference` (the muted original in the Reference_Lane).
-- Fixed instruments: `--glow-instrument-piano`, `-cornet`, `-tuba`, `-guitar`, `-banjo`, `-clarinet`, `-violin`, `-bass-saxophone`.
+- `--glow-voice` (pale cyan, the ectoplasm), `--glow-band` (candle amber), `--glow-reference` (the muted original in the reference lane).
+- Fixed instruments: `--glow-instrument-piano` (lavender), `-cornet` (coral), `-guitar` (pink), and `-tuba`, `-banjo`, `-clarinet`, `-violin`, `-bass-saxophone`.
 - Fallback set for any other instrument name: `--glow-fallback-0` to `--glow-fallback-7`, chosen by a pure function of the name (`glowToken` in `src/app/lib/glow.ts`). The same name always gets the same colour. Voice and band are never in the fallback set.
-- No two fixed Glow_Colours may look alike under protanopia, deuteranopia or tritanopia (a test checks a colour difference of at least 10 for every pair).
-- Each Glow_Colour keeps a contrast of at least 3:1 against `--surface-1` and `--surface-2`.
-- Colour never stands alone: every Glow_Colour is paired with a text label that names the Stem_Kind.
+- No two fixed glow colours may look alike under protanopia, deuteranopia or tritanopia (a test checks a colour difference of at least 10 for every pair).
+- Each glow keeps a contrast of at least 3:1 against `--surface-1` and `--surface-2`.
+- Colour never stands alone: every glow is paired with a text label that names the Stem_Kind.
 
 ## Typefaces
 
-- **Display:** `--font-display`, a serif (Fraunces Variable), for the wordmark, crate cards, titles and sleeve lettering.
-- **Plain:** `--font-plain`, a readable sans (Atkinson Hyperlegible), for everything else.
-- Both are SIL OFL, served from the App's own build output. No request goes to a font host outside the App's origin. Each licence is listed in `npm run check:licenses`.
-- Each stack ends in a generic serif or sans, with `font-display: swap`, so text stays visible if a font file fails.
+All four are SIL OFL, self-hosted from Fontsource packages and served from the App's own build output. No request goes to a font host. Each licence is listed by `npm run check:licenses`.
+
+- **Display:** `--font-display`, Bodoni Moda (italic for names and headings), for the wordmark, titles, lane names and sleeve lettering.
+- **Labels:** `--font-label`, Big Shoulders Display 600 and 800, in capitals with wide letter spacing, for kickers, catalogue numbers, countdown numerals, key letters and the small caps on labels.
+- **Plain:** `--font-plain`, Atkinson Hyperlegible, for everything else.
+- **Numbers:** `--font-mono`, IBM Plex Mono 500, for BPM, times and step numbers.
+- Each stack ends in a generic family, with `font-display: swap`, so text stays visible if a font file fails.
 
 ## Type scale
 
-Named sizes only: `--text-small`, `--text-body`, `--text-lead`, `--text-h3`, `--text-h2`, `--text-h1`. Body text computes to 16 to 18 px at 1280 x 800, 768 x 1024 and 360 x 780. Body line height is `--line-body` (at least 1.5).
+Named sizes only: `--text-small`, `--text-body`, `--text-lead`, `--text-h3`, `--text-h2`, `--text-h1`, and for the big display lettering `--text-hero`, `--text-title` and `--text-count`. Body text computes to 16 to 18 px at 1280 x 800, 768 x 1024 and 360 x 780. Body line height is `--line-body` (at least 1.5).
 
 ## Spacing grid
 
-- Every margin, padding, gap, width and height is a multiple of 8 px, taken from `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-6`, `--space-8`. Radii are `--radius-1` and `--radius-2`.
-- Borders and outlines of 1 to 3 px are exempt.
+- Every margin, padding, gap, width and height is a multiple of 8 px, taken from `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-6`, `--space-8`. Radii are `--radius-1`, `--radius-2` and `--pill`.
+- Borders and outlines of 1 to 3 px are exempt. So are the proportions inside a drawn object (a record, a label, a sleeve), which scale with it.
 - Every touch control is at least 44 x 44 px. The 44 px minimum is exempt from the multiple-of-8 rule.
 - Content is never covered by the Mini_Player (`--miniplayer-h` is reserved at the bottom).
 
+## Motifs
+
+- **The 78:** a record is a disc of `--tx-grooves` with a `--tx-sheen` highlight and a label in the middle. The label is drawn by us: the crate's colour, a brass inner ring, and only the catalogue number, title and artist in `--label-text`. Never a label company's name or logo.
+- **The paper sleeve:** `--paper` with `--tx-paper`, a hole in the middle that shows the label, the record peeking out behind it on the right, the crate name lettered at the lower left.
+- **The wax seal:** a sealed (arriving) sleeve shows an oxblood seal with the date, no label and no record.
+- **Ectoplasm:** a faint `--tx-ecto` glow above the featured record. Spirit dots glow in their own colour.
+- **The brass plate:** the séance transport sits on a brass-edged plate (`--brass-plate-*`, `--line-strong`), sticky at the top.
+- **Lanes:** each stem is a glowing lane in its glow colour, the chosen phrase highlighted in `--glow-voice` and one shared playhead across all lanes. A stem that did not come through is a greyed, hatched lane with a dashed edge that says it "didn't come through cleanly". The app never shows the owner's review notes.
+- **Bakelite pads:** `--tx-bakelite` keys, with the key letter in brass and a mini waveform. A hit lights the key's edge in `--glow-voice`.
+- **The roll:** the drum steps are a player-piano roll. Cream `--roll-paper`, an active step is a punched hole (`--roll-hole`), steps are grouped in beats of four with a stronger rule between beats, and the playing column is `--roll-playhead`.
+
 ## Motion
 
-- **Feel:** slow and weighty. Summon makes each stem rise out of the record as a glowing track.
-- **Durations:** only `--dur-flash` (pad flash), `--dur-playhead` (Playhead jump to a clicked or stopped position), `--dur-fade`, `--dur-sheet` (sheet slide), `--dur-rise` (ribbon rise) and `--dur-flicker` (lamp flicker). Every one is 100 to 1200 ms. Continuous Playhead movement during playback follows the transport, not a duration token.
-- **Reduced motion:** under `prefers-reduced-motion: reduce`, every decorative movement (lamp flicker, ribbon rise, pad flash, parallax, sheet slide) becomes a fade of at most 300 ms (`--dur-fade`), the flicker stops, and the Playhead still shows the transport position without easing.
+- **Feel:** slow and weighty. Summon makes each stem rise out of the record as a glowing track. A playing record turns slowly (`--spin-period`); a pad flashes on a hit; the lamp flickers.
+- **Durations:** only `--dur-flash` (pad flash), `--dur-playhead` (Playhead jump to a clicked or stopped position), `--dur-fade`, `--dur-sheet` (sheet slide), `--dur-rise` (ribbon rise) and `--dur-flicker` (lamp flicker). Every one is 100 to 1200 ms. Continuous movement during playback (the Playhead, the record's turn) follows the transport, not a duration token.
+- **Reduced motion:** under `prefers-reduced-motion: reduce`, every decorative movement (record spin, glow pulse, lamp flicker, ribbon rise, pad flash, parallax, sheet slide) becomes a fade of at most 300 ms (`--dur-fade`) or stops, and the Playhead still shows the transport position without easing.
 
 ## Sleeves
 
-- We draw every sleeve, in the browser. A plain paper sleeve with a pattern, tinted by the crate's colour token, with the title, artist and year lettered on in type.
-- The pattern and colour are a pure function of the record's id and crate (`sleeveSpec` in `src/app/lib/sleeve.ts`), so the same record always draws the same sleeve.
+- We draw every sleeve, in the browser, from the crate's colour token and the record's own catalogue number, title, artist and year. The pattern is a pure function of the record's id (`sleeveSpec` in `src/app/lib/sleeve.ts`), so the same record always draws the same sleeve.
 - Text that does not fit is cut with an ellipsis. The full title, artist and year stay in the sleeve's accessible name.
-- A record with an unknown crate, or a missing artist or year, still gets a sleeve: the default pattern, `--crate-default`, and only the lettering that exists. No error is shown.
-- No photos of people. No label logos or label artwork. Label names appear only as plain text in a record's details.
+- A record with an unknown crate, or a missing artist or year, still gets a sleeve: `--crate-default` and only the lettering that exists. No error is shown.
+- No photos of people. No label logos or label artwork. Label names appear only as plain text in a record's details, never on a drawn label.
 
 ## Sound
 
@@ -67,14 +84,14 @@ Nothing plays until the user acts: drops the needle, presses play, or presses a 
 
 ## Copy voice
 
-Dry and warm, a little eerie about the room, never about the people on the records. Rights text is plain and exact: "public domain in the US", the date, the rule applied, and "our reading of US law, not legal advice".
+Dry and warm, a little eerie about the room, never about the people on the records. Rights text is plain and exact: "public domain in the US", the date, the rule applied, and "our reading of US law, not legal advice". The "Why it's free" card is built only from the record's stored evidence and the gate's own rule text, never from per-record prose.
 
 ## Names in the interface
 
-Shop floor, crates, turntable, Summon, séance table, pads, and "Leave an offering" for export.
+Shop floor, crates, turntable, Summon the spirits, séance table, pads, drum roll, "Spirits waiting", and "Leave an offering" for export.
 
 ## Accessibility
 
 - WCAG 2.2 AA: at least 4.5:1 for normal text and 3:1 for large text, icons, focus indicators and control boundaries, for every token pair the App uses (a test computes them from the token values).
-- Every control works from the keyboard with a visible focus. Icon buttons have labels. Pressed state is reported on toggles such as filter chips.
-- Browsing and the turntable work at phone width; the séance table can be desktop-first.
+- Every control works from the keyboard with a visible focus (brass outline; dark ink outline on the cream roll). Icon buttons have labels. Pressed state is reported on toggles such as filter chips and mute.
+- Touch controls are at least 44 x 44 px at phone width. Browsing and the turntable work at phone width; the séance table follows the phone layout (compact transport, lanes with head rows, a Pads / Drum roll switch).

@@ -146,3 +146,33 @@ describe("motion tokens", () => {
     expect(ms).toBeLessThanOrEqual(1200);
   });
 });
+
+// Look v2 tokens
+describe("Look v2 contrast", () => {
+  const CRATES = ["blues", "hot-jazz", "dance-band", "old-time", "stage-and-parlor", "default"].map((c) => `--crate-${c}`);
+  it.each(CRATES)("label lettering on %s is 4.5:1", (crate) => {
+    expect(contrastRatio(value("--label-text"), value(crate))).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(ALL_SURFACES)("muted text and the control edge hold on %s", (bg) => {
+    for (const fg of ["--parchment-2", "--parchment-3", "--parchment-dim", "--parchment-faint"]) {
+      expect(contrastRatio(value(fg), value(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(value("--line-control"), value(bg))).toBeGreaterThanOrEqual(3);
+  });
+  it.each([
+    ["--parchment", "--oxblood"],
+    ["--amber-ink", "--amber-hi"],
+    ["--withheld-text", "--withheld-ground"],
+    ["--parchment-dim", "--withheld-ground"],
+    ["--roll-ink", "--roll-paper"],
+    ["--roll-number", "--roll-paper"],
+    ["--roll-number-now", "--roll-paper"],
+    ["--amber-hi", "--ink"],
+    ["--glow-voice-pale", "--surface-1"],
+  ])("%s on %s is 4.5:1", (fg, bg) => {
+    expect(contrastRatio(value(fg), value(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+  it("the punched hole reads against the roll paper (3:1)", () => {
+    expect(contrastRatio(value("--roll-hole"), value("--roll-paper"))).toBeGreaterThanOrEqual(3);
+  });
+});

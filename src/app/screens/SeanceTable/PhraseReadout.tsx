@@ -64,7 +64,8 @@ export function PhraseReadout({ selection, laneLabel, note = null, onNudge }: Ph
 
   return (
     <section className="phrase-readout" aria-label="Phrase" data-note={note ?? undefined}>
-      <h2 className="phrase-head">{phraseHeader(selection, laneLabel)}</h2>
+      <h2 className="phrase-head">Pads</h2>
+      <p className="phrase-sub">{phraseHeader(selection, laneLabel)}</p>
       {onNudge !== undefined ? (
         <div className="phrase-nudges" role="group" aria-label="Nudge the phrase">
           {NUDGES.map((n) => (

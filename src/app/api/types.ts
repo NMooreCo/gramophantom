@@ -74,6 +74,25 @@ export interface RecordRights {
   evaluatedOn: string;
 }
 
+/** One piece of dated evidence behind a rights fact, as stored. */
+export interface EvidenceItem {
+  url: string;
+  quote: string;
+  kind: string;
+}
+
+/** The evidence for one side of the rights question (the recording's issue, or the song). */
+export interface SideEvidence {
+  items: EvidenceItem[];
+  notes: string | null;
+}
+
+/** The evidence block of GET /api/records/:id, read for display only. Absent or malformed: not shown. */
+export interface RecordEvidence {
+  issue: SideEvidence;
+  song: SideEvidence & { composers: string[] };
+}
+
 /** GET /api/search?q=. */
 export interface SearchResult {
   query: string;
@@ -95,6 +114,8 @@ export interface RecordDetail extends ListItem {
   withheld?: WithheldStem[];
   /** Present when the API sends its rights block. */
   rights?: RecordRights;
+  /** Present when the API sends its evidence block and it reads cleanly. */
+  evidence?: RecordEvidence;
 }
 
 export interface CrateContents {

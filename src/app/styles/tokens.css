@@ -1,45 +1,68 @@
-/* Design tokens. This is the only file in src/app with colour literals.
+/* Design tokens, Look v2 "shellac and ectoplasm". This is the only file in src/app with colour literals.
    Dark by design: there is no light theme and no prefers-color-scheme rule anywhere.
-   Starting values; tests/app/colour.test.ts sets the final ones.
+   tests/app/colour.test.ts checks the final values (contrast, colour-vision distance, grid, motion).
    Space and size tokens are multiples of 8px. */
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --ink: #0b0908;
-  --surface-1: #191411;
-  --surface-2: #241d18;
-  --surface-3: #30271f;
+  /* Surfaces: shellac black, then warm charcoal and worn paper */
+  --ink: #0e0b09;
+  --surface-1: #15110e;
+  --surface-2: #1c1611;
+  --surface-3: #2b221b;
+
+  /* Lines: hairlines for decoration, --line-control for the edge of an input or toggle (3:1 or better) */
+  --line: #3a2f25;
+  --line-strong: #4a3d30;
+  --line-brass: #6b5840;
+  --line-control: #8f7a58;
+  --line-wave: #4a3d30;
 
   /* Text */
-  --parchment: #efe3cc;
-  --parchment-dim: #bba98c;
+  --parchment: #f2e6cf;
+  --parchment-2: #e9dcc2;
+  --parchment-3: #d8cab0;
+  --parchment-dim: #c9b999;
+  --parchment-faint: #bba98a;
 
-  /* Accent */
-  --amber: #f0b24a;
-  --amber-ink: #1a1208;
+  /* Brass: primary actions and accent */
+  --amber: #e2be76;
+  --amber-hi: #f3d9a2;
+  --amber-ink: #1a120c;
+  --amber-wash: rgba(226, 190, 118, 0.14);
+  --amber-halo: rgba(226, 190, 118, 0.18);
+  --amber-lamp: rgba(226, 190, 118, 0.16);
+  --brass-plate-top: #221a14;
+  --brass-plate-bottom: #17120e;
 
-  /* Warning */
-  --oxblood: #7d2025;
-  --oxblood-text: #e7867d;
+  /* Oxblood: record labels, mute, warnings */
+  --oxblood: #7a2320;
+  --oxblood-deep: #5e1a18;
+  --oxblood-seal: #8e2b2b;
+  --oxblood-seal-edge: #6e1f1f;
+  --oxblood-line: #a8443f;
+  --oxblood-text: #f09a90;
+  --label-text: #f0d592;
 
   /* Waveform and selection colours read by the engine through engine/tokens.ts */
-  --wave: rgba(187, 169, 140, 0.55);
+  --wave: rgba(201, 185, 153, 0.55);
   --wave-progress: var(--amber);
-  --region: rgba(240, 178, 74, 0.3);
+  --region: rgba(158, 240, 230, 0.3);
 
-  /* Glow: three lightness tiers with spread hues, each at least 3:1 on --surface-1 and --surface-2 */
-  --glow-voice: #9ae7f0;
+  /* Spirit glows. Voice, band, cornet, piano and guitar are the approved Look v2 colours; the other
+     instruments were chosen so that every pair stays at least 10 apart (CIE76) under protanopia,
+     deuteranopia and tritanopia, and every glow keeps 3:1 against --surface-1 and --surface-2. */
+  --glow-voice: #9ef0e6;
   --glow-band: #f0b24a;
-  --glow-reference: #bba98c;
-  --glow-instrument-piano: #775cff;
-  --glow-instrument-cornet: #ff5c77;
-  --glow-instrument-tuba: #d9ff1a;
-  --glow-instrument-guitar: #c6538c;
-  --glow-instrument-banjo: #e83030;
-  --glow-instrument-clarinet: #9f53c6;
-  --glow-instrument-violin: #acacf6;
-  --glow-instrument-bass-saxophone: #ffe0a3;
+  --glow-reference: #d9c7a5;
+  --glow-instrument-piano: #b49cff;
+  --glow-instrument-cornet: #f2876a;
+  --glow-instrument-guitar: #f49ac1;
+  --glow-instrument-banjo: #ffffc3;
+  --glow-instrument-tuba: #b45aff;
+  --glow-instrument-clarinet: #f04b78;
+  --glow-instrument-violin: #c3ff3c;
+  --glow-instrument-bass-saxophone: #e1c3a5;
   --glow-fallback-0: #e6a0ff;
   --glow-fallback-1: #8fe0a8;
   --glow-fallback-2: #ffa8a0;
@@ -48,18 +71,75 @@
   --glow-fallback-5: #7fe3e3;
   --glow-fallback-6: #c9b0ff;
   --glow-fallback-7: #ffc48a;
+  --glow-voice-pale: #dffbf7;
+  --glow-voice-wash: rgba(158, 240, 230, 0.12);
+  --glow-voice-edge: rgba(158, 240, 230, 0.45);
+  --glow-voice-halo: rgba(158, 240, 230, 0.35);
 
-  /* Crates (keys from src/app/lib/sleeve.ts CRATE_KEYS) */
-  --crate-blues: #3f5f8a;
-  --crate-hot-jazz: #a8482f;
-  --crate-dance-band: #7a5a8f;
-  --crate-old-time: #6b7f3f;
-  --crate-stage-and-parlor: #8f3f58;
-  --crate-default: #6b5d4a;
+  /* A spirit that did not come through: dashed edge, hatched fill */
+  --withheld-edge: #5a4d40;
+  --withheld-text: #a8977c;
+  --withheld-ground: #120e0b;
+  --hatch-line: rgba(201, 185, 153, 0.07);
+
+  /* Crate label colours; the lettering on a label is --label-text, ringed in brass */
+  --crate-blues: #7a2320;
+  --crate-hot-jazz: #1f4e4a;
+  --crate-dance-band: #22325c;
+  --crate-old-time: #2e4a2b;
+  --crate-stage-and-parlor: #4d2549;
+  --crate-default: #4a3d30;
 
   /* Shadows */
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.5);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-record: 0 30px 80px rgba(0, 0, 0, 0.6);
+  --shadow-sleeve: 8px 14px 30px rgba(0, 0, 0, 0.55);
+  --shadow-sealed: 0 10px 24px rgba(0, 0, 0, 0.45);
+  --shadow-plinth: 0 30px 70px rgba(0, 0, 0, 0.55);
+  --shadow-plate: 0 14px 30px rgba(0, 0, 0, 0.45);
+  --shadow-key: 0 6px 14px rgba(0, 0, 0, 0.45);
+  --shadow-key-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-pop: 0 6px 16px rgba(0, 0, 0, 0.5);
+
+  /* Textures, drawn from tokens only */
+  --groove-a: #17120f;
+  --groove-b: #0a0807;
+  --groove-rim: #2a221c;
+  --tx-grooves: repeating-radial-gradient(circle at 50% 50%, var(--groove-a) 0 1.4px, var(--groove-b) 1.4px 2.8px);
+  --tx-sheen: conic-gradient(
+    from 25deg,
+    rgba(255, 236, 200, 0) 0 9%,
+    rgba(255, 236, 200, 0.13) 13%,
+    rgba(255, 236, 200, 0) 19% 50%,
+    rgba(255, 236, 200, 0.09) 63%,
+    rgba(255, 236, 200, 0) 69%
+  );
+  --tx-paper: repeating-linear-gradient(93deg, rgba(255, 240, 215, 0.025) 0 2px, rgba(0, 0, 0, 0) 2px 7px);
+  --paper: #2b221b;
+  --paper-lettering: #bba98a;
+  --tx-ecto: radial-gradient(closest-side, rgba(158, 240, 230, 0.3), rgba(158, 240, 230, 0));
+  --tx-lamp: radial-gradient(ellipse 60% 70% at 50% 0%, var(--amber-lamp), rgba(226, 190, 118, 0) 70%);
+  --tx-hatch: repeating-linear-gradient(135deg, var(--hatch-line) 0 6px, rgba(0, 0, 0, 0) 6px 14px);
+  --tx-bakelite: radial-gradient(circle at 30% 20%, #33271f, #1a1410 70%);
+  --tx-lacquer: linear-gradient(160deg, #2a201a, #16110d 60%);
+  --lacquer-edge: #1a140f;
+  --platter-well: #0c0a08;
+
+  /* The player-piano roll: cream paper, ink, punched holes */
+  --roll-paper: #e9dabc;
+  --roll-ink: #2a1e14;
+  --roll-hole: #1f150d;
+  --roll-rule: rgba(90, 60, 30, 0.18);
+  --roll-rule-soft: rgba(90, 60, 30, 0.12);
+  --roll-rule-beat: rgba(90, 60, 30, 0.35);
+  --roll-playhead: rgba(226, 170, 80, 0.28);
+  --roll-number: #6b573f;
+  --roll-number-now: #6b3f08;
+  --roll-hole-lit: inset 0 2px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.5);
+  --roll-hole-off: inset 0 0 0 1px rgba(90, 60, 30, 0.7);
+  --tx-roll: repeating-linear-gradient(0deg, rgba(90, 60, 30, 0.06) 0 1px, rgba(0, 0, 0, 0) 1px 6px);
+  --shadow-roll: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -3px 6px rgba(80, 50, 20, 0.18), 0 8px 20px rgba(0, 0, 0, 0.4);
 
   /* Space */
   --space-1: 8px;
@@ -72,19 +152,26 @@
   /* Radius */
   --radius-1: 8px;
   --radius-2: 16px;
+  --pill: 999px;
 
   /* Layout */
   --miniplayer-h: 72px;
+  --page-w: 1344px;
 
-  /* Type */
-  --font-display: "Fraunces Variable", Georgia, serif;
+  /* Type: display serif, label caps, plain sans, mono numbers. Each stack ends in a generic family. */
+  --font-display: "Bodoni Moda Variable", Didot, "Bodoni 72", Georgia, serif;
+  --font-label: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --font-plain: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --text-small: 0.875rem;
   --text-body: 1.0625rem;
   --text-lead: 1.25rem;
   --text-h3: 1.5rem;
   --text-h2: 2rem;
   --text-h1: 3rem;
+  --text-hero: clamp(2.75rem, 5.2vw, 4.625rem);
+  --text-title: clamp(2.5rem, 4.4vw, 4.25rem);
+  --text-count: clamp(3rem, 6vw, 4.5rem);
   --line-body: 1.55;
 
   /* Motion, 100 to 1200 ms */
@@ -94,4 +181,6 @@
   --dur-sheet: 450ms;
   --dur-rise: 600ms;
   --dur-flicker: 1100ms;
+  /* One slow turn of a playing record. Continuous, like the Playhead, so it is not a --dur token. */
+  --spin-period: 4s;
 }

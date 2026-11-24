@@ -13,6 +13,8 @@ const files = [
   "src/app/lib/chips.ts",
   "src/app/lib/sleeve.ts",
   "src/app/lib/countdown.ts",
+  "src/app/lib/featured.ts",
+  "src/app/lib/whyFree.ts",
   "src/app/lib/colour.ts",
   "src/app/lib/announce.ts",
 ];

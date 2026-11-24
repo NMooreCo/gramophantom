@@ -23,6 +23,8 @@ export interface TransportBarProps {
   onTempo: (bpm: number) => void;
   onLoop: (on: boolean) => void;
   onVolume: (volume: number) => void;
+  /** Moves the playhead back to the start without starting playback. Absent: no button. */
+  onRewind?: (() => void) | undefined;
   /** The record the offering link is for. Absent or not cleared: no link. */
   recordId?: string | undefined;
   cleared: boolean;
@@ -45,6 +47,7 @@ export function TransportBar({
   onTempo,
   onLoop,
   onVolume,
+  onRewind,
   recordId,
   cleared,
 }: TransportBarProps) {
@@ -127,8 +130,26 @@ export function TransportBar({
         disabled={!ready}
         onClick={playing ? onStop : onPlay}
       >
-        {playing ? "Stop" : "Play"}
+        {playing ? (
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" focusable="false">
+            <rect x="5" y="5" width="12" height="12" rx="1.5" fill="currentColor" />
+          </svg>
+        ) : (
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" focusable="false">
+            <path d="M6 4v14l12-7z" fill="currentColor" />
+          </svg>
+        )}
+        <span className="st-sr-only">{playing ? "Stop" : "Play"}</span>
       </button>
+
+      {onRewind !== undefined ? (
+        <button type="button" className="st-rewind" aria-label="Back to the start" disabled={!ready} onClick={onRewind}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" focusable="false">
+            <rect x="3" y="3" width="2" height="10" fill="currentColor" />
+            <path d="M13 3v10L6 8z" fill="currentColor" />
+          </svg>
+        </button>
+      ) : null}
 
       <form
         className="st-tempo"
@@ -138,8 +159,8 @@ export function TransportBar({
           commit();
         }}
       >
-        <label className="st-tempo-label" htmlFor={inputId}>
-          Tempo (BPM)
+        <label className="st-tempo-label caps" htmlFor={inputId}>
+          Tempo<span className="st-sr-only"> (BPM)</span>
         </label>
         <button
           type="button"
@@ -204,7 +225,7 @@ export function TransportBar({
         </button>
 
         <label className="st-volume">
-          <span className="st-volume-label">Master volume</span>
+          <span className="st-volume-label caps">Volume</span>
           <input
             type="range"
             min={0}

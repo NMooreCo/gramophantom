@@ -56,7 +56,7 @@ function useWaveform(host: React.RefObject<HTMLDivElement | null>, kind: string,
       .then((w) => {
         if (cancelled) return;
         const color = token(glowToken(kind));
-        handle = w.drawBuffer(el, buffer, { height: 56, waveColor: color, progressColor: color, cursorColor: "transparent" });
+        handle = w.drawBuffer(el, buffer, { height: 56, waveColor: color, progressColor: color, cursorColor: "transparent", bars: true });
       })
       .catch(() => {});
     return () => {
@@ -99,7 +99,9 @@ export function Lane({
   else if (!hasTempo(track)) tempoLine = { tempo: "tempo map coming", rate: null };
   else if (locked && lock) tempoLine = describeLock(lock, sessionTempo);
 
-  const cls = ["lane", quiet ? "lane-quiet" : "", gone ? "lane-unavailable" : ""].filter(Boolean).join(" ");
+  const statusText =
+    status === "loading" ? "Raising\u2026" : gone ? "Unavailable" : kind === "original" ? "reference" : locked ? `locked to ${Math.round(sessionTempo)}` : "risen";
+  const cls = ["lane", quiet ? "lane-quiet" : "", gone ? "lane-unavailable" : "", kind === "original" ? "lane-reference" : ""].filter(Boolean).join(" ");
   const draggable = onToggleLock !== undefined && !gone;
   const onDragStart = (e: DragEvent<HTMLDivElement>) => {
     // A press on the waveform's LaneSurface is a phrase drag (R5.1), not a track drag. Without this the
@@ -133,7 +135,7 @@ export function Lane({
             {gone ? <span className="st-sr-only">, unavailable</span> : null}
           </span>
           <span className={`st-ribbon-status st-status-${status}`}>
-            {status === "loading" ? "Raising\u2026" : gone ? "Unavailable" : "Ready"}
+            {statusText}
           </span>
         </div>
         <div className="lane-controls">

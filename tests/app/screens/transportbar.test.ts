@@ -47,7 +47,7 @@ describe("the transport bar", () => {
   });
 
   it("disables the controls until the engine is ready", () => {
-    expect(render({ ready: false })).toMatch(/<button[^>]*disabled=""[^>]*>Play</);
+    expect(render({ ready: false })).toMatch(/<button[^>]*class="st-play"[^>]*disabled=""[^>]*>.*>Play</);
   });
 });
 

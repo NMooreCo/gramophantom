@@ -3,26 +3,31 @@ import type { ReactNode, RefObject } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
 import { Dust } from "../../components/Dust.js";
+import { RecordMark } from "../../components/RecordMark.js";
 import { Sleeve } from "../../components/Sleeve.js";
 import { SpiritBadge } from "../../components/SpiritBadge.js";
 import { setOpener } from "../../lib/overlay.js";
 import { announcement, audioPath, clock, needleIsDown, versionLabel, versionsOf } from "../../lib/playback.js";
 import type { PlaybackState, Version } from "../../lib/playback.js";
 import { exportHash, FLOOR_HASH, seanceHash } from "../../lib/route.js";
-import { longDate } from "../../lib/text.js";
+import { ribbonLabel } from "../../lib/seance.js";
+import { catalogNumberOnly, longDate, playerCredit, webUrl } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { spiritKinds } from "../../lib/useSpirits.js";
+import { whyFree } from "../../lib/whyFree.js";
+import type { WhyFreeBlock } from "../../lib/whyFree.js";
+import { sleeveSpec } from "../../lib/sleeve.js";
 import { Details } from "./Details.js";
 import { Platter } from "./Platter.js";
 import { ToneArm } from "./ToneArm.js";
 import { usePlayer } from "./usePlayer.js";
 import "./turntable.css";
 
-// The turntable: the record sits on the platter under the tone arm on the left; on the right are
-// the title block, the spirit badges, Summon the spirits and Leave an offering, then the waveform
-// and the clean / with-dust switch, with the details card below. Dropping the needle plays
-// /audio/:id/original. A sealed (arriving) record opens the same screen with no arm, no audio
-// request and neither button.
+// The turntable, Look v2: on the left the plinth with a big 78 that turns slowly while it plays and a brass
+// tone arm; on the right the crate, catalogue number and year, the title, the artist and personnel lines,
+// Summon the spirits and Leave an offering, the player (waveform, time, cleaned / with the crackle), the
+// spirits waiting, and the "Why it's free" card. Dropping the needle plays /audio/:id/original. A sealed
+// (arriving) record opens the same screen with no arm, no audio request and neither button.
 
 // Development-only readout. The conditional keeps the module out of a production build.
 const DevReadout = import.meta.env.DEV ? lazy(() => import("./DevReadout.js")) : null;
@@ -71,10 +76,16 @@ export function TurntableFrame({
   return (
     <div className="shop turntable">
       <Dust />
-      <header className="tt-bar">
-        <a className="back-link" href={FLOOR_HASH}>
-          <span aria-hidden="true">&larr; </span>Back to the shop floor
-        </a>
+      <header className="floor-head">
+        <div className="floor-head-in">
+          <a className="brand" href={FLOOR_HASH}>
+            <RecordMark />
+            <span className="wordmark">Gramophantom</span>
+          </a>
+          <a className="back-link" href={FLOOR_HASH}>
+            <span aria-hidden="true">&larr; </span>Back to the shop floor
+          </a>
+        </div>
       </header>
       <main className="tt-main">
         {view.kind === "loading" ? (
@@ -152,15 +163,32 @@ export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion
   const down = needleIsDown(state);
   // The content note is shown once, in the title block; the sleeve here is drawn without it.
   const { contentNote: _note, ...forSleeve } = record;
+  const spec = sleeveSpec(record.id, record.sleeve.crate);
 
   return (
     <article className="tt-ready" aria-labelledby="tt-title">
       <div className="tt-layout">
         <div className="tt-deck">
           <div className="deck-stage" ref={stage}>
-            <Platter spinning={state.phase === "playing"} hasRecord={!sealed} year={record.year} />
+            <Platter
+              spinning={state.phase === "playing"}
+              hasRecord={!sealed}
+              year={record.year}
+              crateToken={spec.crateToken}
+              label={{
+                catalogNumber: catalogNumberOnly(record.sleeve.catalogNumber, record.sleeve.label),
+                title: record.title,
+                artist: record.artist,
+              }}
+            />
             {sealed ? null : (
               <ToneArm stage={stage} down={down} progress={state.progress} hintId={hintId} onDrop={onDrop} onLift={onLift} />
+            )}
+            {sealed ? null : (
+              <p className="deck-speed" aria-hidden="true">
+                <span className="caps">Speed</span>
+                <span className="mono-chip">78</span>
+              </p>
             )}
           </div>
           <p className="deck-hint" id={hintId}>
@@ -169,6 +197,11 @@ export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion
               : "Click the tone arm, or press Space or Enter on it, to drop the needle. You can also drag it onto the record."}
           </p>
           {sealed && record.freeOn !== undefined ? <p className="free-on">Free on {longDate(record.freeOn)}.</p> : null}
+          {sealed ? (
+            <div className="tt-sleeve">
+              <Sleeve record={forSleeve} crate={record.sleeve.crate} />
+            </div>
+          ) : null}
           <p className="sr-only" role="status">
             {announcement(state)}
           </p>
@@ -182,61 +215,69 @@ export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion
               elapsed={state.progress * state.duration}
               duration={state.duration}
               phase={state.phase}
+              down={down}
               versions={state.versions}
               version={state.version}
+              onDrop={onDrop}
+              onLift={onLift}
               onRetry={() => onDrop()}
               onVersion={onVersion}
               dev={dev}
             />
           )}
+          {sealed ? null : <SpiritsWaiting record={record} />}
+          {sealed ? null : <WhyFreeCard record={record} />}
           <Details record={record} />
-        </div>
-
-        <div className={`tt-sleeve${sealed ? "" : " tt-sleeve-aside"}`}>
-          <Sleeve record={forSleeve} crate={record.sleeve.crate} />
         </div>
       </div>
     </article>
   );
 }
 
-// Title, artist and year, the content note (mild records), the spirit badges, and the two
-// actions. A sealed record shows the title only: no badges, no buttons.
+// Crate, catalogue number and year; the title; the artist and personnel lines; the content note (mild
+// records); and the two actions. A sealed record shows the title only: no buttons.
 function TitleBlock({ record, sealed }: { record: RecordDetail; sealed: boolean }) {
   const noSpiritsId = useId();
-  const kinds = sealed ? [] : spiritKinds(record.stems);
-  const separated = kinds.length > 0;
+  const separated = spiritKinds(record.stems).length > 0;
+  const kicker = [record.style, record.sleeve.catalogNumber, record.year > 0 ? String(record.year) : null]
+    .filter((s): s is string => s !== null && s.trim() !== "")
+    .join(" · ");
+  const players = record.sleeve.personnel.map(playerCredit).filter((s) => s !== "");
+  const recorded = record.sleeve.recorded !== null && record.sleeve.recorded !== "" ? `recorded ${longDate(record.sleeve.recorded)}` : null;
+  const personnelLine = [...players, ...(recorded === null ? [] : [recorded])].join(" · ");
   return (
     <header className="tt-title-block">
+      <p className="tt-kicker caps">{kicker}</p>
       <h1 className="tt-title" id="tt-title">
         {record.title}
       </h1>
-      <p className="tt-artist">
-        {record.artist}, {record.year}
-      </p>
+      <p className="tt-artist">{record.artist}</p>
+      {personnelLine !== "" ? <p className="tt-personnel">{personnelLine}</p> : null}
       {record.contentNote !== undefined ? (
         <p className="tt-note">
           <span className="note-label">Content note.</span> {record.contentNote}
         </p>
       ) : null}
-      {separated ? (
-        <ul className="tt-badges" aria-label="Spirits on this record">
-          {kinds.map((k) => (
-            <li key={k}>
-              <SpiritBadge kind={k} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {sealed ? null : (
         <div className="tt-actions">
           {separated ? (
-            <a className="summon" href={seanceHash(record.id)}>
+            <a className="summon btn btn-brass" href={seanceHash(record.id)}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" focusable="false">
+                <path
+                  d="M10 2c-3.3 0-6 2.7-6 6v9l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5V8c0-3.3-2.7-6-6-6z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <circle cx="7.6" cy="8.5" r="1.2" fill="currentColor" />
+                <circle cx="12.4" cy="8.5" r="1.2" fill="currentColor" />
+              </svg>
               Summon the spirits
             </a>
           ) : (
             <>
-              <button type="button" className="summon" disabled aria-describedby={noSpiritsId}>
+              <button type="button" className="summon btn btn-brass" disabled aria-describedby={noSpiritsId}>
                 Summon the spirits
               </button>
               <p className="tt-no-spirits" id={noSpiritsId}>
@@ -245,7 +286,7 @@ function TitleBlock({ record, sealed }: { record: RecordDetail; sealed: boolean 
             </>
           )}
           <a
-            className="offering"
+            className="offering btn btn-ghost"
             href={exportHash(record.id)}
             onClick={(e) => setOpener({ element: e.currentTarget, id: record.id })}
           >
@@ -262,24 +303,59 @@ interface PanelProps {
   elapsed: number;
   duration: number;
   phase: PlaybackState["phase"];
+  down: boolean;
   versions: readonly Version[];
   version: Version;
   dev: ReactNode;
+  onDrop: (at?: number) => void;
+  onLift: () => void;
   onVersion: (version: Version) => void;
   onRetry: () => void;
 }
 
-// The waveform with its progress, the clock, and the clean / with dust switch (only when the API
-// lists both). Only a cleared record gets this panel.
-function PlayerPanel({ wave, elapsed, duration, phase, versions, version, dev, onVersion, onRetry }: PanelProps) {
+// A play / pause button, the waveform with its progress, the clock, and the cleaned / with the crackle
+// switch (only when the API lists both). Only a cleared record gets this panel.
+function PlayerPanel({ wave, elapsed, duration, phase, down, versions, version, dev, onDrop, onLift, onVersion, onRetry }: PanelProps) {
   const name = useId();
   return (
     <section className="tt-panel" aria-label="Playback">
-      <div className="tt-wave" ref={wave} aria-hidden="true" />
-      <p className="tt-clock">
-        <span>{clock(elapsed)}</span>
-        {duration > 0 ? <span> / {clock(duration)}</span> : null}
-      </p>
+      <div className="tt-panel-row">
+        <button
+          type="button"
+          className="tt-play"
+          aria-label={down ? "Pause" : "Play"}
+          onClick={(e) => (down ? onLift() : onDrop(e.timeStamp))}
+        >
+          {down ? (
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" focusable="false">
+              <rect x="4" y="3" width="3.4" height="12" rx="1" fill="currentColor" />
+              <rect x="10.6" y="3" width="3.4" height="12" rx="1" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" focusable="false">
+              <path d="M5 3.5v11l9-5.5z" fill="currentColor" />
+            </svg>
+          )}
+        </button>
+        <div className="tt-wave" ref={wave} aria-hidden="true" />
+      </div>
+      <div className="tt-panel-foot">
+        <p className="tt-clock">
+          <span>{clock(elapsed)}</span>
+          {duration > 0 ? <span> / {clock(duration)}</span> : null}
+        </p>
+        {versions.length > 1 ? (
+          <fieldset className="version-switch">
+            <legend>Sound</legend>
+            {versions.map((v) => (
+              <label key={v} className={v === version ? "on" : ""}>
+                <input type="radio" name={name} value={v} checked={v === version} onChange={() => onVersion(v)} />
+                <span>{versionLabel(v)}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+      </div>
       {phase === "loading" ? (
         <p className="shop-note" role="status">
           Loading the record…
@@ -293,20 +369,97 @@ function PlayerPanel({ wave, elapsed, duration, phase, versions, version, dev, o
           </button>
         </p>
       ) : null}
-      {versions.length > 1 ? (
-        <div className="tt-controls">
-          <fieldset className="version-switch">
-            <legend>Sound</legend>
-            {versions.map((v) => (
-              <label key={v} className={v === version ? "on" : ""}>
-                <input type="radio" name={name} value={v} checked={v === version} onChange={() => onVersion(v)} />
-                <span>{versionLabel(v)}</span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      ) : null}
       {dev}
+    </section>
+  );
+}
+
+/** The published spirits, then the ones that did not come through (dashed, hatched). Kinds only, never notes. */
+function SpiritsWaiting({ record }: { record: RecordDetail }) {
+  const live = spiritKinds(record.stems);
+  const liveSet = new Set(live);
+  const gone = (record.withheld ?? []).map((w) => w.kind).filter((k) => !liveSet.has(k));
+  if (live.length === 0 && gone.length === 0) return null;
+  return (
+    <section className="spirits-waiting" aria-label="Spirits waiting">
+      <h2 className="sw-label">Spirits waiting:</h2>
+      <ul className="badges">
+        {live.map((k) => (
+          <li key={k}>
+            <SpiritBadge kind={k} />
+          </li>
+        ))}
+        {gone.map((k) => (
+          <li key={k}>
+            <span className="spirit-gone" data-withheld={k}>
+              <span className="spirit-gone-dot" aria-hidden="true" />
+              {ribbonLabel(k) ?? k}, didn&rsquo;t come through
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function WhyBlock({ block }: { block: WhyFreeBlock }) {
+  return (
+    <div className="why-block">
+      <h3 className="why-block-h caps">{block.heading}</h3>
+      {block.ruleText !== null ? <p className="why-rule-text">{block.ruleText}</p> : null}
+      {block.freeOn !== null ? <p className="why-free-on">Free in the US since {longDate(block.freeOn)}.</p> : null}
+      {block.composers.length > 0 ? <p className="why-notes">Composer: {block.composers.join(", ")}.</p> : null}
+      {block.items.length > 0 ? (
+        <ul className="why-evidence">
+          {block.items.map((item) => {
+            const href = webUrl(item.url);
+            return (
+              <li key={item.url + item.quote}>
+                <span className="why-quote">{item.quote}</span>
+                <span className="why-kind">
+                  {item.kind}
+                  {href !== null ? (
+                    <>
+                      {" · "}
+                      <a href={href} rel="noreferrer">
+                        source
+                      </a>
+                    </>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {block.more > 0 ? <p className="why-notes">{block.more} more in the provenance file.</p> : null}
+      {block.notes !== null ? <p className="why-notes">{block.notes}</p> : null}
+    </div>
+  );
+}
+
+/** "Why it's free": one block for the recording and one for the song, from stored evidence and the gate's own rule text. */
+function WhyFreeCard({ record }: { record: RecordDetail }) {
+  const why = whyFree(record);
+  if (why === null) return null;
+  const credit = record.archiveCredit;
+  const creditHref = webUrl(credit.url);
+  return (
+    <section className="why-card" aria-labelledby="why-free-h">
+      <h2 id="why-free-h" className="why-card-h">
+        Why it&rsquo;s free
+      </h2>
+      <div className="why-blocks">
+        <WhyBlock block={why.recording} />
+        <WhyBlock block={why.song} />
+      </div>
+      <p className="why-verdict">
+        {why.reason} Checked on {longDate(why.evaluatedOn)}. Our reading of US law, not legal advice.
+      </p>
+      <p className="why-credit">
+        Audio:{" "}
+        {creditHref === null ? credit.text : <a href={creditHref}>{credit.text}</a>}. This proof goes into every download.
+      </p>
     </section>
   );
 }

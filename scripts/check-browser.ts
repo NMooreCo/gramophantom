@@ -24,7 +24,7 @@ const PAD_KEYS = ["A", "S", "D", "F", "J", "K", "L", ";"] as const;
 const SILENT = 0.001;
 const FLASH_LIMIT_MS = 50;
 const DRAG_TOLERANCE_S = 0.01;
-const GREYED_NOTE = "didn't separate cleanly yet";
+const GREYED_NOTE = "didn't come through cleanly";
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -266,23 +266,26 @@ async function screensCheck(context: BrowserContext, id: string): Promise<void> 
           );
 
           if (screen === "seance-table") {
+            // On phones the drum roll sits behind the Pads / Drum roll switch; open it before measuring.
+            if (size.width <= 720) {
+              await page.click("#st-tab-roll");
+              await sleep(200);
+            }
             const g = await ev<GridMeasure | null>(page, MEASURE_GRID);
             gridRows.push({ size: sizeName, ...(g ?? { found: false }) });
             const problems: string[] = [];
             if (g === null) problems.push("step grid not found");
             else {
               if (g.cells !== 80) problems.push(`${g.cells} cells, expected 80`);
-              // Step cells are 32 px tall above 720 px (compact desktop grid) and 44 px on phones; 40 px wide at least.
-              const wantH = size.width <= 720 ? 44 : 32;
-              if (g.minCellWidth < 40 || g.minCellHeight < wantH) problems.push(`smallest cell ${g.minCellWidth} x ${g.minCellHeight}, under 40 x ${wantH}`);
+              // Look v2: roll cells are 44 px tall everywhere. They are 44 px wide below 1024 px; with a mouse at 1024 px and
+              // wider the 16 steps share the card, so they are at least 28 px wide (WCAG 2.2 AA floor is 24 px).
+              const wantW = size.width >= 1024 ? 28 : 44;
+              if (g.minCellWidth < wantW || g.minCellHeight < 44) problems.push(`smallest cell ${g.minCellWidth} x ${g.minCellHeight}, under ${wantW} x 44`);
               if (g.gridScrollWidth > g.gridClientWidth) problems.push(`grid overflows its box (${g.gridScrollWidth} > ${g.gridClientWidth})`);
               if (g.cardRight > size.width || g.cardLeft < 0) problems.push(`grid card outside the width (${g.cardLeft}..${g.cardRight})`);
               if (g.cellsRight > size.width) problems.push(`a cell reaches ${g.cellsRight}, past the ${size.width} px width`);
-              // The page may scroll; the step grid sits in its own row under the pads at full width.
-              if (size.width >= 1024) {
-                if (g.cardWidth < size.width * 0.8) problems.push(`grid card is ${g.cardWidth} px wide, not the full workspace width`);
-                if (g.cardTop < g.padsBottom) problems.push("grid card is not in its own row under the pads");
-              }
+              // The page may scroll; the roll sits beside the pads when there is room (at least 560 px wide), else under them.
+              if (size.width >= 1024 && g.cardWidth < 560) problems.push(`roll card is ${g.cardWidth} px wide, under 560`);
             }
             record(`step-grid-fit@${sizeName}`, "11.2, 11.3", problems.length === 0 ? "passed" : "failed", problems.join("; ") || undefined);
 

@@ -56,14 +56,14 @@ function deck(record: RecordDetail): string {
 describe("the turntable actions", () => {
   it("shows both buttons for a cleared record with stems", () => {
     const out = deck(withStems);
-    expect(out).toContain('<a class="summon" href="#/record/r-1/seance">Summon the spirits</a>');
-    expect(out).toContain('<a class="offering" href="#/record/r-1/export">Leave an offering</a>');
+    expect(out).toMatch(/<a class="summon btn btn-brass" href="#\/record\/r-1\/seance">.*Summon the spirits<\/a>/);
+    expect(out).toContain('<a class="offering btn btn-ghost" href="#/record/r-1/export">Leave an offering</a>');
     expect(out).not.toContain("disabled");
   });
 
   it("disables Summon and describes why when no stem is published", () => {
     const out = deck(cleared);
-    const id = /<button type="button" class="summon" disabled="" aria-describedby="([^"]+)">Summon the spirits<\/button>/.exec(out)?.[1];
+    const id = /<button type="button" class="summon btn btn-brass" disabled="" aria-describedby="([^"]+)">Summon the spirits<\/button>/.exec(out)?.[1];
     expect(id).toBeDefined();
     expect(out).toContain(`id="${id}">This record’s spirits haven’t been separated yet.`);
     expect(out).toContain("Leave an offering");

@@ -1,33 +1,38 @@
-/* The step grid: four beat groups of four steps, five voice rows. Tokens only.
-   Compact cells, 40 x 32 px or wider, with visible borders. Beat groups are shaded alternately.
-   Active steps are lit amber; the current column is filled and ringed while playing.
-   Three layouts, no horizontal scrolling:
+/* The drum roll: a player-piano roll. Cream paper, voice names in italic ink, an active step is a
+   punched hole, steps are grouped in beats of four (a stronger rule between beats) and the playing
+   column is washed in amber. Tokens only. Three layouts, no horizontal scrolling:
    - 1024 px and wider: one row of 16 steps across the whole width, voice names on the left.
    - 560 to 1023 px: two rows of 8 steps (steps 1-8, then 9-16), voice names on the left of each row.
    - under 560 px: one row block per beat (4 steps), voice names on the left of each block, because
-     8 cells of 40 px plus the names do not fit a 360 px screen. */
+     8 cells of 44 px plus the names do not fit a 360 px screen. */
 
 .sg-scroll {
   max-width: 100%;
-  padding: var(--space-1) 0;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 10px;
+  background-color: var(--roll-paper);
+  background-image: var(--tx-roll);
+  box-shadow: var(--shadow-roll);
+  color: var(--roll-ink);
 }
 
 .sg {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   width: 100%;
 }
 
 .sg-half {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .sg-beat {
   display: flex;
-  gap: var(--space-1);
+  gap: 0;
   min-width: 0;
 }
 
@@ -47,60 +52,93 @@
 .sg-beat-number {
   height: 24px;
   line-height: 24px;
-  color: var(--parchment-dim);
-  font-size: var(--text-small);
+  color: var(--roll-number);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
 }
 
 .sg-beat-number {
+  padding-left: 4px;
   text-align: left;
 }
 
 .sg-label {
-  height: 32px;
+  height: 44px;
   display: flex;
   align-items: center;
-  color: var(--parchment);
-  font-size: var(--text-small);
+  border-top: 1px solid var(--roll-rule);
+  color: var(--roll-ink);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.0625rem;
+  line-height: 1.1;
 }
 
 .sg-beat-cells {
   display: grid;
-  grid-template-columns: repeat(4, minmax(40px, 1fr));
-  grid-auto-rows: 32px;
-  border-radius: var(--radius-1);
-  overflow: hidden;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  grid-auto-rows: 44px;
 }
 
 .sg-cell {
   width: 100%;
-  min-width: 40px;
-  height: 32px;
-  /* base.css gives every button a 44 px minimum; the compact grid is 32 px tall by design. */
-  min-height: 32px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-1);
-  color: var(--amber-ink);
-  border: 1px solid var(--parchment-dim);
+  background: transparent;
+  color: var(--roll-ink);
+  border: 0;
+  border-top: 1px solid var(--roll-rule);
+  border-left: 1px solid var(--roll-rule-soft);
   border-radius: 0;
   cursor: pointer;
-  font-size: var(--text-small);
-  font-weight: 700;
-  line-height: 1;
 }
 
-/* Beat groups of four, shaded alternately. */
-.sg-beat-b .sg-cell {
-  background: var(--surface-3);
+/* The first step of each beat carries the stronger rule: the roll is read in beats of four. */
+.sg-cell:nth-child(4n + 1) {
+  border-left: 2px solid var(--roll-rule-beat);
+}
+
+.sg-hole {
+  display: block;
+  width: 62%;
+  height: 18px;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: var(--roll-hole-off);
+}
+
+.sg-cell[data-on="true"] .sg-hole {
+  background: var(--roll-hole);
+  box-shadow: var(--roll-hole-lit);
+}
+
+/* The playing column: washed in amber, the same with or without reduced motion. */
+.sg-cell[data-playing="true"] {
+  background: var(--roll-playhead);
+}
+
+.sg-cell:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--roll-ink);
+  outline-offset: -3px;
+}
+
+.sg-cell:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* Two rows of 8: the row header sits left of the first beat of each row. */
 @media (min-width: 560px) {
   .sg-half {
     flex-direction: row;
-    gap: var(--space-2);
     padding-left: 88px;
   }
 
@@ -117,8 +155,9 @@
     position: absolute;
     top: 0;
     right: 100%;
-    margin-right: var(--space-1);
-    width: 80px;
+    margin-right: 0;
+    width: 88px;
+    padding-right: var(--space-1);
   }
 }
 
@@ -126,7 +165,7 @@
 @media (min-width: 1024px) {
   .sg {
     flex-direction: row;
-    gap: var(--space-2);
+    gap: 0;
     padding-left: 88px;
   }
 
@@ -149,60 +188,30 @@
   .sg-beat {
     flex: 1 1 0;
   }
-}
 
-/* The row header is drawn only where the layout above gives it a place; under 560 px every beat
-   block carries its own. */
-@media (max-width: 559px) {
-  .sg-half > .sg-beat > .sg-labels {
-    display: flex;
-  }
-}
-
-.sg-cell[data-on="true"] {
-  background: var(--amber);
-  border-color: var(--amber);
-}
-
-/* The current step column: a filled column with a parchment ring, the same with or without reduced motion. */
-.sg-cell[data-playing="true"] {
-  background: var(--parchment-dim);
-  box-shadow: inset 0 0 0 2px var(--parchment);
-}
-
-.sg-cell[data-playing="true"][data-on="true"] {
-  background: var(--amber);
-  box-shadow: inset 0 0 0 3px var(--parchment);
-}
-
-.sg-cell:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid var(--amber);
-  outline-offset: -3px;
-}
-
-.sg-cell[data-on="true"]:focus-visible {
-  outline-color: var(--parchment);
-}
-
-.sg-cell:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Phones: step cells and their row labels are 44 px tall touch targets. */
-@media (max-width: 720px) {
+  /* With a mouse the 16 steps share the card's width (about 30 px wide, 44 px tall, over the 24 px floor). */
   .sg-beat-cells {
-    grid-auto-rows: 44px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .sg-cell {
-    height: 44px;
-    min-height: 44px;
+    min-width: 0;
   }
+}
 
+/* Under 560 px every beat block carries its own row header. */
+@media (max-width: 559px) {
+  .sg-half > .sg-beat > .sg-labels {
+    display: flex;
+    width: 72px;
+  }
   .sg-label {
-    height: 44px;
+    font-size: 0.9375rem;
+  }
+  .sg-beat {
+    border-bottom: 2px solid var(--roll-rule-beat);
+  }
+  .sg-scroll {
+    padding: var(--space-1);
   }
 }

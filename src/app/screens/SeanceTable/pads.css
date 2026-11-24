@@ -1,45 +1,53 @@
-/* Pads and the phrase readout. Tokens only. */
+/* Pads and the phrase readout, Look v2: bakelite keys. Tokens only. */
 
 .pad-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-/* Big pads: at least 88 px tall, the key letter above the slice's mini waveform. */
+/* A bakelite key: the key letter in brass above the slice's mini waveform. */
 .pad {
   position: relative;
   min-width: 44px;
-  min-height: 96px;
+  min-height: 112px;
   padding: var(--space-1) var(--space-2);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: space-between;
   gap: var(--space-1);
-  background: var(--surface-2);
-  color: var(--parchment);
-  border: 2px solid var(--pad-glow, var(--surface-3));
-  border-radius: var(--radius-1);
-  font-family: var(--font-display);
-  font-size: var(--text-h3);
+  background: var(--tx-bakelite);
+  color: var(--amber);
+  border: 0;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    var(--shadow-key-top),
+    var(--shadow-key);
+  font-family: var(--font-label);
+  font-weight: 800;
   cursor: pointer;
+  text-align: left;
 }
 
 .pad:focus-visible {
   outline: 3px solid var(--amber);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .pad-key {
+  font-size: 1.75rem;
   line-height: 1;
   text-align: left;
 }
 
 .pad-wave {
   width: 100%;
-  height: 40px;
-  color: var(--pad-glow, var(--parchment-dim));
+  height: 28px;
+  color: var(--pad-glow, var(--glow-voice));
+  opacity: 0.7;
 }
 
 .pad-wave polyline {
@@ -49,17 +57,24 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* Loading: still enabled, drawn dimmer with a dashed border. */
+/* Loading: still enabled, drawn dimmer with a dashed outline. */
 .pad[data-state="loading"] {
-  border-style: dashed;
   opacity: 0.7;
+  outline: 1px dashed var(--line-control);
+  outline-offset: -4px;
 }
 
-/* The hit flash is set by Pads.tsx for --dur-flash. Reduced motion makes it a fade. */
+/* The lit state on a hit, set by Pads.tsx for --dur-flash: the key's edge glows. */
 .pad[data-flash="true"] {
-  background: var(--pad-glow, var(--amber));
-  color: var(--ink);
-  transition: background-color var(--dur-flash);
+  color: var(--glow-voice-pale);
+  box-shadow:
+    0 0 0 2px var(--pad-glow, var(--glow-voice)),
+    0 0 30px var(--pad-glow, var(--glow-voice)),
+    var(--shadow-key-top);
+}
+
+.pad[data-flash="true"] .pad-wave {
+  opacity: 1;
 }
 
 .pad-message {
@@ -69,18 +84,28 @@
   font-size: var(--text-small);
 }
 
-/* Phones: still 4 x 2, at least 64 px tall, with room for the key letter and a short waveform. */
+/* Phones: still 4 x 2, with room for the key letter and a short waveform. */
 @media (max-width: 720px) {
+  .pad-grid {
+    gap: var(--space-1);
+  }
+
   .pad {
-    min-height: 72px;
+    min-height: 80px;
     padding: var(--space-1);
+    border-radius: var(--radius-2);
+  }
+
+  .pad-key {
+    font-size: 1.25rem;
   }
 
   .pad-wave {
-    height: 32px;
+    height: 20px;
   }
 }
 
+/* Reduced motion: the lit state is a plain fade, never a flash. */
 @media (prefers-reduced-motion: reduce) {
   .pad[data-flash="true"] {
     transition: opacity var(--dur-fade);
@@ -92,24 +117,29 @@
 .phrase-readout {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-1) var(--space-2);
-  margin-bottom: var(--space-1);
 }
 
 .phrase-head {
-  flex: 1 1 320px;
+  margin: 0;
+  color: var(--parchment);
+  font-size: 1.875rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.phrase-sub {
+  flex: 1 1 240px;
   min-width: 0;
   margin: 0;
-  color: var(--amber);
-  font-family: var(--font-display);
-  font-size: var(--text-lead);
-  font-style: italic;
-  font-weight: 400;
+  color: var(--parchment-dim);
+  font-size: 0.9375rem;
 }
 
 .phrase-nudges {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
@@ -118,13 +148,12 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--amber);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
   background: transparent;
-  color: var(--amber);
+  color: var(--parchment-2);
   font-family: var(--font-plain);
-  font-size: var(--text-small);
-  font-weight: 700;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -160,6 +189,7 @@
 .phrase-numbers dd {
   margin: 0;
   color: var(--parchment);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 

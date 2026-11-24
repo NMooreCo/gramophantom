@@ -1,10 +1,11 @@
-/* Lanes: tokens only. See Lanes.tsx for the shared waveform column contract.
-   One compact row per lane, 72 px tall: a 224 px head (glow dot, name, status, solo / mute / lock
-   toggles and a thin volume slider) and the waveform filling the rest. The original and the greyed
-   lanes use the same row. On phones the head grows taller and the toggles return to 44 px. */
+/* Lanes, Look v2: glowing lanes, one per spirit. Tokens only. See Lanes.tsx for the shared waveform
+   column contract. Each lane is a card: a 260 px head (glow dot, name, status, solo / mute / lock and a
+   volume slider) and the waveform filling the rest. The original (the reference lane) is dimmed. A
+   stem that did not come through is greyed, hatched and dashed. On phones the head is a row above a
+   full-width waveform. */
 
 .lanes {
-  --lanes-head-w: 224px;
+  --lanes-head-w: 260px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -15,32 +16,38 @@
   display: grid;
   grid-template-columns: var(--lanes-head-w) minmax(0, 1fr);
   align-items: stretch;
-  height: 72px;
+  min-height: 96px;
   overflow: hidden;
-  /* An inset ring, not a border, so the row is exactly 72 px inside. */
-  box-shadow: inset 0 0 0 1px var(--lane-glow, var(--parchment-dim));
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
+  /* An inset ring, not a border, so the lane's size is exact. */
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--parchment);
 }
 
+/* The lane that holds the phrase gets a pale cyan ring. */
+.lane:has(.lane-surface[data-phrase-start]) {
+  box-shadow: inset 0 0 0 1px var(--glow-voice-edge);
+}
+
 .lane-quiet {
-  background: var(--surface-1);
   color: var(--parchment-dim);
+}
+
+.lane-quiet .lane-wave-draw,
+.lane-reference .lane-wave-draw {
+  opacity: 0.5;
 }
 
 .lane-unavailable {
-  background: var(--surface-1);
+  background: var(--withheld-ground);
   color: var(--parchment-dim);
-  box-shadow: inset 0 0 0 1px var(--parchment-dim);
 }
 
-/* Withheld: clearly dimmed, dashed, hatched where the waveform would be. */
+/* Withheld: greyed, with a dashed hatched box where the waveform would be. */
 .lane-greyed {
-  background: var(--surface-1);
-  color: var(--parchment-dim);
-  box-shadow: none;
-  border: 1px dashed var(--parchment-dim);
+  background: var(--withheld-ground);
+  color: var(--withheld-text);
 }
 
 .lane-head {
@@ -49,50 +56,59 @@
   justify-content: center;
   gap: var(--space-1);
   min-width: 0;
-  padding: 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-right: 1px solid var(--line);
 }
 
 .lane-title {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 10px;
   min-width: 0;
-  height: 24px;
 }
 
 .lane-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--lane-glow, var(--parchment));
+  box-shadow: 0 0 14px var(--lane-glow, transparent);
 }
 
 .lane-greyed .lane-dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--parchment-dim);
+  background: var(--withheld-edge);
+  box-shadow: none;
 }
 
 .lane-name {
-  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: var(--text-body);
-  line-height: 24px;
-  color: var(--lane-glow, var(--parchment));
+  font-style: italic;
+  font-size: 1.4375rem;
+  line-height: 1.2;
+  color: var(--parchment);
 }
 
-.lane-greyed .lane-name {
-  color: var(--parchment-dim);
+.lane-greyed .lane-name,
+.lane-quiet .lane-name {
+  color: var(--withheld-text);
+}
+
+.lane-quiet .lane-name {
+  color: var(--parchment-3);
 }
 
 .lane-title .st-ribbon-status {
-  font-size: var(--text-small);
-  line-height: 24px;
-  color: var(--parchment-dim);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.lane-greyed-short {
+  display: none;
 }
 
 .lane-controls {
@@ -100,40 +116,29 @@
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  height: 32px;
 }
 
 .lane-buttons {
   display: flex;
   flex: none;
-  gap: var(--space-1);
+  gap: 6px;
 }
 
-/* Compact toggles: 32 px, with a visible pressed state. */
+/* Compact toggles on a pointer: 36 px square. Phones return to 44 px below. */
 .lane .st-toggle {
   flex: none;
   box-sizing: border-box;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
-  border-width: 2px;
-  border-radius: var(--radius-1);
-  font-size: var(--text-small);
-  line-height: 1;
-}
-
-.lane .st-toggle:focus-visible,
-.lane-volume:focus-visible {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
 }
 
 .lane-volume {
   flex: 1 1 auto;
   min-width: 0;
-  height: 32px;
+  height: 36px;
   margin: 0;
   accent-color: var(--lane-glow, var(--amber));
 }
@@ -151,22 +156,26 @@
   width: 100%;
   height: 56px;
   min-height: 0;
+  margin-top: var(--space-1);
 }
 
-/* Where the waveform would be, for a lane that has none. */
+/* Where the waveform would be, for a lane that has none: a dashed, hatched box. */
 .lane-wave-empty {
   display: flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-2);
-  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--surface-2) 8px 16px);
+  align-items: stretch;
+  padding: var(--space-1) 12px;
 }
 
 .lane-greyed-note {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--withheld-edge);
+  border-radius: 10px;
+  background-image: var(--tx-hatch);
   color: var(--parchment-dim);
-  font-size: var(--text-small);
+  font-size: 0.9375rem;
   font-style: italic;
 }
 
@@ -174,7 +183,7 @@
 .lane-tempo {
   position: absolute;
   right: var(--space-1);
-  bottom: var(--space-1);
+  bottom: 4px;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -184,7 +193,7 @@
   border-radius: var(--radius-1);
   background: var(--surface-1);
   color: var(--parchment-dim);
-  line-height: 24px;
+  line-height: 20px;
   pointer-events: none;
 }
 
@@ -198,20 +207,21 @@
   pointer-events: none;
 }
 
-/* Phones, 720 px and under: each lane is two stacked rows. Row one is the head (glow dot, name,
-   status, S / M / L at 44 px and a short volume slider). Row two is a full-width waveform 56 px
-   tall. The shared playhead column then spans the full width, so the head sits above it. A lane
-   that is ready shows no "Ready" text (the screen reader still hears it); loading and unavailable
-   are shown. Greyed lanes have the same shape. */
+/* Phones, 720 px and under: each lane is two stacked rows. Row one is the head (glow dot, name and
+   status stacked, then S / M / L at 44 px and a short volume slider). Row two is a full-width
+   waveform 56 px tall. The shared playhead column spans the full width, so the head sits above it.
+   A greyed lane is one compact dashed row. */
 @media (max-width: 720px) {
   .lanes {
     --lanes-head-w: 0px;
+    gap: 6px;
   }
 
   .lane {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
-    height: auto;
+    min-height: 0;
+    border-radius: 14px;
   }
 
   .lane-head {
@@ -221,31 +231,34 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-1);
-    min-height: 48px;
-    padding: 0 var(--space-1);
+    min-height: 52px;
+    padding: 4px var(--space-1) 0 var(--space-2);
+    border-right: 0;
     /* Opaque, so the playhead line passes behind it. */
     background: inherit;
   }
 
   .lane-title {
     flex: 1 1 0;
-    height: auto;
+    flex-wrap: wrap;
+    gap: 0 8px;
   }
 
-  .lane-title .st-status-ready {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .lane-name {
+    font-size: 1.1875rem;
+    max-width: calc(100% - 24px);
+  }
+
+  .lane-title .st-ribbon-status {
+    flex: 1 0 100%;
+    margin-left: 20px;
+    font-size: 0.75rem;
+    line-height: 1.1;
   }
 
   .lane-controls {
     flex: none;
-    gap: var(--space-1);
-    height: auto;
+    gap: 4px;
   }
 
   .lane-buttons {
@@ -261,13 +274,18 @@
 
   .lane-volume {
     flex: none;
-    width: 56px;
+    width: 48px;
     height: 44px;
   }
 
   .lane-wave {
     height: 56px;
-    padding: 0;
+    padding: 0 0 var(--space-1);
+  }
+
+  .lane-wave-draw {
+    margin-top: 0;
+    height: 48px;
   }
 
   .lane-wave-empty {
@@ -276,5 +294,34 @@
 
   .lane-tempo {
     max-width: 90%;
+  }
+
+  .lane-greyed {
+    grid-template-rows: auto;
+    border: 1px dashed var(--withheld-edge);
+    box-shadow: none;
+  }
+
+  .lane-greyed .lane-head {
+    min-height: 44px;
+    padding: 0 var(--space-2);
+  }
+
+  .lane-greyed .lane-title {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .lane-greyed .lane-title .st-ribbon-status {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
+  .lane-greyed-short {
+    display: inline;
+  }
+
+  .lane-greyed .lane-wave {
+    display: none;
   }
 }

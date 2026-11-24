@@ -115,14 +115,14 @@ describe("the deck", () => {
   it("gives a cleared record with stems a Summon link and a link to Leave an offering", () => {
     const withStems = { ...cleared, stems: [stem("band"), stem("voice")] };
     const out = deck(withStems, state(withStems));
-    expect(out).toContain('<a class="summon" href="#/record/r-1/seance">Summon the spirits</a>');
-    expect(out).toMatch(/<a class="offering" href="#\/record\/r-1\/export">Leave an offering<\/a>/);
+    expect(out).toMatch(/<a class="summon btn btn-brass" href="#\/record\/r-1\/seance">.*Summon the spirits<\/a>/);
+    expect(out).toMatch(/<a class="offering btn btn-ghost" href="#\/record\/r-1\/export">Leave an offering<\/a>/);
     expect(out.indexOf("voice")).toBeLessThan(out.indexOf("band"));
   });
 
   it("disables Summon with a visible reason when no stem is published", () => {
     const out = deck(cleared, state(cleared));
-    const id = /<button type="button" class="summon" disabled="" aria-describedby="([^"]+)">Summon the spirits<\/button>/.exec(out)?.[1];
+    const id = /<button type="button" class="summon btn btn-brass" disabled="" aria-describedby="([^"]+)">Summon the spirits<\/button>/.exec(out)?.[1];
     expect(id).toBeDefined();
     expect(out).toContain(`id="${id}">This record’s spirits haven’t been separated yet.`);
     expect(out).toContain("Leave an offering");

@@ -51,8 +51,8 @@ describe("the shop floor", () => {
   it("shows a sealed sleeve with its free-on date in words and no play control", () => {
     const out = html();
     expect(out).toContain("January 1, 2027");
-    expect(out).toContain("Sealed until their date");
-    const shelf = out.slice(out.indexOf('aria-labelledby="shelf-title"'), out.indexOf("</section>", out.indexOf('aria-labelledby="shelf-title"')));
+    expect(out).toContain("Nobody has to press a button");
+    const shelf = out.slice(out.indexOf('aria-labelledby="arr-h"'), out.indexOf("</section>", out.indexOf('aria-labelledby="arr-h"')));
     expect(shelf).not.toMatch(/<button|<audio|\/audio\/|Play/i);
   });
 
@@ -70,7 +70,7 @@ describe("the shop floor", () => {
     const out = html({ active: "nobody", search: { state: "ready", value: { query: "nobody", records: [] } } });
     expect(out).toContain("Nothing on the shelves matches");
     expect(out).toContain("nobody");
-    expect(out).not.toContain("hot-jazz");
+    expect(out).not.toContain('href="#/record/');
   });
 
   it("shows a mild Content_Note on the sleeve", () => {

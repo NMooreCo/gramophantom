@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
-import { togglePattern } from "../../audio/grid.js";
+import { emptyPattern, togglePattern } from "../../audio/grid.js";
 import { slicePeaks } from "../../audio/padwave.js";
 import { Dust } from "../../components/Dust.js";
 import { say } from "../../components/Announcer.js";
@@ -82,7 +82,7 @@ export function SeanceFrame({
   return (
     <div className="shop seance">
       <Dust />
-      <header className="tt-bar">
+      <header className="st-top">
         <a className="back-link" href={backTo}>
           <span aria-hidden="true">&larr; </span>Back to the turntable
         </a>
@@ -162,6 +162,8 @@ export function Table({ record }: { record: TableRecord }) {
 
   const [volumes, setVolumes] = useState<Record<string, number>>({});
   const [over, setOver] = useState(false);
+  // Phones show one of the two instruments at a time; wider screens show both.
+  const [deskTab, setDeskTab] = useState<"pads" | "roll">("pads");
 
   const statuses: Record<string, TrackStatus> = {};
   const locks: Record<string, (typeof state.tracks)[number]["lock"]> = {};
@@ -232,6 +234,14 @@ export function Table({ record }: { record: TableRecord }) {
   return (
     <article className="st-ready" aria-labelledby="st-title" onPointerDownCapture={prime} onKeyDownCapture={prime}>
       <Lamp />
+      <div className="st-heading-row">
+        <h1 className="st-title" id="st-title">
+          Séance<span className="st-sr-only"> table</span>
+        </h1>
+        <p className="st-record-line">
+          {record.title} · {record.artist} · {record.year}
+        </p>
+      </div>
       <TransportBar
         ready={ready}
         playing={state.playing}
@@ -243,17 +253,12 @@ export function Table({ record }: { record: TableRecord }) {
         onTempo={table.setTempo}
         onLoop={table.setLoop}
         onVolume={table.setMasterVolume}
+        onRewind={() => table.seek(0)}
         recordId={recordId}
         cleared={cleared}
       />
 
       <div className="st-lanes-area">
-        <h1 className="st-title" id="st-title">
-          Séance table
-        </h1>
-        <p className="st-record-line">
-          {record.title}, {record.artist}, {record.year}
-        </p>
         {status === "failed" ? (
           <p className="st-failed" role="alert">
             {table.message}{" "}
@@ -317,8 +322,17 @@ export function Table({ record }: { record: TableRecord }) {
         ) : null}
       </div>
 
-      <section className="st-desk" aria-label="Rhythm and chops">
-        <div className="st-card st-pads-card">
+      <div className="st-tabs" role="tablist" aria-label="Instrument">
+        <button type="button" role="tab" id="st-tab-pads" aria-selected={deskTab === "pads"} aria-controls="st-pads-card" onClick={() => setDeskTab("pads")}>
+          Pads
+        </button>
+        <button type="button" role="tab" id="st-tab-roll" aria-selected={deskTab === "roll"} aria-controls="st-roll-card" onClick={() => setDeskTab("roll")}>
+          Drum roll
+        </button>
+      </div>
+
+      <section className="st-desk" aria-label="Rhythm and chops" data-tab={deskTab}>
+        <div className="st-card st-pads-card" id="st-pads-card">
           <PhraseReadout
             selection={phrase.model.selection}
             laneLabel={laneLabel(phrase.model.lane)}
@@ -335,8 +349,14 @@ export function Table({ record }: { record: TableRecord }) {
             onPlay={(i) => table.playPad(i)}
           />
         </div>
-        <div className="st-card st-grid-card">
-          <h2 className="st-heading">Steps</h2>
+        <div className="st-card st-grid-card" id="st-roll-card">
+          <div className="st-roll-head">
+            <h2 className="st-heading">Drum roll</h2>
+            <span className="st-sub">Punch a hole to play a drum · 16 steps at {Math.round(state.tempo)} BPM, made in your browser</span>
+            <button type="button" className="st-pill" disabled={!ready} onClick={() => table.setPattern(emptyPattern())}>
+              Clear the roll
+            </button>
+          </div>
           <StepGrid
             pattern={state.pattern}
             playingStep={state.step}

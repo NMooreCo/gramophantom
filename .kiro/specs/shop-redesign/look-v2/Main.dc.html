@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gramophantom shop floor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Big+Shoulders+Display:wght@600;800&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0B09}
+a{color:#E2BE76}a:hover{color:#F3D9A2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.grooves{background:repeating-radial-gradient(circle at 50% 50%,#17120F 0 1.4px,#0A0807 1.4px 2.8px)}
+.sheen{background:conic-gradient(from 25deg,rgba(255,236,200,0) 0 9%,rgba(255,236,200,.13) 13%,rgba(255,236,200,0) 19% 50%,rgba(255,236,200,.09) 63%,rgba(255,236,200,0) 69%)}
+.paper{background-color:#2B221B;background-image:repeating-linear-gradient(93deg,rgba(255,240,215,.025) 0 2px,rgba(0,0,0,0) 2px 7px)}
+.ecto{background:radial-gradient(closest-side,rgba(158,240,230,.30),rgba(158,240,230,0))}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #0E0B09; color: #F2E6CF; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif">
+
+<header style="border-bottom: 1px solid #3A2F25">
+<div style="max-width: 1344px; margin: 0 auto; padding: 20px 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #F2E6CF">
+<span aria-hidden="true" class="grooves" style="width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px #3A2F25"><span style="width: 12px; height: 12px; border-radius: 50%; background: #7A2320; box-shadow: 0 0 0 2px #E2BE76 inset"></span></span>
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 600; font-size: 30px; letter-spacing: -0.01em">Gramophantom</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 16px; flex: 1 1 auto">
+<a href="#crates" style="color: #F2E6CF; text-decoration: none; border-bottom: 2px solid #E2BE76; padding-bottom: 2px">The crates</a>
+<a href="#arriving" style="color: #C9B999; text-decoration: none">Arriving January 1</a>
+<a href="#" style="color: #C9B999; text-decoration: none">Why it's free</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px; flex: 0 1 340px; min-width: 220px">
+<label for="q" class="sr">Search the shop</label>
+<input id="q" type="search" placeholder="Search 1925: artist, title, instrument" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #4A3D30; background: #17120F; color: #F2E6CF; font: 15px 'Atkinson Hyperlegible', sans-serif">
+</div>
+</div>
+</header>
+
+<section style="max-width: 1344px; margin: 0 auto; padding: 72px 48px 56px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+<div style="flex: 1 1 560px; min-width: 0">
+<p style="margin: 0 0 20px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 0.18em; text-transform: uppercase; color: #E2BE76">Free since January 1, 2026 · 101 years old</p>
+<h1 style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-size: 74px; line-height: 1.02; letter-spacing: -0.02em">The records of 1925 are free.<br><span style="font-style: italic; color: #9EF0E6">Come raise their spirits.</span></h1>
+<p style="margin: 28px 0 0; max-width: 560px; font-size: 19px; line-height: 1.6; color: #D8CAB0">Every record in this shop entered the US public domain this year. Drop the needle, split a record into its voice and instruments, and play them from your keyboard. Every download carries the proof of why it's free.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px">
+<button type="button" style="height: 56px; padding: 0 28px; border-radius: 28px; border: 0; background: #E2BE76; color: #1A120C; font: 700 18px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Summon tonight's spirits</button>
+<a href="#crates" style="height: 56px; padding: 0 26px; border-radius: 28px; border: 1px solid #6B5840; color: #F2E6CF; font-size: 18px; display: inline-flex; align-items: center; text-decoration: none">Browse the crates</a>
+</div>
+<div style="margin-top: 44px; display: flex; gap: 18px; align-items: center; padding: 18px 20px; border-radius: 16px; border: 1px solid #3A2F25; background: #15110E; max-width: 560px">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #C9B999; writing-mode: vertical-rl; transform: rotate(180deg)">Tonight</div>
+<div style="flex: 1 1 auto; min-width: 0">
+<div style="font-family: 'Bodoni Moda', serif; font-size: 24px; font-style: italic">Down Home Blues</div>
+<div style="font-size: 15px; color: #C9B999; margin-top: 2px">Ethel Waters with the Ebony Four · Columbia 14093-D · recorded July 28, 1925</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+<sc-for list="{{hero.spirits}}" as="s" hint-placeholder-count="4">
+<span style="display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; border: 1px solid {{s.edge}}; font-size: 14px; color: #EFE3CC"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{s.color}}; box-shadow: 0 0 10px {{s.color}}"></span>{{s.name}}</span>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0; display: flex; justify-content: center">
+<div style="position: relative; width: 480px; max-width: 100%; aspect-ratio: 1 / 1">
+<div aria-hidden="true" class="ecto" style="position: absolute; left: 8%; right: 8%; top: -14%; height: 62%; filter: blur(8px)"></div>
+<div role="img" aria-label="A 78 rpm record of Down Home Blues" class="grooves" style="position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px #2A221C">
+<div aria-hidden="true" class="sheen" style="position: absolute; inset: 0; border-radius: 50%"></div>
+<div style="position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; border-radius: 50%; background: #7A2320; box-shadow: 0 0 0 3px #5E1A18, 0 0 0 5px #E2BE76 inset; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #F0D592; padding: 10px; box-sizing: border-box">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 0.2em">14093-D</div>
+<div style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 19px; line-height: 1.1; margin: 6px 0 4px">Down Home Blues</div>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase">Ethel Waters</div>
+<div style="width: 8px; height: 8px; border-radius: 50%; background: #0E0B09; margin-top: 8px"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="arriving" aria-labelledby="arr-h" style="border-top: 1px solid #3A2F25; border-bottom: 1px solid #3A2F25; background: #120E0B">
+<div style="max-width: 1344px; margin: 0 auto; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 360px; min-width: 0">
+<h2 id="arr-h" style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-size: 40px; line-height: 1.1">The class of 1926 arrives on New Year's Day</h2>
+<div style="display: flex; gap: 28px; margin: 24px 0 16px; font-family: 'Big Shoulders Display', sans-serif">
+<div><div style="font-weight: 800; font-size: 72px; line-height: 1; color: #E2BE76">39</div><div style="font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #C9B999; font-weight: 600">days</div></div>
+<div><div style="font-weight: 800; font-size: 72px; line-height: 1; color: #E2BE76">14</div><div style="font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #C9B999; font-weight: 600">hours</div></div>
+<div><div style="font-weight: 800; font-size: 72px; line-height: 1; color: #E2BE76">06</div><div style="font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #C9B999; font-weight: 600">minutes</div></div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #D8CAB0; max-width: 460px">11 sealed records unseal themselves on January 1, 2027, the day they turn free in the US. Nobody has to press a button.</p>
+</div>
+<div style="flex: 2 1 640px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px">
+<sc-for list="{{arrivals}}" as="r" hint-placeholder-count="4">
+<div>
+<div class="paper" style="position: relative; aspect-ratio: 1 / 1; border-radius: 6px; box-shadow: 0 10px 24px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center">
+<div style="width: 46%; aspect-ratio: 1 / 1; border-radius: 50%; background: #8E2B2B; box-shadow: 0 0 0 4px #6E1F1F, 0 6px 14px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; text-align: center; color: #F3D9A2; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.08em; line-height: 1.15">JAN 1<br>2027</div>
+</div>
+<div style="margin-top: 10px; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 18px; line-height: 1.2">{{r.title}}</div>
+<div style="font-size: 14px; color: #C9B999; margin-top: 2px">{{r.artist}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="crates" aria-labelledby="crates-h" style="max-width: 1344px; margin: 0 auto; padding: 64px 48px 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px">
+<h2 id="crates-h" style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-size: 44px">The crates</h2>
+<p style="margin: 0; color: #C9B999; font-size: 16px">35 records free today · audio from UCSB Library's Discography of American Historical Recordings</p>
+</div>
+<div role="tablist" aria-label="Crates" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px">
+<sc-for list="{{crates}}" as="c" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{c.sel}}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid {{c.edge}}; background: {{c.bg}}; color: {{c.fg}}; font: 600 16px 'Atkinson Hyperlegible', sans-serif; display: inline-flex; align-items: center; gap: 9px; cursor: pointer"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{c.label}}; box-shadow: 0 0 0 2px #E2BE76 inset"></span>{{c.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center">
+<span style="font-size: 15px; color: #C9B999; margin-right: 4px">Spirits:</span>
+<button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #9EF0E6; background: rgba(158,240,230,.10); color: #DFFBF7; font: 15px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Has a voice</button>
+<button type="button" aria-pressed="false" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #4A3D30; background: transparent; color: #D8CAB0; font: 15px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Has a band</button>
+<button type="button" aria-pressed="false" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #4A3D30; background: transparent; color: #D8CAB0; font: 15px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Single instruments</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 40px 28px; margin-top: 40px">
+<sc-for list="{{shelf}}" as="r" hint-placeholder-count="8">
+<article>
+<div style="position: relative; aspect-ratio: 1 / 1">
+<div aria-hidden="true" class="grooves" style="position: absolute; top: 4%; right: -2%; width: 88%; aspect-ratio: 1 / 1; border-radius: 50%; box-shadow: 0 0 0 1px #2A221C"></div>
+<div class="paper" style="position: absolute; left: 0; top: 0; width: 88%; aspect-ratio: 1 / 1; border-radius: 6px; box-shadow: 8px 14px 30px rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center">
+<div style="width: 50%; aspect-ratio: 1 / 1; border-radius: 50%; background: {{r.label}}; box-shadow: 0 0 0 5px #1B1510, 0 0 0 7px #3A2F25, 0 0 0 3px #E2BE76 inset; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #F0D592; padding: 12px; box-sizing: border-box">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 0.18em">{{r.cat}}</div>
+<div style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 15px; line-height: 1.1; margin-top: 4px">{{r.title}}</div>
+</div>
+<div style="position: absolute; left: 14px; bottom: 12px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #BBA98A">{{r.crate}}</div>
+</div>
+<button type="button" aria-label="Preview {{r.title}} for 15 seconds" style="position: absolute; left: calc(88% - 62px); top: calc(88% - 62px); width: 48px; height: 48px; border-radius: 50%; border: 0; background: #E2BE76; color: #1A120C; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.5)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M5 3.5v11l9-5.5z" fill="currentColor"></path></svg></button>
+</div>
+<h3 style="margin: 16px 0 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-size: 23px; line-height: 1.2"><a href="Record.dc.html" style="color: #F2E6CF; text-decoration: none">{{r.title}}</a></h3>
+<div style="font-size: 15px; color: #C9B999; margin-top: 4px">{{r.artist}} · 1925</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px">
+<sc-for list="{{r.spirits}}" as="s" hint-placeholder-count="2">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid {{s.edge}}; font-size: 13px; color: #EFE3CC"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{s.color}}; box-shadow: 0 0 8px {{s.color}}"></span>{{s.name}}</span>
+</sc-for>
+</div>
+</article>
+</sc-for>
+</div>
+</section>
+
+<footer style="max-width: 1344px; margin: 0 auto; padding: 40px 48px 56px; border-top: 1px solid #3A2F25; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: #BBA98A">
+<span>Audio courtesy of UCSB Library, Discography of American Historical Recordings.</span>
+<span>Our reading of US law, not legal advice. Outside the US, a song may still be protected.</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var S = {
+      voice: { name: 'voice', color: '#9EF0E6' },
+      band: { name: 'band', color: '#F0B24A' },
+      cornet: { name: 'cornet', color: '#F2876A' },
+      piano: { name: 'piano', color: '#B49CFF' },
+      guitar: { name: 'guitar', color: '#F49AC1' }
+    };
+    function sp(list) {
+      return list.map(function (k) { var s = S[k]; return { name: s.name, color: s.color, edge: s.color + '66' }; });
+    }
+    var L = { blues: '#7A2320', jazz: '#1F4E4A', dance: '#22325C', old: '#2E4A2B', stage: '#4D2549' };
+    return {
+      hero: { spirits: sp(['voice', 'band', 'cornet', 'piano']) },
+      arrivals: [
+        { title: 'Gut Bucket Blues', artist: 'Louis Armstrong and His Hot Five' },
+        { title: "Yes! I'm in the Barrel", artist: 'Louis Armstrong and His Hot Five' },
+        { title: 'New Orleans Shuffle', artist: 'Halfway House Dance Orchestra' },
+        { title: 'Squeeze Me', artist: 'Albert Brunies and the Halfway House Dance Orchestra' }
+      ],
+      crates: [
+        { name: 'Every crate', label: '#E2BE76', sel: 'true', bg: '#E2BE76', fg: '#1A120C', edge: '#E2BE76' },
+        { name: 'Blues', label: L.blues, sel: 'false', bg: 'transparent', fg: '#F2E6CF', edge: '#4A3D30' },
+        { name: 'Hot Jazz', label: L.jazz, sel: 'false', bg: 'transparent', fg: '#F2E6CF', edge: '#4A3D30' },
+        { name: 'Dance Band', label: L.dance, sel: 'false', bg: 'transparent', fg: '#F2E6CF', edge: '#4A3D30' },
+        { name: 'Old-Time', label: L.old, sel: 'false', bg: 'transparent', fg: '#F2E6CF', edge: '#4A3D30' },
+        { name: 'Stage and Parlor', label: L.stage, sel: 'false', bg: 'transparent', fg: '#F2E6CF', edge: '#4A3D30' }
+      ],
+      shelf: [
+        { title: 'Down Home Blues', artist: 'Ethel Waters', cat: '14093-D', crate: 'Blues', label: L.blues, spirits: sp(['voice', 'band', 'cornet', 'piano']) },
+        { title: 'Cecilia', artist: 'Art Gillham', cat: '425-D', crate: 'Stage and Parlor', label: L.stage, spirits: sp(['voice', 'band']) },
+        { title: 'Silver Threads Among the Gold', artist: 'Riley Puckett', cat: '405-D', crate: 'Old-Time', label: L.old, spirits: sp(['voice', 'band', 'guitar']) },
+        { title: "Drunkard's Dream", artist: 'Riley Puckett', cat: '15035-D', crate: 'Old-Time', label: L.old, spirits: sp(['voice', 'band', 'guitar']) },
+        { title: 'Sugar Foot Stomp', artist: "Fletcher Henderson's Orchestra", cat: '395-D', crate: 'Hot Jazz', label: L.jazz, spirits: sp(['band']) },
+        { title: 'Maple Leaf Rag', artist: 'Halfway House Dance Orchestra', cat: '476-D', crate: 'Hot Jazz', label: L.jazz, spirits: sp(['band']) },
+        { title: 'Ukulele Lady', artist: "Harry Reser's Syncopators", cat: '413-D', crate: 'Dance Band', label: L.dance, spirits: sp(['band']) },
+        { title: "I'm Sitting on Top of the World", artist: 'Art Gillham', cat: '505-D', crate: 'Stage and Parlor', label: L.stage, spirits: sp(['voice']) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

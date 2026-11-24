@@ -377,3 +377,42 @@ Standing constraints for every task:
   ]
 }
 ```
+
+
+## Look v2 tasks
+
+Standing constraints are the ones above, plus: `src/rights/` and `tests/rights/` are not touched; no deploy; every `cf` data command carries `--local`; no downloads except npm packages; no commit.
+
+- [x] 20. Look v2: spec and steering
+  - [x] 20.1 Rewrite `.kiro/steering/design-language.md` with the new tokens, type and motifs
+  - [x] 20.2 Add the "Look v2" section to `design.md`
+  - [x] 20.3 Record the four typefaces in `.kiro/specs/record-shop/license-notes.md` and run `npm run check:licenses`
+
+- [x] 21. Look v2: tokens, fonts, shared pieces
+  - [x] 21.1 Install the Fontsource packages for Bodoni Moda, Big Shoulders Display and IBM Plex Mono; remove Fraunces; update `scripts/check-licenses.ts`
+  - [x] 21.2 New `tokens.css` and `fonts.css`; base rules for the new motion; contrast tests for the new token pairs in `tests/app/colour.test.ts`
+  - [x] 21.3 `RecordLabel`, `RecordMark`, the new `Sleeve`, brass buttons and the mini player in the new look
+
+- [x] 22. Look v2: shop floor
+  - [x] 22.1 `lib/featured.ts` (curated list, then the first cleared record with a voice stem)
+  - [x] 22.2 Live countdown from the arriving records' free-on dates (`nextUnlockMs`)
+  - [x] 22.3 Header, hero with Tonight card and big 78, countdown band with sealed sleeves and "and N more", crate tabs, spirit filters, shelf, "Why it's free" strip
+  - [x] 22.4 Catalogue number without the label company on drawn labels (`catalogNumberOnly`)
+
+- [x] 23. Look v2: record page
+  - [x] 23.1 Plinth, spinning record, brass tone arm, play and pause button, the cleaned / with the crackle switch
+  - [x] 23.2 Spirits waiting row with dashed withheld pills (kinds only)
+  - [x] 23.3 Read `evidence` in the client; `lib/whyFree.ts` and the "Why it's free" card from stored evidence and the gate's rule text; test that the rule text matches `src/catalog/provenance.ts`
+
+- [x] 24. Look v2: séance table
+  - [x] 24.1 Brass plate transport (sticky), back-to-start button, phone transport with More
+  - [x] 24.2 Glowing lanes, phrase highlight with tag, greyed hatched withheld lanes ("didn't come through cleanly"), phone lane head rows
+  - [x] 24.3 Bakelite pads with the lit state
+  - [x] 24.4 Drum roll on cream paper with punched holes, beats of four, moving column; "Clear the roll"
+  - [x] 24.5 Pads / Drum roll switch on phones
+
+- [x] 25. Look v2: export sheet and everything else restyled; tests updated for the new markup and text
+
+- [x] 26. Look v2: checks
+  - [x] 26.1 `scripts/look-v2-shots.ts` and screenshots `checks/look-v2-<screen>-<size>.png` for Down Home Blues, Cecilia and Silver Threads at 1280 x 800, 768 x 1024 and 360 x 780
+  - [x] 26.2 `npm test`, `npm run typecheck`, `npm run check:bundle`, `npm run check:browser`, `npm run check:licenses`

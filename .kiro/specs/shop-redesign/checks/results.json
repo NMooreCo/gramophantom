@@ -1,6 +1,6 @@
 {
   "origin": "http://localhost:5173",
-  "at": "2026-11-23T04:02:29.042Z",
+  "at": "2026-11-24T04:35:58.687Z",
   "summary": {
     "total": 45,
     "passed": 45,
@@ -329,36 +329,36 @@
         "found": true,
         "insideViewport": true,
         "rect": {
-          "left": 589.328125,
-          "top": 199.078125,
-          "right": 849.859375,
-          "bottom": 247.078125,
-          "width": 260.53125,
-          "height": 48
+          "left": 678,
+          "top": 356.921875,
+          "right": 931.53125,
+          "bottom": 412.921875,
+          "width": 253.53125,
+          "height": 56
         }
       },
       "offering": {
         "found": true,
         "insideViewport": true,
         "rect": {
-          "left": 873.859375,
-          "top": 201.078125,
-          "right": 1035.765625,
-          "bottom": 245.078125,
-          "width": 161.90625,
-          "height": 44
+          "left": 947.53125,
+          "top": 356.921875,
+          "right": 1142.65625,
+          "bottom": 412.921875,
+          "width": 195.125,
+          "height": 56
         }
       },
       "cleanDustSwitch": {
         "found": true,
         "insideViewport": true,
         "rect": {
-          "left": 605.328125,
-          "top": 408.765625,
-          "right": 787.640625,
-          "bottom": 454.765625,
-          "width": 182.3125,
-          "height": 46
+          "left": 969.53125,
+          "top": 549.921875,
+          "right": 1207,
+          "bottom": 603.921875,
+          "width": 237.46875,
+          "height": 54
         }
       }
     },
@@ -366,58 +366,58 @@
       {
         "size": "1280x800",
         "summon": {
-          "left": 589.328125,
-          "top": 199.078125,
-          "right": 849.859375,
-          "bottom": 247.078125,
-          "width": 260.53125,
-          "height": 48
+          "left": 678,
+          "top": 356.921875,
+          "right": 931.53125,
+          "bottom": 412.921875,
+          "width": 253.53125,
+          "height": 56
         },
         "offering": {
-          "left": 873.859375,
-          "top": 201.078125,
-          "right": 1035.765625,
-          "bottom": 245.078125,
-          "width": 161.90625,
-          "height": 44
+          "left": 947.53125,
+          "top": 356.921875,
+          "right": 1142.65625,
+          "bottom": 412.921875,
+          "width": 195.125,
+          "height": 56
         }
       },
       {
         "size": "768x1024",
         "summon": {
-          "left": 332,
-          "top": 189.484375,
-          "right": 576.53125,
-          "bottom": 237.484375,
-          "width": 244.53125,
-          "height": 48
+          "left": 24,
+          "top": 889.203125,
+          "right": 277.53125,
+          "bottom": 945.203125,
+          "width": 253.53125,
+          "height": 56
         },
         "offering": {
-          "left": 332,
-          "top": 245.484375,
-          "right": 493.90625,
-          "bottom": 289.484375,
-          "width": 161.90625,
-          "height": 44
+          "left": 293.53125,
+          "top": 889.203125,
+          "right": 488.65625,
+          "bottom": 945.203125,
+          "width": 195.125,
+          "height": 56
         }
       },
       {
         "size": "360x780",
         "summon": {
           "left": 16,
-          "top": 497.828125,
-          "right": 260.53125,
-          "bottom": 545.828125,
-          "width": 244.53125,
-          "height": 48
+          "top": 786.25,
+          "right": 344,
+          "bottom": 842.25,
+          "width": 328,
+          "height": 56
         },
         "offering": {
           "left": 16,
-          "top": 553.828125,
-          "right": 177.90625,
-          "bottom": 597.828125,
-          "width": 161.90625,
-          "height": 44
+          "top": 858.25,
+          "right": 344,
+          "bottom": 914.25,
+          "width": 328,
+          "height": 56
         }
       }
     ],
@@ -426,57 +426,57 @@
         "size": "1280x800",
         "found": true,
         "cells": 80,
-        "minCellWidth": 66.5,
-        "minCellHeight": 32,
-        "gridScrollWidth": 1200,
-        "gridClientWidth": 1200,
-        "cardLeft": 24,
-        "cardRight": 1256,
-        "cardTop": 1039.03125,
-        "cardBottom": 1317.375,
-        "cardWidth": 1232,
-        "cellsRight": 1240,
-        "padsBottom": 1031.03125,
+        "minCellWidth": 30.7,
+        "minCellHeight": 44,
+        "gridScrollWidth": 611,
+        "gridClientWidth": 611,
+        "cardLeft": 588.796875,
+        "cardRight": 1248,
+        "cardTop": 872,
+        "cardBottom": 1322.9375,
+        "cardWidth": 659.203125,
+        "cellsRight": 1208,
+        "padsBottom": 1322.9375,
         "innerHeight": 800,
-        "pageScrollHeight": 1459,
+        "pageScrollHeight": 1458,
         "rowsOfCells": 5
       },
       {
         "size": "768x1024",
         "found": true,
         "cells": 80,
-        "minCellWidth": 75,
-        "minCellHeight": 32,
-        "gridScrollWidth": 704,
-        "gridClientWidth": 704,
-        "cardLeft": 16,
-        "cardRight": 752,
-        "cardTop": 1095.03125,
-        "cardBottom": 1575.71875,
-        "cardWidth": 736,
-        "cellsRight": 736,
-        "padsBottom": 1087.03125,
+        "minCellWidth": 66,
+        "minCellHeight": 44,
+        "gridScrollWidth": 656,
+        "gridClientWidth": 656,
+        "cardLeft": 32,
+        "cardRight": 736,
+        "cardTop": 1402.9375,
+        "cardBottom": 2087.875,
+        "cardWidth": 704,
+        "cellsRight": 696,
+        "padsBottom": 1378.9375,
         "innerHeight": 1024,
-        "pageScrollHeight": 1717,
+        "pageScrollHeight": 2223,
         "rowsOfCells": 10
       },
       {
         "size": "360x780",
         "found": true,
         "cells": 80,
-        "minCellWidth": 50,
+        "minCellWidth": 56,
         "minCellHeight": 44,
-        "gridScrollWidth": 296,
-        "gridClientWidth": 296,
-        "cardLeft": 16,
-        "cardRight": 344,
-        "cardTop": 1391.40625,
-        "cardBottom": 2516.78125,
-        "cardWidth": 328,
+        "gridScrollWidth": 312,
+        "gridClientWidth": 312,
+        "cardLeft": 8,
+        "cardRight": 352,
+        "cardTop": 783.328125,
+        "cardBottom": 2000,
+        "cardWidth": 344,
         "cellsRight": 328,
-        "padsBottom": 1383.40625,
+        "padsBottom": 0,
         "innerHeight": 780,
-        "pageScrollHeight": 2658,
+        "pageScrollHeight": 2119,
         "rowsOfCells": 20
       }
     ],
@@ -517,7 +517,7 @@
         "pad": 0,
         "key": "A",
         "via": "click",
-        "flashMs": 0.7,
+        "flashMs": 0.9,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 0,
@@ -529,7 +529,7 @@
         "pad": 1,
         "key": "S",
         "via": "click",
-        "flashMs": 0.7,
+        "flashMs": 0.6,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 1,
@@ -541,7 +541,7 @@
         "pad": 2,
         "key": "D",
         "via": "click",
-        "flashMs": 0.5,
+        "flashMs": 0.1,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 2,
@@ -553,7 +553,7 @@
         "pad": 3,
         "key": "F",
         "via": "click",
-        "flashMs": 0.3,
+        "flashMs": 0.4,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 3,
@@ -565,7 +565,7 @@
         "pad": 4,
         "key": "J",
         "via": "click",
-        "flashMs": 0.5,
+        "flashMs": 0.3,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 4,
@@ -589,7 +589,7 @@
         "pad": 6,
         "key": "L",
         "via": "click",
-        "flashMs": 0.4,
+        "flashMs": 0.2,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 6,
@@ -601,7 +601,7 @@
         "pad": 7,
         "key": ";",
         "via": "click",
-        "flashMs": 0.2,
+        "flashMs": 0.1,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 7,
@@ -613,7 +613,7 @@
         "pad": 0,
         "key": "A",
         "via": "key",
-        "flashMs": 0.4,
+        "flashMs": 0.3,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 0,
@@ -625,7 +625,7 @@
         "pad": 1,
         "key": "S",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.3,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 1,
@@ -642,14 +642,14 @@
         "playsDelta": 1,
         "lastIndex": 2,
         "lastBufferPeak": 0.4660363793373108,
-        "lastOutputPeak": 0.156663179397583,
+        "lastOutputPeak": 0.16402003169059753,
         "audio": true
       },
       {
         "pad": 3,
         "key": "F",
         "via": "key",
-        "flashMs": 0.3,
+        "flashMs": 0.2,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 3,
@@ -661,24 +661,24 @@
         "pad": 4,
         "key": "J",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.1,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 4,
         "lastBufferPeak": 0.4681100845336914,
-        "lastOutputPeak": 0.4681100845336914,
+        "lastOutputPeak": 0.5573415756225586,
         "audio": true
       },
       {
         "pad": 5,
         "key": "K",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.1,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 5,
         "lastBufferPeak": 0.40487322211265564,
-        "lastOutputPeak": 0.39481595158576965,
+        "lastOutputPeak": 0.45362669229507446,
         "audio": true
       },
       {
@@ -690,14 +690,14 @@
         "playsDelta": 1,
         "lastIndex": 6,
         "lastBufferPeak": 0.2761634886264801,
-        "lastOutputPeak": 0.4334351122379303,
+        "lastOutputPeak": 0.33191537857055664,
         "audio": true
       },
       {
         "pad": 7,
         "key": ";",
         "via": "key",
-        "flashMs": 0.2,
+        "flashMs": 0.3,
         "flashWithin50ms": true,
         "playsDelta": 1,
         "lastIndex": 7,
@@ -713,19 +713,19 @@
         "isSurface": true
       },
       "box": {
-        "x": 248,
-        "y": 188.34375,
-        "width": 1008,
-        "height": 72
+        "x": 292,
+        "y": 240,
+        "width": 956,
+        "height": 96
       },
-      "x1": 500,
-      "y": 224.34375,
+      "x1": 531,
+      "y": 288,
       "scrollY": 0
     },
     "drag": {
       "lane": "voice",
       "laneDuration": 166.99501133786848,
-      "dragWallMs": 390,
+      "dragWallMs": 403,
       "audioSpanSeconds": 50.09850340136055,
       "preselection": {
         "lane": "voice",
@@ -739,7 +739,7 @@
       "selectionAfter": {
         "lane": "voice",
         "start": 41.74875283446712,
-        "end": 91.84726028049695
+        "end": 91.84725410349155
       }
     },
     "greyedRecord": {
@@ -753,17 +753,17 @@
     "greyedLanes": [
       {
         "kind": "band",
-        "text": "bandSMLdidn't separate cleanly yet",
+        "text": "banddidn't come throughThe band didn't come through cleanly.",
         "hasWave": false
       },
       {
         "kind": "instrument-cornet",
-        "text": "cornetSMLdidn't separate cleanly yet",
+        "text": "cornetdidn't come throughThe cornet didn't come through cleanly.",
         "hasWave": false
       },
       {
         "kind": "instrument-tuba",
-        "text": "tubaSMLdidn't separate cleanly yet",
+        "text": "tubadidn't come throughThe tuba didn't come through cleanly.",
         "hasWave": false
       }
     ]

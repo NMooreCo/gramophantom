@@ -54,9 +54,10 @@ export function usePlayer(
         const host = container.current;
         if (!alive.current || token !== waveToken.current || !el || !host) return;
         wave.current = attachWaveform(el, host, absoluteUrl(url), {
-          height: 88,
+          height: 64,
           waveColor: WAVE_COLOR(),
           progressColor: PROGRESS_COLOR(),
+          bars: true,
         });
       });
     },

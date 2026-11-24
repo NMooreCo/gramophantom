@@ -29,7 +29,7 @@ describe("the step grid", () => {
     expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Kick, step 3, on"/);
     expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Clap, step 16, on"/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(2);
-    expect(html.match(/\u2713/g)).toHaveLength(2);
+    expect(html.match(/data-on="true"/g)).toHaveLength(2);
   });
 
   it("groups steps in four beats, each with its number as text", () => {

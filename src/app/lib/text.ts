@@ -14,6 +14,34 @@ export function longDate(isoDate: string): string {
   return `${month} ${Number(m[3])}, ${m[1]}`;
 }
 
+/**
+ * One personnel entry as a short credit. "Horace Holmes (instrumentalist : cornet)" becomes "Horace Holmes, cornet";
+ * "Ethel Waters (vocalist)" becomes "Ethel Waters, vocals"; a group or any other role is the name alone. Names are
+ * never changed.
+ */
+export function playerCredit(entry: string): string {
+  const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(entry.trim());
+  if (m === null) return entry.trim();
+  const name = (m[1] ?? "").trim();
+  const role = (m[2] ?? "").trim();
+  const instrument = /^instrumentalist\s*:\s*(.+)$/i.exec(role)?.[1]?.trim();
+  if (instrument !== undefined && instrument !== "") return `${name}, ${instrument}`;
+  if (/^vocalist$/i.test(role)) return `${name}, vocals`;
+  return name;
+}
+
+/**
+ * The catalogue number alone: "Columbia 14093-D" with the label "Columbia" becomes "14093-D". A drawn label shows
+ * only the number, never a label company's name (respect.md). Null when nothing is left.
+ */
+export function catalogNumberOnly(catalogNumber: string | null | undefined, label: string | null | undefined): string | null {
+  if (typeof catalogNumber !== "string") return null;
+  let number = catalogNumber.trim();
+  const company = typeof label === "string" ? label.trim() : "";
+  if (company !== "" && number.toLowerCase().startsWith(company.toLowerCase())) number = number.slice(company.length).trim();
+  return number === "" ? null : number;
+}
+
 /** The URL when it is a plain http or https link, otherwise null. Used before any API-supplied link becomes an href. */
 export function webUrl(text: string | null | undefined): string | null {
   if (text === null || text === undefined) return null;

@@ -145,5 +145,5 @@ export function clock(seconds: number): string {
 }
 
 export function versionLabel(version: Version): string {
-  return version === "dust" ? "With dust" : version === "clean" ? "Clean" : "Original transfer";
+  return version === "dust" ? "With the crackle" : version === "clean" ? "Cleaned" : "Original transfer";
 }

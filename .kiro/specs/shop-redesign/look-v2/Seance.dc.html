@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Séance table: Down Home Blues</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Big+Shoulders+Display:wght@600;800&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0B09}
+a{color:#E2BE76}a:hover{color:#F3D9A2}
+.lamp{background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(226,190,118,.16),rgba(226,190,118,0) 70%)}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(201,185,153,.07) 0 6px,rgba(0,0,0,0) 6px 14px)}
+.bakelite{background:radial-gradient(circle at 30% 20%,#33271F,#1A1410 70%)}
+.roll{background-color:#E9DABC;background-image:repeating-linear-gradient(0deg,rgba(90,60,30,.06) 0 1px,rgba(0,0,0,0) 1px 6px)}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #0E0B09; color: #F2E6CF; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif">
+
+<div style="max-width: 1376px; margin: 0 auto; padding: 22px 32px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 20px">
+<a href="Record.dc.html" style="color: #D8CAB0; text-decoration: none; font-size: 16px">Back to the turntable</a>
+<h1 style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-style: italic; font-size: 40px">Séance</h1>
+<span style="font-size: 17px; color: #E9DCC2">Down Home Blues · Ethel Waters with the Ebony Four · 1925</span>
+</div>
+
+<div style="max-width: 1376px; margin: 16px auto 0; padding: 0 32px; position: sticky; top: 0; z-index: 2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 14px 20px; border-radius: 20px; background: linear-gradient(180deg,#221A14,#17120E); box-shadow: 0 0 0 1px #4A3D30, 0 14px 30px rgba(0,0,0,.45)">
+<button type="button" aria-label="Play" style="width: 60px; height: 60px; border-radius: 50%; border: 0; background: #E2BE76; color: #1A120C; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 0 4px rgba(226,190,118,.18)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M6 4v14l12-7z" fill="currentColor"></path></svg></button>
+<button type="button" aria-label="Back to the start" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6B5840; background: transparent; color: #F2E6CF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10" fill="currentColor"></rect><path d="M13 3v10L6 8z" fill="currentColor"></path></svg></button>
+<button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #E2BE76; background: rgba(226,190,118,.14); color: #F3D9A2; font: 600 15px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Loop the phrase</button>
+<div aria-hidden="true" style="width: 1px; height: 40px; background: #4A3D30"></div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.16em; color: #C9B999">TEMPO</span>
+<button type="button" aria-label="Slower" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #6B5840; background: transparent; color: #F2E6CF; font-size: 22px; cursor: pointer">−</button>
+<label for="bpm" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Beats per minute</label>
+<input id="bpm" value="90" inputmode="numeric" style="width: 82px; height: 44px; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #6B5840; background: #0E0B09; color: #F3D9A2; font: 500 26px 'IBM Plex Mono', monospace">
+<button type="button" aria-label="Faster" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #6B5840; background: transparent; color: #F2E6CF; font-size: 22px; cursor: pointer">+</button>
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #6B5840; background: transparent; color: #F2E6CF; font: 15px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Tap</button>
+</div>
+<div aria-hidden="true" style="width: 1px; height: 40px; background: #4A3D30"></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<label for="master" style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.16em; color: #C9B999">VOLUME</label>
+<input id="master" type="range" value="80" style="width: 140px; accent-color: #E2BE76">
+</div>
+<button type="button" style="margin-left: auto; height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #F2E6CF; color: #1A120C; font: 700 16px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Leave an offering</button>
+</div>
+</div>
+
+<div class="lamp" style="max-width: 1376px; margin: 18px auto 0; padding: 22px 32px 8px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{lanes}}" as="l" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; gap: 0; border-radius: 16px; overflow: hidden; background: {{l.bg}}; box-shadow: 0 0 0 1px {{l.edge}}">
+<div style="flex: 0 0 260px; box-sizing: border-box; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-right: 1px solid #2E251E">
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: {{l.color}}; box-shadow: 0 0 14px {{l.glow}}"></span>
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 23px; color: {{l.nameColor}}">{{l.name}}</span>
+<span style="margin-left: auto; font-size: 13px; color: {{l.statusColor}}">{{l.status}}</span>
+</div>
+<sc-if value="{{l.live}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 6px">
+<button type="button" aria-label="Solo {{l.name}}" aria-pressed="false" style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 700 13px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">S</button>
+<button type="button" aria-label="Mute {{l.name}}" aria-pressed="{{l.muted}}" style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid {{l.muteEdge}}; background: {{l.muteBg}}; color: #F2E6CF; font: 700 13px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">M</button>
+<button type="button" aria-label="Lock {{l.name}} to the tempo" aria-pressed="{{l.locked}}" style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid {{l.lockEdge}}; background: {{l.lockBg}}; color: {{l.lockFg}}; font: 700 13px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">L</button>
+<input type="range" value="{{l.vol}}" aria-label="{{l.name}} volume" style="flex: 1 1 auto; min-width: 0; accent-color: {{l.color}}">
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 520px; min-width: 0; position: relative; height: 86px; padding: 0 12px; box-sizing: border-box">
+<sc-if value="{{l.live}}" hint-placeholder-val="{{ true }}">
+<div role="img" aria-label="{{l.name}} waveform" style="position: absolute; inset: 10px 12px; display: flex; align-items: center; gap: 1px">
+<sc-for list="{{l.bars}}" as="b" hint-placeholder-count="180">
+<div style="flex: 1 1 0; min-width: 1px; height: {{b.h}}%; border-radius: 1px; background: {{b.bg}}; opacity: {{b.op}}"></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{l.gone}}" hint-placeholder-val="{{ false }}">
+<div class="hatch" style="position: absolute; inset: 10px 12px; border-radius: 10px; border: 1px dashed #5A4D40; display: flex; align-items: center; padding: 0 18px; font-size: 15px; color: #C9B999; font-style: italic">{{l.note}}</div>
+</sc-if>
+<sc-if value="{{l.phrase}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 6px; bottom: 6px; left: calc(12px + 24.7% - 6px); width: calc(5.3% - 2px); border-radius: 8px; background: rgba(158,240,230,.12); box-shadow: 0 0 0 2px #9EF0E6, 0 0 24px rgba(158,240,230,.35)"></div>
+<div style="position: absolute; top: 8px; left: calc(12px + 30.6%); padding: 2px 8px; border-radius: 6px; background: rgba(14,11,9,.85); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #9EF0E6; white-space: nowrap">phrase · 2 bars · 41.2–46.5 s</div>
+</sc-if>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: calc(12px + 26.3%); width: 2px; background: #F3D9A2; box-shadow: 0 0 10px #E2BE76"></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="max-width: 1376px; margin: 0 auto; padding: 22px 32px 28px; display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+
+<section aria-labelledby="pads-h" style="flex: 1 1 520px; min-width: 0; padding: 22px; border-radius: 20px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px">
+<h2 id="pads-h" style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-style: italic; font-size: 30px">Pads</h2>
+<span style="font-size: 15px; color: #C9B999">Ethel's phrase, cut into 8 · drag on any lane to choose another</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px">
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 14px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">← Earlier</button>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 14px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Later →</button>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 14px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Shorter</button>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 14px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Longer</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px">
+<sc-for list="{{pads}}" as="p" hint-placeholder-count="8">
+<button type="button" aria-label="Pad {{p.key}}, slice {{p.n}} of 8" class="bakelite" style="position: relative; height: 112px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: {{p.shadow}}; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; justify-content: space-between">
+<span style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 28px; line-height: 1; color: {{p.keyColor}}">{{p.key}}</span>
+<span aria-hidden="true" style="display: flex; align-items: center; gap: 2px; height: 28px">
+<sc-for list="{{p.mini}}" as="m" hint-placeholder-count="14">
+<span style="flex: 1 1 0; height: {{m.h}}%; border-radius: 1px; background: #9EF0E6; opacity: {{p.waveOp}}"></span>
+</sc-for>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="roll-h" style="flex: 1.5 1 640px; min-width: 0; padding: 22px; border-radius: 20px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px">
+<h2 id="roll-h" style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-style: italic; font-size: 30px">Drum roll</h2>
+<span style="font-size: 15px; color: #C9B999">Punch a hole to play a drum · 16 steps at 90 BPM, made in your browser</span>
+<button type="button" style="margin-left: auto; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #5A4A3A; background: transparent; color: #E9DCC2; font: 14px 'Atkinson Hyperlegible', sans-serif; cursor: pointer">Clear the roll</button>
+</div>
+<div class="roll" style="margin-top: 18px; border-radius: 10px; padding: 14px 16px 16px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -3px 6px rgba(80,50,20,.18), 0 8px 20px rgba(0,0,0,.4); overflow-x: auto">
+<div style="min-width: 600px">
+<div style="display: grid; grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: 0; margin-bottom: 6px">
+<span></span>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="16">
+<span style="text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{s.numColor}}">{{s.label}}</span>
+</sc-for>
+</div>
+<sc-for list="{{roll}}" as="r" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 110px repeat(16, minmax(0, 1fr)); align-items: center; height: 42px; border-top: 1px solid rgba(90,60,30,.18)">
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 18px; color: #2A1E14">{{r.name}}</span>
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="16">
+<button type="button" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="height: 42px; border: 0; border-left: {{c.rule}}; background: {{c.colBg}}; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+<span aria-hidden="true" style="width: 62%; height: 18px; border-radius: 9px; background: {{c.hole}}; box-shadow: {{c.holeShadow}}"></span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+
+<div style="max-width: 1376px; margin: 0 auto; padding: 0 32px 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: #BBA98A">
+<span>Recording issued 1925, free in the US since January 1, 2026.</span>
+<span>Song by Tom Delaney, 1921, free since January 1, 2017.</span>
+<span>Every offering carries this proof.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var seed = 11;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var N = 180, p0 = Math.round(N * 0.247), p1 = Math.round(N * 0.300);
+    function bars(kind, color) {
+      var out = [];
+      for (var i = 0; i < N; i++) {
+        var h;
+        if (kind === 'voice') {
+          var sing = Math.sin(i / 6.5) > -0.35 && !(i > 70 && i < 96) && i > 6;
+          h = sing ? 30 + 60 * rnd() : 3 + 4 * rnd();
+        } else if (kind === 'band') {
+          h = 40 + 30 * Math.abs(Math.sin(i / 3)) + 18 * rnd();
+        } else if (kind === 'cornet') {
+          var blow = (i > 70 && i < 96) || (i > 150 && i < 172) || Math.sin(i / 4) > 0.85;
+          h = blow ? 35 + 55 * rnd() : 2 + 4 * rnd();
+        } else if (kind === 'piano') {
+          h = 22 + 28 * Math.abs(Math.sin(i / 2.2)) + 14 * rnd();
+        } else {
+          h = 55 + 40 * rnd();
+        }
+        var inPhrase = kind === 'voice' && i >= p0 && i <= p1;
+        out.push({ h: Math.round(Math.min(98, h)), bg: color, op: kind === 'original' ? 0.45 : (inPhrase ? 1 : 0.82) });
+      }
+      return out;
+    }
+    function lane(name, color, opts) {
+      var o = opts || {};
+      var live = !o.gone;
+      return {
+        name: name, color: color, glow: o.gone ? 'transparent' : color,
+        nameColor: o.gone ? '#A8977C' : '#F2E6CF',
+        bg: o.gone ? '#120E0B' : 'rgba(23,18,14,.92)',
+        edge: o.phrase ? 'rgba(158,240,230,.45)' : (o.gone ? '#2E251E' : '#3A2F25'),
+        status: o.status, statusColor: o.gone ? '#A8977C' : '#C9B999',
+        live: live, gone: !!o.gone, note: o.note || '', phrase: !!o.phrase,
+        muted: o.muted ? 'true' : 'false', muteBg: o.muted ? '#7A2320' : 'transparent', muteEdge: o.muted ? '#A8443F' : '#5A4A3A',
+        locked: o.locked ? 'true' : 'false', lockBg: o.locked ? 'rgba(226,190,118,.18)' : 'transparent', lockEdge: o.locked ? '#E2BE76' : '#5A4A3A', lockFg: o.locked ? '#F3D9A2' : '#E9DCC2',
+        vol: o.vol || 80, bars: live ? bars(o.kind, color) : []
+      };
+    }
+    var lanes = [
+      lane('voice', '#9EF0E6', { kind: 'voice', status: 'locked to 90', locked: true, phrase: true, vol: 90 }),
+      lane('band', '#F0B24A', { kind: 'band', status: 'locked to 90', locked: true, vol: 70 }),
+      lane('cornet', '#F2876A', { kind: 'cornet', status: 'risen', vol: 75 }),
+      lane('piano', '#B49CFF', { kind: 'piano', status: 'risen', vol: 65 }),
+      lane('tuba', '#5A4D40', { gone: true, status: 'stayed quiet', note: 'The tuba didn’t come through: what came back was the piano.' }),
+      lane('original', '#D9C7A5', { kind: 'original', status: 'reference', muted: true, vol: 80 })
+    ];
+    var pads = [];
+    var keys = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';'];
+    for (var k = 0; k < 8; k++) {
+      var mini = [];
+      for (var j = 0; j < 14; j++) mini.push({ h: Math.round(20 + 75 * rnd()) });
+      var lit = k === 1;
+      pads.push({
+        key: keys[k], n: k + 1, mini: mini,
+        keyColor: lit ? '#DFFBF7' : '#E2BE76', waveOp: lit ? 1 : 0.7,
+        shadow: lit ? '0 0 0 2px #9EF0E6, 0 0 30px rgba(158,240,230,.45), inset 0 1px 0 rgba(255,255,255,.08)' : '0 0 0 1px #4A3D30, inset 0 1px 0 rgba(255,255,255,.06), 0 6px 14px rgba(0,0,0,.45)'
+      });
+    }
+    var play = 6;
+    var steps = [];
+    for (var s = 0; s < 16; s++) steps.push({ label: (s % 4 === 0) ? String(s / 4 + 1) : '·', numColor: s === play ? '#7A4E10' : '#7C6650' });
+    var pattern = {
+      Kick: [0, 4, 8, 10, 12],
+      Snare: [4, 12],
+      'Closed hat': [0, 2, 4, 6, 8, 10, 12, 14],
+      'Open hat': [14],
+      Clap: [12]
+    };
+    var roll = Object.keys(pattern).map(function (name) {
+      var on = pattern[name];
+      var cells = [];
+      for (var c = 0; c < 16; c++) {
+        var isOn = on.indexOf(c) >= 0;
+        cells.push({
+          on: isOn ? 'true' : 'false',
+          label: name + ', step ' + (c + 1) + (isOn ? ', on' : ', off'),
+          rule: c % 4 === 0 ? '2px solid rgba(90,60,30,.35)' : '1px solid rgba(90,60,30,.12)',
+          colBg: c === play ? 'rgba(226,170,80,.28)' : 'transparent',
+          hole: isOn ? '#1F150D' : 'transparent',
+          holeShadow: isOn ? 'inset 0 2px 3px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.5)' : 'inset 0 0 0 1px rgba(90,60,30,.25)'
+        });
+      }
+      return { name: name, cells: cells };
+    });
+    return { lanes: lanes, pads: pads, steps: steps, roll: roll };
+  }
+}
+</script>
+</body>
+</html>
