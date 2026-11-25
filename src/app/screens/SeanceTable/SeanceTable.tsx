@@ -38,7 +38,21 @@ import { useScenes } from "./useScenes.js";
 import { Lanes } from "./Lanes.js";
 import { LaneSurface } from "./LaneSurface.js";
 import { TRACK_DRAG_TYPE } from "./Lane.js";
-import { Pads } from "./Pads.js";
+import { PadBankPanel, SLICE_DRAG_TYPE } from "./PadBankPanel.js";
+import type { LaneSelection } from "./PadBankPanel.js";
+import { PadEditor } from "./PadEditor.js";
+import { useBanks } from "./useBanks.js";
+import { ChopPanel } from "./ChopPanel.js";
+import { useChop } from "./useChop.js";
+import { defaultPadSettings, emptyBank, fillFrom as fillBankFrom } from "../../audio/padBank.js";
+import type { ChopSlice } from "../../audio/onsets.js";
+import { MAX_PAD_LABEL, MIN_PAD_SLICE, bankLetter, clearPad, setPad, setPadSetting, setPadSlice, validLabel } from "../../audio/padBank.js";
+import type { PadSettings } from "../../audio/padBank.js";
+import type { PadRef } from "../../audio/padStepRow.js";
+import { peaksOf } from "../../audio/peaks.js";
+import type { StarterLane } from "../../audio/starterBanks.js";
+import { starterStretch } from "../../audio/starterBanks.js";
+import { findOnsets } from "../../audio/onsets.js";
 import { PadStepRow } from "./PadStepRow.js";
 import { createSongPlayer } from "../../engine/songPlayer.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
@@ -188,6 +202,13 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   // Scenes and the saved Project. A record with no id is never saved.
   const projectStore = useMemo(() => store ?? createLocalStore(recordId === undefined ? null : undefined), [store, recordId]);
   const project = useProject({ recordId: recordId ?? "", store: projectStore });
+  const banksUi = useBanks({
+    banks: project.banks,
+    setBanks: project.setBanks,
+    scenes: project.scenes,
+    setScenes: project.setScenes,
+    announce: say,
+  });
   const laneKinds = useMemo(() => lanes.map((l) => l.kind), [lanes]);
   const withheldKinds = useMemo(() => lanes.filter((l) => l.type === "withheld").map((l) => l.kind), [lanes]);
   const songPlayerRef = useRef<SongPlayer | null>(null);
@@ -296,6 +317,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
       tempo: clampTempo(state.tempo),
       phrase: phrase.model.selection,
       stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
+      lanes: starterLanes(),
     });
     scenes.applyStarter(starter);
     setStarterTick((n) => n + 1);
@@ -339,6 +361,11 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const [bouncing, setBouncing] = useState<BounceWhat | null>(null);
   const bounceLive = useRef({ project, state, recordKey });
   bounceLive.current = { project, state, recordKey };
+  // The engine reads the Project's banks for the Pad_Keys and the Pad_Step_Row.
+  const setEngineBanks = table.setBanks;
+  useEffect(() => {
+    if (status === "ready") setEngineBanks(project.banks);
+  }, [status, project.banks, setEngineBanks]);
   const bounceRun = useMemo(
     () =>
       bouncing === null
@@ -357,6 +384,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                 key: l.recordKey,
                 resolvePatch: l.project.resolvePatch,
                 laneRates,
+                banks: l.project.banks,
               };
             },
             realBounceRunDeps(),
@@ -470,15 +498,128 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     recorder.undoTake();
     bump();
   };
-  const onPadPlay = (i: number): PadResult => {
-    const result = table.playPad(i);
+  // ----- pad banks -----
+  const currentBank = banksUi.currentBank;
+  const [editingPad, setEditingPad] = useState(8);
+  const emptySaid = useRef(0);
+  const refOf = (i: number): PadRef => ({ bank: currentBank.id, pad: i });
+  const onPadDown = (i: number): PadResult => {
+    const ref = refOf(i);
+    const result = table.playPadRef(ref);
+    if (!result.ok && result.reason === "empty") {
+      const now = Date.now();
+      if (now - emptySaid.current >= 1000) {
+        emptySaid.current = now;
+        say(`Pad ${i + 1} is empty`);
+      }
+      return result;
+    }
     if (recorder.armed()) {
-      recorder.hit(i);
+      recorder.hit(ref);
       bump();
     }
     return result;
   };
-  const onSetPadStep = (step: number, pad: number | null): void => {
+  const onPadUp = (i: number): void => table.padUp(refOf(i));
+  const greyedKinds = useMemo(() => new Set(lanes.filter((l) => l.type === "withheld").map((l) => l.kind)), [lanes]);
+  const laneSelection: LaneSelection | null =
+    phrase.model.selection !== null && phrase.model.lane !== null
+      ? { lane: phrase.model.lane, start: phrase.model.selection.start, end: phrase.model.selection.end }
+      : null;
+  const fillPad = (i: number, sel: LaneSelection): void => {
+    if (greyedKinds.has(sel.lane)) {
+      say("That spirit didn\u2019t come through cleanly");
+      return;
+    }
+    if (!(sel.end - sel.start >= MIN_PAD_SLICE)) return;
+    const was = currentBank.pads[i] ?? null;
+    const next = setPadSlice(currentBank, i, { lane: sel.lane, start: sel.start, end: sel.end });
+    banksUi.replaceBank(next, `fill of pad ${i + 1}`);
+    setEditingPad(i);
+    const name = laneLabel(sel.lane) ?? sel.lane;
+    say(`Pad ${i + 1} ${was === null ? "filled" : "replaced"} from ${name} ${sel.start.toFixed(2)} to ${sel.end.toFixed(2)} seconds`);
+  };
+  const padPeaks = useMemo(
+    () =>
+      currentBank.pads.map((p) => {
+        if (p === null) return null;
+        const b = buffers.get(p.slice.lane);
+        if (b === undefined) return null;
+        const from = Math.max(0, Math.floor(p.slice.start * b.sampleRate));
+        const to = Math.max(from, Math.min(b.length, Math.ceil(p.slice.end * b.sampleRate)));
+        return peaksOf(b.getChannelData(0).subarray(from, to), 12);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentBank, buffers.size],
+  );
+  // ----- chop -----
+  const chop = useChop({
+    phrase: laneSelection,
+    buffer: (lane) => buffers.get(lane),
+    beats: (lane) => engineTracks.find((tr) => tr.kind === lane)?.beats ?? engineTracks.find((tr) => tr.beats !== undefined)?.beats ?? [],
+  });
+  const [chopFrom, setChopFrom] = useState(0);
+  const [chopMessage, setChopMessage] = useState("");
+  const chopSay = (text: string): void => {
+    setChopMessage(text);
+    say(text);
+  };
+  const onChopFill = (slices: readonly ChopSlice[], lane: string): void => {
+    const r = fillBankFrom(currentBank, chopFrom, slices, lane);
+    banksUi.replaceBank(r.bank, `fill of bank ${bankLetter(banksUi.current)}`);
+    chopSay(
+      `Filled bank ${bankLetter(banksUi.current)} from pad ${chopFrom + 1} with ${r.written} slices` +
+        (r.replaced > 0 ? `, replacing ${r.replaced}` : "") +
+        (r.leftOut > 0 ? `. ${r.leftOut} did not fit.` : ""),
+    );
+  };
+  const onChopNewBank = (slices: readonly ChopSlice[], lane: string): void => {
+    const name = `${laneLabel(lane) ?? lane} chops`.slice(0, 24).trim();
+    const id = banksUi.appendBank((newId) => fillBankFrom(emptyBank(newId, name), 0, slices, lane).bank, "new bank");
+    if (id !== null) chopSay(`Added bank ${bankLetter(project.banks.length)}, ${name}, with ${Math.min(16, slices.length)} slices`);
+  };
+  const onPadSetting = <K extends keyof PadSettings>(key: K, value: PadSettings[K]): void => {
+    banksUi.replaceBank(setPadSetting(currentBank, editingPad, key, value), `change of pad ${editingPad + 1}`);
+  };
+  const onPadTimes = (start: number, end: number): string | null => {
+    const pad = currentBank.pads[editingPad] ?? null;
+    if (pad === null) return null;
+    const len = buffers.get(pad.slice.lane)?.duration ?? Number.POSITIVE_INFINITY;
+    if (!(end - start >= MIN_PAD_SLICE)) return "A pad slice must be at least 10 ms long.";
+    if (start < 0 || end > len) return "That is outside the lane.";
+    banksUi.replaceBank(setPad(currentBank, editingPad, { ...pad, slice: { ...pad.slice, start, end } }), `change of pad ${editingPad + 1}`);
+    return null;
+  };
+  const onPadLabel = (label: string): string | null => {
+    const pad = currentBank.pads[editingPad] ?? null;
+    const l = label.trim();
+    if (pad === null) return null;
+    if (!validLabel(l)) return `A pad label is 1 to ${MAX_PAD_LABEL} characters.`;
+    banksUi.replaceBank(setPad(currentBank, editingPad, { ...pad, label: l }), `rename of pad ${editingPad + 1}`);
+    return null;
+  };
+  // What the starter measures on the decoded Lanes (R7.3): length and RMS level.
+  const starterLanes = (): StarterLane[] => {
+    const out: StarterLane[] = [];
+    for (const l of lanes) {
+      const b = buffers.get(l.kind);
+      if (b === undefined) continue;
+      const data = b.getChannelData(0);
+      let sum = 0;
+      const stride = Math.max(1, Math.floor(data.length / 200000));
+      let n = 0;
+      for (let i = 0; i < data.length; i += stride) {
+        const v = data[i] ?? 0;
+        sum += v * v;
+        n++;
+      }
+      // R7.1, R7.4: transient slices over the phrase (or the first 10 s); none found falls back to equal slices.
+      const slices = findOnsets(data, b.sampleRate, starterStretch(phrase.model.selection));
+      out.push({ kind: l.kind, greyed: l.type === "withheld", lengthSeconds: b.duration, rms: n > 0 ? Math.sqrt(sum / n) : 0, slices });
+    }
+    return out;
+  };
+  const onSetPadStep = (step: number, pad: PadRef | null): void => {
     const next = [...rowRef.current];
     next[step] = pad;
     rowRef.current = next;
@@ -642,14 +783,81 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             note={phrase.note}
             onNudge={nudgePhrase}
           />
-          <Pads
+          {laneSelection !== null ? (
+            <button
+              type="button"
+              className="pb-btn st-drag-slice"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(SLICE_DRAG_TYPE, JSON.stringify(laneSelection));
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => fillPad(editingPad, laneSelection)}
+            >
+              Drag the selection onto a pad, or put it on pad {editingPad + 1}
+            </button>
+          ) : null}
+          <PadBankPanel
+            banks={project.banks}
+            current={banksUi.current}
             mapped={ready}
-            hasPhrase={state.phrase !== null}
-            busy={state.padsBusy}
-            waveforms={waveforms}
-            glow={state.phrase ? glowToken(state.phrase.kind) : undefined}
-            sourceLabel={laneLabel(state.phrase?.kind ?? null)}
-            onPlay={onPadPlay}
+            onSelectBank={banksUi.select}
+            onAddBank={banksUi.add}
+            onRenameBank={banksUi.rename}
+            onDuplicateBank={banksUi.duplicate}
+            onDeleteBank={banksUi.remove}
+            canUndo={banksUi.undo !== null}
+            undoLabel={banksUi.undo?.label}
+            onUndo={banksUi.runUndo}
+            onPadDown={onPadDown}
+            onPadUp={onPadUp}
+            peaks={padPeaks}
+            editing={editingPad}
+            onEdit={setEditingPad}
+            onDropSlice={fillPad}
+            laneName={(k) => laneLabel(k) ?? k}
+            message={banksUi.message}
+            chop={
+              <ChopPanel
+                chop={chop}
+                lanes={lanes.filter((l) => l.kind !== "original" || l.type !== "withheld").map((l) => ({ kind: l.kind, label: l.label, greyed: l.type === "withheld" }))}
+                buffer={(k) => buffers.get(k)}
+                banks={project.banks}
+                currentBank={banksUi.current}
+                fillFrom={chopFrom}
+                onFillFrom={setChopFrom}
+                onFill={onChopFill}
+                onAddBank={onChopNewBank}
+                onPreview={(sl, lane) =>
+                  table.previewPad({ slice: { lane, start: sl.start, end: sl.end }, settings: defaultPadSettings(), label: "slice" })
+                }
+                message={chopMessage}
+              />
+            }
+            editor={
+              <PadEditor
+                bank={currentBank}
+                bankIndex={banksUi.current}
+                index={editingPad}
+                laneName={(k) => laneLabel(k) ?? k}
+                laneLength={(k) => buffers.get(k)?.duration ?? 0}
+                selection={laneSelection}
+                onSetting={onPadSetting}
+                onSliceTimes={onPadTimes}
+                onLabel={onPadLabel}
+                onFill={() => {
+                  if (laneSelection !== null) fillPad(editingPad, laneSelection);
+                }}
+                onClear={() => {
+                  banksUi.replaceBank(clearPad(currentBank, editingPad), `clear of pad ${editingPad + 1}`);
+                  say(`Pad ${editingPad + 1} of bank ${bankLetter(banksUi.current)} cleared`);
+                }}
+                onPreview={() => {
+                  const pad = currentBank.pads[editingPad] ?? null;
+                  if (pad !== null) table.previewPad(pad);
+                }}
+              />
+            }
           />
         </div>
         <div className="st-card st-grid-card" id="st-roll-card">
@@ -673,6 +881,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           />
           <PadStepRow
             row={scenes.padSteps}
+            banks={project.banks}
+            currentBank={banksUi.current}
             playingStep={state.step}
             onSet={onSetPadStep}
             recordArmed={recorder.armed()}

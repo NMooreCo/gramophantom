@@ -17,7 +17,8 @@ import { button, click, findAll, mount, textOf } from "./hookHarness.js";
 
 const project = (recordId = "rec-1"): ProjectFile => ({
   format: PROJECT_FORMAT,
-  schemaVersion: 1,
+  schemaVersion: 2,
+  banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
   recordId,
   tempo: 100,
   scenes: Array.from({ length: 8 }, () => null),

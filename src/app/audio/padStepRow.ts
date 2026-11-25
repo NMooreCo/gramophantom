@@ -1,8 +1,33 @@
-// Pure: the Pad_Step_Row (16 cells, each empty or holding one Pad) and the Take log.
+// Pure: the Pad_Step_Row (16 cells, each empty or holding one Pad_Ref) and the Take log.
 
 import { quantiseToStep, STEPS_PER_LOOP } from "./quantise";
+import type { FilledPad, PadBank } from "./padBank";
 
-export type PadStepRow = ReadonlyArray<number | null>;
+/** A Pad of a Pad_Bank: the bank's stable id and the Pad index 0..15 (the-program R5.1). */
+export interface PadRef {
+  readonly bank: string;
+  readonly pad: number;
+}
+
+export type PadStepRow = ReadonlyArray<PadRef | null>;
+
+export function samePadRef(a: PadRef | null, b: PadRef | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.bank === b.bank && a.pad === b.pad;
+}
+
+/** The filled Pad a cell points at, or null (empty cell, missing bank or empty Pad). */
+export function resolvePadRef(banks: readonly PadBank[], ref: PadRef | null): FilledPad | null {
+  if (ref === null) return null;
+  const bank = banks.find((b) => b.id === ref.bank);
+  return bank?.pads[ref.pad] ?? null;
+}
+
+/** The row with every cell of a muted bank emptied. */
+export function maskPadRow(row: PadStepRow, mutedBanks: ReadonlySet<string>): PadStepRow {
+  if (mutedBanks.size === 0) return row;
+  return row.map((c) => (c !== null && mutedBanks.has(c.bank) ? null : c));
+}
 
 /** One recording pass: the row before it and the row after it. */
 export interface Take {
@@ -21,9 +46,10 @@ function validStep(step: number): boolean {
 }
 
 /** Puts a Pad on a Step, replacing any Pad there. An invalid Step returns the row unchanged. */
-export function setStep(row: PadStepRow, step: number, pad: number): PadStepRow {
+export function setStep(row: PadStepRow, step: number, pad: PadRef): PadStepRow {
   if (!validStep(step)) return row;
-  return row.map((cell, i) => (i === step ? pad : cell));
+  const ref: PadRef = { bank: pad.bank, pad: pad.pad };
+  return row.map((cell, i) => (i === step ? ref : cell));
 }
 
 /** Empties a Step. An invalid Step returns the row unchanged. */

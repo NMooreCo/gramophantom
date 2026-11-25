@@ -21,6 +21,10 @@ import { isUnitRate } from "./stretcher.js";
 import type { RenderSlicesInput, Voice } from "./stretcher.js";
 import type { SynthPart, SynthPartDeps } from "./synthVoices.js";
 import { stretchOrBuffer } from "./voiceFallback.js";
+import type { PadBank } from "../audio/padBank.js";
+import { resolvePadRef } from "../audio/padStepRow.js";
+import { padVoicePlan } from "../audio/padVoice.js";
+import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
 
 export const BOUNCE_SAMPLE_RATE = 48000;
 export const BOUNCE_LIMIT_SECONDS = 600;
@@ -78,6 +82,8 @@ export interface BounceInput {
   /** Stem kind -> lock rate, or null when the lane is not locked to a rate. */
   laneRates: ReadonlyMap<string, number | null>;
   credits: BounceCredits;
+  /** the-program R5: the Project's Pad_Banks. Absent: no Pad plays. */
+  banks?: readonly PadBank[];
 }
 
 export interface BounceDeps {
@@ -119,11 +125,12 @@ function liveScene(slot: SceneSlot | undefined): Scene | null {
 }
 
 function scheduleFor(input: BounceInput): BounceSchedule {
-  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo);
+  const banks = input.banks ?? [];
+  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo, { banks });
   const index = input.target.sceneIndex;
   const scene = liveScene(input.scenes[index]);
   if (scene === null) return { events: [], sections: [], totalSeconds: 0 };
-  const s = scheduleScene(scene, sceneLengthBars(scene), input.tempo);
+  const s = scheduleScene(scene, sceneLengthBars(scene), input.tempo, { banks });
   return { ...s, sections: s.sections.map((b) => ({ ...b, sceneIndex: index })) };
 }
 
@@ -275,28 +282,50 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
     sectionParts.push(parts);
   }
 
-  // Events.
-  const playPad = (buf: AudioBuffer, at: number): void => {
-    const fade = Math.min(BOUNCE_PAD_FADE, buf.duration / 2);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(1, at + fade);
-    g.gain.setValueAtTime(1, Math.max(at + fade, at + buf.duration - fade));
-    g.gain.linearRampToValueAtTime(0, at + buf.duration);
-    src.connect(g);
-    g.connect(dest);
-    src.start(at);
+  // Events. Bank pad slices, once per lane, times and rate. A locked lane renders at its rate, as live.
+  const sliceCache = new Map<string, Promise<AudioBuffer | null>>();
+  const sliceFor = (lane: string, start: number, end: number, scene: Scene | null): Promise<AudioBuffer | null> => {
+    const stem = input.stems.get(lane);
+    if (stem === undefined || lane === "original") return Promise.resolve(null);
+    const wanted = input.laneRates.get(lane);
+    const locked = scene?.lanes[lane]?.locked === true;
+    const rate = locked && wanted !== null && wanted !== undefined && Number.isFinite(wanted) && wanted > 0 && !isUnitRate(wanted) ? wanted : 1;
+    const key = `${lane}|${start}|${end}|${rate}`;
+    let p = sliceCache.get(key);
+    if (p === undefined) {
+      p = (async () => {
+        if (rate === 1) return cutSlice(ctx, stem, start, end);
+        const channels: Float32Array[] = [];
+        for (let c = 0; c < stem.numberOfChannels; c++) channels.push(stem.getChannelData(c));
+        try {
+          const out = await deps.renderSlices(ctx, { channels, sampleRate: stem.sampleRate, slices: [{ index: 0, key: "A", start, end }], phraseStart: start, phraseEnd: end, rate });
+          return out[0] ?? cutSlice(ctx, stem, start, end);
+        } catch {
+          return cutSlice(ctx, stem, start, end);
+        }
+      })();
+      sliceCache.set(key, p);
+    }
+    return p;
   };
+  const banks = input.banks ?? [];
+  for (const ev of schedule.events) {
+    if (ev.kind !== "pad") continue;
+    const pad = resolvePadRef(banks, { bank: ev.bankId, pad: ev.padIndex });
+    if (pad === null) continue;
+    const slice = await sliceFor(pad.slice.lane, pad.slice.start, pad.slice.end, plans[sectionIndexAt(plans, ev.atSeconds)]?.scene ?? null);
+    if (slice === null) continue;
+    // Sequenced hits play the slice once, exactly as the live Pad_Step_Row does.
+    const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
+    startPadVoice(ctx, dest, voiceBuffer(ctx, slice, plan), plan, ev.atSeconds);
+  }
 
   for (const ev of schedule.events as ScheduledEvent[]) {
     const si = sectionIndexAt(plans, ev.atSeconds);
     if (ev.kind === "drum") {
       kit.hit(ev.voice as DrumVoice, ev.atSeconds);
     } else if (ev.kind === "pad") {
-      const buf = sectionMaterial[si]?.pads[ev.padIndex];
-      if (buf !== undefined) playPad(buf, ev.atSeconds);
+      // Scheduled above.
     } else {
       const synth = sectionParts[si]?.[ev.partIndex];
       if (synth !== undefined && synth !== null) {

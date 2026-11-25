@@ -17,114 +17,114 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 
 ## Tasks
 
-- [ ] 1. Task zero: golden fixtures and notes
-  - [ ] 1.1 Confirm the baseline and capture the version 1 fixtures
+- [x] 1. Task zero: golden fixtures and notes
+  - [x] 1.1 Confirm the baseline and capture the version 1 fixtures
     - Run `npm run typecheck` and `npx vitest --run` and record the result in `.kiro/specs/the-program/notes.md`. The P48 timeout fix is already done and is not part of this spec; note that and do not touch it.
     - Before any source edit, add a one-off `scripts/capture-v1-fixtures.ts` (runs with `tsx`, typechecks under `tsconfig.cli.json`) that builds the song-builder starter for a fixed fixture record using the current `buildStarter`, `serializeProject` and `scheduleSong`, and writes `tests/app/fixtures/v1-starter-project.json`, `v1-starter-file.json` and `v1-starter-schedule.json`. Use fixed inputs only: no clock, no random.
     - Run it once with `npx tsx scripts/capture-v1-fixtures.ts`. No `package.json` change.
     - _Requirements: 6.12, 29.5_
-  - [ ] 1.2 Create `notes.md` with the changing-tests list
+  - [x] 1.2 Create `notes.md` with the changing-tests list
     - Create `.kiro/specs/the-program/notes.md` holding: the baseline result, the table from "Existing tests that change" below, and a section for blocked tasks and results of later checks.
     - _Requirements: 5.11, 29.10_
 
-- [ ] 2. Step 1: pad banks, schema v2 and migration
-  - [ ] 2.1 Implement `src/app/audio/padBank.ts`
+- [x] 2. Step 1: pad banks, schema v2 and migration
+  - [x] 2.1 Implement `src/app/audio/padBank.ts`
     - Types `PadMode`, `PadSettings`, `PadSlice`, `FilledPad`, `Pad` (null is empty), `PadBank`, `MAX_BANKS` 26, `DEFAULT_PAD_SETTINGS` (pitch 0, 0 dB, attack 3 ms, release 10 ms, 18000 Hz, warble 0, one-shot, reverse off, no choke), ranges, `validatePadSlice` and `validatePadSettings`.
     - Functions `emptyBank`, `bankLetter`, `nextBankId` (with reserved ids), `addBank`, `renameBank`, `duplicateBank`, `deleteBank` (with `BankUndo`), `restoreBank`, `reorderBanks`, `setPadSlice`, `clearPad`, `fillFrom`. Names are trimmed, 1 to 24 characters.
     - _Requirements: 1.1, 1.2, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15, 3.1, 3.2, 3.3, 3.4, 4.5, 10.3, 10.4_
-  - [ ]* 2.2 Write property test for bank operations
+  - [x]* 2.2 Write property test for bank operations
     - **Property 51: Bank operations keep their invariants**
     - **Validates: Requirements 1.1, 1.2, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15**
     - File `tests/app/P51-bank-operations.property.test.ts`. Add generators `padBank()` and a bank-operation sequence to `tests/app/generators.ts`.
-  - [ ] 2.3 Implement `src/app/audio/padVoice.ts` and `src/app/audio/padKeys.ts`
+  - [x] 2.3 Implement `src/app/audio/padVoice.ts` and `src/app/audio/padKeys.ts`
     - `padVoicePlan(slice, settings)` returns pitch ratio `2^(pitch/12)`, linear gain, attack at least 3 ms, release at least 10 ms, cutoff, warble (null at 0 percent, reusing `warbleDepthCents`, `WOW_HZ`, `FLUTTER_HZ` from `synthParams/sampler.ts`), loop crossfade at most 10 ms, reverse, offset and duration, and choke.
     - Voice book `hit` and `release`: cap 16 voices (oldest released), choke groups release across banks within 10 ms.
     - `padKeyAction16`: digits by `code`, letters by `key`, `Shift` plus `Digit1` to `Digit8` selects a bank, ignores repeat, typing, Ctrl, Alt, Meta, and digits while `inStepRow`. Do not edit `chop.ts`.
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 2.12, 3.3, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.15_
-  - [ ]* 2.4 Write property test for the pad voice plan and choke groups
+  - [x]* 2.4 Write property test for the pad voice plan and choke groups
     - **Property 63: The pad voice plan and choke groups**
     - **Validates: Requirements 2.12, 3.3, 3.5, 3.10, 3.15, 3.16**
     - File `tests/app/P63-pad-voice-plan.property.test.ts`. Also add `tests/app/audio/padVoice.test.ts` and `padKeys.test.ts` unit tests for the key map and edge cases.
-  - [ ] 2.5 Add schema v2, `PadRef` and the migration (pure)
+  - [x] 2.5 Add schema v2, `PadRef` and the migration (pure)
     - `padStepRow.ts`: `PadRef`, cells become `PadRef | null`, `resolvePadRef`, `maskPadRow`; `setStep` takes a `PadRef`. `sceneModel.ts` follows.
     - `projectSchema.ts`: `PROJECT_SCHEMA_VERSION` 2, `banks`, `SynthPart.followChords?`, validator accepts versions 1 and 2 and refuses others, refuses unknown bank ids, pad index outside 0 to 15, settings out of range and bad slices. Keep `validateProjectV1` and `validateSceneV1`. Add `dropDanglingRefs`. `serializeProject` writes optional fields only where present.
     - `projectMigrate.ts`: `migrateV1` and `migrateProject` as in the design (one bank per distinct phrase in order of first appearance, `sliceSelection` slices into pads 9 to 16, cell n becomes pad `7 + n`, `followChords` true for `upright-bass`, no clock, no random). Version 2 returns unchanged.
     - _Requirements: 5.1, 5.5, 5.7, 5.8, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 17.1_
-  - [ ] 2.6 Update generators and the pure-module tests listed for this change
+  - [x] 2.6 Update generators and the pure-module tests listed for this change
     - Update `tests/app/generators.ts` (`padSteps` as `PadRef`, `projectFile()` v2 with `banks`, new `projectFileV1()`, `padRef()`), `audio/projectSchema.test.ts`, `lib/projectFile.test.ts`, `audio/padStepRow.test.ts`, P37, P43 and P48 (generator and type changes only; assertions unchanged). Each edit is already listed in `notes.md` from task 1.2.
     - Run `npx vitest --run tests/app/audio tests/app/lib` and `npm run typecheck`; fix only the files on the list. Files in the engine and screens that still fail to compile are handled in 2.10 to 2.14.
     - _Requirements: 5.11, 29.5_
-  - [ ]* 2.7 Write property test for migration
+  - [x]* 2.7 Write property test for migration
     - **Property 50: Migration is lossless and idempotent**
     - **Validates: Requirements 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 29.11**
     - File `tests/app/P50-migration-lossless.property.test.ts`.
-  - [ ]* 2.8 Write property test for the Project round-trip
+  - [x]* 2.8 Write property test for the Project round-trip
     - **Property 52: Project round-trip and a validator that never throws**
     - **Validates: Requirements 5.7, 5.8, 14.2, 14.3, 16.11, 19.7**
     - File `tests/app/P52-project-round-trip-v2.property.test.ts`.
-  - [ ]* 2.9 Write fixture and size tests for migration
+  - [x]* 2.9 Write fixture and size tests for migration
     - `tests/app/audio/projectMigrate.test.ts`: the three v1 fixtures from task 1.1 load, migrate and give the same offline schedule events (compare events, not samples). Add the 1 MB size test for the largest valid Project to `projectSchema.test.ts`.
     - _Requirements: 5.9, 6.12_
-  - [ ] 2.10 Starter banks and the `PadRef` schedule
+  - [x] 2.10 Starter banks and the `PadRef` schedule
     - `starterBanks.ts` `buildStarterBanks` (voice phrases, band hits, "<Instrument> licks" by highest RMS with alphabetical tie, equal-16 fallback, clamped slices, Greyed lanes excluded, band pads one-shot, longest voice pad hold, no performer names).
     - `starter.ts`: optional bank inputs, returns `banks`, Scene A cells become `PadRef` into bank A. Inputs without the new fields still give the old shape.
     - `bounceSchedule.ts`: pad events carry `bankId` and `padIndex` 0 to 15. Update `audio/starter.test.ts`, P45 and `audio/bounceSchedule.test.ts` as listed.
     - _Requirements: 5.10, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
-  - [ ]* 2.11 Write property test for starter banks
+  - [x]* 2.11 Write property test for starter banks
     - **Property 55: Starter banks are valid and deterministic**
     - **Validates: Requirements 7.1, 7.2, 7.3, 7.5, 7.7**
     - File `tests/app/P55-starter-banks.property.test.ts`.
-  - [ ] 2.12 Engine: pad buffers, pad voices and table additions
+  - [x] 2.12 Engine: pad buffers, pad voices and table additions
     - New `engine/padBuffers.ts` (cache keyed `lane|start|end|rate`, locked lanes through `renderSlices`), `engine/padVoices.ts` (`startPadVoice` on `BaseAudioContext`).
     - `tableCore.ts`: `setBanks`, `playPadRef`, `padDown`, `padUp`, `previewPad`; hold, loop, reverse and choke; release all voices within 100 ms on stop; no audio context before a gesture. Phrase pads (`setPhrase`, `playPad(index)`) stay as they are.
     - `padStepPlayer.ts` swaps `padIndexOf` for `padRefOf` and `firePad(ref, time)`; `recorder.ts` writes the Current_Bank `PadRef`. Update `engine/padStepPlayer.test.ts` and `engine/recorder.test.ts` as listed.
     - _Requirements: 2.2, 2.9, 2.12, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.14, 5.3, 5.4, 27.1, 27.3, 27.4, 27.5, 27.9_
-  - [ ] 2.13 Store and load wiring for version 2
+  - [x] 2.13 Store and load wiring for version 2
     - `lib/projectFile.ts`, the Store's `loadProject`, the import path and `parseProjectText` go through `migrateProject`. `saveProject` runs `dropDanglingRefs` and writes version 2. A stored Project that fails is set aside under `gramophantom.setaside.<record id>` with the existing notice. Update the fixtures typed `ProjectFile` in `announcements`, `ProjectFileBar`, `a11y/song-builder` and `section-options` tests (version 2, `banks: []`).
     - _Requirements: 5.5, 5.6, 5.7, 6.1, 6.11, 29.11_
-  - [ ] 2.14 Pad bank panel, bank tabs and Pad_Step_Row
+  - [x] 2.14 Pad bank panel, bank tabs and Pad_Step_Row
     - `useBanks.ts` (Current_Bank, single-level bank Undo, announcements), `PadBankPanel.tsx` with `BankTabs` (tablist, arrow keys, Duplicate, Delete, Undo, rename, "+ New bank", 26 limit messages), 16 bakelite pads, key map text, empty pads, "original" mark, pad settings as number fields with labels (Knobs come in task 12), Pad_Key listener only while mounted. Replace `Pads.tsx`.
     - `PadStepRow.tsx` shows the bank letter and key letter, offers the Current_Bank pads and a bank choice. Wire the starter's banks and `SeanceTable.tsx`. Add stylesheet rules using tokens only. Update `screens/pads.test.ts`, `screens/seance.test.tsx`, `components/PadStepRow.test.tsx`, `components/desk-tabs.test.tsx` and `components/starter-wiring.test.tsx` as listed.
     - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.14, 1.16, 2.1, 2.2, 2.3, 2.4, 2.8, 2.10, 2.11, 3.11, 3.12, 3.13, 5.2, 5.3, 28.1, 28.5_
-  - [ ] 2.15 Fill, clear and preview pads
+  - [x] 2.15 Fill, clear and preview pads
     - Drag from a Lane selection onto a pad, "Fill from selection" per pad (disabled with description when no selection of 80 ms), "Clear pad", "Preview", drop-target outlines in `--glow-voice`, Greyed_Lane refusal, replacement announcements.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
-  - [ ]* 2.16 Write unit and component tests for step 1
+  - [x]* 2.16 Write unit and component tests for step 1
     - `tests/app/engine/padVoices.test.ts`, `tests/app/engine/tablePads.test.ts` (no context before a gesture, empty pad announce), `tests/app/components/PadBankPanel.test.tsx` with the scanner from `tests/app/a11y/scan.ts`.
     - _Requirements: 1.4, 2.1, 2.2, 2.3, 2.4, 27.9, 30.3_
 
-- [ ] 3. Checkpoint - step 1 complete
+- [x] 3. Checkpoint - step 1 complete
   - Run `npm run typecheck` and `npx vitest --run`. Confirm an old v1 project loads and plays as before. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Step 2: chop
-  - [ ] 4.1 Implement `src/app/audio/onsets.ts`
+- [x] 4. Step 2: chop
+  - [x] 4.1 Implement `src/app/audio/onsets.ts`
     - `findOnsets(samples, sampleRate, stretch, max)`: 5 ms hop RMS in dB, positive difference, median plus MAD threshold, 30 ms minimum gap, keep the 16 strongest, merge slices under 30 ms, return `[]` for silence, empty, constant or stretch under 80 ms, never throw.
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
-  - [ ] 4.2 Implement `src/app/audio/slicing.ts`
+  - [x] 4.2 Implement `src/app/audio/slicing.ts`
     - `equalSlices`, `beatSlices` (every 1st, 2nd, 4th or 8th beat, first giving at most 16), `addMarker`, `removeMarker`, `moveMarker` (refuses under 30 ms), `snapToZeroCrossings` (5 ms window, idempotent).
     - _Requirements: 8.4, 8.6, 8.7, 8.9, 8.10, 8.11, 9.5, 9.6_
-  - [ ]* 4.3 Write property test for transient slices
+  - [x]* 4.3 Write property test for transient slices
     - **Property 53: Transient slices are ordered, bounded and deterministic**
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.7**
     - File `tests/app/P53-onset-slices.property.test.ts`. Add `audioBuffer()` generator (tones, noise bursts, silence, clicks).
-  - [ ]* 4.4 Write unit test for onsets on synthetic clicks
+  - [x]* 4.4 Write unit test for onsets on synthetic clicks
     - `tests/app/audio/onsets.test.ts`: clicks at known times found within 10 ms, no real record audio.
     - _Requirements: 9.8_
-  - [ ]* 4.5 Write property test for slice invariants
+  - [x]* 4.5 Write property test for slice invariants
     - **Property 54: Equal, beat, by-hand and zero-crossing slices keep their invariants**
     - **Validates: Requirements 9.5, 9.6, 9.7, 8.4, 8.6, 8.10, 8.11**
     - File `tests/app/P54-slice-invariants.property.test.ts`.
-  - [ ] 4.6 Chop panel
+  - [x] 4.6 Chop panel
     - `useChop.ts` and `ChopPanel.tsx` beside the pad bank panel: stretch from Phrase_Selection, lane select and number fields, waveform, numbered Slice_Markers as sliders named "Slice marker n at t seconds" (arrows 10 ms, Shift 1 ms, Home and End), Add and Remove marker, Insert and Delete, "Preview slice n", "Snap to zero crossings" toggle (on, `aria-pressed`), method choice, "Fill bank X from n", "Add as new bank" ("<Lane> chops", 26 limit). Reads `getBuffers()` only, decodes nothing. Writes go through `fillFrom` as one bank Undo and announce "Filled bank B from pad 1 with 8 slices". Usable while playing.
     - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
-  - [ ] 4.7 Starter slices by transients
+  - [x] 4.7 Starter slices by transients
     - The App computes starter slice lists from decoded buffers with `findOnsets` over the Phrase_Selection or the first 10 seconds, keeping 16 equal slices while a buffer is undecoded, and passes them to `buildStarter`. The starter stays a pure function of its inputs.
     - _Requirements: 7.1, 7.4_
-  - [ ]* 4.8 Write component tests for the Chop panel
+  - [x]* 4.8 Write component tests for the Chop panel
     - `tests/app/components/ChopPanel.test.tsx` with the scanner: disabled states, messages, marker keys, fill and new bank announcements.
     - _Requirements: 8.3, 8.7, 8.8, 8.10, 10.3, 10.5, 30.3_
 
-- [ ] 5. Checkpoint - step 2 complete
+- [x] 5. Checkpoint - step 2 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Step 3: modes and the Program

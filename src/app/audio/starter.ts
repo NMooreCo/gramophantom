@@ -15,6 +15,9 @@ import { addSection } from "./songTimeline.js";
 import type { Song } from "./songTimeline.js";
 import type { Bars, RollNote, SynthPart } from "./rollNotes.js";
 import type { PadStepRow } from "./padStepRow.js";
+import { buildStarterBanks } from "./starterBanks.js";
+import type { StarterLane } from "./starterBanks.js";
+import type { PadBank } from "./padBank.js";
 
 /** A stem kind as the table names its Lane: "voice", "band", "original" (the Reference_Lane) or "instrument-<name>". */
 export type StarterStemKind = string;
@@ -24,6 +27,11 @@ export interface StarterInput {
   tempo: number; // 60..180
   phrase: PhraseSelection | null;
   stems: readonly { kind: StarterStemKind; greyed: boolean }[];
+  /**
+   * the-program R7: what the App measured on the decoded Lanes (length, RMS and transient slices).
+   * Absent or missing a kind: that Lane is sliced in 16 equal slices of the stretch.
+   */
+  lanes?: readonly StarterLane[];
 }
 
 export interface Starter {
@@ -31,6 +39,8 @@ export interface Starter {
   song: Song; // 6 Sections, 20 Bars
   patches: readonly Patch[]; // the Factory_Presets the parts use
   noKey: boolean;
+  /** the-program R7: banks from the record's own Lanes (always at least one). */
+  banks: readonly PadBank[];
 }
 
 export const STARTER_SCENE_NAMES = ["Intro", "Verse", "Chorus", "Break"] as const;
@@ -174,8 +184,17 @@ export function buildStarter(input: StarterInput): Starter {
   const bass = bassPart(bassId, bassRows, root, snapMode, rng);
   const melody = melodyPart(melodyId, melodyRows, root, snapMode, rng);
 
+  // Banks: from every live stem except the Reference_Lane, measured where the App knows the Lane.
+  const measured = new Map((input.lanes ?? []).map((l) => [l.kind, l]));
+  const bankLanes: StarterLane[] = live.map(
+    (k) => measured.get(k) ?? { kind: k, greyed: false, lengthSeconds: null, rms: 0, slices: null },
+  );
+  const built = buildStarterBanks({ lanes: bankLanes, phrase: input.phrase });
+  const banks: PadBank[] = built.banks.length > 0 ? [...built.banks] : [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }];
+  const sceneABank = built.sceneABank;
+  const aFilled = Math.max(1, banks.find((b) => b.id === sceneABank)?.pads.filter((p) => p !== null).length ?? 1);
   const padSteps: PadStepRow = Array.from({ length: STEPS }, (_, i) =>
-    phrase !== null && i % 4 === 0 ? (padPicks[i / 4] as number) : null,
+    phrase !== null && sceneABank !== null && i % 4 === 0 ? { bank: sceneABank, pad: ((padPicks[i / 4] as number) - 1) % aFilled } : null,
   );
   const noPads: PadStepRow = Array.from({ length: STEPS }, () => null);
 
@@ -227,5 +246,5 @@ export function buildStarter(input: StarterInput): Starter {
   }
 
   const patches = [bassId, melodyId].map(presetPatch);
-  return { scenes: [introScene, verseScene, chorusScene, breakScene], song, patches, noKey };
+  return { scenes: [introScene, verseScene, chorusScene, breakScene], song, patches, noKey, banks };
 }

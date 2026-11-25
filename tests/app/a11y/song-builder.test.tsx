@@ -91,8 +91,8 @@ describe("song-builder accessibility scan", () => {
 
   it("PadStepRow: empty, filled and armed", () => {
     const filled = [...emptyPadStepRow()];
-    filled[0] = 1;
-    filled[4] = 3;
+    filled[0] = { bank: "b1", pad: 0 };
+    filled[4] = { bank: "b1", pad: 2 };
     const states = [
       { row: emptyPadStepRow(), recordArmed: false, canUndo: false },
       { row: filled, recordArmed: true, canUndo: true, playingStep: 4 },
@@ -318,7 +318,8 @@ describe("song-builder accessibility scan", () => {
   it("ProjectFileBar: closed, save failed, and the confirm dialog open", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 1,
+      schemaVersion: 2,
+      banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
       scenes: Array.from({ length: 8 }, () => null),

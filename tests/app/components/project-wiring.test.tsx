@@ -30,7 +30,7 @@ const mount = () => renderHook(() => useProject({ recordId: "rec-1", store: crea
 function projectText(tempo: number): string {
   const p = initialProject("rec-1", tempo);
   const scenes: SceneSlot[] = [...p.scenes];
-  scenes[0] = { ...emptyScene("Verse"), padSteps: [3, ...Array<null>(15).fill(null)] };
+  scenes[0] = { ...emptyScene("Verse"), padSteps: [{ bank: "b1", pad: 2 }, ...Array<null>(15).fill(null)] };
   while (scenes.length < SCENE_SLOTS) scenes.push(null);
   return exportProjectFile({ ...p, scenes, song: [{ sceneIndex: 0, bars: 4 }] }, "Test").text;
 }

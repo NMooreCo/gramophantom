@@ -49,7 +49,7 @@ describe("sceneModel", () => {
     expect(isEmptyScene(emptyScene("A"))).toBe(true);
     expect(isEmptyScene(busyScene())).toBe(false);
     const withPad = emptyScene("A");
-    expect(isEmptyScene({ ...withPad, padSteps: withPad.padSteps.map((c, i) => (i === 3 ? 2 : c)) })).toBe(false);
+    expect(isEmptyScene({ ...withPad, padSteps: withPad.padSteps.map((c, i) => (i === 3 ? { bank: "b1", pad: 1 } : c)) })).toBe(false);
   });
 
   it("snapshotScene deep-copies its inputs", () => {

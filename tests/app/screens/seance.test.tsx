@@ -96,7 +96,7 @@ describe("the a11y scan", () => {
   it("passes with a greyed lane, the reference lane and the pads present", () => {
     expect(html).toContain("lane-greyed");
     expect(html).toContain('data-lane="original"');
-    expect(html).toContain('aria-label="Chop pads"');
+    expect(html).toContain('aria-label="Bank A pads"');
     expect(scanMarkup(html)).toEqual([]);
   });
 });

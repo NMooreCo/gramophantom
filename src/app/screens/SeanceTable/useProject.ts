@@ -11,6 +11,7 @@ import { PROJECT_FORMAT, PROJECT_SCHEMA_VERSION } from "../../audio/projectSchem
 import type { ProjectFile } from "../../audio/projectSchema";
 import type { SceneSlot } from "../../audio/sceneModel";
 import type { Song } from "../../audio/songTimeline";
+import type { PadBank } from "../../audio/padBank";
 import { clampTempo, embedUsed, initialProject, resolverFor, restore } from "../../lib/projectState";
 import type { Store } from "../../lib/store";
 import { say } from "../../components/Announcer.js";
@@ -31,6 +32,9 @@ export interface UseProject {
   setScenes: Dispatch<SetStateAction<readonly SceneSlot[]>>;
   song: Song;
   setSong: Dispatch<SetStateAction<Song>>;
+  /** the-program R5.5: the Project's Pad_Banks (always at least one). */
+  banks: readonly PadBank[];
+  setBanks: Dispatch<SetStateAction<readonly PadBank[]>>;
   tempo: number;
   setTempo: Dispatch<SetStateAction<number>>;
   selectedScene: number;
@@ -55,6 +59,7 @@ export interface UseProject {
 interface Loaded {
   scenes: readonly SceneSlot[];
   song: Song;
+  banks: readonly PadBank[];
   tempo: number;
   userLibrary: readonly LibraryEntry[];
   setAside: boolean;
@@ -69,6 +74,7 @@ function load(recordId: string, store: Store, defaultTempo: number): Loaded {
     return {
       scenes: fresh.scenes,
       song: fresh.song,
+      banks: fresh.banks,
       tempo: fresh.tempo,
       userLibrary: savedLibrary,
       setAside,
@@ -79,6 +85,7 @@ function load(recordId: string, store: Store, defaultTempo: number): Loaded {
   return {
     scenes: r.project.scenes,
     song: r.project.song,
+    banks: r.project.banks,
     tempo: r.project.tempo,
     userLibrary: r.library,
     setAside,
@@ -90,6 +97,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
   const [loaded] = useState<Loaded>(() => load(recordId, store, defaultTempo));
   const [scenes, setScenes] = useState<readonly SceneSlot[]>(loaded.scenes);
   const [song, setSong] = useState<Song>(loaded.song);
+  const [banks, setBanks] = useState<readonly PadBank[]>(loaded.banks);
   const [tempo, setTempo] = useState<number>(loaded.tempo);
   const [selectedScene, setSelectedScene] = useState<number>(0);
   const [userLibrary, setUserLibrary] = useState<readonly LibraryEntry[]>(loaded.userLibrary);
@@ -106,8 +114,8 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     wasFailed.current = saveFailed;
   }, [saveFailed]);
 
-  const latest = useRef({ scenes, song, tempo, library, userLibrary });
-  latest.current = { scenes, song, tempo, library, userLibrary };
+  const latest = useRef({ scenes, song, banks, tempo, library, userLibrary });
+  latest.current = { scenes, song, banks, tempo, library, userLibrary };
   const storeRef = useRef(store);
   storeRef.current = store;
 
@@ -122,6 +130,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
       schemaVersion: PROJECT_SCHEMA_VERSION,
       recordId,
       tempo: clampTempo(l.tempo),
+      banks: [...l.banks],
       scenes: [...l.scenes],
       song: [...l.song],
       patches: embedded.current,
@@ -157,7 +166,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     dirty.current = true;
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = setTimeout(flush, debounceMs);
-  }, [scenes, song, tempo, userLibrary, debounceMs, flush]);
+  }, [scenes, song, banks, tempo, userLibrary, debounceMs, flush]);
 
   // Save at once when the table is left. State setters after unmount are harmless no-ops.
   useEffect(() => flush, [flush]);
@@ -184,6 +193,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
       embedded.current = p.patches;
       setScenes([...p.scenes]);
       setSong([...p.song]);
+      setBanks([...p.banks]);
       setTempo(clampTempo(p.tempo));
       setSelectedScene(0);
       setUserLibrary([...result.library]);
@@ -197,6 +207,8 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     setScenes,
     song,
     setSong,
+    banks,
+    setBanks,
     tempo,
     setTempo,
     selectedScene,

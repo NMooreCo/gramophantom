@@ -15,6 +15,7 @@ import {
 } from "../audio/projectSchema";
 import type { EmbeddedPatch, ProjectFile } from "../audio/projectSchema";
 import { SCENE_SLOTS, emptyScene } from "../audio/sceneModel";
+import { emptyBank } from "../audio/padBank";
 import type { Scene } from "../audio/sceneModel";
 
 export function clampTempo(tempo: number): number {
@@ -34,7 +35,7 @@ function sameSettings(a: Patch, b: Patch): boolean {
   return ka.every((k) => Object.prototype.hasOwnProperty.call(b.params, k) && a.params[k] === b.params[k]);
 }
 
-/** A fresh Project: Scene A empty, slots B..H empty, no Song, no embedded Patches. */
+/** A fresh Project: one empty "Bank A", Scene A empty, slots B..H empty, no Song, no embedded Patches. */
 export function initialProject(recordId: string, tempo: number): ProjectFile {
   const scenes: (Scene | null)[] = [emptyScene("A")];
   while (scenes.length < SCENE_SLOTS) scenes.push(null);
@@ -43,6 +44,7 @@ export function initialProject(recordId: string, tempo: number): ProjectFile {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     recordId,
     tempo: clampTempo(tempo),
+    banks: [emptyBank("b1", "Bank A")],
     scenes,
     song: [],
     patches: [],

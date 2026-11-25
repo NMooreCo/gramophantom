@@ -117,7 +117,7 @@ describe("P49 bounce schedule honours Section overrides", () => {
       }),
       RUNS,
     );
-  });
+  }, 60_000);
 
   it("P49: with the overrides fields removed the schedule follows the pre-override rules", () => {
     // **Validates: Requirements 21.16**

@@ -36,6 +36,12 @@ import { createSynthPart } from "../../../src/app/engine/synthVoices";
 import type { SynthPart } from "../../../src/app/engine/synthVoices";
 import { createSynthSequence } from "../../../src/app/engine/synthPlayer";
 import { StandInBuffer, StandInContext, STAND_IN_RATE as SR } from "./standInAudio";
+import { defaultPadSettings, emptyBank } from "../../../src/app/audio/padBank";
+import type { PadBank } from "../../../src/app/audio/padBank";
+import { resolvePadRef } from "../../../src/app/audio/padStepRow";
+import type { PadRef } from "../../../src/app/audio/padStepRow";
+import { padVoicePlan } from "../../../src/app/audio/padVoice";
+import { cutSlice, startPadVoice, voiceBuffer } from "../../../src/app/engine/padVoices";
 
 
 const TEMPO = 120;
@@ -81,10 +87,22 @@ function part(patchId: string, notes: { pitch: number; step: number; length: num
   return { patchId, volume: 80, mute: false, snapMode: "chromatic", bars: 1, notes };
 }
 
+/**
+ * the-program: the phrase's 8 slices on Pads 9 to 16 of bank b1, as the migration places them.
+ * The scene's cells point at the bank (song-builder pads 3 and 5 are bank pads 11 and 13).
+ */
+const PARITY_BANK: PadBank = (() => {
+  const b = emptyBank("b1", "Bank A");
+  const pads = [...b.pads];
+  sliceSelection({ start: PHRASE.start, end: PHRASE.end }).forEach((s, j) => {
+    pads[8 + j] = { slice: { lane: PHRASE.kind, start: s.start, end: s.end }, settings: defaultPadSettings(), label: s.key };
+  });
+  return { ...b, pads };
+})();
 function parityScene(): Scene {
-  const padSteps: (number | null)[] = Array.from({ length: 16 }, () => null);
-  padSteps[4] = 3;
-  padSteps[12] = 5;
+  const padSteps: (PadRef | null)[] = Array.from({ length: 16 }, () => null);
+  padSteps[4] = { bank: "b1", pad: 10 };
+  padSteps[12] = { bank: "b1", pad: 12 };
   return {
     ...emptyScene("A"),
     // The lane is muted so only the synths and pads are in the mix.
@@ -121,6 +139,7 @@ function bounceInput(scene: Scene): BounceInput {
     stems: new Map<string, AudioBuffer>([["voice", toneStem() as unknown as AudioBuffer]]),
     laneRates: new Map(),
     credits: { title: "T", artist: "A", date: "1925", players: [], archiveCredit: { text: "UCSB DAHR" } },
+    banks: [PARITY_BANK],
   };
 }
 
@@ -236,10 +255,12 @@ async function renderLive(scene: Scene, opts: { skipPads?: boolean } = {}): Prom
   for (let g = 0; g < 16; g++) {
     const time = g * STEP;
     cb(time, g);
-    const pad = scene.padSteps[g];
-    if (opts.skipPads !== true && scene.phrase !== null && typeof pad === "number") {
-      const buf = pads[pad - 1];
-      if (buf !== undefined) soundPad(buf, time);
+    // Pad_Step_Row hits, as tableCore's startBankPadAt plays them: a one-shot through the shared builder.
+    const pad = resolvePadRef([PARITY_BANK], scene.padSteps[g] ?? null);
+    if (opts.skipPads !== true && pad !== null) {
+      const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
+      const slice = cutSlice(asBase(ctx), stem as unknown as AudioBuffer, pad.slice.start, pad.slice.end);
+      startPadVoice(asBase(ctx), asNode(master.input), voiceBuffer(asBase(ctx), slice, plan), plan, time);
     }
   }
   return ctx.render();

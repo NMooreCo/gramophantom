@@ -8,6 +8,14 @@ import { isEmptyScene, sceneLengthBars } from "./sceneModel.js";
 import type { Scene, SceneSlot } from "./sceneModel.js";
 import { sectionBarPlan } from "./songTimeline.js";
 import type { Section, Song } from "./songTimeline.js";
+import { resolvePadRef } from "./padStepRow.js";
+import type { PadBank } from "./padBank.js";
+
+/** What the schedule needs beyond the Song (the-program). Absent: song-builder behaviour. */
+export interface ScheduleContext {
+  /** With banks, a pad cell plays only when it resolves to a filled Pad. */
+  banks?: readonly PadBank[];
+}
 
 export interface StartedNote {
   partIndex: number;
@@ -46,7 +54,7 @@ export type ScheduledEvent =
       velocity: number;
       durationSeconds: number;
     }
-  | { atSeconds: number; kind: "pad"; padIndex: number }
+  | { atSeconds: number; kind: "pad"; bankId: string; padIndex: number }
   | { atSeconds: number; kind: "drum"; voice: DrumVoice };
 
 export interface SectionBoundary {
@@ -72,6 +80,7 @@ function sectionEvents(
   startStep: number,
   secs: number,
   section?: Section,
+  banks?: readonly PadBank[],
 ): ScheduledEvent[] {
   if (scene === null || isEmptyScene(scene)) return [];
   const out: ScheduledEvent[] = [];
@@ -93,9 +102,9 @@ function sectionEvents(
         durationSeconds: Math.max(0, Math.min(note.length * secs, sectionEnd - at)),
       });
     }
-    const pad = scene.padSteps[g % STEPS];
-    if (scene.phrase !== null && typeof pad === "number") {
-      out.push({ atSeconds: at, kind: "pad", padIndex: pad - 1 });
+    const pad = scene.padSteps[g % STEPS] ?? null;
+    if (pad !== null && (banks === undefined || resolvePadRef(banks, pad) !== null)) {
+      out.push({ atSeconds: at, kind: "pad", bankId: pad.bank, padIndex: pad.pad });
     }
     const drums = plan === null ? scene.pattern : plan.drums;
     if (drums === null) continue;
@@ -111,10 +120,10 @@ function validTempo(tempo: number): boolean {
 }
 
 /** One Scene played for `bars` bars from time 0. */
-export function scheduleScene(scene: Scene, bars: number, tempo: number): BounceSchedule {
+export function scheduleScene(scene: Scene, bars: number, tempo: number, ctx: ScheduleContext = {}): BounceSchedule {
   if (!validTempo(tempo) || !Number.isInteger(bars) || bars < 1) return emptySchedule();
   const secs = stepSeconds(tempo);
-  const events = sectionEvents(scene, bars, 0, secs);
+  const events = sectionEvents(scene, bars, 0, secs, undefined, ctx.banks);
   events.sort((a, b) => a.atSeconds - b.atSeconds);
   return {
     events,
@@ -124,7 +133,7 @@ export function scheduleScene(scene: Scene, bars: number, tempo: number): Bounce
 }
 
 /** A whole Song: each Section restarts its Scene's step counter at 0. */
-export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: number): BounceSchedule {
+export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: number, ctx: ScheduleContext = {}): BounceSchedule {
   if (!validTempo(tempo)) return emptySchedule();
   const secs = stepSeconds(tempo);
   const events: ScheduledEvent[] = [];
@@ -132,7 +141,7 @@ export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: nu
   let cursor = 0;
   song.forEach((section, sectionIndex) => {
     sections.push({ atSeconds: cursor * secs, sectionIndex, sceneIndex: section.sceneIndex });
-    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section));
+    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section, ctx.banks));
     cursor += section.bars * STEPS;
   });
   events.sort((a, b) => a.atSeconds - b.atSeconds);

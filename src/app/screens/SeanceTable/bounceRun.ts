@@ -10,6 +10,7 @@ import type { RecordKey } from "../../audio/recordKey.js";
 import { SCENE_LETTERS } from "../../audio/sceneModel.js";
 import type { SceneSlot } from "../../audio/sceneModel.js";
 import type { Song } from "../../audio/songTimeline.js";
+import type { PadBank } from "../../audio/padBank.js";
 import { bounce } from "../../engine/bounce.js";
 import type { BounceDeps, BounceInput, BounceResult, OfflineContextLike } from "../../engine/bounce.js";
 import { createMasterChain } from "../../engine/masterChain.js";
@@ -58,6 +59,8 @@ export interface BounceProject {
   resolvePatch: (patchId: string) => Patch | null;
   /** Stem kind -> lock rate, or null when the lane is not locked to a rate. */
   laneRates: ReadonlyMap<string, number | null>;
+  /** the-program: the Project's Pad_Banks. */
+  banks?: readonly PadBank[];
 }
 
 export type BounceWhat = { kind: "song" } | { kind: "scene"; sceneIndex: number };
@@ -136,6 +139,7 @@ export function createBounceRun(
           stems,
           laneRates: p.laneRates,
           credits: creditsOf(record),
+          ...(p.banks === undefined ? {} : { banks: p.banks }),
         };
         return await deps.bounce(input, deps.bounceDeps, { onProgress, signal });
       } catch {

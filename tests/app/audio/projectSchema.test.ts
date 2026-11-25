@@ -10,6 +10,7 @@ import {
 } from "../../../src/app/audio/projectSchema.js";
 import type { ProjectFile } from "../../../src/app/audio/projectSchema.js";
 import { emptyScene } from "../../../src/app/audio/sceneModel.js";
+import { emptyBank } from "../../../src/app/audio/padBank.js";
 import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
 
 function project(): ProjectFile {
@@ -23,9 +24,10 @@ function project(): ProjectFile {
   };
   return {
     format: PROJECT_FORMAT,
-    schemaVersion: 1,
+    schemaVersion: 2,
     recordId: "rec-1",
     tempo: 100,
+    banks: [emptyBank("b1", "Bank A")],
     scenes: [scene, null, null, null, null, null, null, null],
     song: [{ sceneIndex: 0, bars: 4 }],
     patches: [{ id: "mine", patch: structuredClone(FACTORY_PRESETS[0]!.patch) }],
@@ -52,7 +54,8 @@ describe("projectSchema", () => {
   });
 
   it("refuses a different schema version", () => {
-    expect(reason({ ...json(project()), schemaVersion: 2 })).toBe("bad-schema-version");
+    // the-program: version 2 is current and version 1 migrates, so version 3 is refused.
+    expect(reason({ ...json(project()), schemaVersion: 3 })).toBe("bad-schema-version");
   });
 
   it("refuses a record id mismatch and the message names both ids", () => {

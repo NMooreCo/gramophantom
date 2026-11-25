@@ -3,6 +3,11 @@
 import { makeFill } from "./drumFill";
 import type { Pattern } from "./grid";
 import type { Scene } from "./sceneModel";
+import type { Chord } from "./chords";
+
+/** the-program R19: the boundary effects stored in `transition` (fill keeps its own field). */
+export type TransitionKind = "riser" | "drop" | "tape-stop";
+export const TRANSITION_KINDS: readonly TransitionKind[] = ["riser", "drop", "tape-stop"];
 
 /** Per-Section changes on top of the Scene. Every field is optional; absent means default. */
 export interface SectionOverrides {
@@ -11,11 +16,17 @@ export interface SectionOverrides {
   readonly mutedParts?: readonly number[];
   /** Fill seed, 0..4294967295. The last Bar plays makeFill(scene.pattern, fill). */
   readonly fill?: number;
+  /** the-program R14: Track_Ids off in this Section ("lane:<kind>", "original", "bank:<id>"), unique, sorted. */
+  readonly trackMutes?: readonly string[];
+  /** the-program R19: never together with `fill`. */
+  readonly transition?: TransitionKind;
 }
 
 export interface Section {
   readonly sceneIndex: number;
   readonly bars: number;
+  /** the-program R16: one Chord per Bar; absent means "1" on every Bar. */
+  readonly chords?: readonly Chord[];
   readonly overrides?: SectionOverrides;
 }
 
@@ -65,12 +76,16 @@ export function addSection(song: Song, sceneIndex: number, bars: number): SongRe
 }
 
 function normalizeOverrides(o: SectionOverrides): SectionOverrides | undefined {
-  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number } = {};
+  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number; trackMutes?: string[]; transition?: TransitionKind } = {};
   if (o.drumsOff === true) out.drumsOff = true;
   if (o.mutedParts !== undefined && o.mutedParts.length > 0) {
     out.mutedParts = [...new Set(o.mutedParts)].sort((a, b) => a - b);
   }
   if (typeof o.fill === "number") out.fill = o.fill;
+  if (o.trackMutes !== undefined && o.trackMutes.length > 0) {
+    out.trackMutes = [...new Set(o.trackMutes)].sort();
+  }
+  if (o.transition !== undefined && out.fill === undefined) out.transition = o.transition;
   return Object.keys(out).length === 0 ? undefined : out;
 }
 

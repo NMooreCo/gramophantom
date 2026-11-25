@@ -25,6 +25,8 @@ export interface SynthPart {
   snapMode: SnapMode;
   bars: Bars;
   notes: readonly RollNote[];
+  /** the-program R17: shift notes by each Bar's Chord. Absent means off. */
+  followChords?: boolean;
 }
 
 /** What a caller supplies to place a note; length and velocity have defaults. */
@@ -149,7 +151,8 @@ export function validateSynthPart(value: unknown): SynthPart | null {
   try {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
     const o = value as Record<string, unknown>;
-    const { patchId, volume, mute, snapMode, bars, notes } = o;
+    const { patchId, volume, mute, snapMode, bars, notes, followChords } = o;
+    if (followChords !== undefined && typeof followChords !== "boolean") return null;
     if (typeof patchId !== "string" || patchId.length === 0) return null;
     if (typeof volume !== "number" || !Number.isFinite(volume) || volume < 0 || volume > 100) return null;
     if (typeof mute !== "boolean") return null;
@@ -163,7 +166,8 @@ export function validateSynthPart(value: unknown): SynthPart | null {
       if (n === null) return null;
       out.push(n);
     }
-    return { patchId, volume, mute, snapMode, bars: bars as Bars, notes: out };
+    const part: SynthPart = { patchId, volume, mute, snapMode, bars: bars as Bars, notes: out };
+    return followChords === undefined ? part : { ...part, followChords };
   } catch {
     return null;
   }

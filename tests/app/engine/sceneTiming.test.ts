@@ -85,7 +85,7 @@ describe("timed scene content", () => {
 
   it("the pad row follows `at`", () => {
     const r = tableRig();
-    const row: PadStepRow = Array.from({ length: 16 }, (_, i) => (i === 0 ? 1 : null));
+    const row: PadStepRow = Array.from({ length: 16 }, (_, i) => (i === 0 ? { bank: "b1", pad: 0 } : null));
     r.engine.setPadSteps(row, 5);
     expect(r.got.row?.(4.5)).not.toBe(row);
     expect(r.got.row?.(5.2)).toBe(row);

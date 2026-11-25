@@ -24,7 +24,8 @@ function fakeTable(playing = true) {
 /** Hit pad 1 on a step (as a beat position: step / 4). */
 const hitAt = (t: ReturnType<typeof fakeTable>, step: number, pad = 0) => {
   t.table.beat = step / 4;
-  t.recorder.hit(pad);
+  // the-program R5.4: a hit writes the Pad_Ref of the Current_Bank (here "b1") and the Pad.
+  t.recorder.hit({ bank: "b1", pad });
 };
 
 describe("the pad recorder", () => {
@@ -32,7 +33,7 @@ describe("the pad recorder", () => {
     const t = fakeTable();
     t.recorder.arm();
     hitAt(t, 15.7, 2);
-    expect(t.table.row[0]).toBe(3);
+    expect(t.table.row[0]).toEqual({ bank: "b1", pad: 2 });
     expect(t.table.row[15]).toBeNull();
   });
 
@@ -40,7 +41,7 @@ describe("the pad recorder", () => {
     const t = fakeTable();
     t.recorder.arm();
     hitAt(t, 2.5, 0);
-    expect(t.table.row[3]).toBe(1);
+    expect(t.table.row[3]).toEqual({ bank: "b1", pad: 0 });
     expect(t.table.row[2]).toBeNull();
   });
 
@@ -49,7 +50,7 @@ describe("the pad recorder", () => {
     t.recorder.arm();
     hitAt(t, 4, 0);
     hitAt(t, 4, 5);
-    expect(t.table.row[4]).toBe(6);
+    expect(t.table.row[4]).toEqual({ bank: "b1", pad: 5 });
     expect(t.table.row.filter((c) => c !== null)).toHaveLength(1);
   });
 
@@ -87,7 +88,7 @@ describe("the pad recorder", () => {
     const t = fakeTable();
     hitAt(t, 1);
     t.recorder.arm();
-    hitAt(t, 1, 8);
+    hitAt(t, 1, 16);
     hitAt(t, 1, -1);
     expect(t.table.row).toEqual(emptyPadStepRow());
   });

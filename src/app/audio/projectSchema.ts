@@ -7,13 +7,19 @@
 import { FACTORY_PRESETS } from "./factoryPresets.js";
 import { validatePatch } from "./patchSchema.js";
 import type { Patch } from "./patchSchema.js";
-import { SCENE_SLOTS, validateScene } from "./sceneModel.js";
-import type { Scene } from "./sceneModel.js";
-import { MAX_SECTIONS, MAX_TOTAL_BARS, isValidSectionLength } from "./songTimeline.js";
-import type { SectionOverrides, Song } from "./songTimeline.js";
+import { SCENE_SLOTS, validateScene, validateSceneV1 } from "./sceneModel.js";
+import type { Scene, SceneV1 } from "./sceneModel.js";
+import { MAX_SECTIONS, MAX_TOTAL_BARS, TRANSITION_KINDS, isValidSectionLength } from "./songTimeline.js";
+import type { Section, SectionOverrides, Song, TransitionKind } from "./songTimeline.js";
+import { MAX_BANKS, validatePadBank } from "./padBank.js";
+import type { PadBank } from "./padBank.js";
+import { isChord } from "./chords.js";
+import type { Chord } from "./chords.js";
+import { migrateV1 } from "./projectMigrate.js";
 
 export const PROJECT_FORMAT = "gramophantom-project";
-export const PROJECT_SCHEMA_VERSION = 1;
+export const PROJECT_SCHEMA_VERSION = 2;
+export const MAX_TRACK_MUTES = 128;
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const MIN_TEMPO = 60;
 export const MAX_TEMPO = 180;
@@ -26,10 +32,23 @@ export interface EmbeddedPatch {
 
 export interface ProjectFile {
   format: typeof PROJECT_FORMAT;
+  schemaVersion: 2;
+  recordId: string;
+  tempo: number;
+  /** 1..26 Pad_Banks, unique ids (the-program R5.5). */
+  banks: PadBank[];
+  scenes: (Scene | null)[]; // exactly 8
+  song: Song;
+  patches: EmbeddedPatch[];
+}
+
+/** A schema version 1 Project (song-builder): no banks, cells hold pad numbers 1..8. */
+export interface ProjectFileV1 {
+  format: typeof PROJECT_FORMAT;
   schemaVersion: 1;
   recordId: string;
   tempo: number;
-  scenes: (Scene | null)[]; // exactly 8
+  scenes: (SceneV1 | null)[];
   song: Song;
   patches: EmbeddedPatch[];
 }
@@ -86,12 +105,22 @@ const MAX_MUTABLE_PARTS = 4;
  * an empty object or an empty `mutedParts` is accepted and dropped, matching setSectionOverrides.
  * `mutedParts` is sorted ascending.
  */
-function parseOverrides(raw: unknown): SectionOverrides | undefined | null {
+const OVERRIDE_KEYS_V1 = ["drumsOff", "mutedParts", "fill"];
+const OVERRIDE_KEYS_V2 = [...OVERRIDE_KEYS_V1, "trackMutes", "transition"];
+const TRACK_MUTE = /^(?:original|lane:[a-z0-9-]{1,64}|bank:b[0-9]{1,6})$/;
+
+/** Track_Ids a Section may store in `trackMutes`: lanes, the original and banks (drums and parts keep their own fields). */
+export function isStorableTrackMute(id: string): boolean {
+  return TRACK_MUTE.test(id);
+}
+
+function parseOverrides(raw: unknown, version: 1 | 2, bankIds: ReadonlySet<string>): SectionOverrides | undefined | null {
   if (!isRecord(raw)) return null;
+  const keys = version === 1 ? OVERRIDE_KEYS_V1 : OVERRIDE_KEYS_V2;
   for (const k of Object.keys(raw)) {
-    if (k !== "drumsOff" && k !== "mutedParts" && k !== "fill") return null;
+    if (!keys.includes(k)) return null;
   }
-  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number } = {};
+  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number; trackMutes?: string[]; transition?: TransitionKind } = {};
   const drumsOff = raw["drumsOff"];
   if (drumsOff !== undefined) {
     if (drumsOff !== true) return null;
@@ -114,110 +143,223 @@ function parseOverrides(raw: unknown): SectionOverrides | undefined | null {
     if (typeof fill !== "number" || !Number.isInteger(fill) || fill < 0 || fill > MAX_FILL_SEED) return null;
     out.fill = fill;
   }
+  const tm = raw["trackMutes"];
+  if (tm !== undefined) {
+    if (!Array.isArray(tm) || tm.length > MAX_TRACK_MUTES) return null;
+    const seen = new Set<string>();
+    for (const id of tm as unknown[]) {
+      if (typeof id !== "string" || !isStorableTrackMute(id) || seen.has(id)) return null;
+      seen.add(id);
+    }
+    // A Track_Id naming a bank that is not in the Project is dropped, not refused.
+    const kept = [...seen].filter((id) => !id.startsWith("bank:") || bankIds.has(id.slice(5))).sort();
+    if (kept.length > 0) out.trackMutes = kept;
+  }
+  const tr = raw["transition"];
+  if (tr !== undefined) {
+    if (typeof tr !== "string" || !(TRANSITION_KINDS as readonly string[]).includes(tr)) return null;
+    if (out.fill !== undefined) return null;
+    out.transition = tr as TransitionKind;
+  }
   return Object.keys(out).length === 0 ? undefined : out;
 }
 
-/** Check an unknown value as a Project. Returns a clean copy. Never throws. */
+function parseChords(raw: unknown, bars: number): Chord[] | null {
+  if (!Array.isArray(raw) || raw.length !== bars) return null;
+  const out: Chord[] = [];
+  for (const c of raw as unknown[]) {
+    if (!isChord(c)) return null;
+    out.push(c);
+  }
+  return out;
+}
+
+type SceneCheck<S> = (v: unknown) => S | null;
+
+interface Common<S> {
+  recordId: string;
+  tempo: number;
+  scenes: (S | null)[];
+  song: Section[];
+  patches: EmbeddedPatch[];
+}
+
+/** The checks both versions share. Returns a refusal or the clean common fields. */
+function validateCommon<S extends { parts: readonly { patchId: string }[] }>(
+  value: Record<string, unknown>,
+  expectedRecordId: string | undefined,
+  checkScene: SceneCheck<S>,
+  version: 1 | 2,
+  bankIds: ReadonlySet<string>,
+): ProjectResult | Common<S> {
+  const recordId = value["recordId"];
+  if (typeof recordId !== "string" || recordId.length === 0) return bad("the record id");
+  if (expectedRecordId !== undefined && recordId !== expectedRecordId) {
+    return refuse(
+      "record-id-mismatch",
+      `That project was saved for a different record (${recordId} ≠ ${expectedRecordId}).`,
+    );
+  }
+  const tempo = value["tempo"];
+  if (typeof tempo !== "number" || !Number.isInteger(tempo) || tempo < MIN_TEMPO || tempo > MAX_TEMPO) {
+    return bad("the tempo");
+  }
+
+  // Embedded patches.
+  const rawPatches = value["patches"];
+  if (!Array.isArray(rawPatches)) return bad("the patches");
+  const patches: EmbeddedPatch[] = [];
+  const ids = new Set<string>();
+  for (const e of rawPatches as unknown[]) {
+    if (!isRecord(e)) return bad("a patch");
+    const id = e["id"];
+    if (typeof id !== "string" || id.length === 0 || id.length > MAX_PATCH_ID || ids.has(id)) {
+      return bad("a patch id");
+    }
+    const r = validatePatch(e["patch"]);
+    if (!r.ok) return bad("a patch");
+    ids.add(id);
+    patches.push({ id, patch: r.patch });
+  }
+
+  // Scenes.
+  const rawScenes = value["scenes"];
+  if (!Array.isArray(rawScenes) || rawScenes.length !== SCENE_SLOTS) return bad("the scenes");
+  const scenes: (S | null)[] = [];
+  for (const s of rawScenes as unknown[]) {
+    if (s === null) {
+      scenes.push(null);
+      continue;
+    }
+    const sc = checkScene(s);
+    if (sc === null) return bad("a scene");
+    scenes.push(sc);
+  }
+  const known = new Set<string>([...FACTORY_PRESETS.map((f) => f.id), ...ids]);
+  for (const sc of scenes) {
+    if (sc !== null && sc.parts.some((p) => !known.has(p.patchId))) {
+      return bad("a synth part whose patch is missing");
+    }
+  }
+
+  // Song.
+  const rawSong = value["song"];
+  if (!Array.isArray(rawSong) || rawSong.length > MAX_SECTIONS) return bad("the song");
+  const song: Section[] = [];
+  let total = 0;
+  for (const s of rawSong as unknown[]) {
+    if (!isRecord(s)) return bad("a song section");
+    const sceneIndex = s["sceneIndex"];
+    const bars = s["bars"];
+    if (
+      typeof sceneIndex !== "number" ||
+      !Number.isInteger(sceneIndex) ||
+      sceneIndex < 0 ||
+      sceneIndex >= SCENE_SLOTS ||
+      typeof bars !== "number" ||
+      !isValidSectionLength(bars)
+    ) {
+      return bad("a song section");
+    }
+    total += bars;
+    let section: { sceneIndex: number; bars: number; chords?: Chord[]; overrides?: SectionOverrides } = { sceneIndex, bars };
+    if (s["chords"] !== undefined) {
+      if (version === 1) return bad("a song section");
+      const chords = parseChords(s["chords"], bars);
+      if (chords === null) return bad("a song section's chords");
+      section = { ...section, chords };
+    }
+    if (s["overrides"] !== undefined) {
+      const ov = parseOverrides(s["overrides"], version, bankIds);
+      if (ov === null) return bad("a song section's overrides");
+      if (ov !== undefined) section = { ...section, overrides: ov };
+    }
+    song.push(section);
+  }
+  if (total > MAX_TOTAL_BARS) return bad("the song length");
+  return { recordId, tempo, scenes, song, patches };
+}
+
+function isRefusal<S>(r: ProjectResult | Common<S>): r is ProjectResult {
+  return "ok" in r;
+}
+
+/** Check an unknown value as a schema version 1 Project (song-builder). Never throws. */
+export function validateProjectV1(
+  value: unknown,
+  expectedRecordId?: string,
+): { ok: true; project: ProjectFileV1 } | { ok: false; reason: ProjectRefusal; message: string } {
+  try {
+    if (!isRecord(value)) return { ok: false, reason: "not-object", message: "That file is not a Gramophantom project." };
+    if (value["format"] !== PROJECT_FORMAT) {
+      return { ok: false, reason: "bad-format", message: "That file is not a Gramophantom project." };
+    }
+    if (value["schemaVersion"] !== 1) {
+      return { ok: false, reason: "bad-schema-version", message: "That project was saved by a version this table does not understand." };
+    }
+    const c = validateCommon(value, expectedRecordId, validateSceneV1, 1, new Set());
+    if (isRefusal(c)) return c as { ok: false; reason: ProjectRefusal; message: string };
+    return { ok: true, project: { format: PROJECT_FORMAT, schemaVersion: 1, ...c } };
+  } catch {
+    return { ok: false, reason: "not-object", message: "That file is not a Gramophantom project." };
+  }
+}
+
+function validateBanks(raw: unknown): PadBank[] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_BANKS) return null;
+  const out: PadBank[] = [];
+  const ids = new Set<string>();
+  for (const b of raw as unknown[]) {
+    const vb = validatePadBank(b);
+    if (vb === null || ids.has(vb.id)) return null;
+    ids.add(vb.id);
+    out.push(vb);
+  }
+  return out;
+}
+
+/**
+ * Check an unknown value as a Project. Version 1 is validated with the song-builder rules and
+ * migrated in memory (the-program R6.1), so the result is always version 2. Returns a clean copy.
+ * Never throws.
+ */
 export function validateProject(value: unknown, expectedRecordId?: string): ProjectResult {
   try {
     if (!isRecord(value)) return refuse("not-object", "That file is not a Gramophantom project.");
     if (value["format"] !== PROJECT_FORMAT) {
       return refuse("bad-format", "That file is not a Gramophantom project.");
     }
-    if (value["schemaVersion"] !== PROJECT_SCHEMA_VERSION) {
+    const version = value["schemaVersion"];
+    if (version === 1) {
+      const v1 = validateProjectV1(value, expectedRecordId);
+      if (!v1.ok) return v1;
+      return { ok: true, project: migrateV1(v1.project) };
+    }
+    if (version !== PROJECT_SCHEMA_VERSION) {
       return refuse("bad-schema-version", "That project was saved by a version this table does not understand.");
     }
-    const recordId = value["recordId"];
-    if (typeof recordId !== "string" || recordId.length === 0) return bad("the record id");
-    if (expectedRecordId !== undefined && recordId !== expectedRecordId) {
-      return refuse(
-        "record-id-mismatch",
-        `That project was saved for a different record (${recordId} ≠ ${expectedRecordId}).`,
-      );
-    }
-    const tempo = value["tempo"];
-    if (typeof tempo !== "number" || !Number.isInteger(tempo) || tempo < MIN_TEMPO || tempo > MAX_TEMPO) {
-      return bad("the tempo");
-    }
-
-    // Embedded patches.
-    const rawPatches = value["patches"];
-    if (!Array.isArray(rawPatches)) return bad("the patches");
-    const patches: EmbeddedPatch[] = [];
-    const ids = new Set<string>();
-    for (const e of rawPatches as unknown[]) {
-      if (!isRecord(e)) return bad("a patch");
-      const id = e["id"];
-      if (typeof id !== "string" || id.length === 0 || id.length > MAX_PATCH_ID || ids.has(id)) {
-        return bad("a patch id");
-      }
-      const r = validatePatch(e["patch"]);
-      if (!r.ok) return bad("a patch");
-      ids.add(id);
-      patches.push({ id, patch: r.patch });
-    }
-
-    // Scenes.
-    const rawScenes = value["scenes"];
-    if (!Array.isArray(rawScenes) || rawScenes.length !== SCENE_SLOTS) return bad("the scenes");
-    const scenes: (Scene | null)[] = [];
-    for (const s of rawScenes as unknown[]) {
-      if (s === null) {
-        scenes.push(null);
-        continue;
-      }
-      const sc = validateScene(s);
-      if (sc === null) return bad("a scene");
-      scenes.push(sc);
-    }
-    const known = new Set<string>([...FACTORY_PRESETS.map((f) => f.id), ...ids]);
-    for (const sc of scenes) {
-      if (sc !== null && sc.parts.some((p) => !known.has(p.patchId))) {
-        return bad("a synth part whose patch is missing");
+    const banks = validateBanks(value["banks"]);
+    if (banks === null) return bad("the pad banks");
+    const bankIds = new Set(banks.map((b) => b.id));
+    const c = validateCommon(value, expectedRecordId, validateScene, 2, bankIds);
+    if (isRefusal(c)) return c;
+    for (const sc of c.scenes) {
+      if (sc === null) continue;
+      if (sc.padSteps.some((cell) => cell !== null && !bankIds.has(cell.bank))) {
+        return bad("a pad step whose bank is missing");
       }
     }
-
-    // Song.
-    const rawSong = value["song"];
-    if (!Array.isArray(rawSong) || rawSong.length > MAX_SECTIONS) return bad("the song");
-    const song: { sceneIndex: number; bars: number; overrides?: SectionOverrides }[] = [];
-    let total = 0;
-    for (const s of rawSong as unknown[]) {
-      if (!isRecord(s)) return bad("a song section");
-      const sceneIndex = s["sceneIndex"];
-      const bars = s["bars"];
-      if (
-        typeof sceneIndex !== "number" ||
-        !Number.isInteger(sceneIndex) ||
-        sceneIndex < 0 ||
-        sceneIndex >= SCENE_SLOTS ||
-        typeof bars !== "number" ||
-        !isValidSectionLength(bars)
-      ) {
-        return bad("a song section");
-      }
-      total += bars;
-      if (s["overrides"] === undefined) {
-        song.push({ sceneIndex, bars });
-        continue;
-      }
-      const ov = parseOverrides(s["overrides"]);
-      if (ov === null) return bad("a song section's overrides");
-      if (ov === undefined) song.push({ sceneIndex, bars });
-      else song.push({ sceneIndex, bars, overrides: ov });
-    }
-    if (total > MAX_TOTAL_BARS) return bad("the song length");
-
     return {
       ok: true,
       project: {
         format: PROJECT_FORMAT,
         schemaVersion: PROJECT_SCHEMA_VERSION,
-        recordId,
-        tempo,
-        scenes,
-        song,
-        patches,
+        recordId: c.recordId,
+        tempo: c.tempo,
+        banks,
+        scenes: c.scenes,
+        song: c.song,
+        patches: c.patches,
       },
     };
   } catch {
@@ -225,6 +367,30 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
   }
 }
 
+/** Empties every Pad_Step_Row cell whose bank is not in the Project, so a save always validates. */
+export function dropDanglingRefs(project: ProjectFile): ProjectFile {
+  const ids = new Set(project.banks.map((b) => b.id));
+  let changed = false;
+  const scenes = project.scenes.map((s) => {
+    if (s === null || s.padSteps.every((c) => c === null || ids.has(c.bank))) return s;
+    changed = true;
+    return { ...s, padSteps: s.padSteps.map((c) => (c !== null && !ids.has(c.bank) ? null : c)) };
+  });
+  let song = project.song;
+  if (project.song.some((sec) => sec.overrides?.trackMutes?.some((id) => id.startsWith("bank:") && !ids.has(id.slice(5))))) {
+    changed = true;
+    song = project.song.map((sec) => {
+      const tm = sec.overrides?.trackMutes;
+      if (tm === undefined) return sec;
+      const kept = tm.filter((id) => !id.startsWith("bank:") || ids.has(id.slice(5)));
+      const { trackMutes: _old, ...rest } = sec.overrides as SectionOverrides;
+      const overrides: SectionOverrides = kept.length > 0 ? { ...rest, trackMutes: kept } : rest;
+      const { overrides: _o, ...base } = sec;
+      return Object.keys(overrides).length === 0 ? base : { ...base, overrides };
+    });
+  }
+  return changed ? { ...project, scenes, song } : project;
+}
 /** Parse project text: size check first, then JSON, then validation. Never throws. */
 export function parseProjectText(text: string, expectedRecordId?: string): ProjectResult {
   try {
@@ -245,9 +411,12 @@ export function parseProjectText(text: string, expectedRecordId?: string): Proje
 
 export function serializeProject(project: ProjectFile): string {
   // `overrides` is written only on Sections that have it (undefined is omitted by JSON.stringify).
-  const song = project.song.map((s) =>
-    s.overrides === undefined ? { sceneIndex: s.sceneIndex, bars: s.bars } : s,
-  );
+  const song = project.song.map((s) => {
+    const out: Record<string, unknown> = { sceneIndex: s.sceneIndex, bars: s.bars };
+    if (s.chords !== undefined) out["chords"] = s.chords;
+    if (s.overrides !== undefined) out["overrides"] = s.overrides;
+    return out;
+  });
   return JSON.stringify({ ...project, song });
 }
 

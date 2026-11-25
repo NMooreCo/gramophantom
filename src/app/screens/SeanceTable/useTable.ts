@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { emptyPattern } from "../../audio/grid.js";
 import type { Pattern } from "../../audio/grid.js";
-import type { PadStepRow } from "../../audio/padStepRow.js";
+import type { PadRef, PadStepRow } from "../../audio/padStepRow.js";
+import type { FilledPad, PadBank } from "../../audio/padBank.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
 import type {
@@ -64,6 +65,11 @@ export interface UseTable {
   /** Sets the engine's Pad_Step_Row. */
   setPadSteps(row: PadStepRow): void;
   playPad(index: number): PadResult;
+  /** the-program: the Project's banks, the bank pads and their preview. */
+  setBanks(banks: readonly PadBank[]): void;
+  playPadRef(ref: PadRef): PadResult;
+  padUp(ref: PadRef): void;
+  previewPad(pad: FilledPad): PadResult;
   /** Seconds into the anchor lane: live while playing, else where it stopped. 0 before the engine exists. */
   position(): number;
   /** Moves the playhead without starting playback. */
@@ -213,6 +219,10 @@ export function useTable(input: UseTableInput): UseTable {
       setPartMutes: (mutes: ReadonlySet<number>, at?: number) => engineRef.current?.setPartMutes(mutes, at),
       setPadSteps: (row: PadStepRow) => engineRef.current?.setPadSteps(row),
       playPad: (index: number): PadResult => engineRef.current?.playPad(index) ?? { ok: false, reason: "unavailable" },
+      setBanks: (banks: readonly PadBank[]) => engineRef.current?.setBanks(banks),
+      playPadRef: (ref: PadRef): PadResult => engineRef.current?.playPadRef(ref) ?? { ok: false, reason: "unavailable" },
+      padUp: (ref: PadRef) => engineRef.current?.padUp(ref),
+      previewPad: (pad: FilledPad): PadResult => engineRef.current?.previewPad(pad) ?? { ok: false, reason: "unavailable" },
       position: (): number => engineRef.current?.position() ?? 0,
       seek: (seconds: number) => engineRef.current?.seek(seconds),
       setLaneVolume: (kind: string, volume: number) => engineRef.current?.setLaneVolume(kind, volume),

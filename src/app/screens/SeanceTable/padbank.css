@@ -1,0 +1,349 @@
+/* The Pad_Bank panel, the pad editor and the Chop panel (the-program). Tokens only. */
+.pb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.pb-tabs,
+.pb-bank-actions,
+.pe-toggles,
+.pe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.pb-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.pb-tab[aria-selected="true"] {
+  border-color: var(--pb-accent, var(--amber));
+  background: var(--amber-wash);
+}
+.pb-tab-letter {
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-body);
+  color: var(--pb-accent, var(--amber));
+}
+.pb-btn,
+.pb-chip {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment-2);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.pb-btn[aria-disabled="true"],
+.pb-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pb-chip[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber-wash);
+  color: var(--amber-hi);
+}
+.pb-btn:focus-visible,
+.pb-chip:focus-visible,
+.pb-tab:focus-visible,
+.pb-pad:focus-visible,
+.pe-label:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.pb-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+.pb-field input,
+.pb-field select {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  min-width: 0;
+}
+.pb-rename,
+.pe-label-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.pb-error,
+.pe-note:not(:empty) {
+  color: var(--oxblood-text);
+}
+.pb-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.pb-pads-col,
+.pb-chop-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pb-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.pb-pad {
+  position: relative;
+  min-width: 44px;
+  min-height: 88px;
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  background: var(--tx-bakelite);
+  color: var(--amber);
+  border: 0;
+  border-radius: var(--radius-2);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    var(--shadow-key-top),
+    var(--shadow-key);
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
+}
+.pb-pad[data-empty="true"] {
+  background: var(--withheld-ground);
+  box-shadow: 0 0 0 1px var(--withheld-edge);
+}
+.pb-pad[data-editing="true"] {
+  box-shadow:
+    0 0 0 2px var(--amber),
+    var(--shadow-key);
+}
+.pb-grid[data-dragging="true"] .pb-pad {
+  outline: 2px dashed var(--glow-voice);
+  outline-offset: -4px;
+}
+.pb-pad[data-flash="true"] {
+  box-shadow:
+    0 0 0 2px var(--pad-glow, var(--glow-voice)),
+    0 0 24px var(--pad-glow, var(--glow-voice));
+}
+.pb-pad-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px;
+}
+.pb-pad-key {
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-lead);
+  line-height: 1;
+}
+.pb-pad-mode,
+.pb-pad-label {
+  color: var(--parchment-3);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-pad-mode {
+  font-size: 0.6875rem;
+}
+.pb-pad[data-empty="true"] .pb-pad-label {
+  color: var(--withheld-text);
+}
+.pb-pad-wave {
+  width: 100%;
+  height: var(--space-2);
+  color: var(--pad-glow, var(--glow-voice));
+}
+.pb-pad-wave polyline {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+.pb-help,
+.pe-hint,
+.pe-source {
+  margin: 0;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+.pb-message {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--parchment-2);
+  font-size: var(--text-small);
+}
+.pe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.pe-title-row,
+.pe-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+.pe-key {
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-h3);
+  color: var(--glow-voice-pale);
+}
+.pe-label {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--parchment);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+  cursor: text;
+}
+.pe-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-8) * 3), 1fr));
+  gap: var(--space-2);
+}
+.pe-note {
+  margin: 0;
+  font-size: var(--text-small);
+}
+@media (max-width: 1023px) {
+  .pb-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .pb-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-pad[data-flash="true"] {
+    box-shadow:
+      0 0 0 2px var(--pad-glow, var(--glow-voice)),
+      var(--shadow-key);
+  }
+}
+/* The Chop panel. */
+.cp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cp-stretch,
+.cp-methods,
+.cp-slices,
+.cp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.cp-methods {
+  align-items: center;
+}
+.cp-time input {
+  width: calc(var(--space-8) + var(--space-4));
+}
+.cp-wave {
+  position: relative;
+  height: calc(var(--space-8) + var(--space-1));
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-2);
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.cp-bar {
+  flex: 1 1 0;
+  border-radius: 1px;
+  background: var(--glow-voice);
+  opacity: 0.8;
+}
+.cp-num {
+  position: absolute;
+  top: var(--space-1);
+  color: var(--amber-hi);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+/* A marker is a 2 px brass line with a 44 px wide touch strip around it. */
+.cp-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  margin-left: -22px;
+  cursor: ew-resize;
+  background: transparent;
+}
+.cp-marker::before {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 21px;
+  width: 2px;
+  background: var(--amber-hi);
+  box-shadow: 0 0 6px var(--amber);
+}
+.cp-marker:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: -3px;
+}
+.cp-primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}

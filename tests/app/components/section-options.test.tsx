@@ -191,7 +191,8 @@ describe("Section options", () => {
 
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 1,
+      schemaVersion: 2,
+      banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
       scenes: Array.from({ length: SCENE_SLOTS }, () => null),

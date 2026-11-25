@@ -28,6 +28,7 @@ import type { TableState } from "../../engine/tableCore.js";
 import type { DuplicateOutcome, RenameOutcome } from "./SceneStrip.js";
 import type { UsePhrase } from "./usePhrase.js";
 import type { UseProject } from "./useProject.js";
+import type { PadBank } from "../../audio/padBank.js";
 import type { UseTable } from "./useTable.js";
 
 const EMPTY_ROW: PadStepRow = emptyPadStepRow();
@@ -37,7 +38,7 @@ export type UndoKind = "clear" | "duplicate" | "delete";
 /** The one Undo slot: a single Scene as it was, or every Scene and the Song as they were before a starter. */
 type UndoSlot =
   | { kind: "scene"; sceneIndex: number; before: SceneSlot; action: UndoKind }
-  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song };
+  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined };
 
 const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
 const titleOf = (i: number, slot: SceneSlot): string =>
@@ -117,6 +118,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
   const { scenes, setScenes, selectedScene, setSelectedScene, resolvePatch, song, setSong } = project;
   const songRef = useRef(song);
   songRef.current = song;
+  const banksRef = useRef<readonly PadBank[]>(project.banks ?? []);
+  banksRef.current = project.banks ?? [];
 
   const scenesRef = useRef(scenes);
   scenesRef.current = scenes;
@@ -381,6 +384,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     if (undo.kind === "project") {
       setScenes([...undo.scenes]);
       setSong([...undo.song]);
+      if (undo.banks !== undefined) project.setBanks?.([...undo.banks]);
       const i = selectedRef.current;
       const restored = undo.scenes[i] ?? null;
       applyScene(restored ?? emptyScene(letterOf(i)), i);
@@ -395,7 +399,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
 
   const applyStarter = (starter: Starter): void => {
     // The earlier Scenes and Song become the one Undo, replacing any earlier one.
-    setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current] });
+    setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current], banks: [...banksRef.current] });
     const next: SceneSlot[] = [...scenesRef.current];
     while (next.length < SCENE_SLOTS) next.push(null);
     starter.scenes.forEach((scene, i) => {
@@ -403,6 +407,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     });
     setScenes(next);
     setSong([...starter.song]);
+    project.setBanks?.([...starter.banks]);
     const first = starter.scenes[0] ?? emptyScene(letterOf(0));
     if (tableRef.current.state.playing) {
       selectedRef.current = 0;

@@ -1,0 +1,71 @@
+# The Program: implementation notes
+
+## Baseline (before any source edit)
+
+- `npm test`: 203 files, 2075 passed, 1 todo. `npm run typecheck`: clean. `check:bundle`: ok. `check:licenses`: ok.
+- The P48 timeout fix (60 s per test, like P43) was made and committed before this spec; it is not part of this work.
+- Golden v1 fixtures captured with `npx tsx scripts/capture-v1-fixtures.ts` from the song-builder code before any edit:
+  `tests/app/fixtures/v1-starter-project.json`, `v1-starter-file.json`, `v1-starter-schedule.json`
+  (G major, 92 BPM, phrase 18.4 to 20.0 s, stems voice, band, instrument-cornet, original).
+
+## Existing tests that change
+
+Copied from tasks.md. Each edit is logged below when it is made.
+
+| Test | Reason | Task |
+|---|---|---|
+| `tests/app/generators.ts` | `padSteps` become `PadRef`; `projectFile()` is v2 with `banks`; add `projectFileV1()` | 2.6 |
+| `tests/app/audio/projectSchema.test.ts` | refused version becomes 3; v1 literal asserts the migrated result; `project()` is v2 | 2.6 |
+| `tests/app/lib/projectFile.test.ts` | `base()` gains `banks`; bad version row uses 3; new row for v1 load | 2.6 |
+| P43 and P48 round-trip tests | use the v1 generator and type | 2.6 |
+| P37 `scene-duplicate-clear` | sets cells to a number | 2.6 |
+| `tests/app/audio/padStepRow.test.ts` | `setStep` and `clearStep` take `PadRef` | 2.6 |
+| P45 `starter-arrangement`, `audio/starter.test.ts` | cell checks use `PadRef` | 2.10 |
+| `tests/app/audio/bounceSchedule.test.ts` | pad event has `bankId` and `padIndex` 0 to 15 | 2.10 |
+| `tests/app/engine/padStepPlayer.test.ts`, `engine/recorder.test.ts` | `padRefOf`; recorder writes a `PadRef` | 2.12 |
+| `components/announcements`, `ProjectFileBar`, `a11y/song-builder`, `section-options` tests | fixtures typed `ProjectFile` get `schemaVersion: 2` and `banks: []` | 2.13 |
+| `screens/pads.test.ts`, `screens/seance.test.tsx` | 16 pads and the 16-key map | 2.14 |
+| `components/PadStepRow.test.tsx`, `components/desk-tabs.test.tsx`, `components/starter-wiring.test.tsx` | cell names with bank letter; Pads tab markup; `PadRef` cells | 2.14 |
+| `tests/app/audio/purity.test.ts` | add `lib/trackGlow.ts` and `lib/programLabels.ts` to the explicit list | 6.1 |
+| `tests/app/engine/bounce-parity.test.ts` | Scene fixture rebuilt with a bank; new Song cases added, thresholds kept | 2.12, 10.5 |
+| `tests/app/a11y/scan.ts` | rules added only | 12.2 |
+
+## Edit log
+
+## Blocked or open tasks
+
+## Check results
+
+### Task 2 edits to existing tests (each for the reason listed)
+
+- `tests/app/generators.ts`: `scene()` now yields Pad_Ref cells (`sceneV1()` keeps the number cells); `projectFile()` is v2 with 1 or 2 `banks`; added `projectFileV1()`, `padRef()`, `padSettings()`, `padSlice()`, `padBank()`, `padBanks()`. The bank generator is kept small (mostly empty pads) because P43, P48 and `projectFile.test.ts` run it in slow round trips.
+- `audio/projectSchema.test.ts`: `project()` is v2 with one bank; the refused version is 3.
+- `lib/projectFile.test.ts`: `base()` gains `banks`; the bad version row uses 3.
+- P43 and P48: no edit needed. Their `projectFile()` generator now gives v2 Projects and the round trip holds unchanged.
+- P37: the in-place mutation writes a Pad_Ref instead of the number 1.
+- `audio/padStepRow.test.ts`: `setStep` takes a Pad_Ref (helper `r(n)`).
+- `audio/sceneModel.test.ts` (same subject, the cell type): the "not empty" cell is a Pad_Ref.
+- `audio/bounceSchedule.test.ts`: the pad event carries `bankId`; "silent without a phrase" became "silent when the Pad is empty" (R2.11: bank pads play without a phrase).
+- `engine/padStepPlayer.test.ts`: `padRefOf` replaces `padIndexOf`; the table-core cases fire Pad_Refs through `setBanks`.
+- `engine/recorder.test.ts`: hits are Pad_Refs; the invalid pad is 16 (8 is now valid).
+- `engine/sceneTiming.test.ts` (same subject, the cell type): the row holds a Pad_Ref.
+- `engine/bounce-parity.test.ts`: the Scene's pads come from a bank holding the phrase's slices on pads 9 to 16; the live path plays them through the shared `startPadVoice`, as `tableCore` does. Thresholds are unchanged.
+- `components/announcements`, `ProjectFileBar`, `section-options`, `a11y/song-builder`: `ProjectFile` fixtures are version 2 with one empty bank; cells and recorder hits are Pad_Refs.
+- `components/project-wiring.test.tsx` (same subject, the cell type): the Scene's cell is a Pad_Ref.
+- `components/PadStepRow.test.tsx`: names carry the bank letter; cycling runs through the 16 pads of the current bank.
+- `screens/seance.test.ts`, `screens/seance.test.tsx`: 16 bank pads (`pb-pad`) and the "Bank A pads" group replace the 8 chop pads.
+
+### Decisions in task 2
+
+- Sequenced hits (the Pad_Step_Row) play a Pad once as a one-shot, whatever its mode; hold and loop apply to live hits only. The live table and the bounce follow the same rule.
+- A Scene with no phrase migrates its cells to Pads 1 to 8 of the first bank, which a migrated bank always leaves empty, so they still play nothing (R6.5).
+- Pad slices on a locked lane are rendered at the lane's rate (async, cached) in both the live table and the bounce, as phrase pads were.
+
+### Reviewer-requested timeouts (after task 3; the owner was away)
+
+- P49 "no event comes from a muted part and no drum plays in a drums-off Section" and `lib/projectFile.test.ts` "round-trips any valid Project (R12.7)" timed out under full-suite load (7.7 s and 8.2 s files; both pass alone). Each got an explicit `60_000` timeout, the same as P43 and P48. Generators, run counts and assertions are unchanged. The slowdown comes from this spec: `projectFile()` and `scene()` now generate banks and Pad_Ref cells.
+
+## Checkpoint 5 (step 2, chop)
+
+- `npm test`: 217 files, 2132 passed, 1 todo, no timeouts. `npm run typecheck`: clean. `check:bundle`: ok. `check:licenses`: ok.
+- Decisions: `chopSlices` (pure, in `slicing.ts`) runs all five methods. By hand starts from the slices on screen. A transients stretch with no hits says so instead of writing nothing. A beat closer than 30 ms to the one before is merged into its neighbour. The starter now slices each decoded Lane on its transients over the phrase (or the first 10 s).

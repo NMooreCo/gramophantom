@@ -17,6 +17,7 @@ const base = (over: Partial<ProjectFile> = {}): ProjectFile => ({
   schemaVersion: PROJECT_SCHEMA_VERSION,
   recordId: REC,
   tempo: 100,
+  banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
   scenes: [null, null, null, null, null, null, null, null],
   song: [],
   patches: [],
@@ -60,7 +61,7 @@ describe("importProjectFile", () => {
       }),
       { numRuns: 50 },
     );
-  });
+  }, 60_000);
 
   describe("refusals (R12.10)", () => {
     const cases: [string, string, string][] = [
@@ -68,7 +69,7 @@ describe("importProjectFile", () => {
       ["not-object (array)", "[1,2]", "not-object"],
       ["not-object (null)", "null", "not-object"],
       ["bad-format", textOf({ ...base(), format: "other" }), "bad-format"],
-      ["bad-schema-version", textOf({ ...base(), schemaVersion: 2 }), "bad-schema-version"],
+      ["bad-schema-version", textOf({ ...base(), schemaVersion: 3 }), "bad-schema-version"],
       ["record-id-mismatch", textOf(base({ recordId: "rec-2" })), "record-id-mismatch"],
       ["too-large", " ".repeat(MAX_PROJECT_BYTES + 1), "too-large"],
       ["tempo out of range", textOf(base({ tempo: 400 })), "field-out-of-range"],

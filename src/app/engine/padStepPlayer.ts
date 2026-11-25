@@ -3,7 +3,7 @@
 // Tone is passed in (type-only import here), so table.ts stays the only static importer of "tone".
 import type * as ToneNS from "tone";
 import { STEPS } from "../audio/grid.js";
-import type { PadStepRow } from "../audio/padStepRow.js";
+import type { PadRef, PadStepRow } from "../audio/padStepRow.js";
 
 type ToneModule = typeof ToneNS;
 
@@ -14,31 +14,29 @@ export interface PadSequence {
 }
 
 /**
- * Pad numbering: PadStepRow cells hold pad NUMBERS 1..8 (what the player sees), while the table's
- * pad buffers and playPad take an INDEX 0..7. This function is the one place that converts.
- * Cells that are empty or hold anything outside 1..8 fire nothing.
+ * The Pad_Ref a cell holds (the-program R5.1): a bank id and a Pad index 0..15. Anything else fires
+ * nothing. The table resolves the ref against the Project's banks when it fires.
  */
-export function padIndexOf(cell: number | null | undefined): number | null {
-  if (cell === null || cell === undefined) return null;
-  if (!Number.isInteger(cell) || cell < 1 || cell > 8) return null;
-  return cell - 1;
+export function padRefOf(cell: PadRef | null | undefined): PadRef | null {
+  if (cell === null || cell === undefined || typeof cell !== "object") return null;
+  if (typeof cell.bank !== "string" || !Number.isInteger(cell.pad) || cell.pad < 0 || cell.pad > 15) return null;
+  return cell;
 }
-
 /**
  * Builds the sequence. Call after Tone.setContext(...).
  * `getRow` is read at each step, so an edit takes effect the next time that step comes round.
- * `firePad(index, time)` starts pad `index` (0..7) at the audio-clock `time` the Sequence passes in.
+ * `firePad(ref, time)` starts the Pad `ref` points at, at the audio-clock `time` the Sequence passes in.
  */
 export function createPadSequence(
   tone: ToneModule,
   getRow: (time?: number) => PadStepRow,
-  firePad: (index: number, time: number) => void,
+  firePad: (ref: PadRef, time: number) => void,
 ): PadSequence {
   const steps = Array.from({ length: STEPS }, (_, i) => i);
   const sequence = new tone.Sequence<number>(
     (time, step) => {
-      const index = padIndexOf(getRow(time)[step]);
-      if (index !== null) firePad(index, time);
+      const ref = padRefOf(getRow(time)[step]);
+      if (ref !== null) firePad(ref, time);
     },
     steps,
     "16n",

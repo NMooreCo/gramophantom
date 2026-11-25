@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { scheduleScene, scheduleSong } from "../../../src/app/audio/bounceSchedule.js";
 import type { ScheduledEvent } from "../../../src/app/audio/bounceSchedule.js";
 import { emptyScene } from "../../../src/app/audio/sceneModel.js";
+import { emptyBank } from "../../../src/app/audio/padBank.js";
 import type { Scene, SceneSlot } from "../../../src/app/audio/sceneModel.js";
 import type { RollNote, SynthPart } from "../../../src/app/audio/rollNotes.js";
 import type { Song } from "../../../src/app/audio/songTimeline.js";
@@ -38,8 +39,8 @@ describe("scheduleScene", () => {
   });
 
   it("repeats drums and the pad row every bar", () => {
-    const padSteps = Array.from({ length: 16 }, () => null as number | null);
-    padSteps[2] = 3;
+    const padSteps = Array.from({ length: 16 }, () => null as { bank: string; pad: number } | null);
+    padSteps[2] = { bank: "b1", pad: 2 };
     const scene = {
       ...withKick(emptyScene("A"), [0]),
       phrase: { kind: "voice", start: 0, end: 1 },
@@ -49,14 +50,14 @@ describe("scheduleScene", () => {
     expect(times(s.events, "drum")).toEqual([0, BAR, 2 * BAR]);
     expect(times(s.events, "pad")).toEqual([2 * STEP, BAR + 2 * STEP, 2 * BAR + 2 * STEP]);
     const pads = s.events.filter((e) => e.kind === "pad");
-    expect(pads.every((e) => e.kind === "pad" && e.padIndex === 2)).toBe(true);
+    expect(pads.every((e) => e.kind === "pad" && e.bankId === "b1" && e.padIndex === 2)).toBe(true);
   });
 
-  it("keeps pads silent without a phrase", () => {
-    const padSteps = Array.from({ length: 16 }, () => null as number | null);
-    padSteps[0] = 1;
+  it("keeps pads silent when the Pad they point at is empty (the-program: pads need no phrase)", () => {
+    const padSteps = Array.from({ length: 16 }, () => null as { bank: string; pad: number } | null);
+    padSteps[0] = { bank: "b1", pad: 0 };
     const scene = { ...emptyScene("A"), padSteps, parts: [part(1, [note(0)])] };
-    const s = scheduleScene(scene, 1, TEMPO);
+    const s = scheduleScene(scene, 1, TEMPO, { banks: [emptyBank("b1", "Bank A")] });
     expect(times(s.events, "pad")).toEqual([]);
     expect(times(s.events, "synth")).toEqual([0]);
   });

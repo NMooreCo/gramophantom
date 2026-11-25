@@ -3,7 +3,7 @@
 
 import type { LibraryEntry } from "../audio/patchLibrary";
 import { validatePatch } from "../audio/patchSchema";
-import { parseProjectText, serializeProject, type ProjectFile } from "../audio/projectSchema";
+import { dropDanglingRefs, parseProjectText, serializeProject, type ProjectFile } from "../audio/projectSchema";
 
 /** The slice of the Storage interface the store uses, so tests can fake it. */
 export interface StorageLike {
@@ -102,7 +102,8 @@ export function createStore(storage: StorageLike | null): Store {
     saveProject(recordId: string, file: ProjectFile): "ok" | "failed" {
       if (storage === null) return "failed";
       try {
-        storage.setItem(projectKey(recordId), serializeProject(file));
+        // A cell or Track_Mute left pointing at a deleted bank is dropped, so the saved file validates.
+        storage.setItem(projectKey(recordId), serializeProject(dropDanglingRefs(file)));
         return "ok";
       } catch {
         return "failed";

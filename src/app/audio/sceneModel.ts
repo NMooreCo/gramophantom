@@ -2,7 +2,7 @@
 import { DRUM_VOICES, emptyPattern, STEPS } from "./grid.js";
 import type { Pattern } from "./grid.js";
 import { emptyPadStepRow } from "./padStepRow.js";
-import type { PadStepRow } from "./padStepRow.js";
+import type { PadRef, PadStepRow } from "./padStepRow.js";
 import { validateSynthPart } from "./rollNotes.js";
 import type { SynthPart } from "./rollNotes.js";
 
@@ -10,7 +10,9 @@ export const SCENE_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export const SCENE_SLOTS = SCENE_LETTERS.length;
 export const MAX_PARTS = 4;
 export const MAX_NAME = 24;
+/** Pads per phrase in schema version 1 (cells held 1..8). */
 export const PAD_COUNT = 8;
+export const BANK_PADS = 16;
 
 export interface LaneSceneState {
   mute: boolean;
@@ -74,7 +76,7 @@ export function snapshotScene(
     lanes: copyLanes(lanes),
     phrase: phrase === null ? null : { kind: phrase.kind, start: phrase.start, end: phrase.end },
     pattern: pattern.map((row) => [...row]),
-    padSteps: [...padSteps],
+    padSteps: padSteps.map((c) => (c === null ? null : { bank: c.bank, pad: c.pad })),
     parts: parts.slice(0, MAX_PARTS).map(copyPart),
   };
 }
@@ -171,6 +173,24 @@ function validPattern(v: unknown): Pattern | null {
 
 function validPadSteps(v: unknown): PadStepRow | null {
   if (!Array.isArray(v) || v.length !== STEPS) return null;
+  const out: (PadRef | null)[] = [];
+  for (const c of v as unknown[]) {
+    if (c === null) {
+      out.push(null);
+      continue;
+    }
+    if (!isRecord(c) || Object.keys(c).length !== 2) return null;
+    const { bank, pad } = c;
+    if (typeof bank !== "string" || bank.length === 0 || bank.length > 16) return null;
+    if (typeof pad !== "number" || !Number.isInteger(pad) || pad < 0 || pad >= BANK_PADS) return null;
+    out.push({ bank, pad });
+  }
+  return out;
+}
+
+/** Schema version 1 cells: a pad number 1..8 or null. */
+function validPadStepsV1(v: unknown): (number | null)[] | null {
+  if (!Array.isArray(v) || v.length !== STEPS) return null;
   const out: (number | null)[] = [];
   for (const c of v as unknown[]) {
     if (c === null) out.push(null);
@@ -178,6 +198,25 @@ function validPadSteps(v: unknown): PadStepRow | null {
     else return null;
   }
   return out;
+}
+
+/** A schema version 1 Scene: its cells hold pad numbers 1..8. */
+export interface SceneV1 extends Omit<Scene, "padSteps"> {
+  padSteps: readonly (number | null)[];
+}
+
+/** Check an unknown value as a schema version 1 Scene. Never throws. */
+export function validateSceneV1(value: unknown): SceneV1 | null {
+  try {
+    if (!isRecord(value)) return null;
+    const cells = validPadStepsV1(value["padSteps"]);
+    if (cells === null) return null;
+    const rest = validateScene({ ...value, padSteps: Array.from({ length: STEPS }, () => null) });
+    if (rest === null) return null;
+    return { ...rest, padSteps: cells };
+  } catch {
+    return null;
+  }
 }
 
 /** Check an unknown value as a Scene. Returns a clean copy, or null. Never throws. */

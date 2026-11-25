@@ -1,0 +1,2129 @@
+{
+  "events": [
+    {
+      "atSeconds": 0,
+      "kind": "pad",
+      "padIndex": 1
+    },
+    {
+      "atSeconds": 0,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 0,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 0.6521739130434783,
+      "kind": "pad",
+      "padIndex": 3
+    },
+    {
+      "atSeconds": 0.6521739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 1.3043478260869565,
+      "kind": "pad",
+      "padIndex": 0
+    },
+    {
+      "atSeconds": 1.3043478260869565,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 1.3043478260869565,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 1.9565217391304348,
+      "kind": "pad",
+      "padIndex": 2
+    },
+    {
+      "atSeconds": 1.9565217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 2.608695652173913,
+      "kind": "pad",
+      "padIndex": 1
+    },
+    {
+      "atSeconds": 2.608695652173913,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 2.608695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 3.2608695652173916,
+      "kind": "pad",
+      "padIndex": 3
+    },
+    {
+      "atSeconds": 3.2608695652173916,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 3.9130434782608696,
+      "kind": "pad",
+      "padIndex": 0
+    },
+    {
+      "atSeconds": 3.9130434782608696,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 3.9130434782608696,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 4.565217391304348,
+      "kind": "pad",
+      "padIndex": 2
+    },
+    {
+      "atSeconds": 4.565217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 5.217391304347826,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 5.217391304347826,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 5.217391304347826,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 5.543478260869565,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 5.869565217391305,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 5.869565217391305,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 5.869565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 6.195652173913044,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 6.521739130434783,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 6.521739130434783,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 6.521739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 6.8478260869565215,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 7.173913043478261,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 7.173913043478261,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 7.173913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 7.5,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 7.826086956521739,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 7.826086956521739,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 7.826086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 8.152173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 8.478260869565217,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 8.478260869565217,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 8.478260869565217,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 8.804347826086957,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 9.130434782608695,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 9.130434782608695,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 9.130434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 9.456521739130435,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 9.782608695652174,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 9.782608695652174,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 9.782608695652174,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 10.108695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 10.434782608695652,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 10.434782608695652,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 10.434782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 10.76086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 11.08695652173913,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 11.08695652173913,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 11.08695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 11.41304347826087,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 11.73913043478261,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 11.73913043478261,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 11.73913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 12.065217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 12.391304347826088,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 12.391304347826088,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 12.391304347826088,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 12.717391304347826,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 13.043478260869566,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 13.043478260869566,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 13.043478260869566,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 13.369565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 13.695652173913043,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 13.695652173913043,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 13.695652173913043,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 14.021739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 14.347826086956522,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 14.347826086956522,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 14.347826086956522,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 14.673913043478262,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 15,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 15,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 15,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 15.32608695652174,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 15.652173913043478,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 15.652173913043478,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 67,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 15.652173913043478,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 15.652173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 15.978260869565217,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 16.304347826086957,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 16.304347826086957,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 16.304347826086957,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 16.304347826086957,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 16.304347826086957,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 16.630434782608695,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 16.630434782608695,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 16.630434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 16.956521739130434,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 16.956521739130434,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 16.956521739130434,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 16.956521739130434,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 17.282608695652176,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 17.282608695652176,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 17.608695652173914,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 17.608695652173914,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 17.608695652173914,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 17.608695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 17.608695652173914,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 17.934782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 17.934782608695652,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 18.26086956521739,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 18.26086956521739,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 18.26086956521739,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 18.26086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 18.58695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 18.91304347826087,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 18.91304347826087,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 18.91304347826087,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 18.91304347826087,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 18.91304347826087,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 19.23913043478261,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 19.23913043478261,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 19.23913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 19.565217391304348,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 19.565217391304348,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 62,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 19.565217391304348,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 19.565217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 19.891304347826086,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 19.891304347826086,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 20.217391304347828,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 20.217391304347828,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.6521739130434783
+    },
+    {
+      "atSeconds": 20.217391304347828,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 20.217391304347828,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 20.217391304347828,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 20.543478260869566,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 20.543478260869566,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 20.869565217391305,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 20.869565217391305,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 67,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 20.869565217391305,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 20.869565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 21.195652173913043,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 21.52173913043478,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 21.52173913043478,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 21.52173913043478,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 21.52173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 21.52173913043478,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 21.847826086956523,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 21.847826086956523,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 21.847826086956523,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 22.17391304347826,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 22.17391304347826,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 22.17391304347826,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 22.17391304347826,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 22.5,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 22.5,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 22.82608695652174,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 22.82608695652174,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 22.82608695652174,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 22.82608695652174,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 22.82608695652174,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 23.15217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 23.15217391304348,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 23.47826086956522,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 23.47826086956522,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 23.47826086956522,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 23.47826086956522,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 23.804347826086957,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 24.130434782608695,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 24.130434782608695,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 24.130434782608695,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 24.130434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 24.130434782608695,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 24.456521739130434,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 24.456521739130434,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 24.456521739130434,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 24.782608695652176,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 24.782608695652176,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 62,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 24.782608695652176,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 24.782608695652176,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 25.108695652173914,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 25.108695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 25.434782608695652,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 25.434782608695652,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.6521739130434783
+    },
+    {
+      "atSeconds": 25.434782608695652,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 25.434782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 25.434782608695652,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 25.76086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 25.76086956521739,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 31.304347826086957,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 31.304347826086957,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 31.304347826086957,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 31.630434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 31.956521739130434,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 31.956521739130434,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 31.956521739130434,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 32.28260869565217,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 32.608695652173914,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 32.608695652173914,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 32.608695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 32.934782608695656,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 33.26086956521739,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 33.26086956521739,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 33.26086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 33.58695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 33.91304347826087,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 33.91304347826087,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 33.91304347826087,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 34.23913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 34.56521739130435,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 34.56521739130435,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 34.56521739130435,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 34.891304347826086,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 35.21739130434783,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 35.21739130434783,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 35.21739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 35.54347826086956,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 35.869565217391305,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 35.869565217391305,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 35.869565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 36.19565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 36.52173913043478,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 36.52173913043478,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 36.52173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 36.84782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 37.17391304347826,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 37.17391304347826,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 37.17391304347826,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 37.5,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 37.82608695652174,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 37.82608695652174,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 37.82608695652174,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 38.15217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 38.47826086956522,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 38.47826086956522,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 38.47826086956522,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 38.80434782608696,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 39.130434782608695,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 39.130434782608695,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 39.130434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 39.45652173913044,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 39.78260869565217,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 39.78260869565217,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 39.78260869565217,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 40.108695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 40.434782608695656,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 40.434782608695656,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 40.434782608695656,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 40.76086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 41.08695652173913,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 41.08695652173913,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 41.08695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 41.41304347826087,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 41.73913043478261,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 41.73913043478261,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 67,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 41.73913043478261,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 41.73913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 42.06521739130435,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 42.391304347826086,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 42.391304347826086,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 42.391304347826086,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 42.391304347826086,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 42.391304347826086,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 42.71739130434783,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 42.71739130434783,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 42.71739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 43.04347826086956,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 43.04347826086956,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 43.04347826086956,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 43.04347826086956,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 43.369565217391305,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 43.369565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 43.69565217391305,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 43.69565217391305,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 43.69565217391305,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 43.69565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 43.69565217391305,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 44.02173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 44.02173913043478,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 44.34782608695652,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 44.34782608695652,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 44.34782608695652,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 44.34782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 44.67391304347826,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 45,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 45,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 45,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 45,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 45,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 45.32608695652174,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 45.32608695652174,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 45.32608695652174,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 45.65217391304348,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 45.65217391304348,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 62,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 45.65217391304348,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 45.65217391304348,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 45.97826086956522,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 45.97826086956522,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 46.30434782608696,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 46.30434782608696,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.6521739130434783
+    },
+    {
+      "atSeconds": 46.30434782608696,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 46.30434782608696,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 46.30434782608696,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 46.630434782608695,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 46.630434782608695,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 46.95652173913044,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 46.95652173913044,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 67,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 46.95652173913044,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 46.95652173913044,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 47.28260869565217,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 47.608695652173914,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 47.608695652173914,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 47.608695652173914,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 47.608695652173914,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 47.608695652173914,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 47.934782608695656,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 47.934782608695656,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 47.934782608695656,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 48.26086956521739,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 48.26086956521739,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 48.26086956521739,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 48.26086956521739,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 48.58695652173913,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 48.58695652173913,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 48.91304347826087,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 48.91304347826087,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 48.91304347826087,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 48.91304347826087,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 48.91304347826087,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 49.23913043478261,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 49.23913043478261,
+      "kind": "drum",
+      "voice": "open-hat"
+    },
+    {
+      "atSeconds": 49.56521739130435,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 100,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 49.56521739130435,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 49.56521739130435,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 49.56521739130435,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 49.891304347826086,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 50.21739130434783,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 50.21739130434783,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 64,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 50.21739130434783,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 50.21739130434783,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 50.21739130434783,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 50.54347826086956,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 66,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 50.54347826086956,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 50.54347826086956,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 50.869565217391305,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 31,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 50.869565217391305,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 62,
+      "velocity": 92,
+      "durationSeconds": 0.32608695652173914
+    },
+    {
+      "atSeconds": 50.869565217391305,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 50.869565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 51.19565217391305,
+      "kind": "drum",
+      "voice": "kick"
+    },
+    {
+      "atSeconds": 51.19565217391305,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 51.52173913043478,
+      "kind": "synth",
+      "partIndex": 0,
+      "pitch": 35,
+      "velocity": 84,
+      "durationSeconds": 0.4891304347826087
+    },
+    {
+      "atSeconds": 51.52173913043478,
+      "kind": "synth",
+      "partIndex": 1,
+      "pitch": 60,
+      "velocity": 92,
+      "durationSeconds": 0.6521739130434783
+    },
+    {
+      "atSeconds": 51.52173913043478,
+      "kind": "drum",
+      "voice": "snare"
+    },
+    {
+      "atSeconds": 51.52173913043478,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 51.52173913043478,
+      "kind": "drum",
+      "voice": "clap"
+    },
+    {
+      "atSeconds": 51.84782608695652,
+      "kind": "drum",
+      "voice": "closed-hat"
+    },
+    {
+      "atSeconds": 51.84782608695652,
+      "kind": "drum",
+      "voice": "open-hat"
+    }
+  ],
+  "sections": [
+    {
+      "atSeconds": 0,
+      "sectionIndex": 0,
+      "sceneIndex": 0
+    },
+    {
+      "atSeconds": 5.217391304347826,
+      "sectionIndex": 1,
+      "sceneIndex": 1
+    },
+    {
+      "atSeconds": 15.652173913043478,
+      "sectionIndex": 2,
+      "sceneIndex": 2
+    },
+    {
+      "atSeconds": 26.086956521739133,
+      "sectionIndex": 3,
+      "sceneIndex": 3
+    },
+    {
+      "atSeconds": 31.304347826086957,
+      "sectionIndex": 4,
+      "sceneIndex": 1
+    },
+    {
+      "atSeconds": 41.73913043478261,
+      "sectionIndex": 5,
+      "sceneIndex": 2
+    }
+  ],
+  "totalSeconds": 52.173913043478265
+}

@@ -14,7 +14,13 @@ import type { Lock } from "../audio/tempo.js";
 import { emptyPattern } from "../audio/grid.js";
 import type { Pattern } from "../audio/grid.js";
 import { emptyPadStepRow } from "../audio/padStepRow.js";
-import type { PadStepRow } from "../audio/padStepRow.js";
+import type { PadRef, PadStepRow } from "../audio/padStepRow.js";
+import { resolvePadRef } from "../audio/padStepRow.js";
+import type { FilledPad, PadBank, PadMode } from "../audio/padBank.js";
+import { EMPTY_BOOK, hit as bookHit, padVoicePlan, release as bookRelease } from "../audio/padVoice.js";
+import type { PadVoicePlan, VoiceBook } from "../audio/padVoice.js";
+import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
+import type { PadVoiceHandle } from "./padVoices.js";
 import { sliceSelection, validatePhrase } from "../audio/chop.js";
 import type { Slice } from "../audio/chop.js";
 import { loopBars, loopSeconds, nextBoundary } from "../audio/loop.js";
@@ -48,7 +54,9 @@ export const LOOK_AHEAD = 0.2;
 export const MASTER_TIME_CONSTANT = 0.01;
 
 /** What playPad answers: it played, or why it did not. */
-export type PadResult = { ok: true } | { ok: false; reason: "rendering" | "unavailable" };
+export type PadResult = { ok: true } | { ok: false; reason: "rendering" | "unavailable" | "empty" };
+/** Bank voices still sounding are released within this time when the table stops (R27.5). */
+export const STOP_RELEASE_S = 0.05;
 
 // ---------------------------------------------------------------------------
 // Dependencies
@@ -88,11 +96,11 @@ export interface TableDeps {
   renderSlices(ctx: AudioContext, input: RenderSlicesInput): Promise<AudioBuffer[]>;
   /**
    * Builds the Pad_Step_Row's Sequence. Optional: absent in tests that do not need it. Called after
-   * setContext, never before. `firePad(index, time)` takes a pad index 0..7 and an audio-clock time.
+   * setContext, never before. `firePad(ref, time)` takes a Pad_Ref and an audio-clock time.
    */
   createPadSequence?(
     getRow: (time?: number) => PadStepRow,
-    firePad: (index: number, time: number) => void,
+    firePad: (ref: PadRef, time: number) => void,
   ): { dispose(): void };
   rerenderDebounceMs?: number;
   /**
@@ -220,6 +228,19 @@ export interface TableEngine {
   setMix(mix: Mix, at?: number): void;
   /** Plays one pad now. Not ok with "rendering" while the pads are still being cut, else "unavailable". */
   playPad(index: number): PadResult;
+  /** the-program R5: the Project's Pad_Banks, read by the Pad_Step_Row and the Pad_Keys. */
+  setBanks(banks: readonly PadBank[]): void;
+  /**
+   * Starts the Pad a ref points at, now (R2.1, R2.9). "empty" for a missing bank or an empty Pad,
+   * "rendering" while its slice is being cut for a locked lane. A hold or loop Pad sounds until padUp.
+   */
+  playPadRef(ref: PadRef): PadResult;
+  /** Ends a hold or loop Pad started by playPadRef, with its release ramp. */
+  padUp(ref: PadRef): void;
+  /** Plays a Pad once as a one-shot with its settings (R4.7). */
+  previewPad(pad: FilledPad): PadResult;
+  /** Bank voices sounding now (for tests and the dev probe). */
+  bankVoiceCount(): number;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
   position(): number;
   /** Moves the playhead. While playing, every lane restarts there at once. */
@@ -248,8 +269,8 @@ export interface TableEngine {
    */
   setPartMutes(mutes: ReadonlySet<number>, at?: number): void;
   /**
-   * Replaces the Pad_Step_Row. Cells hold pad numbers 1..8 (playPad takes the index, number - 1).
-   * The Sequence reads it on every step. Steps play only with a Phrase_Selection and ready pads.
+   * Replaces the Pad_Step_Row. Cells hold Pad_Refs into the banks given to setBanks. The Sequence
+   * reads it on every step; a ref to an empty Pad or a missing bank plays nothing.
    */
   setPadSteps(row: PadStepRow, at?: number): void;
   /** The record's key, or null when unknown. Synth notes are tuned by its cents. */
@@ -457,6 +478,14 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let renderAgain = false;
   let renderTimer: ReturnType<typeof setTimeout> | null = null;
   const padSources = new Set<PadSource>();
+  // ----- bank pads (the-program) -----
+  let banks: readonly PadBank[] = [];
+  let book: VoiceBook = EMPTY_BOOK;
+  let voiceSeq = 0;
+  const bankVoices = new Map<number, { handle: PadVoiceHandle; key: string; mode: PadMode }>();
+  const padSliceCache = new Map<string, AudioBuffer>();
+  const padSlicePending = new Set<string>();
+  const PAD_CACHE_MAX = 256;
   const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
   let analyser: AnalyserNode | null = null;
   let meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -567,7 +596,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     padSeq =
       deps.createPadSequence?.(
         (time) => seqPadRow.get(time),
-        (index, time) => startPad(index, time),
+        (ref, time) => startBankPadAt(ref, time),
       ) ?? null;
     synthSeq =
       deps.createSynthSequence?.(
@@ -805,9 +834,108 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     if (buf === undefined) return;
     soundPad(c, buf, index, Math.max(time, c.currentTime));
   }
+  // ----- bank pads -----
 
-  function activeRate(r: Runtime): number {
-    return r.locked && r.lock !== null && !r.stretchFailed ? r.lock.rate : 1;
+  function refKey(ref: PadRef): string {
+    return `${ref.bank}:${ref.pad}`;
+  }
+
+  function remember(key: string, buf: AudioBuffer): void {
+    padSliceCache.set(key, buf);
+    while (padSliceCache.size > PAD_CACHE_MAX) {
+      const first = padSliceCache.keys().next().value;
+      if (first === undefined) break;
+      padSliceCache.delete(first);
+    }
+  }
+
+  /** The slice at the lane's current rate: cut at once at rate 1, rendered (async) on a locked lane. */
+  function sliceBuffer(c: AudioContext, pad: FilledPad): AudioBuffer | "rendering" | null {
+    const r = byKind(pad.slice.lane);
+    if (r === undefined || r.buffer === null || typeof c.createBuffer !== "function") return null;
+    const rate = activeRate(r);
+    const key = `${pad.slice.lane}|${pad.slice.start}|${pad.slice.end}|${rate}`;
+    const hitBuf = padSliceCache.get(key);
+    if (hitBuf !== undefined) return hitBuf;
+    if (rate === 1) {
+      const buf = cutSlice(c, r.buffer, pad.slice.start, pad.slice.end);
+      remember(key, buf);
+      return buf;
+    }
+    if (!padSlicePending.has(key)) {
+      padSlicePending.add(key);
+      const stem = r.buffer;
+      void deps
+        .renderSlices(c, {
+          channels: channelsOf(stem),
+          sampleRate: stem.sampleRate,
+          slices: [{ index: 0, key: "A", start: pad.slice.start, end: pad.slice.end }],
+          phraseStart: pad.slice.start,
+          phraseEnd: pad.slice.end,
+          rate,
+        })
+        .then((bufs) => {
+          if (bufs[0] !== undefined) remember(key, bufs[0]);
+        })
+        .catch(() => {
+          remember(key, cutSlice(c, stem, pad.slice.start, pad.slice.end));
+        })
+        .finally(() => padSlicePending.delete(key));
+    }
+    return "rendering";
+  }
+
+  function soundFilled(c: AudioContext, pad: FilledPad, at: number, key: string, plan: PadVoicePlan): PadResult {
+    if (disposed || master === null) return { ok: false, reason: "unavailable" };
+    const slice = sliceBuffer(c, pad);
+    if (slice === null) return { ok: false, reason: "unavailable" };
+    if (slice === "rendering") return { ok: false, reason: "rendering" };
+    const buf = voiceBuffer(c, slice, plan);
+    const id = ++voiceSeq;
+    const r = bookHit(book, { id, choke: plan.choke, startedAt: at });
+    book = r.book;
+    for (const rel of r.release) bankVoices.get(rel.id)?.handle.release(rel.at, rel.rampS);
+    const handle = startPadVoice(c, master, buf, plan, at);
+    bankVoices.set(id, { handle, key, mode: plan.mode });
+    handle.onEnded(() => {
+      bankVoices.delete(id);
+      book = bookRelease(book, id);
+    });
+    meter.plays += 1;
+    meter.lastIndex = Number(key.split(":")[1] ?? -1);
+    meter.lastBufferPeak = peakOfBuffer(buf);
+    watchOutput();
+    return { ok: true };
+  }
+
+  /** A Pad_Step_Row hit: sequenced hits play the slice once (a one-shot), at the step's time. */
+  function startBankPadAt(ref: PadRef, time: number): void {
+    const c = ctx;
+    if (disposed || c === null) return;
+    const pad = resolvePadRef(banks, ref);
+    if (pad === null) return;
+    const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
+    soundFilled(c, pad, Math.max(time, c.currentTime), refKey(ref), plan);
+  }
+
+  function releaseBankVoices(rampS: number): void {
+    const c = ctx;
+    if (c === null) return;
+    for (const v of bankVoices.values()) v.handle.release(c.currentTime, rampS);
+    book = EMPTY_BOOK;
+  }
+
+  function playNow(c: AudioContext, start: () => PadResult): PadResult {
+    const state = (c as { state?: string }).state;
+    if (state !== undefined && state !== "running" && room.resumed !== undefined) {
+      // A suspended context is resumed first, so the first hit is not lost.
+      void room.resumed().then(start);
+      return { ok: true };
+    }
+    return start();
+  }
+
+  function activeRate(r: Runtime): number {    return r.locked && r.lock !== null && !r.stretchFailed ? r.lock.rate : 1;
   }
 
   async function renderOnce(): Promise<void> {
@@ -1098,6 +1226,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     stop() {
       halt(null);
       releaseAllSynth();
+      releaseBankVoices(STOP_RELEASE_S / 2);
     },
 
     setRecordKey(key) {
@@ -1250,6 +1379,37 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       applyGains(false, at);
       emit();
     },
+
+    setBanks(next) {
+      banks = next;
+    },
+
+    playPadRef(ref) {
+      if (disposed) return { ok: false, reason: "unavailable" };
+      const pad = resolvePadRef(banks, ref);
+      if (pad === null) return { ok: false, reason: "empty" };
+      const c = prime();
+      const plan = padVoicePlan(pad.slice, pad.settings);
+      return playNow(c, () => soundFilled(c, pad, c.currentTime, refKey(ref), plan));
+    },
+
+    padUp(ref) {
+      const c = ctx;
+      if (c === null) return;
+      const key = refKey(ref);
+      for (const v of bankVoices.values()) {
+        if (v.key === key && v.mode !== "one-shot") v.handle.release(c.currentTime);
+      }
+    },
+
+    previewPad(pad) {
+      if (disposed) return { ok: false, reason: "unavailable" };
+      const c = prime();
+      const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
+      return playNow(c, () => soundFilled(c, pad, c.currentTime, "preview:0", plan));
+    },
+
+    bankVoiceCount: () => bankVoices.size,
 
     playPad(index) {
       if (disposed) return { ok: false, reason: "unavailable" };

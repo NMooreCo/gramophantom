@@ -1,16 +1,27 @@
 // The Pad_Step_Row's Sequence (padStepPlayer.ts) and its wiring in the table core (setPadSteps).
 // Fakes only: a Tone with a Sequence class that captures its callback, and the table-core fakes.
-// **Validates: Requirements 3.3, 3.4, 9.5**
+// **Validates: Requirements 3.3, 3.4, 9.5** (song-builder); cells hold Pad_Refs since the-program R5.1.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPadSequence, padIndexOf } from "../../../src/app/engine/padStepPlayer";
+import { createPadSequence, padRefOf } from "../../../src/app/engine/padStepPlayer";
 import { createTableCore } from "../../../src/app/engine/tableCore";
 import type { TableDeps, TableEngine } from "../../../src/app/engine/tableCore";
-import type { PadStepRow } from "../../../src/app/audio/padStepRow";
+import type { PadRef, PadStepRow } from "../../../src/app/audio/padStepRow";
+import { defaultPadSettings, emptyBank } from "../../../src/app/audio/padBank";
+import type { PadBank } from "../../../src/app/audio/padBank";
 import type { StemResult } from "../../../src/app/engine/stems";
 import type { Track } from "../../../src/app/lib/seance";
 
+const ref = (pad: number): PadRef => ({ bank: "b1", pad });
 function row(cells: Record<number, number>): PadStepRow {
-  return Array.from({ length: 16 }, (_, i) => cells[i] ?? null);
+  return Array.from({ length: 16 }, (_, i) => (cells[i] === undefined ? null : ref(cells[i] as number)));
+}
+/** Bank b1 with pad 0 and pad 7 filled from the voice lane. */
+function bank(): PadBank {
+  const b = emptyBank("b1", "Bank A");
+  const pads = [...b.pads];
+  pads[0] = { slice: { lane: "voice", start: 0, end: 0.5 }, settings: defaultPadSettings(), label: "one" };
+  pads[7] = { slice: { lane: "voice", start: 1, end: 1.5 }, settings: defaultPadSettings(), label: "eight" };
+  return { ...b, pads };
 }
 
 class FakeSequence {
@@ -47,14 +58,14 @@ describe("createPadSequence", () => {
     expect(seq.disposed).toBe(true);
   });
 
-  it("fires the step's pad (number 1..8 becomes index 0..7) at the time the Sequence passes in", () => {
+  it("fires the step's Pad_Ref at the time the Sequence passes in", () => {
     const fire = vi.fn();
-    createPadSequence({ Sequence: FakeSequence } as never, () => row({ 0: 1, 5: 8 }), fire);
+    createPadSequence({ Sequence: FakeSequence } as never, () => row({ 0: 0, 5: 15 }), fire);
     const seq = FakeSequence.last as FakeSequence;
     seq.callback(12.5, 0);
     seq.callback(12.75, 5);
-    expect(fire).toHaveBeenNthCalledWith(1, 0, 12.5);
-    expect(fire).toHaveBeenNthCalledWith(2, 7, 12.75);
+    expect(fire).toHaveBeenNthCalledWith(1, ref(0), 12.5);
+    expect(fire).toHaveBeenNthCalledWith(2, ref(15), 12.75);
   });
 
   it("fires nothing on empty steps, and reads the row afresh each step", () => {
@@ -64,14 +75,15 @@ describe("createPadSequence", () => {
     const seq = FakeSequence.last as FakeSequence;
     seq.callback(1, 3);
     expect(fire).not.toHaveBeenCalled();
-    current = row({ 3: 2 });
+    current = row({ 3: 1 });
     seq.callback(2, 3);
-    expect(fire).toHaveBeenCalledWith(1, 2);
+    expect(fire).toHaveBeenCalledWith(ref(1), 2);
   });
 
-  it("padIndexOf ignores cells outside 1..8", () => {
-    expect([padIndexOf(null), padIndexOf(0), padIndexOf(9), padIndexOf(1.5)]).toEqual([null, null, null, null]);
-    expect(padIndexOf(4)).toBe(3);
+  it("padRefOf ignores cells outside pad 0..15", () => {
+    const bad = [null, undefined, { bank: "b1", pad: 16 }, { bank: "b1", pad: -1 }, { bank: "b1", pad: 1.5 }] as (PadRef | null | undefined)[];
+    expect(bad.map(padRefOf)).toEqual([null, null, null, null, null]);
+    expect(padRefOf(ref(4))).toEqual(ref(4));
   });
 });
 
@@ -91,12 +103,11 @@ function buffer(duration: number): AudioBuffer {
   } as unknown as AudioBuffer;
 }
 
+function param() {
+  return { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn(), cancelScheduledValues: vi.fn() };
+}
 function gainNode() {
-  return {
-    gain: { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() },
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-  };
+  return { gain: param(), connect: vi.fn(), disconnect: vi.fn() };
 }
 
 function tableRig() {
@@ -105,9 +116,15 @@ function tableRig() {
     currentTime: 5,
     destination: {},
     createGain: vi.fn(gainNode),
+    createBuffer: (channels: number, length: number, sampleRate: number) => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { numberOfChannels: channels, length, sampleRate, duration: length / sampleRate, getChannelData: (c: number) => data[c], copyToChannel: (src: Float32Array, c: number) => data[c]?.set(src) };
+    },
     createBufferSource: vi.fn(() => ({
       buffer: null,
       onended: null,
+      playbackRate: param(),
+      detune: param(),
       connect: vi.fn(),
       disconnect: vi.fn(),
       start: (t: number) => starts.push(t),
@@ -117,7 +134,7 @@ function tableRig() {
   const tracks: Track[] = [
     { kind: "voice", label: "voice", sources: [{ format: "mp3", url: "/a.mp3", bytes: 1 }], tempoBpm: null },
   ];
-  let fire: ((index: number, time: number) => void) | null = null;
+  let fire: ((ref: PadRef, time: number) => void) | null = null;
   let getRow: (() => PadStepRow) | null = null;
   const deps: TableDeps = {
     tone: {
@@ -151,7 +168,7 @@ function tableRig() {
   };
   const engine = createTableCore(deps, { tracks });
   engines.push(engine);
-  return { engine, starts, fire: (i: number, t: number) => fire?.(i, t), row: () => getRow?.() };
+  return { engine, starts, fire: (i: number, t: number) => fire?.(ref(i), t), row: () => getRow?.() };
 }
 
 describe("table core: setPadSteps", () => {
@@ -160,29 +177,28 @@ describe("table core: setPadSteps", () => {
     await r.engine.whenLoaded();
     r.engine.prime();
     r.engine.setPadSteps(row({ 2: 3 }));
-    expect(r.row()?.[2]).toBe(3);
+    expect(r.row()?.[2]).toEqual(ref(3));
   });
 
   it("starts the pad source at the Sequence's time, not now", async () => {
     const r = tableRig();
     await r.engine.whenLoaded();
-    expect(await r.engine.setPhrase({ kind: "voice", start: 0, end: 1 })).toBe("ok");
+    r.engine.setBanks([bank()]);
+    r.engine.prime();
     r.fire(0, 5.15);
     expect(r.starts).toEqual([5.15]);
   });
 
-  it("fires nothing with no Phrase_Selection, or with pads not ready", async () => {
+  it("fires nothing for an empty Pad or a missing bank, phrase or not", async () => {
     const r = tableRig();
     await r.engine.whenLoaded();
     r.engine.prime();
     r.fire(0, 5.15);
     expect(r.starts).toEqual([]);
-    await r.engine.setPhrase({ kind: "voice", start: 0, end: 1 });
-    await r.engine.setPhrase(null);
+    r.engine.setBanks([bank()]);
     r.fire(1, 5.2);
     expect(r.starts).toEqual([]);
   });
-
   it("a table without createPadSequence still primes and accepts setPadSteps", async () => {
     const r = tableRig();
     r.engine.setPadSteps(row({}));

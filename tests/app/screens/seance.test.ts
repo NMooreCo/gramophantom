@@ -57,8 +57,8 @@ describe("a cleared record with voice and band", () => {
     expect(html).toContain("Leave an offering");
   });
 
-  it("shows eight pads and the 80 step cells", () => {
-    expect(countOf(html, /class="pad"/g)).toBe(8);
+  it("shows the 16 pads of the current bank and the 80 step cells (the-program R1.5)", () => {
+    expect(countOf(html, /class="pb-pad"/g)).toBe(16);
     expect(countOf(html, /class="sg-cell"/g)).toBe(80);
   });
 });

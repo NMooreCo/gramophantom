@@ -133,7 +133,7 @@ describe("Recording and Take undone", () => {
   it("announces recording on once, recording off once, and a Take undone once", async () => {
     const r = recorder();
     expect(await spoken(() => void r.arm())).toEqual(["Recording"]);
-    r.hit(0);
+    r.hit({ bank: "b1", pad: 0 });
     expect(await spoken(() => r.disarm())).toEqual(["Recording off"]);
     expect(await spoken(() => r.undoTake())).toEqual(["Take undone"]);
     // Nothing left to undo, and a second disarm: silence.
@@ -221,7 +221,8 @@ describe("Refused import", () => {
   it("is announced once by the Project file bar", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 1,
+      schemaVersion: 2,
+      banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
       scenes: Array.from({ length: 8 }, () => null),

@@ -283,7 +283,10 @@ import type { Patch } from "../../src/app/audio/patchSchema.js";
 import type { RollNote, SynthPart } from "../../src/app/audio/rollNotes.js";
 import type { Scene } from "../../src/app/audio/sceneModel.js";
 import type { SectionOverrides, Song } from "../../src/app/audio/songTimeline.js";
-import type { ProjectFile } from "../../src/app/audio/projectSchema.js";
+import type { ProjectFile, ProjectFileV1 } from "../../src/app/audio/projectSchema.js";
+import type { PadBank, PadSettings, PadSlice } from "../../src/app/audio/padBank.js";
+import type { PadRef } from "../../src/app/audio/padStepRow.js";
+import type { SceneV1 } from "../../src/app/audio/sceneModel.js";
 
 const FACTORY_IDS: readonly string[] = FACTORY_PRESETS.map((f) => f.id);
 const sbFinite = { noNaN: true, noDefaultInfinity: true } as const;
@@ -312,7 +315,8 @@ export const synthPart = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitra
     }),
   );
 
-export const scene = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitrary<Scene> =>
+/** A schema version 1 Scene: cells hold pad numbers 1..8 (song-builder). */
+export const sceneV1 = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitrary<SceneV1> =>
   fc.record({
     name: sbName(24),
     lanes: fc.dictionary(
@@ -335,6 +339,74 @@ export const scene = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitrary<S
     }),
     parts: fc.array(synthPart(patchIds), { maxLength: 4 }),
   });
+
+/** A Pad_Ref into one of `bankIds`. */
+export const padRef = (bankIds: readonly string[] = ["b1"]): fc.Arbitrary<PadRef> =>
+  // One integer per cell keeps this as cheap as the old pad-number cells (many slow tests generate 128 cells).
+  fc.integer({ min: 0, max: bankIds.length * 16 - 1 }).map((n) => ({ bank: bankIds[n >> 4] as string, pad: n & 15 }));
+
+/** A version 2 Scene: the same shape as sceneV1, with cells holding Pad_Refs into `bankIds`. */
+export const scene = (patchIds: readonly string[] = FACTORY_IDS, bankIds: readonly string[] = ["b1"]): fc.Arbitrary<Scene> =>
+  fc.record({
+    name: sbName(24),
+    lanes: fc.dictionary(
+      fc.constantFrom("voice", "band", "instrument-piano"),
+      fc.record({ mute: fc.boolean(), solo: fc.boolean(), locked: fc.boolean() }),
+    ),
+    phrase: fc.option(
+      fc
+        .tuple(fc.double({ min: 0, max: 100, ...sbFinite }), fc.double({ min: 0.1, max: 50, ...sbFinite }))
+        .map(([start, len]) => ({ kind: "voice", start: start + 0, end: start + len })),
+      { nil: null },
+    ),
+    pattern: fc.array(fc.array(fc.boolean(), { minLength: GRID_STEPS, maxLength: GRID_STEPS }), {
+      minLength: DRUM_VOICES.length,
+      maxLength: DRUM_VOICES.length,
+    }),
+    // Half the cells empty: bank pads schedule without a phrase, so this keeps the event count of the
+    // song-builder generator (where only Scenes with a phrase scheduled pads).
+    padSteps: fc.array(fc.option(padRef(bankIds), { nil: null, freq: 2 }), { minLength: 16, maxLength: 16 }),
+    parts: fc.array(synthPart(patchIds), { maxLength: 4 }),
+  });
+
+export const padSettings = (): fc.Arbitrary<PadSettings> =>
+  fc.record({
+    pitch: fc.integer({ min: -24, max: 24 }),
+    // Scaled integers: cheap to generate and shrink, and still hit both range ends and fractions.
+    gainDb: fc.integer({ min: -3600, max: 600 }).map((v) => v / 100),
+    attackMs: fc.integer({ min: 300, max: 200000 }).map((v) => v / 100),
+    releaseMs: fc.integer({ min: 1000, max: 400000 }).map((v) => v / 100),
+    cutoffHz: fc.integer({ min: 1000, max: 180000 }).map((v) => v / 10),
+    warblePct: fc.integer({ min: 0, max: 10000 }).map((v) => v / 100),
+    mode: fc.constantFrom("one-shot" as const, "hold" as const, "loop" as const),
+    reverse: fc.boolean(),
+    choke: fc.constantFrom(null, 1 as const, 2 as const, 3 as const, 4 as const),
+  });
+
+export const padSlice = (): fc.Arbitrary<PadSlice> =>
+  fc
+    .tuple(
+      fc.constantFrom("voice", "band", "original", "instrument-cornet"),
+      fc.double({ min: 0, max: 3000, ...sbFinite }),
+      fc.double({ min: 0.01, max: 50, ...sbFinite }),
+    )
+    .map(([lane, start, len]) => ({ lane, start: start + 0, end: Math.min(3600, start + len) }))
+    .filter((s) => s.end - s.start >= 0.01);
+
+/** A valid Pad_Bank with id `id`. */
+export const padBank = (id: string = "b1"): fc.Arbitrary<PadBank> =>
+  fc.record({
+    id: fc.constant(id),
+    name: sbName(24),
+    pads: fc.array(
+      fc.option(fc.record({ slice: padSlice(), settings: padSettings(), label: sbName(24) }), { nil: null, freq: 4 }),
+      { minLength: 16, maxLength: 16 },
+    ),
+  });
+
+/** 1 or 2 valid banks with ids b1, b2 (kept small: projectFile() runs in many slow round-trip tests). */
+export const padBanks = (): fc.Arbitrary<PadBank[]> =>
+  fc.integer({ min: 1, max: 2 }).chain((n) => fc.tuple(...Array.from({ length: n }, (_, i) => padBank(`b${i + 1}`))));
 
 const sbParam = (r: { min: number; max: number; integer?: boolean }): fc.Arbitrary<number> =>
   r.integer === true
@@ -389,7 +461,8 @@ export const song = (): fc.Arbitrary<Song> =>
     { maxLength: 8 },
   );
 
-export const projectFile = (): fc.Arbitrary<ProjectFile> =>
+/** A schema version 1 Project (song-builder). */
+export const projectFileV1 = (): fc.Arbitrary<ProjectFileV1> =>
   fc.array(patch(), { maxLength: 2 }).chain((patches) => {
     const embedded = patches.map((p, i) => ({ id: `embedded-${i}`, patch: p }));
     const ids = [...FACTORY_IDS, ...embedded.map((e) => e.id)];
@@ -398,7 +471,25 @@ export const projectFile = (): fc.Arbitrary<ProjectFile> =>
       schemaVersion: fc.constant(1 as const),
       recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
       tempo: sessionTempo,
-      scenes: fc.array(fc.option(scene(ids), { nil: null }), { minLength: 8, maxLength: 8 }),
+      scenes: fc.array(fc.option(sceneV1(ids), { nil: null }), { minLength: 8, maxLength: 8 }),
+      song: song(),
+      patches: fc.constant(embedded),
+    });
+  });
+
+/** A version 2 Project: banks, Pad_Ref cells into them, and the song-builder fields. */
+export const projectFile = (): fc.Arbitrary<ProjectFile> =>
+  fc.tuple(fc.array(patch(), { maxLength: 2 }), padBanks()).chain(([patches, banks]) => {
+    const embedded = patches.map((p, i) => ({ id: `embedded-${i}`, patch: p }));
+    const ids = [...FACTORY_IDS, ...embedded.map((e) => e.id)];
+    const bankIds = banks.map((b) => b.id);
+    return fc.record({
+      format: fc.constant("gramophantom-project" as const),
+      schemaVersion: fc.constant(2 as const),
+      recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
+      tempo: sessionTempo,
+      banks: fc.constant(banks),
+      scenes: fc.array(fc.option(scene(ids, bankIds), { nil: null }), { minLength: 8, maxLength: 8 }),
       song: song(),
       patches: fc.constant(embedded),
     });

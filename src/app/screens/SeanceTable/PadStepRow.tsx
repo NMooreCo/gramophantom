@@ -10,44 +10,63 @@
 
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { PAD_KEYS } from "../../audio/chop";
-import type { PadStepRow as PadStepRowData } from "../../audio/padStepRow";
+import type { PadRef, PadStepRow as PadStepRowData } from "../../audio/padStepRow";
+import { bankLetter } from "../../audio/padBank";
+import type { PadBank } from "../../audio/padBank";
+import { padKeyLabel } from "../../audio/padKeys";
 import "./padstep.css";
-
 export interface PadStepRowProps {
-  /** 16 entries: a pad number 1 to 8, or null for an empty step. */
+  /** 16 entries: a Pad_Ref (bank id and pad index 0..15), or null for an empty step. */
   row: PadStepRowData;
+  /** The Project's banks: a cell whose bank is gone shows as empty. */
+  banks?: readonly PadBank[];
+  /** The Current_Bank (index into banks): keys 1 to 8 and Enter pick its Pads. */
+  currentBank?: number;
   /** A step (0 to 15) to mark as playing, or null/absent for none. */
   playingStep?: number | null;
-  /** Called with the step (0 to 15) and the new pad (1 to 8) or null to empty it. */
-  onSet: (step: number, pad: number | null) => void;
+  /** Called with the step (0 to 15) and the new Pad_Ref, or null to empty it. */
+  onSet: (step: number, pad: PadRef | null) => void;
   recordArmed: boolean;
   canUndo: boolean;
   onRecord: () => void;
   onUndoTake: () => void;
 }
-
 const STEP_COUNT = 16;
-const PAD_COUNT = PAD_KEYS.length;
-
-function padLetter(pad: number | null): string | null {
-  if (pad === null || !Number.isInteger(pad) || pad < 1 || pad > PAD_COUNT) return null;
-  return PAD_KEYS[pad - 1] ?? null;
+const BANK_PADS = 16;
+const DEFAULT_BANKS: readonly PadBank[] = [];
+function bankIndexOf(banks: readonly PadBank[], ref: PadRef | null): number {
+  if (ref === null) return -1;
+  return banks.findIndex((b) => b.id === ref.bank);
 }
-
-/** "Pad 3 (D), step 5, on" or "Step 5, empty". */
-export function padStepCellName(pad: number | null, step: number): string {
-  const letter = padLetter(pad);
-  return letter === null ? `Step ${step + 1}, empty` : `Pad ${pad} (${letter}), step ${step + 1}, on`;
+/** The cell's lettering, for example "A9" (bank A, pad 9), or null when empty or the bank is gone. */
+export function cellLetters(banks: readonly PadBank[], ref: PadRef | null): string | null {
+  const i = bankIndexOf(banks, ref);
+  if (ref === null || i < 0) return null;
+  return `${bankLetter(i)}${padKeyLabel(ref.pad)}`;
 }
-
-/** The next pad when cycling: empty, 1 ... 8, empty. */
-export function nextPad(pad: number | null): number | null {
-  if (pad === null) return 1;
-  return pad >= PAD_COUNT ? null : pad + 1;
+/** "Bank A pad 9 (A), step 5, on" or "Step 5, empty". */
+export function padStepCellName(banks: readonly PadBank[], ref: PadRef | null, step: number): string {
+  const i = bankIndexOf(banks, ref);
+  if (ref === null || i < 0) return `Step ${step + 1}, empty`;
+  return `Bank ${bankLetter(i)} pad ${ref.pad + 1} (${padKeyLabel(ref.pad)}), step ${step + 1}, on`;
 }
-
-export function PadStepRow({ row, playingStep = null, onSet, recordArmed, canUndo, onRecord, onUndoTake }: PadStepRowProps) {
+/** The next ref when cycling through the Current_Bank: empty, pad 1 ... pad 16, empty. */
+export function nextPad(ref: PadRef | null, bankId: string | undefined): PadRef | null {
+  if (bankId === undefined) return null;
+  if (ref === null || ref.bank !== bankId) return { bank: bankId, pad: 0 };
+  return ref.pad >= BANK_PADS - 1 ? null : { bank: bankId, pad: ref.pad + 1 };
+}export function PadStepRow({
+  row,
+  banks = DEFAULT_BANKS,
+  currentBank = 0,
+  playingStep = null,
+  onSet,
+  recordArmed,
+  canUndo,
+  onRecord,
+  onUndoTake,
+}: PadStepRowProps) {
+  const bankId = banks[currentBank]?.id ?? banks[0]?.id;
   const [cursor, setCursor] = useState(0);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -67,15 +86,15 @@ export function PadStepRow({ row, playingStep = null, onSet, recordArmed, canUnd
     } else if (key === "Home" || key === "End") {
       event.preventDefault();
       focusStep(key === "Home" ? 0 : STEP_COUNT - 1);
-    } else if (/^[1-8]$/.test(key)) {
+    } else if (/^Digit[1-8]$/.test(event.code) && !event.shiftKey) {
       event.preventDefault();
-      onSet(step, Number(key));
+      if (bankId !== undefined) onSet(step, { bank: bankId, pad: Number(event.code.slice(5)) - 1 });
     } else if (key === "Delete" || key === "Backspace") {
       event.preventDefault();
       onSet(step, null);
     } else if (key === "Enter" || key === " ") {
       event.preventDefault();
-      onSet(step, nextPad(current));
+      onSet(step, nextPad(current, bankId));
     }
   };
 
@@ -99,14 +118,14 @@ export function PadStepRow({ row, playingStep = null, onSet, recordArmed, canUnd
         <div className="psr-cells" role="group" aria-label="Pad step row" aria-describedby="psr-help">
           {Array.from({ length: STEP_COUNT }, (_, step) => {
             const pad = row[step] ?? null;
-            const letter = padLetter(pad);
+            const letter = cellLetters(banks, pad);
             const playing = playingStep === step;
             return (
               <button
                 key={step}
                 type="button"
                 className="psr-cell"
-                aria-label={padStepCellName(pad, step)}
+                aria-label={padStepCellName(banks, pad, step)}
                 data-on={letter !== null ? "true" : undefined}
                 data-playing={playing ? "true" : undefined}
                 aria-current={playing ? "step" : undefined}
@@ -118,7 +137,7 @@ export function PadStepRow({ row, playingStep = null, onSet, recordArmed, canUnd
                   if (cursor !== step) setCursor(step);
                 }}
                 onKeyDown={(e) => onKeyDown(e, step)}
-                onClick={() => onSet(step, nextPad(pad))}
+                onClick={() => onSet(step, nextPad(letter === null ? null : pad, bankId))}
               >
                 <span className="psr-key" aria-hidden="true">
                   {letter ?? ""}
@@ -129,7 +148,7 @@ export function PadStepRow({ row, playingStep = null, onSet, recordArmed, canUnd
         </div>
       </div>
       <p className="psr-help" id="psr-help">
-        Left and Right move between steps. Keys 1 to 8 set a pad, Enter cycles pads, Delete empties the step.
+        Left and Right move between steps. Keys 1 to 8 set a pad of the current bank, Enter cycles its pads, Delete empties the step.
       </p>
     </div>
   );

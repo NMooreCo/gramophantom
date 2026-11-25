@@ -61,16 +61,16 @@ describe("P37 scene duplicate-then-clear preserves the original", () => {
         view.name = "mutated";
         for (const l of Object.values(view.lanes) as { mute: boolean }[]) l.mute = !l.mute;
         for (const row of view.pattern) for (let i = 0; i < row.length; i++) row[i] = !row[i];
-        for (let i = 0; i < view.padSteps.length; i++) view.padSteps[i] = view.padSteps[i] === null ? 1 : null;
+        for (let i = 0; i < view.padSteps.length; i++) view.padSteps[i] = view.padSteps[i] === null ? { bank: "b1", pad: 0 } : null;
         for (const p of view.parts) for (const n of p.notes) n.pitch += 1;
 
         expect(original).toEqual(before);
 
         // Mutating the real copy in place must not reach the original either.
-        const mutableCopy = copy as unknown as { name: string; pattern: boolean[][]; padSteps: (number | null)[]; lanes: Record<string, { mute: boolean }>; parts: { notes: { pitch: number }[] }[] };
+        const mutableCopy = copy as unknown as { name: string; pattern: boolean[][]; padSteps: ({ bank: string; pad: number } | null)[]; lanes: Record<string, { mute: boolean }>; parts: { notes: { pitch: number }[] }[] };
         mutableCopy.name = "mutated";
         for (const row of mutableCopy.pattern) for (let i = 0; i < row.length; i++) row[i] = !row[i];
-        for (let i = 0; i < mutableCopy.padSteps.length; i++) mutableCopy.padSteps[i] = 1;
+        for (let i = 0; i < mutableCopy.padSteps.length; i++) mutableCopy.padSteps[i] = { bank: "b1", pad: 0 };
         for (const l of Object.values(mutableCopy.lanes)) l.mute = !l.mute;
         for (const p of mutableCopy.parts) for (const n of p.notes) n.pitch += 1;
         expect(original).toEqual(before);

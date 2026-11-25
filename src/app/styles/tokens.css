@@ -158,6 +158,17 @@
   --miniplayer-h: 72px;
   --page-w: 1344px;
 
+  /* the-program: the Program grid, knobs, patch cards and the sticky transport. */
+  --transport-h: 80px;
+  --program-label-w: 200px;
+  --program-col-min: 64px;
+  --program-playhead: var(--amber-hi);
+  --cell-wash-opacity: 0.16;
+  --cell-off-opacity: 0.4;
+  --knob-disc: var(--tx-bakelite);
+  --knob-pointer: var(--amber);
+  --card-min-w: 240px;
+
   /* Type: display serif, label caps, plain sans, mono numbers. Each stack ends in a generic family. */
   --font-display: "Bodoni Moda Variable", Didot, "Bodoni 72", Georgia, serif;
   --font-label: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;

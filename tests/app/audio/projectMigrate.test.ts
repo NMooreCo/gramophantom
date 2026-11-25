@@ -1,0 +1,118 @@
+// the-program R6.12 and R5.9: the song-builder (version 1) starter loads, migrates and schedules the
+// same events; the largest valid Project serialises under 1 MB.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { scheduleSong } from "../../../src/app/audio/bounceSchedule.js";
+import type { BounceSchedule } from "../../../src/app/audio/bounceSchedule.js";
+import { MIGRATED_FIRST_PAD } from "../../../src/app/audio/projectMigrate.js";
+import {
+  MAX_PROJECT_BYTES,
+  PROJECT_FORMAT,
+  parseProjectText,
+  serializeProject,
+  utf8Length,
+  validateProject,
+} from "../../../src/app/audio/projectSchema.js";
+import type { ProjectFile } from "../../../src/app/audio/projectSchema.js";
+import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
+import { DEFAULT_PAD_SETTINGS, MAX_BANKS } from "../../../src/app/audio/padBank.js";
+import type { PadBank } from "../../../src/app/audio/padBank.js";
+import { emptyScene } from "../../../src/app/audio/sceneModel.js";
+import { createStore } from "../../../src/app/lib/store.js";
+
+const dir = resolve(__dirname, "../fixtures");
+const read = (name: string): string => readFileSync(resolve(dir, name), "utf8");
+
+describe("version 1 fixtures (song-builder starter)", () => {
+  const fileText = read("v1-starter-file.json");
+  const v1Schedule = JSON.parse(read("v1-starter-schedule.json")) as BounceSchedule;
+
+  it("the file and the stored Project both load as version 2", () => {
+    const r = parseProjectText(fileText, "fixture-record");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.project.schemaVersion).toBe(2);
+    expect(r.project.banks.length).toBe(1);
+    const projectObj = JSON.parse(read("v1-starter-project.json")) as unknown;
+    const r2 = validateProject(projectObj, "fixture-record");
+    expect(r2).toEqual(r);
+  });
+
+  it("schedules the same events: pad n of the phrase becomes pad 8 + n of bank b1", () => {
+    const r = parseProjectText(fileText, "fixture-record");
+    if (!r.ok) throw new Error(r.message);
+    const p = r.project;
+    const now = scheduleSong(p.song, p.scenes, p.tempo, { banks: p.banks });
+    const mapped = v1Schedule.events.map((e) =>
+      e.kind === "pad" ? { ...e, bankId: "b1", padIndex: MIGRATED_FIRST_PAD + e.padIndex } : e,
+    );
+    expect(now.events).toEqual(mapped);
+    expect(now.sections).toEqual(v1Schedule.sections);
+    expect(now.totalSeconds).toBeCloseTo(v1Schedule.totalSeconds, 9);
+  });
+
+  it("the Store loads a stored version 1 Project and saves version 2", () => {
+    const mem = new Map<string, string>([["gramophantom.project.fixture-record", fileText]]);
+    const store = createStore({
+      getItem: (k) => mem.get(k) ?? null,
+      setItem: (k, v) => void mem.set(k, v),
+      removeItem: (k) => void mem.delete(k),
+    });
+    const loaded = store.loadProject("fixture-record");
+    expect(loaded.setAside).toBe(false);
+    expect(loaded.project?.schemaVersion).toBe(2);
+    if (loaded.project === null) return;
+    expect(store.saveProject("fixture-record", loaded.project)).toBe("ok");
+    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(2);
+  });
+
+  it("a stored Project that cannot be read is set aside", () => {
+    const mem = new Map<string, string>([["gramophantom.project.r", JSON.stringify({ format: PROJECT_FORMAT, schemaVersion: 1, scenes: 3 })]]);
+    const store = createStore({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) });
+    expect(store.loadProject("r")).toEqual({ project: null, setAside: true });
+    expect(mem.has("gramophantom.setaside.r")).toBe(true);
+  });
+});
+
+describe("the largest valid Project", () => {
+  it("serialises to under 1 MB and validates", () => {
+    const pad = (i: number) => ({
+      slice: { lane: "instrument-bass-saxophone", start: 1234.567891 + i, end: 1235.987654 + i },
+      settings: { ...DEFAULT_PAD_SETTINGS, gainDb: -12.345678, attackMs: 123.456789, releaseMs: 987.654321, cutoffHz: 12345.6789, warblePct: 33.333333, mode: "loop" as const, choke: 4 as const },
+      label: "x".repeat(24),
+    });
+    const banks: PadBank[] = Array.from({ length: MAX_BANKS }, (_, b) => ({
+      id: `b${b + 1}`,
+      name: "n".repeat(24),
+      pads: Array.from({ length: 16 }, (_, i) => pad(i)),
+    }));
+    const patchId = FACTORY_PRESETS[0]!.id;
+    const notes = Array.from({ length: 64 }, (_, step) => ({ pitch: 100, step, length: 1, velocity: 127 }));
+    const scene = {
+      ...emptyScene("s".repeat(24)),
+      padSteps: Array.from({ length: 16 }, (_, i) => ({ bank: `b${26 - (i % 10)}`, pad: 15 })),
+      parts: Array.from({ length: 4 }, () => ({ patchId, volume: 100, mute: false, snapMode: "chromatic" as const, bars: 4 as const, notes, followChords: true })),
+    };
+    const trackMutes = [...banks.map((b) => `bank:${b.id}`), "original", ...Array.from({ length: 101 }, (_, i) => `lane:instrument-${String(i).padStart(10, "0")}`)].sort();
+    const song = Array.from({ length: 64 }, (_, i) => ({
+      sceneIndex: i % 8,
+      bars: 4,
+      chords: ["1", "4", "V7", "6"] as const,
+      overrides: i % 2 === 0 ? { mutedParts: [0, 1, 2, 3], trackMutes, transition: "tape-stop" as const } : { drumsOff: true as const, mutedParts: [0, 1, 2, 3], trackMutes, fill: 4294967295 },
+    }));
+    const p: ProjectFile = {
+      format: PROJECT_FORMAT,
+      schemaVersion: 2,
+      recordId: "columbia-14093-d-down-home-blues",
+      tempo: 180,
+      banks,
+      scenes: Array.from({ length: 8 }, () => scene),
+      song: song.map((s) => ({ ...s, chords: [...s.chords] })),
+      patches: [],
+    };
+    const text = serializeProject(p);
+    expect(validateProject(JSON.parse(text)).ok).toBe(true);
+    expect(utf8Length(text)).toBeLessThan(MAX_PROJECT_BYTES);
+  });
+});

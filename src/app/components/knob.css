@@ -1,0 +1,98 @@
+/* The bakelite Knob (the-program R25). Tokens only. */
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.knob-disc {
+  position: relative;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  background: var(--knob-disc);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    var(--shadow-key);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.knob-disc:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.knob[data-disabled="true"] .knob-disc {
+  opacity: 0.5;
+  cursor: default;
+}
+.knob-pointer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: var(--space-2);
+  margin-left: -1px;
+  margin-top: calc(-1 * var(--space-3));
+  background: var(--knob-pointer);
+  border-radius: 1px;
+  transform-origin: 50% calc(100% + var(--space-1));
+}
+.knob-caption {
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--parchment-3);
+  text-align: center;
+}
+.knob-value {
+  width: 100%;
+  max-width: calc(var(--space-8) + var(--space-4));
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--amber-hi);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-align: center;
+}
+.knob-value:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.knob-error {
+  color: var(--oxblood-text);
+  font-size: var(--text-small);
+  text-align: center;
+}
+.knob-group {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  min-width: 0;
+}
+.knob-group-title {
+  padding: 0 var(--space-1);
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+.knob-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-8) + var(--space-2)), 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 480px) {
+  .knob-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
