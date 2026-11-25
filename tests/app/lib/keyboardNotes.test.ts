@@ -70,7 +70,11 @@ describe("noteForKey", () => {
           expect(rows).toContain(up);
           expect(lo).toBeGreaterThanOrEqual(24);
           expect(up).toBeLessThanOrEqual(108);
-          if (up < 108) expect(up - lo).toBe(12);
+          // Unclamped, the upper key is exactly 12 above the lower. Near the top of the range the
+          // code stays on the scale: it stops at the highest scale note at or below 108, which
+          // may be below 108 itself (for example 106), so "up < 108" does not mean unclamped.
+          const top = Math.max(...rows.filter((n) => n <= 108));
+          if (up - lo !== 12) expect(up).toBe(top);
         },
       ),
       { numRuns: 100 },

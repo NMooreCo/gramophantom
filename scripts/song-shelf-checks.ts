@@ -207,6 +207,41 @@ async function checksAt(browser: Browser, size: { width: number; height: number 
       return [w.scrollWidth === w.clientWidth, `scrollWidth ${w.scrollWidth}, clientWidth ${w.clientWidth}`];
     });
 
+    // The edited time shows in full on every row: not cut by an ellipsis and inside its row button.
+    await step("edited-time-in-full", async () => {
+      const bad = (await page.evaluate(`(() => {
+        const out = [];
+        const rows = document.querySelectorAll(".sh-row");
+        for (const row of rows) {
+          const t = row.querySelector(".sh-meta-time");
+          const pick = row.querySelector(".sh-pick");
+          if (!t || !pick) continue;
+          const tr = t.getBoundingClientRect();
+          const pr = pick.getBoundingClientRect();
+          const cut = t.scrollWidth > t.clientWidth + 0.5 || tr.right > pr.right + 0.5 || tr.width === 0;
+          if (cut) out.push((t.textContent || "").trim() + " (right " + Math.round(tr.right) + " > " + Math.round(pr.right) + ")");
+        }
+        return { bad: out, count: rows.length };
+      })()`)) as { bad: string[]; count: number };
+      return [bad.count > 0 && bad.bad.length === 0, bad.bad.length === 0 ? `${bad.count} rows, every edited time in full` : bad.bad.join("; ")];
+    });
+
+    // With three songs the shelf must not hold a large blank area under its buttons.
+    await step("no-blank-area-under-buttons", async () => {
+      const m = (await page.evaluate(`(() => {
+        const sh = document.querySelector(".sh");
+        const actions = document.querySelector(".sh-actions");
+        const status = document.querySelector(".sh-status");
+        if (!sh || !actions || !status) return null;
+        const st = status.getBoundingClientRect();
+        const below = sh.getBoundingClientRect().bottom - actions.getBoundingClientRect().bottom;
+        return { below, statusH: st.height, rows: document.querySelectorAll(".sh-row").length };
+      })()`)) as { below: number; statusH: number; rows: number } | null;
+      if (m === null) return [false, "shelf parts not found"];
+      // One text line of status plus the shelf's own padding; a reserved row (64 px) would fail.
+      return [m.rows === 3 && m.below <= 64, `${m.rows} rows, ${Math.round(m.below)} px under the buttons (status ${Math.round(m.statusH)} px), limit 64`];
+    });
+
     if (size.width === 360) {
       await step("controls-44-by-44", async () => {
         const small = (await page.evaluate(`(() => {
@@ -241,7 +276,9 @@ async function checksAt(browser: Browser, size: { width: number; height: number 
         await sleep(500);
         const files = downloads.map((d) => d.suggestedFilename());
         const tagged = files.length > 0 && files.every((f) => f.toLowerCase().includes(tag));
-        return [/Saved the bounce/.test(status) && tagged, `song "${name}" (row ${row + 1}), tag "${tag}", files ${JSON.stringify(files)}; ${status}`];
+        // A song named "Take 1" (take 1) must give song-take-1.wav, with the take once, not take-1-take-1.
+        const named = name !== "Take 1" || (files.some((f) => f.toLowerCase().endsWith("song-take-1.wav")) && !files.some((f) => /take-1-take-1/i.test(f)));
+        return [/Saved the bounce/.test(status) && tagged && named, `song "${name}" (row ${row + 1}), tag "${tag}", files ${JSON.stringify(files)}; ${status}`];
       });
     }
 

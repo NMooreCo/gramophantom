@@ -222,7 +222,7 @@ Out of scope: any change to the rights gate, `src/rights/`, `tests/rights/` or t
 #### Acceptance Criteria
 
 1. WHEN the user bounces a song, a stem set or a Provenance_File, THE Seance_Table SHALL include the Song_Tag of the Active_Song in every file name the bounce produces, through `exportFileName` and its `kind` slot.
-2. THE Song_Tag SHALL be the Song_Name reduced to lower-case letters, digits and single hyphens, followed by `-take-<n>` WHEN the Shelf_Song came from a Take, and SHALL be cut so that the whole `kind` stays within the 48-character cap, keeping the base kind and any track name.
+2. THE Song_Tag SHALL be the Song_Name reduced to lower-case letters, digits and single hyphens, followed by `-take-<n>` WHEN the Shelf_Song came from a Take (not repeated when the reduced name already ends in that Take's own `take-<n>`), and SHALL be cut so that the whole `kind` stays within the 48-character cap, keeping the base kind and any track name.
 3. IF the Song_Name reduces to no characters, THEN THE Seance_Table SHALL use "song" for the Song_Name part of the Song_Tag.
 4. THE Seance_Table SHALL leave the content of the Provenance_File unchanged: it lists the records exactly as before, with no line added for the Shelf_Song.
 5. THE Seance_Table SHALL leave the audio of every bounce unchanged for the same Project.

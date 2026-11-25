@@ -31,7 +31,7 @@
 - Scene bounce names also take the Song_Tag.
 - Shelf CSS classes renamed from `.ss-*` to `.sh-*` after a collision with the Scene strip.
 - First-visit and first-load check outputs go to subfolders, not the one folder named in the task.
-- The Song_Tag for a song named "Take 1" repeats "take-1" (R10.2).
+- The Song_Tag for a song named "Take 1" repeated "take-1" (R10.2); resolved by follow-up item 2 (now `song-take-1.wav`).
 - `src/` fix for the Draft-saved-on-load problem (`useProject`, `useScenes`, `SeanceTable`), made by the task agent within the spec's scope (R1.7, R9.1), flagged for owner review.
 
 **Dev_Server.** The server on port 5173 was already running and was left running. None was started or stopped.
@@ -41,7 +41,7 @@
 **Open points for the owner.**
 - Review the `src/` fix for the Draft-saved-on-load problem (see fix 2 under task 12.2); it was not approved beforehand.
 - The entry-chunk size before this spec was not recorded; "unchanged" rests on the placement check and the first-load figures.
-- Confirm the repeated "take-1" in the tag for a song named "Take 1" is acceptable.
+- (Resolved by follow-up item 2.) The repeated "take-1" in the tag for a song named "Take 1" is gone.
 
 ## Baseline (task 1.2, before any source edit under `src/`)
 
@@ -192,3 +192,30 @@ After the src fixes: `npm run typecheck` passed. `npm test` passed: 272 files, 2
 | CLS | 0 | 0 | 0 |
 
 Entry chunk (`npm run check:bundle`): 85,224 B gzip after the fixes, against 85,223 B in task 12.1 (+1 B, the rebuilt chunk names). The budget is 93,184 B. The shelf code stays in the lazy `SeanceTable` chunk.
+
+## Follow-ups
+
+1. **Flaky property (task 14.1): `tests/app/lib/keyboardNotes.test.ts`, "scale notes are on the scale and in range; upper is 12 above lower when unclamped".** Not a song-shelf property (P89-P98 all pass under the seed).
+   - Replay: `{ seed: 268837200, path: "61", endOnFailure: true }` set with `fc.configureGlobal` in a temporary setup file and a temporary config in `%TEMP%`. The full suite reproduced it.
+   - Counterexample: `[11, "minor", 80, 9]` (tonic, mode, baseNote, key index). `noteForKey` stops at the highest scale note at or below 108, which here is 106, so `up < 108` but `up - lo` is 10, not 12.
+   - Cause: the test's "unclamped" check (`up < 108`) was wrong. The code is right: it deliberately stays on the scale at the top of the range.
+   - Fix: the test now asserts `up - lo === 12`, or else `up` equals the highest scale note at or below 108. Everything else the property asserts is unchanged.
+   - Harness note: under the replay, `tests/app/lib/projectFile.test.ts` "renames an embedded Patch..." also failed. Its example data comes from `fc.sample(..., { seed })`, and the global `path: "61"` shifts that sample. This happens only under the replay and passes in a normal run, so it was left alone.
+   - Temporary files in `%TEMP%` deleted.
+2. **Song_Tag repeated the take (task 14.2).** "Take 1" with take 1 gave `take-1-take-1`. `songTag` now keeps the take once when the reduced name already ends in the song's own `take-<n>` (file `song-take-1.wav`). To keep P98 distinct, a takeless song whose name ends in `take-<n>` gets `-song` (name "take-2": take 1 `take-2-take-1`, take 2 `take-2`, null `take-2-song`). R10.2 and the design's `songTag` paragraph were reworded. The P98 property is unchanged (it already asserted the exact `-take-<n>` ending, which still holds); an example test was added to it.
+3. **Edited time cut at 360 px (task 14.3).** The details line "form · bars · date" was one ellipsis span, so the date at the end was cut ("25 No…"). The line is now a flex row of two spans: `.sh-meta-info` (form and bars, `flex: 0 1 auto`, ellipsis) and `.sh-meta-time` (separator and `<time>`, `flex: 0 0 auto`, never shrinks). The form and bars give way first; the date always shows in full. Accessible name unchanged (full form in `aria-label`). `--shelf-row-h` stays 64 px, rows stay fixed height, no new tokens. No test edited. SongShelf and wiring tests, colour, colour-literals, phone-fit, desk-tabs, panel-headings, steady-floor and `npm run typecheck` pass. The browser check at 360 px is left to task 14.5.
+4. **List sized to its songs (task 14.4).** Cause: `.sh-list` itself never reserved six rows (it had only `max-height`). The blank area under the buttons was `.sh-status`, with `min-height: var(--shelf-row-h)` (64 px) reserved for a message that is empty on load. Also, `--shelf-list-h` was 384 px, which is less than six rows plus five gaps (424 px), so a full list cut its sixth row. No grid or `SeanceTable` wrapper was involved (`.st-arrange` is a plain flex column).
+   - Fix: `SongShelf` sets `--sh-rows` (rows held, capped at 6; a draft counts 1) on the `<ul>` from the rows it is given on first render, and `.sh-list` takes `height: max(0px, calc(rows * --shelf-row-h + (rows - 1) * --space-1))` with `max-height: --shelf-list-h`, then scrolls inside. `--shelf-list-h` is now 424 px (six rows plus five gaps, a multiple of 8). `.sh-status` reserves one text line (`--space-3`, 24 px) instead of a row. Rows stay fixed height; no new tokens, no colour change, controls still at least 44 px.
+   - Shift: the list height is known at first paint (rows come synchronously from the store), so loading shifts nothing. Adding a song, a status message or Undo grows the shelf after user input.
+   - Tests: two cases added to `SongShelf.test.tsx` (`--sh-rows` is 3 for three songs and capped at 6 for nine; the stylesheet sizes `.sh-list` by that count). SongShelf, style, colour, steady-floor tests and `npm run typecheck` pass. The browser check is left to task 14.5.
+5. **Re-run of all checks (task 14.5).** Run one at a time in the foreground. No fixes were needed.
+   - `npm run typecheck`: passed (exit 0).
+   - `npm test`: passed, 272 files, 2438 tests, 1 todo, about 102 s.
+   - `npm run build`: passed.
+   - `npm run check:bundle`: passed. Entry `assets/index-pbRE7MzN.js` 275,184 B raw, 85,221 B gzip, budget 93,184 B.
+   - `npm run check:licenses`: passed, apart from the two owner-accepted `@img/sharp` dev-time exceptions.
+   - `npx tsx scripts/song-shelf-checks.ts --out .kiro/specs/song-shelf/checks`: all checks passed at 1280, 768 and 360 (the script uses its own default folder, which is that one).
+   - Script additions: `edited-time-in-full` (every row's `.sh-meta-time` is not cut and sits inside its row button, all sizes) and `no-blank-area-under-buttons` (three rows, at most 64 px under `.sh-actions`, measured 49 px including the 24 px status line, all sizes). The bounce step now also requires `song-take-1.wav` and no `take-1-take-1` for a song named "Take 1".
+   - Results: edited time shown in full at 360; 0 layout shifts in the shelf at every size; bounce files `... - song-take-1.wav` and `... - provenance-take-1.txt`; 360 px controls all at least 44 x 44 px.
+   - Screenshots written: `checks/shelf-1280x800.png`, `checks/shelf-768x1024.png`, `checks/shelf-360x780.png`, plus `checks/shelf-results.json`. The 360 shot was viewed: the date reads "25 Nov, 10:04" in full on every row (form text gives way first) and the shelf ends just under the buttons.
+   - Dev server: the server already on port 5173 was used and left running. None was started or stopped.

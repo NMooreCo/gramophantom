@@ -20,8 +20,18 @@ function cutTrim(s: string, max: number): string {
 
 /** Lower-case letters, digits and single hyphens, then `-take-<n>` for a Take. The name part is cut to fit `max`, never the take part. */
 export function songTag(name: string, take: number | null, max: number): string {
-  const suffix = take === null || !Number.isInteger(take) || take < 1 ? "" : `-take-${take}`;
-  const base = reduce(name);
+  const hasTake = take !== null && Number.isInteger(take) && take >= 1;
+  let suffix = hasTake ? `-take-${take}` : "";
+  let base = reduce(name);
+  const own = hasTake ? `take-${take}` : "";
+  if (hasTake && (base === own || base.endsWith(`-${own}`))) {
+    // The name already says this take: strip it so the suffix states it once.
+    base = base === own ? "" : base.slice(0, base.length - own.length - 1);
+    if (base === "") return own;
+  } else if (!hasTake && TAKE_SUFFIX.test(`-${base}`)) {
+    // A takeless song whose name ends in take-<n> must not look like that take.
+    suffix = "-song";
+  }
   const room = Math.max(1, max - suffix.length);
   const cut = cutTrim(base, room);
   return (cut === "" ? base.slice(0, 1) : cut) + suffix;

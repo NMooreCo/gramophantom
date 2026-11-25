@@ -46,6 +46,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  /* Sized to the songs it holds: --sh-rows (set from the rows, 0 to 6) times a row, plus the gaps. */
+  height: max(0px, calc(var(--sh-rows, 6) * var(--shelf-row-h) + (var(--sh-rows, 6) - 1) * var(--space-1)));
   max-height: var(--shelf-list-h);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -110,13 +112,25 @@
 }
 
 .sh-meta {
+  display: flex;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--text-small);
   color: var(--parchment-3);
+}
+
+/* The form and bars give way (ellipsis); the edited time never does. */
+.sh-meta-info {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sh-meta-time {
+  flex: 0 0 auto;
 }
 
 .sh-open {
@@ -218,7 +232,7 @@
 
 .sh-status {
   box-sizing: border-box;
-  min-height: var(--shelf-row-h);
+  min-height: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

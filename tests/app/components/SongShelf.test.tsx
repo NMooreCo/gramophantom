@@ -2,6 +2,7 @@
 // rename, delete and Undo focus, the full shelf, status text and long names.
 // The node harness has no layout. Refs are given fakes, so "focus" means the fake's focus() was called.
 // Requirements: 3.4, 3.9, 3.13, 11.3, 11.4, 11.5, 11.6, 11.12
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -323,5 +324,22 @@ describe("SongShelf: long names", () => {
     const name = findAll(m.tree(), (_t, p) => p.className === "sh-name")[0]!;
     expect(textOf(name)).toBe(long);
     expect(button(m.tree(), `Rename, ${long}`)).toBeDefined();
+  });
+});
+
+describe("SongShelf: list sized to its songs (task 14.4)", () => {
+  const rowsVar = (rows: ShelfRow[]): string | undefined =>
+    /class="sh-list"[^>]*style="--sh-rows:(\d+)/.exec(
+      renderToStaticMarkup(createElement(SongShelf, propsOf({ rows, activeId: rows[0]!.id }))),
+    )?.[1];
+
+  it("sets the row count from the first render, capped at six", () => {
+    expect(rowsVar([row(1), row(2), row(3)])).toBe("3");
+    expect(rowsVar(Array.from({ length: 9 }, (_, i) => row(i + 1)))).toBe("6");
+  });
+
+  it("the stylesheet sizes the list by that count, not by a fixed six rows", () => {
+    const css = readFileSync("src/app/screens/SeanceTable/songshelf.css", "utf8");
+    expect(css).toMatch(/\.sh-list\s*{[^}]*height:\s*max\(0px, calc\(var\(--sh-rows/);
   });
 });

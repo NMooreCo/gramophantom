@@ -175,7 +175,7 @@ export function songTag(name: string, take: number | null, max: number): string;
 export function bounceKind(base: string, tag: string): string; // `${base}-${tag}`, whole string at most 48 characters
 ```
 
-`songTag` lower-cases, turns every run of characters outside a to z and 0 to 9 into one hyphen, trims hyphens, uses `song` for an empty result, appends `-take-<n>` for a Take, and cuts the name part (never the take part) to fit `max`. `bounceKind` cuts the tag so the base kind and the stem track name survive. The three bounce paths build their `kind` through `bounceKind`: "song" becomes `song-<tag>`, "song-stems" becomes `song-stems-<tag>`, "song-<track>" becomes `song-<track>-<tag>`, and "provenance" becomes `provenance-<tag>`. `exportFileName` still does all cleaning and capping, and `fileName.ts` is not edited. The Provenance_File text path is not touched.
+`songTag` lower-cases, turns every run of characters outside a to z and 0 to 9 into one hyphen, trims hyphens, uses `song` for an empty result, appends `-take-<n>` for a Take (unless the name already ends in that Take's own `take-<n>`, which is then kept once; a takeless song whose name ends in `take-<n>` gets `-song` so it stays distinct), and cuts the name part (never the take part) to fit `max`. `bounceKind` cuts the tag so the base kind and the stem track name survive. The three bounce paths build their `kind` through `bounceKind`: "song" becomes `song-<tag>`, "song-stems" becomes `song-stems-<tag>`, "song-<track>" becomes `song-<track>-<tag>`, and "provenance" becomes `provenance-<tag>`. `exportFileName` still does all cleaning and capping, and `fileName.ts` is not edited. The Provenance_File text path is not touched.
 
 ### 6. The panel (`SongShelf.tsx`, `songshelf.css`)
 

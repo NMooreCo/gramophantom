@@ -3,11 +3,14 @@
 // It holds no shelf state of its own; the caller passes rows and handlers (see useShelf).
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { SHELF_CAP, SONG_NAME_MAX } from "../../audio/shelf";
 import type { ShelfForm, ShelfRow } from "../../audio/shelf";
 import type { ShelfOutcome } from "./useShelf";
 import "./songshelf.css";
+
+/** Rows the list shows before it scrolls inside itself (matches --shelf-list-h). */
+const SHELF_VISIBLE_ROWS = 6;
 
 /** What a handler may return: the outcome of a shelf action, or nothing. */
 type Handled = ShelfOutcome | void;
@@ -157,7 +160,12 @@ export function SongShelf(props: SongShelfProps) {
         </span>
       </div>
 
-      <ul className="sh-list" role="list" aria-labelledby={headingId}>
+      <ul
+        className="sh-list"
+        role="list"
+        aria-labelledby={headingId}
+        style={{ "--sh-rows": Math.min(isDraft ? 1 : rows.length, SHELF_VISIBLE_ROWS) } as CSSProperties}
+      >
         {(isDraft ? [null] : rows).map((row, i) => {
           const id = row === null ? DRAFT : row.id;
           const name = row === null ? draftName : row.name;
@@ -234,7 +242,13 @@ export function SongShelf(props: SongShelfProps) {
                     "not saved yet"
                   ) : (
                     <>
-                      {formLabel(row.form)} · {barsLabel(row.bars)} · <time dateTime={edited?.iso}>{edited?.text}</time>
+                      <span className="sh-meta-info">
+                        {formLabel(row.form)} · {barsLabel(row.bars)}
+                      </span>
+                      <span className="sh-meta-time">
+                        {" · "}
+                        <time dateTime={edited?.iso}>{edited?.text}</time>
+                      </span>
                     </>
                   )}
                 </span>

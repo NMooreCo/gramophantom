@@ -150,6 +150,23 @@ Seven steps, in order: freeze today's behaviour, the pure shelf model, the Take 
     - `notes.md` in the spec folder holds: the baseline, the measured Project sizes and the cap decision, every existing test or script changed, the result of every check in task 12 with its counts, the screenshots written, whether the Dev_Server was started and stopped, and every deviation from the requirements or the design. Tick every finished task in this file. Report the result and stop; no follow-up refactor.
     - _Requirements: 13.5, 13.6_
 
+- [x] 14. Follow-ups after review (commit 6187f91)
+
+  - [x] 14.1 Find and fix the flaky property
+    - One full `npm test` run failed a fast-check property with `{ seed: 268837200, path: "61", endOnFailure: true }`. Replay that seed with `fc.configureGlobal` in a temporary setup file and a temporary vitest config that extends the repo's, both kept in `%TEMP%` (vitest has no `--setupFiles` CLI flag). Find the property, fix the root cause in the code or in an arbitrary that generates invalid input, without weakening what the property asserts. Record the counterexample and the fix in `notes.md` under "Follow-ups". Delete the temp files afterwards.
+
+  - [x] 14.2 Song_Tag does not repeat the take
+    - When the reduced Song_Name already ends with `take-<n>` for the song's own take number, do not append `-take-<n>` again, so a song named "Take 1" gives `song-take-1`. P98 must still hold (different takes give different tags). Add an example test.
+    - _Requirements: 10.2_
+
+  - [x] 14.3 Fit the edited time at 360 px
+    - The details line cuts the date ("25 No…") at 360 px wide. Make it fit (own line or a shorter form on narrow screens). Keep `--shelf-row-h`, or change it with a reason in `notes.md`. No layout shift, controls stay at least 44 px.
+
+  - [x] 14.4 Size the list to its songs
+    - The list reserves six rows, which leaves a blank area for three songs. Size it to the songs it holds, up to six rows, then scroll inside. Growth after the user adds a song is allowed; loading the shelf must stay free of layout shift.
+
+  - [x] 14.5 Re-run the checks and add the Follow-ups section
+    - One at a time in the foreground: `npm run typecheck`, `npm test`, `npm run build`, `npm run check:bundle`, `npm run check:licenses`, then `npx tsx scripts/song-shelf-checks.ts --out .kiro/specs/song-shelf/checks` with screenshots at 1280, 768 and 360. Add a short "Follow-ups" section to `notes.md` with the results. Report and stop.
 ## Notes
 
 - Take 1 is the existing code path with no change, so P89 should pass without touching `starter.ts` logic; if it fails, the fix is in the new code.
