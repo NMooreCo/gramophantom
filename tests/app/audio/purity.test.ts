@@ -7,6 +7,10 @@ const files = [
   ...readdirSync("src/app/audio")
     .filter((f) => f.endsWith(".ts"))
     .map((f) => `src/app/audio/${f}`),
+  ...["types", "ranges", "detune", "sampler", "theremin", "index"].map(
+    (f) => `src/app/audio/synthParams/${f}.ts`,
+  ),
+  "src/app/lib/keyboardNotes.ts",
   "src/app/lib/exportSheet.ts",
   "src/app/lib/fileName.ts",
   "src/app/lib/glow.ts",

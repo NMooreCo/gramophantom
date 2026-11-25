@@ -290,6 +290,7 @@ export interface RecordResponse extends ListItem {
     bytes: number;
     url: string;
     tempoBpm?: number;
+    musicalKey?: string;
     beats?: number[];
     loopPoints?: { startSec: number; endSec: number }[];
   }[];

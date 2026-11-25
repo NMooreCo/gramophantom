@@ -166,6 +166,7 @@ async function record(env: Env, deps: WorkerDeps, id: string): Promise<Response>
           url: `/audio/${id}/${s.kind}?format=${s.format}`,
         };
         const mark = marks.get(`${s.kind}/${s.format}`);
+        if (mark?.musicalKey !== undefined) out.musicalKey = mark.musicalKey;
         if (mark?.bpm !== undefined) out.tempoBpm = mark.bpm;
         if (mark?.beats !== undefined) out.beats = mark.beats;
         if (mark?.loopPoints !== undefined) out.loopPoints = mark.loopPoints;

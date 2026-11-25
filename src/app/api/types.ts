@@ -53,6 +53,8 @@ export interface StemInfo {
   beats?: number[];
   /** 1 to 16 loop points, each ending after it starts. */
   loopPoints?: LoopPoint[];
+  /** The stem's musical key, such as "C minor -18c": sharps only, signed whole cents from -50 to +50. */
+  musicalKey?: string;
 }
 
 /** A loop the pipeline found in a stem, in seconds. */

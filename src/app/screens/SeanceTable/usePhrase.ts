@@ -19,6 +19,7 @@ export interface UsePhrase {
   model: PhraseModel;
   note: ReadoutNote | null;
   dispatch: (e: PhraseEvent) => void;
+  adopt: (phrase: { kind: string; start: number; end: number } | null) => void;
 }
 
 /**
@@ -76,6 +77,16 @@ export function usePhrase(table: UseTable, lanes: readonly PhraseLane[]): UsePhr
     [accept],
   );
 
+  /** Shows a phrase the engine already holds (a Scene applied it). Does not call the engine. */
+  const adopt = useCallback((p: { kind: string; start: number; end: number } | null): void => {
+    preselected.current = true;
+    const next: PhraseModel =
+      p === null ? { selection: null, lane: null } : { selection: { start: p.start, end: p.end }, lane: p.kind };
+    modelRef.current = next;
+    setModel(next);
+    setNote(null);
+  }, []);
+
   const statusKey = table.state.tracks.map((t) => `${t.kind}:${t.status}`).join(",");
   useEffect(() => {
     if (table.status !== "ready" || preselected.current) return;
@@ -125,5 +136,5 @@ export function usePhrase(table: UseTable, lanes: readonly PhraseLane[]): UsePhr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.status, statusKey]);
 
-  return { model, note, dispatch };
+  return { model, note, dispatch, adopt };
 }

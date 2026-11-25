@@ -6,9 +6,13 @@
 
 import * as Tone from "tone";
 import { createDrumKit } from "./drums.js";
+import { createPadSequence } from "./padStepPlayer.js";
 import * as room from "./room.js";
 import { loadStems } from "./stems.js";
 import { BufferVoice, StretchVoice, renderSlices } from "./stretcher.js";
+import { createMasterChain } from "./masterChain.js";
+import { createSynthSequence } from "./synthPlayer.js";
+import { createSynthPart } from "./synthVoices.js";
 import { createTableCore } from "./tableCore.js";
 import type { TableDeps, TableEngine, TableOptions } from "./tableCore.js";
 
@@ -33,7 +37,11 @@ function realDeps(): TableDeps {
     createBufferVoice: (ctx, buffer) => new BufferVoice(ctx, buffer),
     createStretchVoice: (ctx, channels, rate) => StretchVoice.create(ctx, channels, rate),
     createKit: (destination, getPattern, onStep) => createDrumKit(Tone, destination, getPattern, { onStep }),
+    createPadSequence: (getRow, firePad) => createPadSequence(Tone, getRow, firePad),
+    createSynthSequence: (getParts, noteOn, noteOff) => createSynthSequence(Tone, { getParts, noteOn, noteOff }),
     renderSlices,
+    createSynthPart,
+    createMasterChain,
   };
 }
 

@@ -13,6 +13,8 @@ import { DEFAULT_SESSION_TEMPO, clampSessionTempo, lockFor } from "../audio/temp
 import type { Lock } from "../audio/tempo.js";
 import { emptyPattern } from "../audio/grid.js";
 import type { Pattern } from "../audio/grid.js";
+import { emptyPadStepRow } from "../audio/padStepRow.js";
+import type { PadStepRow } from "../audio/padStepRow.js";
 import { sliceSelection, validatePhrase } from "../audio/chop.js";
 import type { Slice } from "../audio/chop.js";
 import { loopBars, loopSeconds, nextBoundary } from "../audio/loop.js";
@@ -21,6 +23,12 @@ import type { Mix, Track, TrackStatus } from "../lib/seance.js";
 import { RATE_CHANGE_LEAD } from "./stretcher.js";
 import type { RenderSlicesInput, Voice } from "./stretcher.js";
 import type { LoadStemsOptions, StemResult } from "./stems.js";
+import { stretchOrBuffer } from "./voiceFallback.js";
+import type { Patch } from "../audio/patchSchema.js";
+import type { RecordKey } from "../audio/recordKey.js";
+import type { NoteResult, SynthPart as LiveSynthPart, SynthPartDeps } from "./synthVoices.js";
+import type { MasterChain } from "./masterChain.js";
+import type { SynthPart as ScenePart } from "../audio/rollNotes.js";
 
 /** Smallest start lead for play: the design's `max(0.1, longest stretcher latency)`. */
 export const MIN_LEAD = 0.1;
@@ -74,11 +82,39 @@ export interface TableDeps {
   /** Builds the drum kit and its Sequence. Called after setContext, never before. */
   createKit(
     destination: AudioNode,
-    getPattern: () => Pattern,
+    getPattern: (time?: number) => Pattern,
     onStep: (step: number) => void,
   ): { dispose(): void };
   renderSlices(ctx: AudioContext, input: RenderSlicesInput): Promise<AudioBuffer[]>;
+  /**
+   * Builds the Pad_Step_Row's Sequence. Optional: absent in tests that do not need it. Called after
+   * setContext, never before. `firePad(index, time)` takes a pad index 0..7 and an audio-clock time.
+   */
+  createPadSequence?(
+    getRow: (time?: number) => PadStepRow,
+    firePad: (index: number, time: number) => void,
+  ): { dispose(): void };
   rerenderDebounceMs?: number;
+  /**
+   * Builds the Scene synth Sequence. Optional. Called in prime() after setContext, like
+   * createPadSequence. `getParts` is read on every step; noteOn/noteOff take the part index.
+   */
+  createSynthSequence?(
+    getParts: (time?: number) => readonly ScenePart[],
+    noteOn: (partIndex: number, pitch: number, velocity: number, time: number) => void,
+    noteOff: (partIndex: number, pitch: number, time: number) => void,
+  ): { reset(): void; resetAt(time: number): void; dispose(): void };
+  /** Builds one live synth part voice set. Optional: absent in tests that do not need synths. */
+  createSynthPart?(ctx: AudioContext, destination: AudioNode, deps: SynthPartDeps): LiveSynthPart;
+  /** Builds the master bus placed between the master gain and the volume stage. */
+  createMasterChain?(ctx: AudioContext): MasterChain;
+}
+
+/** What setSynthPart stores for one live part. */
+export interface LiveSynthPartConfig {
+  patch: Patch | null;
+  volume: number;
+  mute: boolean;
 }
 
 export interface TableOptions {
@@ -130,6 +166,8 @@ export interface TableState {
   loop: boolean;
   /** 0 to 1. */
   masterVolume: number;
+  /** The audio context could not start or was closed or left suspended. Null otherwise. */
+  audioError: "could-not-start" | null;
 }
 
 /** Development-only pad probe: what the last pads played and how loud they were. */
@@ -162,6 +200,13 @@ export interface TableEngine {
   getState(): TableState;
   /** Calls `listener` after every state change. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
+  /**
+   * Calls `cb` with the audio-clock time of each Bar boundary (4 beats, 240 / tempo seconds from
+   * the transport's last start: play, seek or loop restart) the scheduler tick reaches (the tick's
+   * own look-ahead; no extra timer). Fires only while playing, with the loop on or off.
+   * Returns an unsubscribe function.
+   */
+  onNextBoundary(cb: (atTime: number) => void): () => void;
   /** First pointer or key event: create and resume the context, bind Tone, build the kit. */
   prime(): void;
   play(): Promise<void>;
@@ -171,7 +216,8 @@ export interface TableEngine {
   /** Resolves when the voice has been swapped (at once if the table is not playing). */
   lockTrack(kind: string): Promise<void>;
   unlockTrack(kind: string): Promise<void>;
-  setMix(mix: Mix): void;
+  /** With `at` (audio-clock time) the lane gains start moving then instead of now. */
+  setMix(mix: Mix, at?: number): void;
   /** Plays one pad now. Not ok with "rendering" while the pads are still being cut, else "unavailable". */
   playPad(index: number): PadResult;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
@@ -188,7 +234,36 @@ export interface TableEngine {
   beatPosition(): number;
   /** Replaces the phrase, stops pads still sounding, and renders 8 new buffers. `null` clears. */
   setPhrase(phrase: PhraseRequest | null): Promise<PhraseResult>;
-  setPattern(pattern: Pattern): void;
+  /** With `at` (audio-clock time) steps before `at` still read the old pattern. */
+  setPattern(pattern: Pattern, at?: number): void;
+  /**
+   * Replaces the Pad_Step_Row. Cells hold pad numbers 1..8 (playPad takes the index, number - 1).
+   * The Sequence reads it on every step. Steps play only with a Phrase_Selection and ready pads.
+   */
+  setPadSteps(row: PadStepRow, at?: number): void;
+  /** The record's key, or null when unknown. Synth notes are tuned by its cents. */
+  setRecordKey(key: RecordKey | null): void;
+  /**
+   * Maps Scene part i to live part String(i): patch = resolvePatch(patchId), volume = part.volume / 100,
+   * mute = part.mute. Live parts String(n) for n >= parts.length are removed. The parts are also what
+   * the synth Sequence plays. An empty list plays nothing.
+   */
+  setSynthParts(
+    parts: readonly ScenePart[],
+    resolvePatch: (patchId: string) => Patch | null,
+    at?: number,
+  ): void;
+  /** Restarts the synth Sequence's step counter, at once or (with `at`) on the first step at/after it. */
+  resetSynthSequence(at?: number): void;
+  /** Creates, updates (patch, volume, mute) or removes (null) a live synth part. Needs no context until prime(). */
+  setSynthPart(partId: string, config: LiveSynthPartConfig | null): void;
+  /**
+   * Starts a note on a part (time defaults to now). Never creates the context: call prime() from a
+   * gesture first. Without a context, or with an unknown part, answers engine-unavailable.
+   */
+  playSynthNote(partId: string, note: number, velocity: number, time?: number): NoteResult;
+  releaseSynthNote(partId: string, note: number, time?: number): void;
+  releaseAllSynth(): void;
   /** Decoded stems by kind, for peaks and the phrase card. */
   getBuffers(): ReadonlyMap<string, AudioBuffer>;
   /** Resolves when every Track has settled (ready or unavailable). */
@@ -267,6 +342,40 @@ function channelsOf(buffer: AudioBuffer): Float32Array[] {
   return out;
 }
 
+/** Slack when comparing a step's audio time with a change's start time. */
+const AT_EPSILON = 1e-4;
+
+/**
+ * A value a Sequence reads by step time. `set(v, at)` takes effect for steps whose audio time is
+ * `>= at - AT_EPSILON`; earlier steps (already scheduled in the look-ahead) still see the old value.
+ * Without `at` the change is immediate. A later `set` replaces a pending one. A read without a
+ * time sees the current value only.
+ */
+function timedValue<T>(initial: T): {
+  set(value: T, at?: number): void;
+  get(time?: number): T;
+} {
+  let current = initial;
+  let pending: { at: number; value: T } | null = null;
+  return {
+    set(value, at) {
+      if (at === undefined) {
+        current = value;
+        pending = null;
+      } else {
+        pending = { at, value };
+      }
+    },
+    get(time) {
+      if (pending !== null && time !== undefined && time >= pending.at - AT_EPSILON) {
+        current = pending.value;
+        pending = null;
+      }
+      return current;
+    },
+  };
+}
+
 export function createTableCore(deps: TableDeps, options: TableOptions): TableEngine {
   const { tone, room } = deps;
   const rts: Runtime[] = options.tracks.map((track) => ({
@@ -309,9 +418,23 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let passOffset = 0;
   /** Loop boundaries are `loopStart + k * period`; this is the last one scheduled. */
   let lastBoundary = 0;
+  /** The transport's last start, then each Bar boundary reported since (audio-clock time). */
+  let barLast = 0;
   let schedulerTimer: ReturnType<typeof setInterval> | null = null;
   let transport: TransportLike | null = null;
   let kit: { dispose(): void } | null = null;
+  let padSeq: { dispose(): void } | null = null;
+  let synthSeq: { reset(): void; resetAt(time: number): void; dispose(): void } | null = null;
+  // What the Sequences read, by step time. `pattern` above is the latest value, for the state.
+  const seqPattern = timedValue<Pattern>(pattern);
+  const seqParts = timedValue<readonly ScenePart[]>([]);
+  const seqPadRow = timedValue<PadStepRow>(emptyPadStepRow());
+  let chain: MasterChain | null = null;
+  let recordKey: RecordKey | null = null;
+  let audioError: "could-not-start" | null = null;
+  const synthConfigs = new Map<string, LiveSynthPartConfig>();
+  const synthParts = new Map<string, LiveSynthPart>();
+  let phraseSlice: { id: number; buffer: AudioBuffer } | null = null;
 
   let phrase: PhraseRequest | null = null;
   let phraseId = 0;
@@ -327,6 +450,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const retiring = new Set<{ voice: Voice; timer: ReturnType<typeof setTimeout> }>();
 
   const listeners = new Set<() => void>();
+  const boundaryListeners = new Set<(atTime: number) => void>();
   const abort = new AbortController();
   options.signal?.addEventListener("abort", () => abort.abort(), { once: true });
 
@@ -361,6 +485,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       padsBusy,
       loop,
       masterVolume,
+      audioError,
     };
   }
 
@@ -373,13 +498,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
   // ----- priming -----
 
-  function applyGains(immediate: boolean): void {
+  function applyGains(immediate: boolean, at?: number): void {
     if (ctx === null) return;
     for (const r of rts) {
       if (r.gain === null) continue;
       const v = audibleKind(r.track.kind) ? 1 : 0;
       if (immediate) r.gain.gain.value = v;
-      else r.gain.gain.setTargetAtTime(v, ctx.currentTime, GAIN_TIME_CONSTANT);
+      else r.gain.gain.setTargetAtTime(v, Math.max(at ?? 0, ctx.currentTime), GAIN_TIME_CONSTANT);
     }
   }
 
@@ -393,7 +518,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     master = native.createGain();
     out = native.createGain();
     out.gain.value = masterVolume;
-    master.connect(out);
+    if (deps.createMasterChain !== undefined) {
+      chain = deps.createMasterChain(native);
+      master.connect(chain.input);
+      chain.output.connect(out);
+    } else {
+      master.connect(out);
+    }
     out.connect(native.destination);
     // A tap for the pad meter: nothing is connected after it, so it changes no sound.
     if (typeof native.createAnalyser === "function") {
@@ -408,15 +539,68 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       r.vol.connect(master);
     }
     applyGains(true);
+    // With a master chain the kit joins it, so drums pass the limiter and the master volume (`out`).
     kit = deps.createKit(
-      native.destination,
-      () => pattern,
+      chain !== null ? chain.input : native.destination,
+      (time) => seqPattern.get(time),
       (s) => {
         step = s;
         emit();
       },
     );
+    padSeq =
+      deps.createPadSequence?.(
+        (time) => seqPadRow.get(time),
+        (index, time) => startPad(index, time),
+      ) ?? null;
+    synthSeq =
+      deps.createSynthSequence?.(
+        (time) => seqParts.get(time),
+        (i, pitch, velocity, time) => {
+          engine.playSynthNote(String(i), pitch, velocity, time);
+        },
+        (i, pitch, time) => engine.releaseSynthNote(String(i), pitch, time),
+      ) ?? null;
+    for (const [id, cfg] of synthConfigs) buildSynthPart(id, cfg);
     return native;
+  }
+
+  // ----- synths -----
+
+  /** Source 0 is the current phrase window of its lane (cached per phrase); 1..8 are the pads. */
+  function synthSource(code: number): AudioBuffer | null {
+    if (code >= 1 && code <= 8) return pads?.[code - 1] ?? null;
+    if (code !== 0 || phrase === null || ctx === null || typeof ctx.createBuffer !== "function") return null;
+    if (phraseSlice !== null && phraseSlice.id === phraseId) return phraseSlice.buffer;
+    const src = byKind(phrase.kind)?.buffer;
+    if (src === null || src === undefined) return null;
+    const from = Math.max(0, Math.floor(phrase.start * src.sampleRate));
+    const to = Math.min(src.length, Math.ceil(phrase.end * src.sampleRate));
+    if (to <= from) return null;
+    const slice = ctx.createBuffer(src.numberOfChannels, to - from, src.sampleRate);
+    for (let c = 0; c < src.numberOfChannels; c++) slice.getChannelData(c).set(src.getChannelData(c).subarray(from, to));
+    phraseSlice = { id: phraseId, buffer: slice };
+    return slice;
+  }
+
+  function applySynthVolume(part: LiveSynthPart, cfg: LiveSynthPartConfig): void {
+    part.setVolume(cfg.mute ? 0 : cfg.volume);
+  }
+
+  function buildSynthPart(id: string, cfg: LiveSynthPartConfig): void {
+    if (ctx === null || master === null || deps.createSynthPart === undefined || synthParts.has(id)) return;
+    const part = deps.createSynthPart(ctx, master, {
+      getPatch: () => synthConfigs.get(id)?.patch ?? null,
+      key: () => recordKey,
+      getSource: synthSource,
+    });
+    synthParts.set(id, part);
+    applySynthVolume(part, cfg);
+  }
+
+  function releaseAllSynth(): void {
+    if (ctx === null) return;
+    for (const p of synthParts.values()) p.releaseAll(ctx.currentTime);
   }
 
   // ----- voices -----
@@ -448,15 +632,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     let voice: Voice;
     let kind: VoiceKind = want;
     if (want === "stretch" && r.lock !== null) {
-      try {
-        // The worklet gets its own copy of the samples: addBuffers may transfer them.
-        voice = await deps.createStretchVoice(c, channelsOf(buffer).map((ch) => ch.slice()), r.lock.rate);
-      } catch {
+      const built = await stretchOrBuffer(deps, c, buffer, r.lock.rate);
+      voice = built.voice;
+      kind = built.kind;
+      if (built.stretchFailed) {
         r.stretchFailed = true;
         r.locked = false;
         r.lock = null;
-        kind = "buffer";
-        voice = deps.createBufferVoice(c, buffer);
       }
     } else {
       voice = deps.createBufferVoice(c, buffer);
@@ -563,6 +745,45 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         meterTimer = null;
       }
     }, PAD_METER_POLL_MS);
+  }
+
+  /** Starts pad buffer `buf` at context time `t`, with the same fade and bookkeeping for every caller. */
+  function soundPad(c: AudioContext, buf: AudioBuffer, index: number, t: number): void {
+    if (disposed || master === null) return;
+    const fade = Math.min(PAD_FADE, buf.duration / 2);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + fade);
+    g.gain.setValueAtTime(1, t + buf.duration - fade);
+    g.gain.linearRampToValueAtTime(0, t + buf.duration);
+    g.connect(master);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(g);
+    const entry: PadSource = { src, gain: g };
+    src.onended = () => {
+      padSources.delete(entry);
+      src.disconnect();
+      g.disconnect();
+    };
+    padSources.add(entry);
+    src.start(t);
+    meter.plays += 1;
+    meter.lastIndex = index;
+    meter.lastBufferPeak = peakOfBuffer(buf);
+    watchOutput();
+  }
+
+  /**
+   * The Pad_Step_Row's variant of playPad: starts pad `index` (0..7) at the Sequence's audio-clock
+   * `time`, inside the look-ahead. Silent without a Phrase_Selection or ready pads.
+   */
+  function startPad(index: number, time: number): void {
+    const c = ctx;
+    if (disposed || c === null || phrase === null) return;
+    const buf = pads?.[index];
+    if (buf === undefined) return;
+    soundPad(c, buf, index, Math.max(time, c.currentTime));
   }
 
   function activeRate(r: Runtime): number {
@@ -705,22 +926,29 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     const c = ctx;
     if (c === null || !playing || disposed) return;
     const t = c.currentTime;
-    if (!loop) {
-      if (t >= endOfPass()) halt(0);
-      return;
-    }
-    const g = loopGeometry();
-    if (g === null) return;
+    const g = loop ? loopGeometry() : null;
+    // Bar boundaries and loop restarts share this one tick. A restart at b is also Bar 0 of the
+    // new pass, so a Bar boundary that falls at or after b is dropped in its favour.
     for (let n = 0; n < 64; n++) {
-      const b = nextBoundary(lastBoundary, g.period, t, LOOK_AHEAD);
-      if (b === null) break;
-      for (const r of rts) if (isReady(r)) r.voice?.start(b, g.start);
-      transport?.stop(b);
-      transport?.start(b);
-      lastBoundary = b;
-      passStart = b;
-      passOffset = g.start;
+      const lb = g !== null ? nextBoundary(lastBoundary, g.period, t, LOOK_AHEAD) : null;
+      const bb = nextBoundary(barLast, 240 / tempo, t, LOOK_AHEAD);
+      if (g !== null && lb !== null && (bb === null || bb >= lb)) {
+        for (const r of rts) if (isReady(r)) r.voice?.start(lb, g.start);
+        transport?.stop(lb);
+        transport?.start(lb);
+        lastBoundary = lb;
+        barLast = lb;
+        passStart = lb;
+        passOffset = g.start;
+        for (const cb of [...boundaryListeners]) cb(lb);
+      } else if (bb !== null) {
+        barLast = bb;
+        for (const cb of [...boundaryListeners]) cb(bb);
+      } else {
+        break;
+      }
     }
+    if (!loop && t >= endOfPass()) halt(0);
   }
 
   function startScheduler(): void {
@@ -778,6 +1006,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
     padMeter: () => ({ ...meter }),
 
+    onNextBoundary(cb) {
+      boundaryListeners.add(cb);
+      return () => {
+        boundaryListeners.delete(cb);
+      };
+    },
+
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -786,7 +1021,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     },
 
     prime() {
-      if (!disposed) prime();
+      if (disposed) return;
+      try {
+        prime();
+      } catch {
+        audioError = "could-not-start";
+        emit();
+      }
     },
 
     async play() {
@@ -794,8 +1035,24 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       starting = true;
       const seq = ++playSeq;
       try {
-        prime(); // synchronous: still inside the user's gesture
-        await room.resumed?.();
+        try {
+          prime(); // synchronous: still inside the user's gesture
+          await room.resumed?.();
+        } catch {
+          audioError = "could-not-start";
+          emit();
+          return;
+        }
+        const cs = (ctx as { state?: string } | null)?.state;
+        if (cs === "closed" || cs === "suspended") {
+          audioError = "could-not-start";
+          emit();
+          return;
+        }
+        if (audioError !== null) {
+          audioError = null;
+          emit();
+        }
         await Promise.all(rts.map((r) => queueSync(r)));
         const latencies = await Promise.all(
           rts.map((r) => (r.voice?.latency ? r.voice.latency() : Promise.resolve(0))),
@@ -810,6 +1067,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         playAt = at;
         playing = true;
         beginPass(at, from);
+        barLast = at;
         startScheduler();
         emit();
       } finally {
@@ -817,7 +1075,75 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       }
     },
 
-    stop: () => halt(null),
+    stop() {
+      halt(null);
+      releaseAllSynth();
+    },
+
+    setRecordKey(key) {
+      recordKey = key;
+    },
+
+    setSynthPart(partId, config) {
+      if (disposed) return;
+      if (config === null) {
+        synthConfigs.delete(partId);
+        const p = synthParts.get(partId);
+        if (p !== undefined) {
+          p.dispose();
+          synthParts.delete(partId);
+        }
+        return;
+      }
+      synthConfigs.set(partId, config);
+      const p = synthParts.get(partId);
+      if (p !== undefined) applySynthVolume(p, config);
+      else buildSynthPart(partId, config);
+    },
+
+    setSynthParts(parts, resolvePatch, at) {
+      if (disposed) return;
+      // The notes played follow `at`; the live part configs (patch, volume, mute) change at once.
+      seqParts.set(parts, at);
+      parts.forEach((part, i) => {
+        engine.setSynthPart(String(i), { patch: resolvePatch(part.patchId), volume: part.volume / 100, mute: part.mute });
+      });
+      for (const id of [...synthConfigs.keys()]) {
+        if (/^\d+$/.test(id) && Number(id) >= parts.length) engine.setSynthPart(id, null);
+      }
+    },
+
+    resetSynthSequence(at) {
+      if (at === undefined) synthSeq?.reset();
+      else synthSeq?.resetAt(at);
+    },
+
+    playSynthNote(partId, note, velocity, time) {
+      const c = ctx;
+      const part = synthParts.get(partId);
+      if (disposed || c === null || part === undefined) return { ok: false, reason: "engine-unavailable" };
+      if ((c as { state?: string }).state === "closed") {
+        audioError = "could-not-start";
+        emit();
+        return { ok: false, reason: "engine-unavailable" };
+      }
+      try {
+        return part.noteOn(note, velocity, time ?? c.currentTime);
+      } catch {
+        audioError = "could-not-start";
+        emit();
+        return { ok: false, reason: "engine-unavailable" };
+      }
+    },
+
+    releaseSynthNote(partId, note, time) {
+      const c = ctx;
+      const part = synthParts.get(partId);
+      if (c === null || part === undefined) return;
+      part.noteOff(note, time ?? c.currentTime);
+    },
+
+    releaseAllSynth,
 
     position,
 
@@ -836,6 +1162,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       transport.stop(at);
       transport.start(at);
       beginPass(at, to);
+      barLast = at;
       emit();
     },
 
@@ -870,7 +1197,14 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
     setTempo(bpm) {
       if (disposed) return;
+      const oldTempo = tempo;
       tempo = clampSessionTempo(bpm);
+      if (playing && ctx !== null && tempo !== oldTempo) {
+        // Re-anchor at the current bar: bars after this one use the new length.
+        const oldBar = 240 / oldTempo;
+        const whole = Math.floor((ctx.currentTime - barLast) / oldBar);
+        if (whole > 0) barLast += whole * oldBar;
+      }
       if (transport !== null) transport.bpm.value = tempo;
       const now = ctx?.currentTime ?? 0;
       for (const r of rts) {
@@ -888,10 +1222,12 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     lockTrack: (kind) => setLocked(kind, true),
     unlockTrack: (kind) => setLocked(kind, false),
 
-    setMix(next) {
+    // Lock changes and setPhrase stay immediate: they swap voices and re-render pads, which cannot
+    // be timed. The ~250 ms pad re-render gap at a scene switch is a known risk (see the design).
+    setMix(next, at) {
       if (disposed) return;
       mix = next;
-      applyGains(false);
+      applyGains(false, at);
       emit();
     },
 
@@ -903,32 +1239,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         const cutting = padsBusy || (phrase !== null && pads === null);
         return { ok: false, reason: cutting ? "rendering" : "unavailable" };
       }
-      const sound = (): void => {
-        if (disposed || master === null) return;
-        const t = c.currentTime;
-        const fade = Math.min(PAD_FADE, buf.duration / 2);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(1, t + fade);
-        g.gain.setValueAtTime(1, t + buf.duration - fade);
-        g.gain.linearRampToValueAtTime(0, t + buf.duration);
-        g.connect(master);
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        src.connect(g);
-        const entry: PadSource = { src, gain: g };
-        src.onended = () => {
-          padSources.delete(entry);
-          src.disconnect();
-          g.disconnect();
-        };
-        padSources.add(entry);
-        src.start(t);
-        meter.plays += 1;
-        meter.lastIndex = index;
-        meter.lastBufferPeak = peakOfBuffer(buf);
-        watchOutput();
-      };
+      const sound = (): void => soundPad(c, buf, index, c.currentTime);
       const state = (c as { state?: string }).state;
       if (state !== undefined && state !== "running" && room.resumed !== undefined) {
         // A suspended context is resumed first, so the first pad's start is not lost.
@@ -968,10 +1279,16 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       return "ok";
     },
 
-    setPattern(next) {
+    setPattern(next, at) {
       if (disposed) return;
       pattern = next;
+      seqPattern.set(next, at);
       emit();
+    },
+
+    setPadSteps(row, at) {
+      if (disposed) return;
+      seqPadRow.set(row, at);
     },
 
     getBuffers() {
@@ -1004,9 +1321,19 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       }
       master?.disconnect();
       out?.disconnect();
+      for (const p of synthParts.values()) p.dispose();
+      synthParts.clear();
+      synthConfigs.clear();
+      chain?.dispose();
+      chain = null;
       kit?.dispose();
       kit = null;
+      padSeq?.dispose();
+      padSeq = null;
+      synthSeq?.dispose();
+      synthSeq = null;
       listeners.clear();
+      boundaryListeners.clear();
     },
   };
 

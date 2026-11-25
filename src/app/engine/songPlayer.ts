@@ -1,0 +1,194 @@
+// Plays a Song: applies each Section's Scene at the Bar boundary where the Section starts.
+// Within a Section the stems loop the Scene's phrase by the table's existing loop rule; the
+// tempo is the table's tempo. The bookkeeping lives in the pure `advance` so it can be tested
+// without a table.
+
+import { emptyScene } from "../audio/sceneModel.js";
+import type { Scene, SceneSlot } from "../audio/sceneModel.js";
+import type { Song } from "../audio/songTimeline.js";
+import type { TableEngine } from "./tableCore.js";
+
+export interface SongPlayerState {
+  readonly playing: boolean;
+  readonly sectionIndex: number;
+  /** Bars of the current Section already played. */
+  readonly barInSection: number;
+  /** Section repeated instead of moving on, or null. */
+  readonly loopSection: number | null;
+  /** Scene index applied live for the rest of the current Section, or null. */
+  readonly override: number | null;
+}
+
+export const IDLE_SONG_STATE: SongPlayerState = {
+  playing: false,
+  sectionIndex: 0,
+  barInSection: 0,
+  loopSection: null,
+  override: null,
+};
+
+export type SongAction =
+  | { readonly type: "none" }
+  /** Apply the Song's own Scene for this Section, now. */
+  | { readonly type: "apply"; readonly sectionIndex: number }
+  /** The Song ended with no loop: stop the table and rewind. */
+  | { readonly type: "end" };
+
+/** One Bar has finished. Returns the next state and what the engine must do. */
+export function advance(
+  state: SongPlayerState,
+  song: Song,
+): { readonly state: SongPlayerState; readonly action: SongAction } {
+  if (!state.playing) return { state, action: { type: "none" } };
+  const section = song[state.sectionIndex];
+  if (section === undefined) {
+    return { state: { ...IDLE_SONG_STATE, loopSection: state.loopSection }, action: { type: "end" } };
+  }
+  const bar = state.barInSection + 1;
+  if (bar < section.bars) {
+    return { state: { ...state, barInSection: bar }, action: { type: "none" } };
+  }
+  // The Section is done. An override ends here.
+  if (state.loopSection === state.sectionIndex) {
+    return {
+      state: { ...state, barInSection: 0, override: null },
+      action: { type: "apply", sectionIndex: state.sectionIndex },
+    };
+  }
+  const next = state.sectionIndex + 1;
+  if (next >= song.length) {
+    return { state: { ...IDLE_SONG_STATE, loopSection: state.loopSection }, action: { type: "end" } };
+  }
+  return {
+    state: { ...state, sectionIndex: next, barInSection: 0, override: null },
+    action: { type: "apply", sectionIndex: next },
+  };
+}
+
+export type SongTable = Pick<
+  TableEngine,
+  "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
+>;
+
+export interface SongPlayerOptions {
+  table: SongTable;
+  /** Applies a Scene immediately (used inside the boundary callback so it lands on that Bar). */
+  applyNow(scene: Scene, sceneIndex: number, atTime?: number): void;
+  getSong(): Song;
+  getScenes(): readonly SceneSlot[];
+  announce(message: string): void;
+}
+
+export interface SongPlayer {
+  playSong(fromSection?: number): Promise<void>;
+  stopSong(): void;
+  /** Repeats a Section, or null to go on. */
+  setLoopSection(index: number | null): void;
+  /** Applies a Scene now, for the rest of the current Section only. */
+  overrideScene(sceneIndex: number): void;
+  getState(): SongPlayerState;
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
+  const { table, applyNow, getSong, getScenes, announce } = options;
+  let state: SongPlayerState = IDLE_SONG_STATE;
+  let unsubscribeBoundary: (() => void) | null = null;
+  const listeners = new Set<() => void>();
+  let disposed = false;
+
+  const set = (next: SongPlayerState): void => {
+    state = next;
+    for (const l of [...listeners]) l();
+  };
+
+  const sceneAt = (sceneIndex: number): Scene => getScenes()[sceneIndex] ?? emptyScene("");
+
+  const applySection = (sectionIndex: number, atTime?: number): void => {
+    const section = getSong()[sectionIndex];
+    if (section === undefined) return;
+    if (atTime === undefined) applyNow(sceneAt(section.sceneIndex), section.sceneIndex);
+    else applyNow(sceneAt(section.sceneIndex), section.sceneIndex, atTime);
+  };
+
+  const unhook = (): void => {
+    unsubscribeBoundary?.();
+    unsubscribeBoundary = null;
+  };
+
+  const onBar = (atTime: number): void => {
+    if (disposed || !state.playing) return;
+    const result = advance(state, getSong());
+    set(result.state);
+    if (result.action.type === "apply") {
+      applySection(result.action.sectionIndex, atTime);
+    } else if (result.action.type === "end") {
+      unhook();
+      table.stop();
+      table.seek(0);
+    }
+  };
+
+  return {
+    async playSong(fromSection = 0) {
+      if (disposed) return;
+      const song = getSong();
+      const section = song[fromSection];
+      if (section === undefined) {
+        announce("The Dance Card is empty");
+        return;
+      }
+      unhook();
+      if (table.getState().playing) table.stop();
+      table.seek(0);
+      applySection(fromSection);
+      table.setLoop(true);
+      set({
+        playing: true,
+        sectionIndex: fromSection,
+        barInSection: 0,
+        loopSection: state.loopSection,
+        override: null,
+      });
+      unsubscribeBoundary = table.onNextBoundary(onBar);
+      await table.play();
+    },
+
+    stopSong() {
+      if (disposed) return;
+      const wasPlaying = state.playing;
+      unhook();
+      set({ ...IDLE_SONG_STATE, loopSection: state.loopSection });
+      if (wasPlaying) table.stop();
+    },
+
+    setLoopSection(index) {
+      if (disposed) return;
+      set({ ...state, loopSection: index });
+    },
+
+    overrideScene(sceneIndex) {
+      if (disposed || !state.playing) return;
+      const slot = getScenes()[sceneIndex];
+      applyNow(slot ?? emptyScene(""), sceneIndex);
+      set({ ...state, override: sceneIndex });
+    },
+
+    getState: () => state,
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    dispose() {
+      if (disposed) return;
+      unhook();
+      disposed = true;
+      listeners.clear();
+    },
+  };
+}

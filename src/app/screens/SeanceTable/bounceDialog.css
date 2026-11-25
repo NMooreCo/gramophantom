@@ -1,0 +1,112 @@
+/* The bounce dialog. Tokens only; the confirmation step reuses .confirm-us from export.css. */
+
+.bounce-dialog {
+  box-sizing: border-box;
+  width: min(512px, calc(100vw - var(--space-4)));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+
+.bounce-dialog::backdrop {
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.bounce-dialog__body {
+  padding: var(--space-3);
+}
+
+.bounce-dialog__title {
+  margin: 0 0 var(--space-2);
+  color: var(--parchment);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+}
+
+.bounce-dialog__status {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.bounce-dialog__status--refused,
+.bounce-dialog__status--failed {
+  color: var(--oxblood-text);
+}
+
+.bounce-dialog__percent {
+  font-family: var(--font-mono);
+}
+
+.bounce-dialog__bar {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--space-2);
+  margin: 0 0 var(--space-3);
+  accent-color: var(--amber);
+}
+
+.bounce-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.bounce-dialog__cancel,
+.bounce-dialog__close {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bounce-dialog__close {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.bounce-dialog__cancel:focus-visible,
+.bounce-dialog__close:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bounce-dialog[open] {
+    animation: bounce-in var(--dur-fade) ease both;
+  }
+}
+
+@keyframes bounce-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bounce-dialog__bar {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .bounce-dialog__actions > button {
+    flex: 1 1 100%;
+  }
+}

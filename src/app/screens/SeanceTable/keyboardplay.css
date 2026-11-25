@@ -1,0 +1,107 @@
+/* Keyboard play. Tokens only. Controls are at least 44 x 44 px. */
+
+.kp {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.kp-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.kp-toggle:hover {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.kp-toggle[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber-wash);
+}
+
+.kp-toggle:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.kp-keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
+.kp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.kp-key {
+  position: relative;
+  min-width: 48px;
+  min-height: 56px;
+  padding: 0 var(--space-1);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--tx-bakelite);
+  color: var(--parchment);
+}
+
+.kp-key[data-lit="true"] {
+  border-color: var(--glow-voice);
+  outline: 2px solid var(--glow-voice);
+}
+
+.kp-letter {
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.kp-note {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--parchment-2);
+}
+
+.kp-state {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  font-family: var(--font-label);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--glow-voice);
+}
+
+.kp-status {
+  margin: 0;
+  min-height: 24px;
+  color: var(--oxblood-text);
+  font-size: var(--text-small);
+}

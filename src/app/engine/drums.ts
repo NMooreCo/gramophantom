@@ -31,7 +31,7 @@ const CLAP_OFFSETS = [0, 0.012, 0.024] as const;
 export function createDrumKit(
   tone: ToneModule,
   destination: AudioNode | ToneNS.InputNode,
-  getPattern: () => Pattern,
+  getPattern: (time?: number) => Pattern,
   options: DrumKitOptions = {},
 ): DrumKit {
   const out = new tone.Gain(1);
@@ -104,7 +104,7 @@ export function createDrumKit(
   const steps = Array.from({ length: STEPS }, (_, i) => i);
   const sequence = new tone.Sequence<number>(
     (time, step) => {
-      for (const voice of voicesAt(getPattern(), step)) hit(voice, time);
+      for (const voice of voicesAt(getPattern(time), step)) hit(voice, time);
       const onStep = options.onStep;
       if (onStep) tone.getDraw().schedule(() => onStep(step), time);
     },

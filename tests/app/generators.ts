@@ -255,3 +255,124 @@ export const chipState = fc.record({
     maxLength: 3,
   }),
 });
+
+// ---------------------------------------------------------------------------
+// song-builder (task 1.5). Only valid values: tonic 0..11, either mode, whole cents -50..50.
+// ---------------------------------------------------------------------------
+export interface GenRecordKey {
+  tonic: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  mode: "major" | "minor";
+  cents: number;
+}
+export const recordKey = (): fc.Arbitrary<GenRecordKey> =>
+  fc.record({
+    tonic: fc.constantFrom(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 as const),
+    mode: fc.constantFrom("major" as const, "minor" as const),
+    cents: fc.integer({ min: -50, max: 50 }),
+  });
+
+// ---------------------------------------------------------------------------
+// song-builder (task 2.13). Only valid values, kept small for speed.
+// ---------------------------------------------------------------------------
+import { FACTORY_PRESETS } from "../../src/app/audio/factoryPresets.js";
+import { DRUM_VOICES, STEPS as GRID_STEPS } from "../../src/app/audio/grid.js";
+import { RANGES } from "../../src/app/audio/synthParams/ranges.js";
+import { ENGINE_KINDS } from "../../src/app/audio/synthParams/types.js";
+import type { EngineKind } from "../../src/app/audio/synthParams/types.js";
+import type { Patch } from "../../src/app/audio/patchSchema.js";
+import type { RollNote, SynthPart } from "../../src/app/audio/rollNotes.js";
+import type { Scene } from "../../src/app/audio/sceneModel.js";
+import type { Song } from "../../src/app/audio/songTimeline.js";
+import type { ProjectFile } from "../../src/app/audio/projectSchema.js";
+
+const FACTORY_IDS: readonly string[] = FACTORY_PRESETS.map((f) => f.id);
+const sbFinite = { noNaN: true, noDefaultInfinity: true } as const;
+const sbName = (max: number) => fc.stringMatching(new RegExp(`^[a-z0-9]([a-z0-9 ]{0,${max - 2}}[a-z0-9])?$`));
+
+/** A note that fits a roll of `bars` bars. */
+export const rollNote = (bars: number = 4): fc.Arbitrary<RollNote> =>
+  fc.integer({ min: 0, max: bars * 16 - 1 }).chain((step) =>
+    fc.record({
+      pitch: fc.integer({ min: 24, max: 108 }),
+      step: fc.constant(step),
+      length: fc.integer({ min: 1, max: bars * 16 - step }),
+      velocity: fc.integer({ min: 1, max: 127 }),
+    }),
+  );
+
+export const synthPart = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitrary<SynthPart> =>
+  fc.constantFrom(1, 2, 3, 4 as const).chain((b) =>
+    fc.record({
+      patchId: fc.constantFrom(...patchIds),
+      volume: fc.integer({ min: 0, max: 100 }),
+      mute: fc.boolean(),
+      snapMode: fc.constantFrom("scale" as const, "chromatic" as const),
+      bars: fc.constant(b),
+      notes: fc.array(rollNote(b), { maxLength: 6 }),
+    }),
+  );
+
+export const scene = (patchIds: readonly string[] = FACTORY_IDS): fc.Arbitrary<Scene> =>
+  fc.record({
+    name: sbName(24),
+    lanes: fc.dictionary(
+      fc.constantFrom("voice", "band", "instrument-piano"),
+      fc.record({ mute: fc.boolean(), solo: fc.boolean(), locked: fc.boolean() }),
+    ),
+    phrase: fc.option(
+      fc
+        .tuple(fc.double({ min: 0, max: 100, ...sbFinite }), fc.double({ min: 0.1, max: 50, ...sbFinite }))
+        .map(([start, len]) => ({ kind: "voice", start: start + 0, end: start + len })),
+      { nil: null },
+    ),
+    pattern: fc.array(fc.array(fc.boolean(), { minLength: GRID_STEPS, maxLength: GRID_STEPS }), {
+      minLength: DRUM_VOICES.length,
+      maxLength: DRUM_VOICES.length,
+    }),
+    padSteps: fc.array(fc.option(fc.integer({ min: 1, max: 8 }), { nil: null }), {
+      minLength: 16,
+      maxLength: 16,
+    }),
+    parts: fc.array(synthPart(patchIds), { maxLength: 4 }),
+  });
+
+const sbParam = (r: { min: number; max: number; integer?: boolean }): fc.Arbitrary<number> =>
+  r.integer === true
+    ? fc.integer({ min: r.min, max: r.max })
+    : fc.double({ min: r.min, max: r.max, ...sbFinite }).map((v) => v + 0);
+
+export const patch = (engine?: EngineKind): fc.Arbitrary<Patch> =>
+  (engine === undefined ? fc.constantFrom(...ENGINE_KINDS) : fc.constant(engine)).chain((kind) => {
+    const shape: Record<string, fc.Arbitrary<number>> = {};
+    for (const [key, r] of Object.entries(RANGES[kind])) shape[key] = sbParam(r);
+    return fc.record({ params: fc.record(shape), name: sbName(32) }).map(({ params, name }) => {
+      if (kind === "sampler") {
+        // Keep endSec - startSec >= 0.01 (start 0..1000, gap 0.5..100).
+        const start = Math.min(params["startSec"] as number, 1000);
+        params["startSec"] = start;
+        params["endSec"] = start + 0.5 + Math.min(Math.abs(params["endSec"] as number), 99.5);
+      }
+      return { name, engine: kind, params, schemaVersion: 1 as const };
+    });
+  });
+
+export const song = (): fc.Arbitrary<Song> =>
+  fc.array(
+    fc.record({ sceneIndex: fc.integer({ min: 0, max: 7 }), bars: fc.integer({ min: 1, max: 32 }) }),
+    { maxLength: 8 },
+  );
+
+export const projectFile = (): fc.Arbitrary<ProjectFile> =>
+  fc.array(patch(), { maxLength: 2 }).chain((patches) => {
+    const embedded = patches.map((p, i) => ({ id: `embedded-${i}`, patch: p }));
+    const ids = [...FACTORY_IDS, ...embedded.map((e) => e.id)];
+    return fc.record({
+      format: fc.constant("gramophantom-project" as const),
+      schemaVersion: fc.constant(1 as const),
+      recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
+      tempo: sessionTempo,
+      scenes: fc.array(fc.option(scene(ids), { nil: null }), { minLength: 8, maxLength: 8 }),
+      song: song(),
+      patches: fc.constant(embedded),
+    });
+  });

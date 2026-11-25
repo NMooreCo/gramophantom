@@ -1,0 +1,181 @@
+// The Project model for the séance table: Scenes, Song, tempo, selected Scene and the Patch library.
+// Loads the saved Project for the record, autosaves 500 ms after the last change and on unmount.
+// The Store is injected so tests can fake it. Give the hook a `key` of the record id to switch records.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { libraryOf } from "../../audio/patchLibrary";
+import type { LibraryEntry } from "../../audio/patchLibrary";
+import type { Patch } from "../../audio/patchSchema";
+import { PROJECT_FORMAT, PROJECT_SCHEMA_VERSION } from "../../audio/projectSchema";
+import type { ProjectFile } from "../../audio/projectSchema";
+import type { SceneSlot } from "../../audio/sceneModel";
+import type { Song } from "../../audio/songTimeline";
+import { clampTempo, embedUsed, initialProject, resolverFor, restore } from "../../lib/projectState";
+import type { Store } from "../../lib/store";
+
+export interface UseProjectOptions {
+  recordId: string;
+  store: Store;
+  debounceMs?: number;
+  /** Tempo for a fresh Project (the record's own tempo, when known). */
+  defaultTempo?: number;
+}
+
+export interface UseProject {
+  scenes: readonly SceneSlot[];
+  setScenes: Dispatch<SetStateAction<readonly SceneSlot[]>>;
+  song: Song;
+  setSong: Dispatch<SetStateAction<Song>>;
+  tempo: number;
+  setTempo: Dispatch<SetStateAction<number>>;
+  selectedScene: number;
+  setSelectedScene: Dispatch<SetStateAction<number>>;
+  /** Factory_Presets first, then the user's Patches. */
+  library: readonly LibraryEntry[];
+  /** The user's Patches only; set this to change the library. */
+  userLibrary: readonly LibraryEntry[];
+  setUserLibrary: Dispatch<SetStateAction<readonly LibraryEntry[]>>;
+  saveFailed: boolean;
+  setAsideNotice: boolean;
+  resolvePatch: (id: string) => Patch | null;
+  /** The Project as it would be saved now, with embedded Patches. */
+  currentProject: () => ProjectFile;
+}
+
+interface Loaded {
+  scenes: readonly SceneSlot[];
+  song: Song;
+  tempo: number;
+  userLibrary: readonly LibraryEntry[];
+  setAside: boolean;
+  libraryChanged: boolean;
+}
+
+function load(recordId: string, store: Store, defaultTempo: number): Loaded {
+  const savedLibrary = store.loadPatchLibrary();
+  const { project, setAside } = store.loadProject(recordId);
+  if (project === null) {
+    const fresh = initialProject(recordId, defaultTempo);
+    return {
+      scenes: fresh.scenes,
+      song: fresh.song,
+      tempo: fresh.tempo,
+      userLibrary: savedLibrary,
+      setAside,
+      libraryChanged: false,
+    };
+  }
+  const r = restore(project, savedLibrary);
+  return {
+    scenes: r.project.scenes,
+    song: r.project.song,
+    tempo: r.project.tempo,
+    userLibrary: r.library,
+    setAside,
+    libraryChanged: r.library.length !== savedLibrary.length,
+  };
+}
+
+export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 90 }: UseProjectOptions): UseProject {
+  const [loaded] = useState<Loaded>(() => load(recordId, store, defaultTempo));
+  const [scenes, setScenes] = useState<readonly SceneSlot[]>(loaded.scenes);
+  const [song, setSong] = useState<Song>(loaded.song);
+  const [tempo, setTempo] = useState<number>(loaded.tempo);
+  const [selectedScene, setSelectedScene] = useState<number>(0);
+  const [userLibrary, setUserLibrary] = useState<readonly LibraryEntry[]>(loaded.userLibrary);
+  const [projectFailed, setProjectFailed] = useState(false);
+  const [libraryFailed, setLibraryFailed] = useState(false);
+
+  const library = useMemo(() => libraryOf(userLibrary), [userLibrary]);
+
+  const latest = useRef({ scenes, song, tempo, library, userLibrary });
+  latest.current = { scenes, song, tempo, library, userLibrary };
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
+  // The embedded copies from the last build: a Patch deleted from the library while a part still uses it
+  // stays playable (and saved) from its copy here.
+  const embedded = useRef<ProjectFile["patches"]>([]);
+
+  const build = useCallback((): ProjectFile => {
+    const l = latest.current;
+    const base: ProjectFile = {
+      format: PROJECT_FORMAT,
+      schemaVersion: PROJECT_SCHEMA_VERSION,
+      recordId,
+      tempo: clampTempo(l.tempo),
+      scenes: [...l.scenes],
+      song: [...l.song],
+      patches: embedded.current,
+    };
+    const built = embedUsed(base, l.library);
+    embedded.current = built.patches;
+    return built;
+  }, [recordId]);
+  // Refresh the copies on every render, while the library still holds what the parts use.
+  build();
+
+  const dirty = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = useCallback((): void => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (!dirty.current) return;
+    dirty.current = false;
+    const result = storeRef.current.saveProject(recordId, build());
+    setProjectFailed(result === "failed");
+  }, [recordId, build]);
+
+  // Autosave: 500 ms after the last change to Scenes, Song, tempo or the Patches in use.
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    dirty.current = true;
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, debounceMs);
+  }, [scenes, song, tempo, userLibrary, debounceMs, flush]);
+
+  // Save at once when the table is left. State setters after unmount are harmless no-ops.
+  useEffect(() => flush, [flush]);
+
+  // The Patch library saves when it changes (and once at load if restoring added Patches).
+  const libraryFirst = useRef(true);
+  useEffect(() => {
+    if (libraryFirst.current) {
+      libraryFirst.current = false;
+      if (!loaded.libraryChanged) return;
+    }
+    const result = storeRef.current.savePatchLibrary(userLibrary);
+    setLibraryFailed(result === "failed");
+  }, [userLibrary, loaded.libraryChanged]);
+
+  const resolvePatch = useCallback(
+    (id: string): Patch | null => resolverFor(build(), library)(id),
+    [build, library],
+  );
+
+  return {
+    scenes,
+    setScenes,
+    song,
+    setSong,
+    tempo,
+    setTempo,
+    selectedScene,
+    setSelectedScene,
+    library,
+    userLibrary,
+    setUserLibrary,
+    saveFailed: projectFailed || libraryFailed,
+    setAsideNotice: loaded.setAside,
+    resolvePatch,
+    currentProject: build,
+  };
+}

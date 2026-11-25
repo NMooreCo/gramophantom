@@ -34,3 +34,26 @@ export function spanPeak(
   }
   return peak;
 }
+
+/**
+ * Attenuate-only peak guard. Returns a copy of `samples` scaled by a single gain of 1 or less so
+ * the peak does not pass `ceilingDb` (dBFS, default -1). Never boosts: quiet audio is returned
+ * unchanged with `gainDb` 0. Non-finite samples become 0.
+ */
+export function peakGuard(
+  samples: ArrayLike<number>,
+  ceilingDb = -1,
+): { samples: Float32Array; gainDb: number } {
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) {
+    const v = samples[i]!;
+    out[i] = Number.isFinite(v) ? v : 0;
+  }
+  const ceiling = Number.isFinite(ceilingDb) ? 10 ** (ceilingDb / 20) : 10 ** (-1 / 20);
+  const peak = peakOf(out);
+  if (!(peak > ceiling)) return { samples: out, gainDb: 0 };
+  // Scale a hair under the ceiling so Float32 rounding cannot land above it.
+  const gain = Math.min(1, (ceiling / peak) * (1 - 1e-7));
+  for (let i = 0; i < out.length; i += 1) out[i] = out[i]! * gain;
+  return { samples: out, gainDb: 20 * Math.log10(gain) };
+}

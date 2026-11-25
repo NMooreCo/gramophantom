@@ -1,0 +1,374 @@
+// Offline bounce: renders a Scene or a whole Song to a mono 48 kHz 24-bit WAV.
+// Every dependency that touches Web Audio is injected, so a test can run the whole path with a fake
+// context. Nothing here decides rights: the caller passes only the WAV stems the Export_Offer lists.
+import { sliceSelection } from "../audio/chop.js";
+import type { PhraseSelection } from "../audio/chop.js";
+import { scheduleScene, scheduleSong } from "../audio/bounceSchedule.js";
+import type { BounceSchedule, ScheduledEvent } from "../audio/bounceSchedule.js";
+import { peakGuard } from "../audio/level.js";
+import type { Patch } from "../audio/patchSchema.js";
+import type { RecordKey } from "../audio/recordKey.js";
+import { sceneLengthBars } from "../audio/sceneModel.js";
+import type { Scene, SceneSlot } from "../audio/sceneModel.js";
+import type { Song } from "../audio/songTimeline.js";
+import { writeWav } from "../audio/wav.js";
+import type { DrumVoice } from "../audio/grid.js";
+import { isAudible, effectiveMix } from "../lib/seance.js";
+import type { Mix } from "../lib/seance.js";
+import type { MasterChain } from "./masterChain.js";
+import type { OfflineDrumKit } from "./offlineDrums.js";
+import { isUnitRate } from "./stretcher.js";
+import type { RenderSlicesInput, Voice } from "./stretcher.js";
+import type { SynthPart, SynthPartDeps } from "./synthVoices.js";
+import { stretchOrBuffer } from "./voiceFallback.js";
+
+export const BOUNCE_SAMPLE_RATE = 48000;
+export const BOUNCE_LIMIT_SECONDS = 600;
+/** Ramp at the end of a stem lane, so a section change never clicks. */
+export const LANE_FADE = 0.01;
+/** Fade at each end of a pad hit, same as the live table's PAD_FADE. */
+export const BOUNCE_PAD_FADE = 0.003;
+
+// ---------------------------------------------------------------------------
+// Pure helpers for the UI
+
+/** Seconds as m:ss, rounded up so a length just over a limit never reads as the limit. */
+export function formatLength(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function bounceLimit(seconds: number): { ok: boolean; limitSeconds: number; message: string | null } {
+  if (Number.isFinite(seconds) && seconds <= BOUNCE_LIMIT_SECONDS) {
+    return { ok: true, limitSeconds: BOUNCE_LIMIT_SECONDS, message: null };
+  }
+  return {
+    ok: false,
+    limitSeconds: BOUNCE_LIMIT_SECONDS,
+    message: `This bounce is ${formatLength(seconds)} long. The limit is ${formatLength(BOUNCE_LIMIT_SECONDS)}.`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Types
+
+export interface OfflineContextLike extends BaseAudioContext {
+  startRendering(): Promise<AudioBuffer>;
+  suspend(time: number): Promise<void>;
+  resume(): Promise<void>;
+}
+
+export interface BounceCredits {
+  title: string;
+  artist: string;
+  date: string;
+  players: readonly string[];
+  archiveCredit: { text: string; url?: string | null };
+}
+
+export interface BounceInput {
+  target: { kind: "song" } | { kind: "scene"; sceneIndex: number };
+  song: Song;
+  scenes: readonly SceneSlot[];
+  tempo: number;
+  key: RecordKey | null;
+  resolvePatch: (patchId: string) => Patch | null;
+  /** Only the WAV stems the Export_Offer lists. Never the original, never a withheld stem. */
+  stems: ReadonlyMap<string, AudioBuffer>;
+  /** Stem kind -> lock rate, or null when the lane is not locked to a rate. */
+  laneRates: ReadonlyMap<string, number | null>;
+  credits: BounceCredits;
+}
+
+export interface BounceDeps {
+  createContext(length: number, sampleRate: number): OfflineContextLike;
+  createBufferVoice(ctx: BaseAudioContext, buffer: AudioBuffer): Voice;
+  createStretchVoice(ctx: BaseAudioContext, channels: Float32Array[], rate: number): Promise<Voice>;
+  renderSlices(ctx: BaseAudioContext, input: RenderSlicesInput): Promise<AudioBuffer[]>;
+  createSynthPart(ctx: BaseAudioContext, destination: AudioNode, deps: SynthPartDeps): SynthPart;
+  createOfflineDrumKit(ctx: BaseAudioContext, destination: AudioNode): OfflineDrumKit;
+  createMasterChain(ctx: BaseAudioContext): MasterChain;
+}
+
+export interface BounceHooks {
+  /** Whole percent 0..100. */
+  onProgress(percent: number): void;
+  signal?: AbortSignal;
+}
+
+export type BounceRefusal = "too-long" | "empty" | "cancelled" | "failed";
+
+export type BounceResult =
+  | { ok: true; wav: Uint8Array; seconds: number; gainDb: number }
+  | { ok: false; reason: BounceRefusal; message: string };
+
+const fail = (reason: BounceRefusal, message: string): BounceResult => ({ ok: false, reason, message });
+
+// ---------------------------------------------------------------------------
+// Planning (no context needed)
+
+interface SectionPlan {
+  atSeconds: number;
+  endSeconds: number;
+  scene: Scene | null;
+}
+
+function liveScene(slot: SceneSlot | undefined): Scene | null {
+  // A scene with only default lanes still plays its stems, so only a missing slot is silent.
+  return slot ?? null;
+}
+
+function scheduleFor(input: BounceInput): BounceSchedule {
+  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo);
+  const index = input.target.sceneIndex;
+  const scene = liveScene(input.scenes[index]);
+  if (scene === null) return { events: [], sections: [], totalSeconds: 0 };
+  const s = scheduleScene(scene, sceneLengthBars(scene), input.tempo);
+  return { ...s, sections: s.sections.map((b) => ({ ...b, sceneIndex: index })) };
+}
+
+/** Kinds that sound in a scene: stems we hold, never "original", under the scene's own solo/mute. */
+function audibleKinds(scene: Scene, stems: ReadonlyMap<string, AudioBuffer>): string[] {
+  const solo: string[] = [];
+  const mute: string[] = [];
+  for (const [kind, lane] of Object.entries(scene.lanes)) {
+    if (lane.solo) solo.push(kind);
+    if (lane.mute) mute.push(kind);
+  }
+  const missing = Object.keys(scene.lanes).filter((k) => !stems.has(k));
+  const mix: Mix = effectiveMix({ solo, mute }, missing);
+  return [...stems.keys()].filter((k) => k !== "original" && isAudible(mix, k));
+}
+
+function planSections(schedule: BounceSchedule, input: BounceInput): SectionPlan[] {
+  return schedule.sections.map((b, i) => ({
+    atSeconds: b.atSeconds,
+    endSeconds: schedule.sections[i + 1]?.atSeconds ?? schedule.totalSeconds,
+    scene: liveScene(input.scenes[b.sceneIndex]),
+  }));
+}
+
+function hasAudibleContent(schedule: BounceSchedule, plans: readonly SectionPlan[], input: BounceInput): boolean {
+  if (schedule.events.length > 0) return true;
+  return plans.some((p) => p.scene !== null && audibleKinds(p.scene, input.stems).length > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+
+interface PhraseMaterial {
+  window: AudioBuffer | null;
+  pads: AudioBuffer[];
+}
+
+function phraseKey(p: PhraseSelection & { kind: string }): string {
+  return `${p.kind}|${p.start}|${p.end}`;
+}
+
+function sectionIndexAt(plans: readonly SectionPlan[], at: number): number {
+  let found = 0;
+  plans.forEach((p, i) => {
+    if (p.atSeconds <= at + 1e-9) found = i;
+  });
+  return found;
+}
+
+async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, schedule: BounceSchedule, plans: SectionPlan[]): Promise<BounceResult> {
+  const seconds = schedule.totalSeconds;
+  const ctx = deps.createContext(Math.ceil(seconds * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE);
+  const master = deps.createMasterChain(ctx);
+  master.output.connect(ctx.destination);
+  const dest = master.input;
+
+  // Phrase material, once per distinct phrase.
+  const material = new Map<string, Promise<PhraseMaterial>>();
+  const materialFor = (scene: Scene): Promise<PhraseMaterial> => {
+    const phrase = scene.phrase;
+    if (phrase === null) return Promise.resolve({ window: null, pads: [] });
+    const key = phraseKey(phrase);
+    let m = material.get(key);
+    if (m === undefined) {
+      m = (async (): Promise<PhraseMaterial> => {
+        const stem = input.stems.get(phrase.kind);
+        if (stem === undefined || phrase.kind === "original") return { window: null, pads: [] };
+        const channels: Float32Array[] = [];
+        for (let c = 0; c < stem.numberOfChannels; c++) channels.push(stem.getChannelData(c));
+        const locked = scene.lanes[phrase.kind]?.locked === true;
+        const lane = input.laneRates.get(phrase.kind);
+        const rate = locked && lane !== null && lane !== undefined && Number.isFinite(lane) && lane > 0 ? lane : 1;
+        const pads = await deps.renderSlices(ctx, {
+          channels,
+          sampleRate: stem.sampleRate,
+          slices: sliceSelection({ start: phrase.start, end: phrase.end }),
+          phraseStart: phrase.start,
+          phraseEnd: phrase.end,
+          rate,
+        });
+        const from = Math.max(0, Math.round(phrase.start * stem.sampleRate));
+        const to = Math.max(from + 1, Math.round(phrase.end * stem.sampleRate));
+        const window = ctx.createBuffer(channels.length, to - from, stem.sampleRate);
+        channels.forEach((ch, c) => window.copyToChannel(ch.slice(from, to) as Float32Array<ArrayBuffer>, c));
+        return { window, pads };
+      })();
+      material.set(key, m);
+    }
+    return m;
+  };
+
+  const kit = deps.createOfflineDrumKit(ctx, dest);
+  const sectionMaterial: PhraseMaterial[] = [];
+  const sectionParts: (SynthPart | null)[][] = [];
+
+  for (const plan of plans) {
+    const scene = plan.scene;
+    if (scene === null) {
+      sectionMaterial.push({ window: null, pads: [] });
+      sectionParts.push([]);
+      continue;
+    }
+    const mat = await materialFor(scene);
+    sectionMaterial.push(mat);
+
+    // Stem lanes.
+    for (const kind of audibleKinds(scene, input.stems)) {
+      const buffer = input.stems.get(kind);
+      if (buffer === undefined) continue;
+      const phrase = scene.phrase;
+      const start = phrase === null ? 0 : phrase.start;
+      const end = phrase === null ? buffer.duration : phrase.end;
+      const rateWanted = input.laneRates.get(kind);
+      const locked = scene.lanes[kind]?.locked === true;
+      let voice: Voice;
+      let rate = 1;
+      if (locked && rateWanted !== null && rateWanted !== undefined && Number.isFinite(rateWanted) && rateWanted > 0 && !isUnitRate(rateWanted)) {
+        const r = await stretchOrBuffer(deps, ctx, buffer, rateWanted);
+        voice = r.voice;
+        rate = r.kind === "stretch" ? rateWanted : 1;
+      } else {
+        voice = deps.createBufferVoice(ctx, buffer);
+      }
+      const lane = ctx.createGain();
+      voice.connect(lane);
+      lane.connect(dest);
+      const windowLen = (end - start) / rate;
+      const count = windowLen > 0 ? Math.ceil((plan.endSeconds - plan.atSeconds) / windowLen - 1e-9) : 1;
+      for (let k = 0; k < Math.max(1, count); k++) {
+        voice.start(plan.atSeconds + k * windowLen, start);
+      }
+      const fadeFrom = Math.max(plan.atSeconds, plan.endSeconds - LANE_FADE);
+      lane.gain.setValueAtTime(1, fadeFrom);
+      lane.gain.linearRampToValueAtTime(0, plan.endSeconds);
+      voice.stop(plan.endSeconds);
+    }
+
+    // Synth parts.
+    const parts: (SynthPart | null)[] = [];
+    scene.parts.forEach((part) => {
+      const synth = deps.createSynthPart(ctx, dest, {
+        getPatch: () => input.resolvePatch(part.patchId),
+        key: () => input.key,
+        getSource: (code) => (code === 0 ? mat.window : (mat.pads[code - 1] ?? null)),
+      });
+      synth.setVolume(part.mute ? 0 : part.volume / 100);
+      parts.push(synth);
+    });
+    sectionParts.push(parts);
+  }
+
+  // Events.
+  const playPad = (buf: AudioBuffer, at: number): void => {
+    const fade = Math.min(BOUNCE_PAD_FADE, buf.duration / 2);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(1, at + fade);
+    g.gain.setValueAtTime(1, Math.max(at + fade, at + buf.duration - fade));
+    g.gain.linearRampToValueAtTime(0, at + buf.duration);
+    src.connect(g);
+    g.connect(dest);
+    src.start(at);
+  };
+
+  for (const ev of schedule.events as ScheduledEvent[]) {
+    const si = sectionIndexAt(plans, ev.atSeconds);
+    if (ev.kind === "drum") {
+      kit.hit(ev.voice as DrumVoice, ev.atSeconds);
+    } else if (ev.kind === "pad") {
+      const buf = sectionMaterial[si]?.pads[ev.padIndex];
+      if (buf !== undefined) playPad(buf, ev.atSeconds);
+    } else {
+      const synth = sectionParts[si]?.[ev.partIndex];
+      if (synth !== undefined && synth !== null) {
+        synth.noteOn(ev.pitch, ev.velocity, ev.atSeconds);
+        synth.noteOff(ev.pitch, ev.atSeconds + ev.durationSeconds);
+      }
+    }
+  }
+  plans.forEach((p, i) => {
+    for (const s of sectionParts[i] ?? []) s?.releaseAll(p.endSeconds);
+  });
+
+  // Progress and cancel: suspend every whole second of render time.
+  let cancelNow: () => void = () => undefined;
+  const cancelled = new Promise<"cancelled">((resolve) => {
+    cancelNow = () => resolve("cancelled");
+  });
+  const signal = hooks.signal;
+  if (signal !== undefined) signal.addEventListener("abort", () => cancelNow(), { once: true });
+
+  hooks.onProgress(0);
+  let last = 0;
+  for (let t = 1; t < Math.floor(seconds - 1e-9) + 1 && t < seconds; t++) {
+    void ctx.suspend(t).then(() => {
+      if (signal?.aborted === true) {
+        cancelNow();
+      } else {
+        const pct = Math.min(99, Math.floor((t / seconds) * 100));
+        if (pct > last) {
+          last = pct;
+          hooks.onProgress(pct);
+        }
+      }
+      return ctx.resume();
+    }).catch(() => undefined);
+  }
+
+  const rendering = ctx.startRendering();
+  rendering.catch(() => undefined);
+  const outcome = await Promise.race([rendering, cancelled]);
+  if (outcome === "cancelled" || signal?.aborted === true) {
+    return fail("cancelled", "Bounce cancelled. Nothing was saved.");
+  }
+  const samples = outcome.getChannelData(0);
+  const guarded = peakGuard(samples, -1);
+  const c = input.credits;
+  const url = c.archiveCredit.url;
+  const comment =
+    "Transfer: " + c.archiveCredit.text + (url ? " " + url : "") +
+    (c.players.length > 0 ? ". Players: " + c.players.join(", ") : "");
+  const wav = writeWav(guarded.samples, BOUNCE_SAMPLE_RATE, {
+    INAM: c.title,
+    IART: c.artist,
+    ICRD: c.date,
+    ICMT: comment,
+  });
+  hooks.onProgress(100);
+  return { ok: true, wav, seconds, gainDb: guarded.gainDb };
+}
+
+export async function bounce(input: BounceInput, deps: BounceDeps, hooks: BounceHooks): Promise<BounceResult> {
+  try {
+    if (hooks.signal?.aborted === true) return fail("cancelled", "Bounce cancelled. Nothing was saved.");
+    const schedule = scheduleFor(input);
+    const plans = planSections(schedule, input);
+    const limit = bounceLimit(schedule.totalSeconds);
+    if (!limit.ok) return fail("too-long", limit.message ?? "This bounce is too long.");
+    if (schedule.sections.length === 0 || schedule.totalSeconds <= 0 || !hasAudibleContent(schedule, plans, input)) {
+      return fail("empty", "There is nothing to bounce yet. Add sound to the scene or song first.");
+    }
+    return await render(input, deps, hooks, schedule, plans);
+  } catch {
+    return fail("failed", "The bounce failed. Nothing was saved, and your project is unchanged.");
+  }
+}

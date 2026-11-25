@@ -142,6 +142,8 @@ function parseStem(x: unknown): StemInfo {
   if (beats !== undefined) stem.beats = parseBeats(beats);
   const loops = x["loopPoints"];
   if (loops !== undefined) stem.loopPoints = parseLoopPoints(loops);
+  const key = x["musicalKey"];
+  if (key !== undefined) stem.musicalKey = parseMusicalKey(key);
   return stem;
 }
 
@@ -153,6 +155,16 @@ function parseBeats(v: unknown): number[] {
     prev = b;
   }
   return v as number[];
+}
+
+const MUSICAL_KEY = /^(?:C|C#|D|D#|E|F|F#|G|G#|A|A#|B) (?:major|minor) ([+-]\d{1,2})c$/;
+
+function parseMusicalKey(v: unknown): string {
+  if (typeof v !== "string") return shape("stem.musicalKey is not a string");
+  const m = MUSICAL_KEY.exec(v);
+  const cents = m?.[1] === undefined ? NaN : Number(m[1]);
+  if (!(cents >= -50 && cents <= 50)) return shape("stem.musicalKey is not a valid key");
+  return v;
 }
 
 function parseLoopPoints(v: unknown): LoopPoint[] {

@@ -1,0 +1,132 @@
+/* The pad-step row: 16 steps on the cream roll, a filled step shows its pad's key letter.
+   Tokens only. Two rows of 8 below 1024 px, one row of 16 above; every cell is at least 44 x 44. */
+
+.psr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.psr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.psr-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  background: transparent;
+  color: var(--parchment);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.psr-btn[aria-pressed="true"] {
+  background: var(--oxblood);
+  border-color: var(--oxblood-text);
+  color: var(--parchment);
+}
+
+.psr-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.psr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.psr-roll {
+  padding: var(--space-1);
+  border-radius: 10px;
+  background-color: var(--roll-paper);
+  background-image: var(--tx-roll);
+  box-shadow: var(--shadow-roll);
+  color: var(--roll-ink);
+}
+
+.psr-cells {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(44px, 1fr));
+  grid-auto-rows: 44px;
+}
+
+.psr-cell {
+  width: 100%;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--roll-ink);
+  border: 0;
+  border-top: 1px solid var(--roll-rule);
+  border-left: 1px solid var(--roll-rule-soft);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* Beats of four: a stronger rule before steps 1, 5, 9 and 13. */
+.psr-cell:nth-child(4n + 1) {
+  border-left: 2px solid var(--roll-rule-beat);
+}
+
+.psr-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 62%;
+  height: 24px;
+  border-radius: 12px;
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--roll-ink);
+  box-shadow: var(--roll-hole-off);
+}
+
+.psr-cell[data-on="true"] .psr-key {
+  background: var(--roll-hole);
+  color: var(--amber);
+  box-shadow: var(--roll-hole-lit);
+}
+
+.psr-cell[data-playing="true"] {
+  background: var(--roll-playhead);
+}
+
+.psr-cell:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--roll-ink);
+  outline-offset: -3px;
+}
+
+.psr-help {
+  margin: 0;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+@media (min-width: 1024px) {
+  .psr-cells {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+
+  .psr-cell {
+    min-width: 0;
+  }
+}

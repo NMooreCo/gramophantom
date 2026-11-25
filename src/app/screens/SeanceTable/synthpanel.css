@@ -1,0 +1,109 @@
+/* The synth panel. Tokens only. Every control is at least 44 x 44 px. The accent is the engine's
+   glow token, always paired with the engine's name in text. */
+
+.sp {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.sp-bar,
+.sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.sp-note {
+  margin: 0;
+  color: var(--parchment-2);
+}
+
+.sp-part {
+  --sp-accent: var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--sp-accent);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
+}
+
+.sp-engine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--parchment);
+}
+
+.sp-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--pill);
+  background: var(--sp-accent);
+}
+
+.sp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--parchment-2);
+}
+
+.sp-input {
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-body);
+}
+
+.sp-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.sp-btn:hover {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.sp-btn[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--amber-ink);
+}
+
+.sp-btn:focus-visible,
+.sp-input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}

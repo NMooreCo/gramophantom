@@ -1,0 +1,201 @@
+/* The Dance_Card. Tokens only. Controls are at least 44 x 44 px. No sideways scroll at 360 px. */
+
+.dc {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.dc-bar,
+.dc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dc-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-1);
+  cursor: grab;
+}
+
+.dc-row[data-playing="true"] {
+  border-color: var(--amber);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 2px var(--amber-halo);
+}
+
+.dc-row[data-dragover="true"] {
+  border-style: dashed;
+  border-color: var(--amber-hi);
+}
+
+.dc-pos {
+  font-family: var(--font-mono);
+  color: var(--parchment-3);
+  min-width: 24px;
+}
+
+.dc-scene {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dc-letter {
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.dc-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dc-mark {
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+  border: 1px dashed var(--withheld-edge);
+  border-radius: var(--radius-1);
+  padding: 0 var(--space-1);
+}
+
+.dc-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dc-label {
+  color: var(--parchment-2);
+  font-size: var(--text-small);
+  max-width: 128px;
+}
+
+.dc-input {
+  width: 64px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  text-align: right;
+}
+
+.dc-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.dc-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.dc-btn[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--surface-3);
+  color: var(--amber-hi);
+}
+
+.dc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dc-btn:focus-visible,
+.dc-input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.dc-track {
+  position: relative;
+  flex: 1 0 100%;
+  height: 8px;
+  border-radius: var(--pill);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+
+.dc-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--amber-hi);
+  transition: width var(--dur-playhead) linear;
+}
+
+.dc-note {
+  margin: 0;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+.dc-warn {
+  color: var(--oxblood-text);
+}
+
+@keyframes dc-fade {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-playhead {
+    transition: none;
+  }
+
+  .dc-row[data-playing="true"] {
+    animation: dc-fade var(--dur-fade) ease-out 1;
+  }
+}

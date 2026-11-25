@@ -1,0 +1,128 @@
+// Pure "what plays when" for a bounce: every event's absolute time in seconds. No I/O, no clock, no Web Audio.
+// The live player (engine/synthPlayer.ts) and the bounce share notesAtStep, so both pick the same notes.
+import { STEPS, stepSeconds, voicesAt } from "./grid.js";
+import type { DrumVoice } from "./grid.js";
+import { STEPS_PER_BAR, rollSteps } from "./rollNotes.js";
+import type { RollNote, SynthPart } from "./rollNotes.js";
+import { isEmptyScene, sceneLengthBars } from "./sceneModel.js";
+import type { Scene, SceneSlot } from "./sceneModel.js";
+import type { Song } from "./songTimeline.js";
+
+export interface StartedNote {
+  partIndex: number;
+  note: RollNote;
+}
+
+/** The Scene's length in steps: the longest part in bars, at least 1 bar (same rule as sceneLengthBars). */
+export function sceneSteps(parts: readonly SynthPart[]): number {
+  const bars = parts.reduce((max, p) => Math.max(max, p.bars), 1);
+  return bars * STEPS_PER_BAR;
+}
+
+/**
+ * Notes that start at this step of the Scene, from every unmuted part. A part's roll repeats to fill
+ * the Scene, so a note fires when its step equals (counter mod the part's length in steps).
+ */
+export function notesAtStep(parts: readonly SynthPart[], counter: number): StartedNote[] {
+  const out: StartedNote[] = [];
+  const c = Number.isInteger(counter) && counter >= 0 ? counter : 0;
+  parts.forEach((part, partIndex) => {
+    if (part.mute) return;
+    const local = c % rollSteps(part.bars);
+    for (const note of part.notes) {
+      if (note.step === local) out.push({ partIndex, note });
+    }
+  });
+  return out;
+}
+
+export type ScheduledEvent =
+  | {
+      atSeconds: number;
+      kind: "synth";
+      partIndex: number;
+      pitch: number;
+      velocity: number;
+      durationSeconds: number;
+    }
+  | { atSeconds: number; kind: "pad"; padIndex: number }
+  | { atSeconds: number; kind: "drum"; voice: DrumVoice };
+
+export interface SectionBoundary {
+  atSeconds: number;
+  sectionIndex: number;
+  sceneIndex: number;
+}
+
+export interface BounceSchedule {
+  events: ScheduledEvent[];
+  sections: SectionBoundary[];
+  totalSeconds: number;
+}
+
+function emptySchedule(): BounceSchedule {
+  return { events: [], sections: [], totalSeconds: 0 };
+}
+
+/** Events of one Section starting at `startStep` on the song's step clock; `bars` bars long. */
+function sectionEvents(scene: Scene | null, bars: number, startStep: number, secs: number): ScheduledEvent[] {
+  if (scene === null || isEmptyScene(scene)) return [];
+  const out: ScheduledEvent[] = [];
+  const total = bars * STEPS;
+  const sceneLen = sceneLengthBars(scene) * STEPS;
+  const sectionEnd = (startStep + total) * secs;
+  for (let g = 0; g < total; g++) {
+    const at = (startStep + g) * secs;
+    for (const { partIndex, note } of notesAtStep(scene.parts, g % sceneLen)) {
+      out.push({
+        atSeconds: at,
+        kind: "synth",
+        partIndex,
+        pitch: note.pitch,
+        velocity: note.velocity,
+        durationSeconds: Math.max(0, Math.min(note.length * secs, sectionEnd - at)),
+      });
+    }
+    const pad = scene.padSteps[g % STEPS];
+    if (scene.phrase !== null && typeof pad === "number") {
+      out.push({ atSeconds: at, kind: "pad", padIndex: pad - 1 });
+    }
+    for (const voice of voicesAt(scene.pattern, g % STEPS)) {
+      out.push({ atSeconds: at, kind: "drum", voice });
+    }
+  }
+  return out;
+}
+
+function validTempo(tempo: number): boolean {
+  return Number.isFinite(tempo) && tempo > 0;
+}
+
+/** One Scene played for `bars` bars from time 0. */
+export function scheduleScene(scene: Scene, bars: number, tempo: number): BounceSchedule {
+  if (!validTempo(tempo) || !Number.isInteger(bars) || bars < 1) return emptySchedule();
+  const secs = stepSeconds(tempo);
+  const events = sectionEvents(scene, bars, 0, secs);
+  events.sort((a, b) => a.atSeconds - b.atSeconds);
+  return {
+    events,
+    sections: [{ atSeconds: 0, sectionIndex: 0, sceneIndex: 0 }],
+    totalSeconds: bars * STEPS * secs,
+  };
+}
+
+/** A whole Song: each Section restarts its Scene's step counter at 0. */
+export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: number): BounceSchedule {
+  if (!validTempo(tempo)) return emptySchedule();
+  const secs = stepSeconds(tempo);
+  const events: ScheduledEvent[] = [];
+  const sections: SectionBoundary[] = [];
+  let cursor = 0;
+  song.forEach((section, sectionIndex) => {
+    sections.push({ atSeconds: cursor * secs, sectionIndex, sceneIndex: section.sceneIndex });
+    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs));
+    cursor += section.bars * STEPS;
+  });
+  events.sort((a, b) => a.atSeconds - b.atSeconds);
+  return { events, sections, totalSeconds: cursor * secs };
+}

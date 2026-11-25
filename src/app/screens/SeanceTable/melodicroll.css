@@ -1,0 +1,204 @@
+/* The melodic roll: cream paper, punched holes, beats of four steps with a stronger rule, and an
+   amber playing column. Tokens only. Cells are 44 x 44 px. The grid scrolls sideways inside
+   .mr-scroll, so the page never scrolls sideways at 360 px. */
+
+.mr {
+  --mr-label-w: 56px;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.mr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.mr-range {
+  min-width: 96px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--parchment-2);
+}
+
+.mr-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.mr-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.mr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mr-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mr-input {
+  width: 96px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-body);
+}
+
+.mr-input:disabled {
+  opacity: 0.55;
+}
+
+.mr-btn:focus-visible,
+.mr-input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.mr-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1);
+  border-radius: 10px;
+  background-color: var(--roll-paper);
+  background-image: var(--tx-roll);
+  box-shadow: var(--shadow-roll);
+  color: var(--roll-ink);
+}
+
+.mr-grid {
+  display: grid;
+  grid-auto-rows: 44px;
+  width: max-content;
+}
+
+.mr-corner,
+.mr-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: var(--roll-paper);
+}
+
+.mr-num {
+  height: 24px;
+  line-height: 24px;
+  padding-left: 4px;
+  color: var(--roll-number);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.mr-corner,
+.mr-num {
+  align-self: start;
+}
+
+.mr-grid > .mr-corner,
+.mr-grid > .mr-num {
+  height: 24px;
+}
+
+.mr-num[data-beat="true"] {
+  border-left: 2px solid var(--roll-rule-beat);
+}
+
+.mr-label {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--roll-rule);
+  color: var(--roll-ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-small);
+}
+
+.mr-cell {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--roll-ink);
+  border: 0;
+  border-top: 1px solid var(--roll-rule);
+  border-left: 1px solid var(--roll-rule-soft);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* The first step of each beat carries the stronger rule: the roll is read in beats of four. */
+.mr-cell[data-beat="true"] {
+  border-left: 2px solid var(--roll-rule-beat);
+}
+
+.mr-hole {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62%;
+  height: 18px;
+  border-radius: 9px;
+  box-shadow: var(--roll-hole-off);
+  color: var(--roll-number);
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+.mr-cell[data-on="true"] .mr-hole {
+  background: var(--roll-hole);
+  box-shadow: var(--roll-hole-lit);
+  color: var(--roll-paper);
+}
+
+/* A note that carries on past its first step: a thin bar through the cell. */
+.mr-cell[data-held="true"] .mr-hole {
+  box-shadow: none;
+  height: 4px;
+  background: var(--roll-hole);
+}
+
+.mr-cell[data-playing="true"] {
+  background: var(--roll-playhead);
+}
+
+.mr-cell:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--roll-ink);
+  outline-offset: -3px;
+}

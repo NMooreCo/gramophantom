@@ -431,6 +431,11 @@
   flex: 1.5 1 640px;
 }
 
+.st-synths-card,
+.st-dance-card {
+  flex: 1 1 100%;
+}
+
 .st-roll-head {
   display: flex;
   flex-wrap: wrap;
@@ -670,7 +675,17 @@
   }
 
   .st-desk[data-tab="pads"] .st-grid-card,
-  .st-desk[data-tab="roll"] .st-pads-card {
+  .st-desk[data-tab="roll"] .st-pads-card,
+  .st-desk[data-tab="pads"] .st-synths-card,
+  .st-desk[data-tab="roll"] .st-synths-card,
+  .st-desk[data-tab="synths"] .st-pads-card,
+  .st-desk[data-tab="synths"] .st-grid-card,
+  .st-desk[data-tab="pads"] .st-dance-card,
+  .st-desk[data-tab="roll"] .st-dance-card,
+  .st-desk[data-tab="synths"] .st-dance-card,
+  .st-desk[data-tab="dance"] .st-pads-card,
+  .st-desk[data-tab="dance"] .st-grid-card,
+  .st-desk[data-tab="dance"] .st-synths-card {
     display: none;
   }
 

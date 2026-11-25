@@ -7,9 +7,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { emptyPattern } from "../../audio/grid.js";
 import type { Pattern } from "../../audio/grid.js";
+import type { PadStepRow } from "../../audio/padStepRow.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
 import type { PadResult, PhraseRequest, PhraseResult, TableEngine, TableState } from "../../engine/tableCore.js";
+import type { RecordKey } from "../../audio/recordKey.js";
+import type { Patch } from "../../audio/patchSchema.js";
+import type { SynthPart } from "../../audio/rollNotes.js";
+import type { NoteResult } from "../../engine/synthVoices.js";
+import type { SceneTable } from "../../engine/sceneApplier.js";
 import { INITIAL_MIX } from "../../lib/seance.js";
 import type { Mix, Track } from "../../lib/seance.js";
 
@@ -44,6 +50,8 @@ export interface UseTable {
   unlockTrack(kind: string): Promise<void>;
   setMix(mix: Mix): void;
   setPattern(pattern: Pattern): void;
+  /** Sets the engine's Pad_Step_Row. */
+  setPadSteps(row: PadStepRow): void;
   playPad(index: number): PadResult;
   /** Seconds into the anchor lane: live while playing, else where it stopped. 0 before the engine exists. */
   position(): number;
@@ -54,6 +62,18 @@ export interface UseTable {
   beatPosition(): number;
   setPhrase(phrase: PhraseRequest | null): Promise<PhraseResult>;
   getBuffers(): ReadonlyMap<string, AudioBuffer>;
+  /** The record's key (or null). Does nothing until the engine exists. */
+  setRecordKey(key: RecordKey | null): void;
+  /** Sets the engine's synth parts at once. Does nothing until the engine exists. */
+  setSynthParts(parts: readonly SynthPart[], resolvePatch: (patchId: string) => Patch | null): void;
+  /** Restarts the synth Sequence's step counter. Does nothing until the engine exists. */
+  resetSynthSequence(): void;
+  /** Plays a live note on a part (the part's index as a string). Answers engine-unavailable until the engine exists. */
+  playSynthNote(partId: string, note: number, velocity: number, time?: number): NoteResult;
+  releaseSynthNote(partId: string, note: number, time?: number): void;
+  releaseAllSynth(): void;
+  /** The engine slice a Scene applier needs. Stable; every call does nothing until the engine exists. */
+  sceneTable: SceneTable;
 }
 
 const NO_BUFFERS: ReadonlyMap<string, AudioBuffer> = new Map();
@@ -132,6 +152,7 @@ export function useTable(input: UseTableInput): UseTable {
       padsBusy: false,
       loop: false,
       masterVolume: 1,
+      audioError: null,
     }),
     [tracks],
   );
@@ -145,6 +166,24 @@ export function useTable(input: UseTableInput): UseTable {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  const idleRef = useRef(idleState);
+  idleRef.current = idleState;
+  const sceneTable = useMemo<SceneTable>(
+    () => ({
+      getState: () => engineRef.current?.getState() ?? idleRef.current,
+      onNextBoundary: (cb) => engineRef.current?.onNextBoundary(cb) ?? noopUnsubscribe,
+      setMix: (mix, at) => engineRef.current?.setMix(mix, at),
+      lockTrack: (kind) => engineRef.current?.lockTrack(kind) ?? Promise.resolve(),
+      unlockTrack: (kind) => engineRef.current?.unlockTrack(kind) ?? Promise.resolve(),
+      setPhrase: (phrase) => engineRef.current?.setPhrase(phrase) ?? Promise.resolve("no-track"),
+      setPattern: (pattern, at) => engineRef.current?.setPattern(pattern, at),
+      setPadSteps: (row, at) => engineRef.current?.setPadSteps(row, at),
+      resetSynthSequence: (at) => engineRef.current?.resetSynthSequence(at),
+      setSynthParts: (parts, resolve, at) => engineRef.current?.setSynthParts(parts, resolve, at),
+    }),
+    [],
+  );
+
   const actions = useMemo(
     () => ({
       prime: () => engineRef.current?.prime(),
@@ -157,6 +196,7 @@ export function useTable(input: UseTableInput): UseTable {
       unlockTrack: (kind: string) => engineRef.current?.unlockTrack(kind) ?? Promise.resolve(),
       setMix: (mix: Mix) => engineRef.current?.setMix(mix),
       setPattern: (p: Pattern) => engineRef.current?.setPattern(p),
+      setPadSteps: (row: PadStepRow) => engineRef.current?.setPadSteps(row),
       playPad: (index: number): PadResult => engineRef.current?.playPad(index) ?? { ok: false, reason: "unavailable" },
       position: (): number => engineRef.current?.position() ?? 0,
       seek: (seconds: number) => engineRef.current?.seek(seconds),
@@ -165,6 +205,18 @@ export function useTable(input: UseTableInput): UseTable {
       setPhrase: (phrase: PhraseRequest | null): Promise<PhraseResult> =>
         engineRef.current?.setPhrase(phrase) ?? Promise.resolve("no-track"),
       getBuffers: (): ReadonlyMap<string, AudioBuffer> => engineRef.current?.getBuffers() ?? NO_BUFFERS,
+      setRecordKey: (key: RecordKey | null) => engineRef.current?.setRecordKey(key),
+      setSynthParts: (parts: readonly SynthPart[], resolvePatch: (patchId: string) => Patch | null) =>
+        engineRef.current?.setSynthParts(parts, resolvePatch),
+      resetSynthSequence: () => engineRef.current?.resetSynthSequence(),
+      playSynthNote: (partId: string, note: number, velocity: number, time?: number): NoteResult =>
+        engineRef.current?.playSynthNote(partId, note, velocity, time) ?? {
+          ok: false,
+          reason: "engine-unavailable",
+        },
+      releaseSynthNote: (partId: string, note: number, time?: number) =>
+        engineRef.current?.releaseSynthNote(partId, note, time),
+      releaseAllSynth: () => engineRef.current?.releaseAllSynth(),
     }),
     [],
   );
@@ -176,6 +228,7 @@ export function useTable(input: UseTableInput): UseTable {
     message: status === "failed" ? TABLE_FAILED_MESSAGE : null,
     retry,
     state,
+    sceneTable,
     ...actions,
   };
 }

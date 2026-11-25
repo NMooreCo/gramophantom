@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
@@ -11,11 +11,35 @@ import { recordHash } from "../../lib/route.js";
 import { lanesOf, toggleMute, toggleSolo } from "../../lib/seance.js";
 import type { Track, TrackStatus } from "../../lib/seance.js";
 import { useLoad } from "../../lib/useLoad.js";
+import { parseRecordKey } from "../../audio/recordKey.js";
+import { createLocalStore } from "../../lib/store.js";
+import type { Store } from "../../lib/store.js";
+import { MAX_PITCH, MIN_PITCH } from "../../audio/rollNotes.js";
+import type { SynthPart } from "../../audio/rollNotes.js";
+import { useSynthDesk } from "./useSynthDesk.js";
+import { KeyboardPlay } from "./KeyboardPlay.js";
+import { MelodicRoll } from "./MelodicRoll.js";
+import { PatchBar } from "./PatchBar.js";
+import { SynthPanel } from "./SynthPanel.js";
 import { Lamp } from "./Lamp.js";
+import { SceneStrip } from "./SceneStrip.js";
+import { useProject } from "./useProject.js";
+import { useScenes } from "./useScenes.js";
 import { Lanes } from "./Lanes.js";
 import { LaneSurface } from "./LaneSurface.js";
 import { TRACK_DRAG_TYPE } from "./Lane.js";
 import { Pads } from "./Pads.js";
+import { PadStepRow } from "./PadStepRow.js";
+import { createSongPlayer } from "../../engine/songPlayer.js";
+import type { SongPlayer } from "../../engine/songPlayer.js";
+import { LiveDanceCard } from "./LiveDanceCard.js";
+import { BounceDialog } from "./BounceDialog.js";
+import { bounceOffered, createBounceRun, realBounceRunDeps, targetLabel } from "./bounceRun.js";
+import type { BounceWhat } from "./bounceRun.js";
+import { createRecorder } from "../../engine/recorder.js";
+import type { Recorder } from "../../engine/recorder.js";
+import type { PadStepRow as PadStepRowData } from "../../audio/padStepRow.js";
+import type { PadResult } from "../../engine/tableCore.js";
 import { PhraseReadout } from "./PhraseReadout.js";
 import { PlayheadOverlay } from "./PlayheadOverlay.js";
 import { StepGrid } from "./StepGrid.js";
@@ -30,6 +54,9 @@ import "./seance.css";
 // This component holds no route logic, so the session stays mounted under the export overlay.
 
 export const NOT_ON_TABLE = "That record is not on the table.";
+export const SAVE_FAILED_MESSAGE =
+  "Your work could not be saved in this browser; it is kept while this page is open.";
+export const SET_ASIDE_MESSAGE = "The saved work for this record could not be read, so the table started fresh.";
 export const NO_STEMS_MESSAGE = "This record\u2019s spirits haven\u2019t been separated yet.";
 
 /** What the screen shows before there is a record to put on the table. */
@@ -63,7 +90,12 @@ export function SeanceTable({ id }: { id: string }) {
     view = { kind: "loading" };
   }
   return (
-    <SeanceFrame view={view} backTo={recordHash(id)} onRetry={load} table={(record) => <Table record={record} />} />
+    <SeanceFrame
+      view={view}
+      backTo={recordHash(id)}
+      onRetry={load}
+      table={(record) => <Table key={record.id} record={record} />}
+    />
   );
 }
 
@@ -119,10 +151,12 @@ type TableRecord = Pick<RecordDetail, "title" | "artist" | "year" | "stems"> & {
   id?: string | undefined;
   status?: RecordDetail["status"] | undefined;
   withheld?: RecordDetail["withheld"] | undefined;
+  sleeve?: Pick<RecordDetail["sleeve"], "personnel"> | undefined;
+  archiveCredit?: RecordDetail["archiveCredit"] | undefined;
 };
 
 /** The room itself, with its engine. */
-export function Table({ record }: { record: TableRecord }) {
+export function Table({ record, store }: { record: TableRecord; store?: Store }) {
   const cleared = record.status === "cleared";
   const recordId = record.id;
 
@@ -141,6 +175,77 @@ export function Table({ record }: { record: TableRecord }) {
   const table = useTable({ cleared, tracks: engineTracks });
   const { state, status } = table;
   const phrase = usePhrase(table, engineTracks);
+
+  // Scenes and the saved Project. A record with no id is never saved.
+  const projectStore = useMemo(() => store ?? createLocalStore(recordId === undefined ? null : undefined), [store, recordId]);
+  const project = useProject({ recordId: recordId ?? "", store: projectStore });
+  const laneKinds = useMemo(() => lanes.map((l) => l.kind), [lanes]);
+  const withheldKinds = useMemo(() => lanes.filter((l) => l.type === "withheld").map((l) => l.kind), [lanes]);
+  const songPlayerRef = useRef<SongPlayer | null>(null);
+  const scenes = useScenes({
+    table,
+    phrase,
+    project,
+    laneKinds,
+    withheldKinds,
+    // While a Song plays, a tab is a live override until the next Section boundary.
+    songOverride: (index) => {
+      const player = songPlayerRef.current;
+      if (player === null || !player.getState().playing) return false;
+      player.overrideScene(index);
+      return true;
+    },
+  });
+
+  // The song player is made once. It reads the Song and the Scenes through refs, and applies Scenes through useScenes.
+  const songLive = useRef({ song: project.song, scenes: project.scenes, applyNow: scenes.applyNow, table });
+  songLive.current = { song: project.song, scenes: project.scenes, applyNow: scenes.applyNow, table };
+  if (songPlayerRef.current === null) {
+    songPlayerRef.current = createSongPlayer({
+      table: {
+        play: () => songLive.current.table.play(),
+        stop: () => songLive.current.table.stop(),
+        seek: (seconds) => songLive.current.table.seek(seconds),
+        setLoop: (on) => songLive.current.table.setLoop(on),
+        getState: () => songLive.current.table.sceneTable.getState(),
+        onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
+      },
+      applyNow: (scene, index, atTime) => songLive.current.applyNow(scene, index, atTime),
+      getSong: () => songLive.current.song,
+      getScenes: () => songLive.current.scenes,
+      announce: say,
+    });
+  }
+  const songPlayer = songPlayerRef.current;
+  const songState = useSyncExternalStore(songPlayer.subscribe, songPlayer.getState, songPlayer.getState);
+  // True while a song start is in flight, so the stop it makes on the way is not read as the user's stop.
+  const songStarting = useRef(false);
+  const startSong = (from?: number): void => {
+    songStarting.current = true;
+    void songPlayer.playSong(from).finally(() => {
+      songStarting.current = false;
+    });
+  };
+  useEffect(() => () => songPlayer.stopSong(), [songPlayer]);
+
+  // The record's key tunes the synths.
+  const musicalKey = (record.stems ?? []).find((s) => s.musicalKey !== undefined)?.musicalKey;
+  const recordKey = useMemo(() => (musicalKey === undefined ? null : parseRecordKey(musicalKey)), [musicalKey]);
+  const setRecordKey = table.setRecordKey;
+  useEffect(() => {
+    if (table.status === "ready") setRecordKey(recordKey);
+  }, [table.status, recordKey, setRecordKey]);
+
+  // Synth parts live in the selected Scene; the selected part and each part's octave window are local UI state.
+  const [selectedPart, setSelectedPart] = useState(0);
+  const [octaves, setOctaves] = useState<Record<number, number>>({});
+  const parts = scenes.parts;
+  const partIndex = Math.min(Math.max(selectedPart, 0), Math.max(parts.length - 1, 0));
+  const currentPart: SynthPart | undefined = parts[partIndex];
+  const currentEntry = currentPart === undefined ? undefined : project.library.find((e) => e.id === currentPart.patchId);
+  const defaultOctave = 60 + (recordKey === null ? 0 : recordKey.tonic);
+  const octaveBase = Math.min(Math.max(octaves[partIndex] ?? defaultOctave, MIN_PITCH), MAX_PITCH - 12);
+  const desk = useSynthDesk({ scenes, project, hasKey: recordKey !== null, partIndex, setSelectedPart });
 
   // The first pointer or key event primes the audio context (it must happen inside a gesture).
   // It is retried until the engine exists, then not again.
@@ -163,7 +268,45 @@ export function Table({ record }: { record: TableRecord }) {
   const [volumes, setVolumes] = useState<Record<string, number>>({});
   const [over, setOver] = useState(false);
   // Phones show one of the two instruments at a time; wider screens show both.
-  const [deskTab, setDeskTab] = useState<"pads" | "roll">("pads");
+  const [deskTab, setDeskTab] = useState<"pads" | "roll" | "synths" | "dance">("pads");
+
+  // Bounce: offered only for a cleared record with at least one WAV stem in the Export_Offer.
+  const canBounce = hasStems && bounceOffered(record);
+  const [bouncing, setBouncing] = useState<BounceWhat | null>(null);
+  const bounceLive = useRef({ project, state, recordKey });
+  bounceLive.current = { project, state, recordKey };
+  const bounceRun = useMemo(
+    () =>
+      bouncing === null
+        ? null
+        : createBounceRun(
+            record,
+            bouncing,
+            () => {
+              const l = bounceLive.current;
+              const laneRates = new Map<string, number | null>();
+              for (const t of l.state.tracks) laneRates.set(t.kind, t.locked && t.lock !== null ? t.lock.rate : null);
+              return {
+                scenes: l.project.scenes,
+                song: l.project.song,
+                tempo: l.state.tempo,
+                key: l.recordKey,
+                resolvePatch: l.project.resolvePatch,
+                laneRates,
+              };
+            },
+            realBounceRunDeps(),
+          ),
+    // The record's fields are stable for this table; a new target makes a new run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bouncing],
+  );
+  const closeBounce = useCallback(() => setBouncing(null), []);
+
+  // The table stopped while the Song thought it was playing: the Song stops too.
+  useEffect(() => {
+    if (!state.playing && !songStarting.current && songPlayer.getState().playing) songPlayer.stopSong();
+  }, [state.playing, songPlayer]);
 
   const statuses: Record<string, TrackStatus> = {};
   const locks: Record<string, (typeof state.tracks)[number]["lock"]> = {};
@@ -224,6 +367,60 @@ export function Table({ record }: { record: TableRecord }) {
 
   const ready = status === "ready";
 
+  // The recorder is not React state: it is made once, and a counter re-renders after each action.
+  const [, setRecorderTick] = useState(0);
+  const bump = (): void => setRecorderTick((n) => n + 1);
+  const rowRef = useRef<PadStepRowData>(scenes.padSteps);
+  rowRef.current = scenes.padSteps;
+  const live = useRef({ playing: state.playing, setPadSteps: scenes.setPadSteps, beatPosition: table.beatPosition });
+  live.current = { playing: state.playing, setPadSteps: scenes.setPadSteps, beatPosition: table.beatPosition };
+  const recorderRef = useRef<Recorder | null>(null);
+  if (recorderRef.current === null) {
+    recorderRef.current = createRecorder({
+      getState: () => ({ playing: live.current.playing }),
+      beatPosition: () => live.current.beatPosition(),
+      getRow: () => rowRef.current,
+      setRow: (row) => {
+        rowRef.current = row;
+        live.current.setPadSteps(row);
+      },
+      announce: say,
+    });
+  }
+  const recorder = recorderRef.current;
+
+  // Stopping the table closes the take and turns recording off.
+  useEffect(() => {
+    if (!state.playing) {
+      recorder.onStop();
+      bump();
+    }
+  }, [state.playing, recorder]);
+
+  const onRecord = (): void => {
+    if (recorder.armed()) recorder.disarm();
+    else recorder.arm();
+    bump();
+  };
+  const onUndoTake = (): void => {
+    recorder.undoTake();
+    bump();
+  };
+  const onPadPlay = (i: number): PadResult => {
+    const result = table.playPad(i);
+    if (recorder.armed()) {
+      recorder.hit(i);
+      bump();
+    }
+    return result;
+  };
+  const onSetPadStep = (step: number, pad: number | null): void => {
+    const next = [...rowRef.current];
+    next[step] = pad;
+    rowRef.current = next;
+    scenes.setPadSteps(next);
+  };
+
   // The nudge buttons send the same event as the arrow keys on a lane, sized to the lane that holds the phrase.
   const nudgePhrase = (mode: "move" | "end", delta: number): void => {
     const lane = phrase.model.lane;
@@ -257,6 +454,42 @@ export function Table({ record }: { record: TableRecord }) {
         recordId={recordId}
         cleared={cleared}
       />
+
+      {hasStems ? (
+        <SceneStrip
+          {...scenes}
+          bounceSlot={
+            canBounce ? (
+              <button
+                type="button"
+                className="ss-btn"
+                onClick={() => setBouncing({ kind: "scene", sceneIndex: scenes.selected })}
+              >
+                Bounce scene
+              </button>
+            ) : undefined
+          }
+        />
+      ) : null}
+      {bouncing !== null && bounceRun !== null ? (
+        <BounceDialog
+          target={targetLabel(bouncing)}
+          start={bounceRun.start}
+          deliver={bounceRun.deliver}
+          onClose={closeBounce}
+          announce={say}
+        />
+      ) : null}
+      {project.saveFailed ? (
+        <p className="st-quiet" role="status">
+          {SAVE_FAILED_MESSAGE}
+        </p>
+      ) : null}
+      {project.setAsideNotice ? (
+        <p className="st-quiet" role="status">
+          {SET_ASIDE_MESSAGE}
+        </p>
+      ) : null}
 
       <div className="st-lanes-area">
         {status === "failed" ? (
@@ -329,6 +562,12 @@ export function Table({ record }: { record: TableRecord }) {
         <button type="button" role="tab" id="st-tab-roll" aria-selected={deskTab === "roll"} aria-controls="st-roll-card" onClick={() => setDeskTab("roll")}>
           Drum roll
         </button>
+        <button type="button" role="tab" id="st-tab-synths" aria-selected={deskTab === "synths"} aria-controls="st-synths-card" onClick={() => setDeskTab("synths")}>
+          Synths
+        </button>
+        <button type="button" role="tab" id="st-tab-dance" aria-selected={deskTab === "dance"} aria-controls="st-dance-card" onClick={() => setDeskTab("dance")}>
+          Dance card
+        </button>
       </div>
 
       <section className="st-desk" aria-label="Rhythm and chops" data-tab={deskTab}>
@@ -346,7 +585,7 @@ export function Table({ record }: { record: TableRecord }) {
             waveforms={waveforms}
             glow={state.phrase ? glowToken(state.phrase.kind) : undefined}
             sourceLabel={laneLabel(state.phrase?.kind ?? null)}
-            onPlay={(i) => table.playPad(i)}
+            onPlay={onPadPlay}
           />
         </div>
         <div className="st-card st-grid-card" id="st-roll-card">
@@ -367,6 +606,89 @@ export function Table({ record }: { record: TableRecord }) {
             getPosition={() => (table.beatPosition() * 60) / state.tempo}
             getLatency={() => 0}
             onToggle={(voice, step) => table.setPattern(togglePattern(state.pattern, voice, step))}
+          />
+          <PadStepRow
+            row={scenes.padSteps}
+            playingStep={state.step}
+            onSet={onSetPadStep}
+            recordArmed={recorder.armed()}
+            canUndo={recorder.takes() > 0}
+            onRecord={onRecord}
+            onUndoTake={onUndoTake}
+          />
+        </div>
+        <div className="st-card st-synths-card" id="st-synths-card">
+          <SynthPanel
+            parts={parts}
+            library={project.library}
+            selectedPart={partIndex}
+            recordKey={recordKey}
+            onAddPart={desk.onAddPart}
+            onRemovePart={desk.onRemovePart}
+            onSelectPart={setSelectedPart}
+            onChangePart={desk.onChangePart}
+            onChangeParams={desk.onChangeParams}
+            announce={say}
+          />
+          {currentPart !== undefined ? (
+            <KeyboardPlay
+              partLabel={`Part ${partIndex + 1}`}
+              baseNote={octaveBase}
+              recordKey={recordKey}
+              snapMode={currentPart.snapMode}
+              playing={state.playing}
+              onNoteOn={(note, velocity) => table.playSynthNote(String(partIndex), note, velocity)}
+              onNoteOff={(note) => table.releaseSynthNote(String(partIndex), note)}
+              onPrime={table.prime}
+              announce={say}
+            />
+          ) : null}
+          {currentPart !== undefined ? (
+            <MelodicRoll
+              part={currentPart}
+              recordKey={recordKey}
+              octaveBase={octaveBase}
+              playingStep={state.playing ? state.step : null}
+              onChange={(next) => desk.onChangePart(partIndex, next)}
+              onOctave={(delta) =>
+                setOctaves((o) => ({
+                  ...o,
+                  [partIndex]: Math.min(Math.max(octaveBase + delta * 12, MIN_PITCH), MAX_PITCH - 12),
+                }))
+              }
+              announce={say}
+            />
+          ) : null}
+          {currentEntry !== undefined ? (
+            <PatchBar
+              entry={currentEntry}
+              userEntries={project.userLibrary}
+              scenes={project.scenes}
+              onLibraryChange={desk.onLibraryChange}
+              announce={say}
+            />
+          ) : null}
+        </div>
+        <div className="st-card st-dance-card" id="st-dance-card">
+          <LiveDanceCard
+            song={project.song}
+            slots={scenes.slots}
+            selectedScene={scenes.selected}
+            playerState={songState}
+            beatPosition={table.beatPosition}
+            onSongChange={project.setSong}
+            onPlaySong={() => startSong()}
+            onPlayFrom={(i) => startSong(i)}
+            onStopSong={songPlayer.stopSong}
+            onLoopSection={songPlayer.setLoopSection}
+            announce={say}
+            bounceSlot={
+              canBounce ? (
+                <button type="button" className="dc-btn" onClick={() => setBouncing({ kind: "song" })}>
+                  Bounce song
+                </button>
+              ) : undefined
+            }
           />
         </div>
       </section>

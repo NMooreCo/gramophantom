@@ -56,7 +56,19 @@ export function loopPointsOf(json: string | null): { startSec: number; endSec: n
   return out;
 }
 
+const MUSICAL_KEY = /^(?:C|C#|D|D#|E|F|F#|G|G#|A|A#|B) (?:major|minor) ([+-]\d{1,2})c$/;
+
+/** True for `<tonic> <mode> <signed whole cents>c`, sharps only, cents from -50 to +50. */
+export function isValidMusicalKey(text: unknown): text is string {
+  if (typeof text !== "string") return false;
+  const m = MUSICAL_KEY.exec(text);
+  if (m === null) return false;
+  const cents = Number(m[1]);
+  return Number.isInteger(cents) && cents >= -50 && cents <= 50;
+}
+
 export interface StemMarks {
+  musicalKey?: string;
   bpm?: number;
   beats?: number[];
   loopPoints?: { startSec: number; endSec: number }[];
@@ -65,7 +77,7 @@ export interface StemMarks {
 /** Published stems of one side, keyed `kind/format`, with each valid mark; each column is parsed on its own. */
 export async function loadStemMarks(db: SqlPort, sideId: string): Promise<Map<string, StemMarks>> {
   const rows = await db.all(
-    "SELECT kind, format, tempo_map_json, loop_points_json FROM stems WHERE side_id = ? AND status = 'published'",
+    "SELECT kind, format, tempo_map_json, loop_points_json, musical_key FROM stems WHERE side_id = ? AND status = 'published'",
     [sideId],
   );
   const marks = new Map<string, StemMarks>();
@@ -76,6 +88,7 @@ export async function loadStemMarks(db: SqlPort, sideId: string): Promise<Map<st
     const beats = beatsOf(tempo);
     const loopPoints = loopPointsOf(loops);
     const entry: StemMarks = {};
+    if (isValidMusicalKey(row["musical_key"])) entry.musicalKey = row["musical_key"];
     if (bpm !== null) entry.bpm = bpm;
     if (beats !== null) entry.beats = beats;
     if (loopPoints !== null) entry.loopPoints = loopPoints;

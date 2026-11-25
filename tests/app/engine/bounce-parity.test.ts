@@ -1,0 +1,387 @@
+// Bounce parity test (song-builder task 10.12; design: "Testing strategy", R9.8, R9.3, R11.7).
+//
+// Node has no Web Audio, so everything here runs on the stand-in in ./standInAudio.ts: a small
+// sample-accurate renderer (gain automation, buffer sources, oscillators, summing at a destination,
+// 48 kHz). Its BiquadFilterNode and DynamicsCompressorNode PASS THROUGH, so neither the Sampler's
+// low-pass nor the master compressor changes any sample here.
+//
+// What node verifies:
+//   1. Synths and pads: the real createSynthPart, driven the way the live table drives it (a fake
+//      Tone Sequence firing the real synthPlayer callback, pads through the same 3 ms fade) and
+//      driven by the real bounce(), render the same samples to within -60 dBFS RMS after one
+//      master-gain fit.
+//   2. Drums: the real offlineDrums kit renders the same samples twice (determinism).
+//   3. Peak: the render is audible, and peakGuard holds it at or under -1 dBFS.
+//   4. Clicks: no jump above 0.5 between neighbouring samples at Theremin note starts and stops.
+//
+// What node cannot verify: live-versus-offline DRUM parity. The live drums are Tone synths
+// (MembraneSynth, NoiseSynth, MetalSynth) and cannot run in node. The target is -50 dBFS RMS
+// between the live kit and offlineDrums, and it can only be measured in the browser check
+// (task 18.x). The stand-in's pass-through filters also mean no filter response is checked here.
+import { describe, expect, it } from "vitest";
+
+import { sliceSelection } from "../../../src/app/audio/chop";
+import { stepSeconds } from "../../../src/app/audio/grid";
+import { peakGuard, peakOf } from "../../../src/app/audio/level";
+import type { Patch } from "../../../src/app/audio/patchSchema";
+import type { SynthPart as ScenePart } from "../../../src/app/audio/rollNotes";
+import { emptyScene } from "../../../src/app/audio/sceneModel";
+import type { Scene } from "../../../src/app/audio/sceneModel";
+import { bounce, BOUNCE_PAD_FADE } from "../../../src/app/engine/bounce";
+import type { BounceDeps, BounceInput, OfflineContextLike } from "../../../src/app/engine/bounce";
+import { createMasterChain } from "../../../src/app/engine/masterChain";
+import { createOfflineDrumKit } from "../../../src/app/engine/offlineDrums";
+import { renderSliceData, toAudioBuffers } from "../../../src/app/engine/stretcher";
+import { createSynthPart } from "../../../src/app/engine/synthVoices";
+import type { SynthPart } from "../../../src/app/engine/synthVoices";
+import { createSynthSequence } from "../../../src/app/engine/synthPlayer";
+import { StandInBuffer, StandInContext, STAND_IN_RATE as SR } from "./standInAudio";
+
+
+const TEMPO = 120;
+const STEP = stepSeconds(TEMPO); // 0.125 s
+const BAR_SECONDS = 16 * STEP; // 2 s
+const BAR_FRAMES = Math.round(BAR_SECONDS * SR);
+const PHRASE = { kind: "voice", start: 0.25, end: 1.25 };
+
+const asBase = (c: StandInContext): BaseAudioContext => c as unknown as BaseAudioContext;
+const asNode = (n: unknown): AudioNode => n as AudioNode;
+
+// ---- fixtures: no real audio ----
+
+/** A 2 s mono stem: a 330 Hz sine with a slow swell, so every slice differs. */
+function toneStem(): StandInBuffer {
+  const data = new Float32Array(2 * SR);
+  for (let i = 0; i < data.length; i++) {
+    const swell = 0.3 + 0.2 * Math.sin((2 * Math.PI * i) / SR);
+    data[i] = swell * Math.sin((2 * Math.PI * 330 * i) / SR);
+  }
+  return new StandInBuffer(1, data.length, SR, [data]);
+}
+
+const patches: Record<string, Patch> = {
+  sampler: {
+    name: "Test Sampler",
+    engine: "sampler",
+    schemaVersion: 1,
+    params: {
+      source: 0, attackMs: 20, decayMs: 300, sustainPct: 70, releaseMs: 200, cutoffHz: 6000, resonanceDb: 2,
+      startSec: 0, endSec: 1, loop: 0, glideMs: 0, warblePct: 0, tuneToRecord: 0,
+    },
+  },
+  theremin: {
+    name: "Test Theremin",
+    engine: "theremin",
+    schemaVersion: 1,
+    params: { vibratoRateHz: 5, vibratoDepthCents: 0, portamentoMs: 0, tuneToRecord: 0 },
+  },
+};
+
+function part(patchId: string, notes: { pitch: number; step: number; length: number; velocity: number }[]): ScenePart {
+  return { patchId, volume: 80, mute: false, snapMode: "chromatic", bars: 1, notes };
+}
+
+function parityScene(): Scene {
+  const padSteps: (number | null)[] = Array.from({ length: 16 }, () => null);
+  padSteps[4] = 3;
+  padSteps[12] = 5;
+  return {
+    ...emptyScene("A"),
+    // The lane is muted so only the synths and pads are in the mix.
+    lanes: { voice: { mute: true, solo: false, locked: false } },
+    phrase: PHRASE,
+    padSteps,
+    parts: [
+      part("sampler", [{ pitch: 60, step: 0, length: 4, velocity: 110 }]),
+      part("theremin", [{ pitch: 69, step: 8, length: 4, velocity: 100 }]),
+    ],
+  };
+}
+
+function withDrums(scene: Scene): Scene {
+  const pattern = scene.pattern.map((row) => [...row]);
+  for (const s of [0, 4, 8, 12]) (pattern[0] as boolean[])[s] = true; // kick
+  for (const s of [4, 12]) (pattern[1] as boolean[])[s] = true; // snare
+  for (let s = 0; s < 16; s += 2) (pattern[2] as boolean[])[s] = true; // closed hat
+  (pattern[3] as boolean[])[14] = true; // open hat
+  (pattern[4] as boolean[])[12] = true; // clap
+  return { ...scene, pattern };
+}
+
+// ---- bounce path ----
+
+function bounceInput(scene: Scene): BounceInput {
+  return {
+    target: { kind: "scene", sceneIndex: 0 },
+    song: [],
+    scenes: [scene],
+    tempo: TEMPO,
+    key: null,
+    resolvePatch: (id) => patches[id] ?? null,
+    stems: new Map<string, AudioBuffer>([["voice", toneStem() as unknown as AudioBuffer]]),
+    laneRates: new Map(),
+    credits: { title: "T", artist: "A", date: "1925", players: [], archiveCredit: { text: "UCSB DAHR" } },
+  };
+}
+
+interface BounceRun {
+  raw: Float32Array;
+  wav: Uint8Array;
+  gainDb: number;
+}
+
+async function runBounce(scene: Scene): Promise<BounceRun> {
+  const contexts: StandInContext[] = [];
+  const deps: BounceDeps = {
+    createContext(length): OfflineContextLike {
+      const c = new StandInContext(length);
+      contexts.push(c);
+      return c as unknown as OfflineContextLike;
+    },
+    createBufferVoice() {
+      throw new Error("the lane is muted: no buffer voice expected");
+    },
+    createStretchVoice: () => Promise.reject(new Error("no stretch")),
+    renderSlices: async (ctx, input) => toAudioBuffers(ctx, await renderSliceData(input)),
+    createSynthPart,
+    createOfflineDrumKit: createOfflineDrumKit,
+    createMasterChain,
+  };
+  const r = await bounce(bounceInput(scene), deps, { onProgress: () => undefined });
+  if (!r.ok) throw new Error(`bounce refused: ${r.reason}`);
+  const raw = contexts[0]?.rendered;
+  if (raw === null || raw === undefined) throw new Error("no render captured");
+  return { raw, wav: r.wav, gainDb: r.gainDb };
+}
+
+// ---- live path ----
+
+/** The table's Tone.Sequence, reduced to what synthPlayer needs: a callback we call by hand. */
+class FakeSequence {
+  static last: FakeSequence | null = null;
+  loop = false;
+  constructor(readonly callback: (time: number, value: number) => void) {
+    FakeSequence.last = this;
+  }
+  start(): FakeSequence {
+    return this;
+  }
+  dispose(): void {}
+}
+
+/**
+ * One bar of the live table: the real synthPlayer callback fires at each step time and calls
+ * noteOn/noteOff on real createSynthPart voices, as tableCore does. Pads replicate tableCore's
+ * soundPad (same PAD_FADE ramps and values).
+ */
+async function renderLive(scene: Scene, opts: { skipPads?: boolean } = {}): Promise<Float32Array> {
+  const ctx = new StandInContext(BAR_FRAMES);
+  const master = createMasterChain(asBase(ctx));
+  master.output.connect(asNode(ctx.destination));
+
+  const stem = toneStem();
+  const from = Math.floor(PHRASE.start * SR);
+  const to = Math.ceil(PHRASE.end * SR);
+  const window = ctx.createBuffer(1, to - from, SR);
+  window.copyToChannel(stem.getChannelData(0).subarray(from, to), 0);
+  const pads = toAudioBuffers(
+    asBase(ctx),
+    await renderSliceData({
+      channels: [stem.getChannelData(0)],
+      sampleRate: SR,
+      slices: sliceSelection({ start: PHRASE.start, end: PHRASE.end }),
+      phraseStart: PHRASE.start,
+      phraseEnd: PHRASE.end,
+      rate: 1,
+    }),
+  );
+
+  const synths: SynthPart[] = scene.parts.map((p) => {
+    const s = createSynthPart(asBase(ctx), asNode(master.input), {
+      getPatch: () => patches[p.patchId] ?? null,
+      key: () => null,
+      getSource: (code) => (code === 0 ? (window as unknown as AudioBuffer) : ((pads[code - 1] as AudioBuffer | undefined) ?? null)),
+    });
+    s.setVolume(p.mute ? 0 : p.volume / 100);
+    return s;
+  });
+
+  const soundPad = (buf: AudioBuffer, t: number): void => {
+    const fade = Math.min(BOUNCE_PAD_FADE, buf.duration / 2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + fade);
+    g.gain.setValueAtTime(1, t + buf.duration - fade);
+    g.gain.linearRampToValueAtTime(0, t + buf.duration);
+    g.connect(master.input);
+    const src = ctx.createBufferSource();
+    src.buffer = buf as unknown as StandInBuffer;
+    src.connect(g);
+    src.start(t);
+  };
+
+  const tone = {
+    Sequence: FakeSequence,
+    Time: () => ({ toSeconds: () => STEP }),
+  } as never;
+  createSynthSequence(tone, {
+    getParts: () => scene.parts,
+    noteOn: (i, pitch, velocity, time) => {
+      synths[i]?.noteOn(pitch, velocity, time);
+    },
+    noteOff: (i, pitch, time) => synths[i]?.noteOff(pitch, time),
+    getStepSeconds: () => STEP,
+  });
+  const cb = (FakeSequence.last as FakeSequence).callback;
+  for (let g = 0; g < 16; g++) {
+    const time = g * STEP;
+    cb(time, g);
+    const pad = scene.padSteps[g];
+    if (opts.skipPads !== true && scene.phrase !== null && typeof pad === "number") {
+      const buf = pads[pad - 1];
+      if (buf !== undefined) soundPad(buf, time);
+    }
+  }
+  return ctx.render();
+}
+
+// ---- measurements ----
+
+/** RMS of (a - g*b) in dBFS, with g the one least-squares master gain that best matches b to a. */
+function differenceDb(a: Float32Array, b: Float32Array): number {
+  let ab = 0;
+  let bb = 0;
+  for (let i = 0; i < a.length; i++) {
+    ab += (a[i] as number) * (b[i] as number);
+    bb += (b[i] as number) * (b[i] as number);
+  }
+  const g = bb > 0 ? ab / bb : 1;
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    const d = (a[i] as number) - g * (b[i] as number);
+    sum += d * d;
+  }
+  return 20 * Math.log10(Math.max(Math.sqrt(sum / a.length), 1e-12));
+}
+
+function maxJump(x: Float32Array, fromSec: number, toSec: number): number {
+  const lo = Math.max(1, Math.floor(fromSec * SR));
+  const hi = Math.min(x.length - 1, Math.ceil(toSec * SR));
+  let m = 0;
+  for (let i = lo; i <= hi; i++) m = Math.max(m, Math.abs((x[i] as number) - (x[i - 1] as number)));
+  return m;
+}
+
+/** Peak of the 24-bit PCM samples in a WAV written by writeWav. */
+function wavPeak(wav: Uint8Array): number {
+  const dv = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  let p = 12;
+  while (p + 8 <= wav.length) {
+    const id = String.fromCharCode(wav[p] as number, wav[p + 1] as number, wav[p + 2] as number, wav[p + 3] as number);
+    const size = dv.getUint32(p + 4, true);
+    if (id === "data") {
+      let peak = 0;
+      for (let i = p + 8; i + 3 <= p + 8 + size; i += 3) {
+        let v = (wav[i] as number) | ((wav[i + 1] as number) << 8) | ((wav[i + 2] as number) << 16);
+        if (v & 0x800000) v -= 0x1000000;
+        peak = Math.max(peak, Math.abs(v) / 0x800000);
+      }
+      return peak;
+    }
+    p += 8 + size + (size % 2);
+  }
+  throw new Error("no data chunk");
+}
+
+const CEILING = Math.pow(10, -1 / 20);
+
+// ---- tests ----
+
+describe("live versus bounce parity (synths and pads)", () => {
+  it("a Sampler note, a Theremin note and a Pad hit differ by less than -60 dBFS RMS", async () => {
+    const live = await renderLive(parityScene());
+    const bounced = (await runBounce(parityScene())).raw;
+    expect(bounced.length).toBe(live.length);
+    expect(peakOf(live)).toBeGreaterThan(0.001);
+    expect(differenceDb(bounced, live)).toBeLessThan(-60);
+  });
+
+  it("the measure can fail: a live render missing its pads is well above -60 dBFS", async () => {
+    const noPads = await renderLive(parityScene(), { skipPads: true });
+    const bounced = (await runBounce(parityScene())).raw;
+    expect(differenceDb(bounced, noPads)).toBeGreaterThan(-60);
+  });
+});
+
+describe("full mix with drums", () => {
+  it("bouncing the same scene with drums twice gives identical samples", async () => {
+    const a = (await runBounce(withDrums(parityScene()))).raw;
+    const b = (await runBounce(withDrums(parityScene()))).raw;
+    expect(Array.from(a)).toEqual(Array.from(b));
+    const synthsOnly = (await runBounce(parityScene())).raw;
+    expect(differenceDb(a, synthsOnly)).toBeGreaterThan(-60); // the drums are really in the mix
+  });
+
+  it("offlineDrums renders every voice the same on two fresh contexts", () => {
+    const render = (): Float32Array => {
+      const ctx = new StandInContext(SR);
+      const kit = createOfflineDrumKit(asBase(ctx), asNode(ctx.destination));
+      (["kick", "snare", "closed-hat", "open-hat", "clap"] as const).forEach((v, i) => kit.hit(v, i * 0.2));
+      return ctx.render();
+    };
+    const a = render();
+    expect(peakOf(a)).toBeGreaterThan(0.001);
+    expect(Array.from(render())).toEqual(Array.from(a));
+  });
+
+  // Live drums are Tone synths and cannot run in node. Measured in the browser check (task 18.x).
+  it.todo("live Tone drums versus offlineDrums: difference RMS under -50 dBFS (browser check, task 18.x)");
+});
+
+describe("peak", () => {
+  it("the render is audible and peakGuard holds it at or under -1 dBFS", async () => {
+    const run = await runBounce(withDrums(parityScene()));
+    expect(peakOf(run.raw)).toBeGreaterThan(0.001);
+    expect(peakOf(peakGuard(run.raw, -1).samples)).toBeLessThanOrEqual(CEILING + 1e-9);
+    expect(run.gainDb).toBeLessThanOrEqual(0);
+    expect(wavPeak(run.wav)).toBeLessThanOrEqual(CEILING + 1e-6); // 24-bit rounding
+  });
+
+  it("peakGuard attenuates a hot render and never boosts a quiet one", () => {
+    const hot = new Float32Array([0, 1.5, -1.2, 0.3]);
+    expect(peakOf(peakGuard(hot, -1).samples)).toBeLessThanOrEqual(CEILING + 1e-9);
+    const quiet = new Float32Array([0, 0.1, -0.05]);
+    expect(Array.from(peakGuard(quiet, -1).samples)).toEqual(Array.from(quiet));
+  });
+});
+
+describe("no clicks at Theremin note edges", () => {
+  const notes = [
+    { pitch: 57, step: 0, length: 4, velocity: 127 },
+    { pitch: 64, step: 6, length: 3, velocity: 127 },
+    { pitch: 69, step: 12, length: 2, velocity: 127 },
+  ];
+  const scene: Scene = { ...emptyScene("T"), lanes: { voice: { mute: true, solo: false, locked: false } }, parts: [part("theremin", notes)] };
+
+  it("no jump above 0.5 between neighbouring samples around every note start and stop", async () => {
+    const { raw } = await runBounce(scene);
+    expect(peakOf(raw)).toBeGreaterThan(0.5); // a loud note, so a click would show
+    for (const n of notes) {
+      const on = n.step * STEP;
+      const off = on + n.length * STEP;
+      const end = off + 0.12 + 0.01; // release 0.12 s, then the source stops
+      expect(maxJump(raw, on - 0.01, on + 0.05)).toBeLessThan(0.5);
+      expect(maxJump(raw, off - 0.01, off + 0.02)).toBeLessThan(0.5);
+      expect(maxJump(raw, end - 0.01, end + 0.01)).toBeLessThan(0.5);
+    }
+    expect(maxJump(raw, 0, BAR_SECONDS)).toBeLessThan(0.5);
+  });
+
+  it("the jump measure sees a click when one is there", async () => {
+    const { raw } = await runBounce(scene);
+    const clicked = raw.slice();
+    const at = Math.round(0.6 * SR);
+    for (let i = at; i < at + 200; i++) clicked[i] = (clicked[i] as number) + 0.9;
+    expect(maxJump(clicked, 0.59, 0.61)).toBeGreaterThan(0.5);
+  });
+});

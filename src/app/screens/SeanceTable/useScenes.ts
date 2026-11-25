@@ -1,0 +1,397 @@
+// Connects the Scene strip to the table: keeps the selected Scene's snapshot in step with what the user
+// does to the table, applies a Scene when a tab is chosen, and runs Duplicate, Rename, Clear, Delete and Undo.
+// The engine is reached only through `table.sceneTable` and the Scene applier.
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  clearScene,
+  duplicateScene,
+  emptyScene,
+  isEmptyScene,
+  renameScene,
+  SCENE_LETTERS,
+  SCENE_SLOTS,
+  snapshotScene,
+} from "../../audio/sceneModel.js";
+import type { LaneSceneState, Scene, SceneSlot } from "../../audio/sceneModel.js";
+import { emptyPadStepRow } from "../../audio/padStepRow.js";
+import type { PadStepRow } from "../../audio/padStepRow.js";
+import type { SynthPart } from "../../audio/rollNotes.js";
+import type { Patch } from "../../audio/patchSchema.js";
+import { say } from "../../components/Announcer.js";
+import { createSceneApplier } from "../../engine/sceneApplier.js";
+import type { SceneApplier } from "../../engine/sceneApplier.js";
+import type { TableState } from "../../engine/tableCore.js";
+import type { DuplicateOutcome, RenameOutcome } from "./SceneStrip.js";
+import type { UsePhrase } from "./usePhrase.js";
+import type { UseProject } from "./useProject.js";
+import type { UseTable } from "./useTable.js";
+
+const EMPTY_ROW: PadStepRow = emptyPadStepRow();
+const EMPTY_PARTS: readonly SynthPart[] = [];
+
+export type UndoKind = "clear" | "duplicate" | "delete";
+interface UndoSlot {
+  index: number;
+  before: SceneSlot;
+  kind: UndoKind;
+}
+
+const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
+const titleOf = (i: number, slot: SceneSlot): string =>
+  slot !== null && slot.name !== letterOf(i) ? `${letterOf(i)}, ${slot.name}` : letterOf(i);
+
+function lanesOfState(state: TableState): Record<string, LaneSceneState> {
+  const out: Record<string, LaneSceneState> = {};
+  for (const t of state.tracks) {
+    out[t.kind] = { mute: state.mix.mute.includes(t.kind), solo: state.mix.solo.includes(t.kind), locked: t.locked };
+  }
+  return out;
+}
+
+function keyOf(state: TableState): string {
+  return JSON.stringify([lanesOfState(state), state.phrase, state.pattern]);
+}
+
+function snapshotOf(name: string, prev: Scene, state: TableState): Scene {
+  const p = state.phrase;
+  return snapshotScene(
+    name,
+    lanesOfState(state),
+    p === null ? null : { kind: p.kind, start: p.start, end: p.end },
+    state.pattern,
+    prev.padSteps,
+    prev.parts,
+  );
+}
+
+export interface UseScenesInput {
+  table: UseTable;
+  phrase: UsePhrase;
+  project: UseProject;
+  laneKinds: readonly string[];
+  withheldKinds: readonly string[];
+  /**
+   * Asked when a tab is chosen. While a Song plays it applies the Scene live for the rest of the Section
+   * and answers true; otherwise it answers false and the normal apply runs.
+   */
+  songOverride?: (index: number) => boolean;
+}
+
+export interface UseScenes {
+  /** Applies a Scene at once (or on audio time `atTime`) and shows its tab as selected, without the pending step. */
+  applyNow(scene: Scene, index: number, atTime?: number): void;
+  slots: readonly SceneSlot[];
+  selected: number;
+  pending: number | null;
+  canUndo: boolean;
+  undoLabel: string;
+  onSelect(index: number): void;
+  onDuplicate(): DuplicateOutcome;
+  onDuplicateInto(index: number): void;
+  onRename(name: string): RenameOutcome;
+  onClear(): void;
+  onDelete(): void;
+  onUndo(): void;
+  /** The selected Scene's Pad_Step_Row. */
+  padSteps: PadStepRow;
+  /** Writes the row into the selected Scene and the engine. */
+  setPadSteps(row: PadStepRow): void;
+  /** The selected Scene's synth parts. */
+  parts: readonly SynthPart[];
+  /** Writes the parts into the selected Scene and the engine. `resolve` defaults to the Project's resolver. */
+  setParts(parts: readonly SynthPart[], resolve?: (id: string) => Patch | null): void;
+}
+
+export function useScenes(input: UseScenesInput): UseScenes {
+  const { table, phrase, project, laneKinds, withheldKinds } = input;
+  const songOverrideRef = useRef(input.songOverride);
+  songOverrideRef.current = input.songOverride;
+  const { scenes, setScenes, selectedScene, setSelectedScene, resolvePatch } = project;
+
+  const scenesRef = useRef(scenes);
+  scenesRef.current = scenes;
+  const selectedRef = useRef(selectedScene);
+  selectedRef.current = selectedScene;
+  const phraseRef = useRef(phrase);
+  phraseRef.current = phrase;
+  const resolveRef = useRef(resolvePatch);
+  resolveRef.current = resolvePatch;
+  const tableRef = useRef(table);
+  tableRef.current = table;
+
+  /** True from choosing a Scene until it has landed on the table, so its partial states are not saved over it. */
+  const applying = useRef(false);
+  const started = useRef(false);
+  const lastKey = useRef<string | null>(null);
+
+  const sceneTable = table.sceneTable;
+  const kindsKey = `${laneKinds.join("|")}#${withheldKinds.join("|")}`;
+
+  const applier = useMemo<SceneApplier>(() => {
+    const finish = (): void => {
+      applying.current = false;
+      const s = sceneTable.getState();
+      lastKey.current = keyOf(s);
+      phraseRef.current.adopt(s.phrase === null ? null : { kind: s.phrase.kind, start: s.phrase.start, end: s.phrase.end });
+    };
+    const made = createSceneApplier({
+      // The last call of an apply is resetSynthSequence: it marks the Scene as landed.
+      table: {
+        ...sceneTable,
+        resetSynthSequence: (at) => {
+          sceneTable.resetSynthSequence(at);
+          finish();
+        },
+      },
+      laneKinds,
+      withheldKinds,
+      resolvePatch: (id) => resolveRef.current(id),
+      getDuration: (kind) => tableRef.current.getBuffers().get(kind)?.duration ?? null,
+      announce: say,
+    });
+    return made;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneTable, kindsKey]);
+
+  useEffect(() => () => applier.cancel(), [applier]);
+
+  const pending = useSyncExternalStore(applier.subscribe, applier.pending, applier.pending);
+
+  const writeSlot = useCallback(
+    (index: number, slot: SceneSlot): void => {
+      setScenes((prev) => {
+        const next = [...prev];
+        while (next.length < SCENE_SLOTS) next.push(null);
+        next[index] = slot;
+        return next;
+      });
+    },
+    [setScenes],
+  );
+
+  const slotAt = (i: number): SceneSlot => scenesRef.current[i] ?? null;
+
+  const applyScene = useCallback(
+    (scene: Scene, index: number): void => {
+      applying.current = true;
+      applier.apply(scene, index);
+    },
+    [applier],
+  );
+
+  // The song player's apply: the Scene lands now (or on the boundary time) and its tab shows as selected.
+  const applyNow = useCallback(
+    (scene: Scene, index: number, atTime?: number): void => {
+      applying.current = true;
+      selectedRef.current = index;
+      setSelectedScene(index);
+      applier.applyNow(scene, atTime);
+    },
+    [applier, setSelectedScene],
+  );
+
+  // The first time the engine is ready and every lane has settled: a saved Scene goes onto the table; a fresh
+  // project's Scene A becomes a snapshot of the table as it is.
+  useEffect(() => {
+    if (started.current || table.status !== "ready") return;
+    if (table.state.tracks.some((t) => t.status === "loading")) return;
+    started.current = true;
+    const slot = slotAt(selectedRef.current);
+    if (slot !== null && !isEmptyScene(slot)) applyScene(slot, selectedRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table.status, table.state]);
+
+  // Keep the selected Scene's snapshot in step with the table.
+  useEffect(() => {
+    if (!started.current || applying.current || table.status !== "ready") return;
+    const state = table.state;
+    const key = keyOf(state);
+    if (key === lastKey.current) return;
+    lastKey.current = key;
+    const index = selectedRef.current;
+    setScenes((prev) => {
+      const cur = prev[index] ?? null;
+      const next = [...prev];
+      while (next.length < SCENE_SLOTS) next.push(null);
+      next[index] = snapshotOf(cur?.name ?? letterOf(index), cur ?? emptyScene(letterOf(index)), state);
+      return next;
+    });
+  }, [table.state, table.status, setScenes]);
+
+  // Playback stopped while a Scene was waiting for a bar: put it on the table now.
+  useEffect(() => {
+    if (table.state.playing || applier.pending() === null) return;
+    applier.cancel();
+    const i = selectedRef.current;
+    const slot = slotAt(i);
+    if (slot !== null) applyScene(slot, i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table.state.playing, applier]);
+
+  const [undo, setUndo] = useState<UndoSlot | null>(null);
+
+  const selectedPadSteps = (scenes[selectedScene] ?? null)?.padSteps ?? EMPTY_ROW;
+
+  const setPadSteps = useCallback(
+    (row: PadStepRow): void => {
+      const index = selectedRef.current;
+      const copy = [...row];
+      setScenes((prev) => {
+        const next = [...prev];
+        while (next.length < SCENE_SLOTS) next.push(null);
+        const cur = next[index] ?? emptyScene(letterOf(index));
+        next[index] = { ...cur, padSteps: copy };
+        return next;
+      });
+      tableRef.current.setPadSteps(copy);
+    },
+    [setScenes],
+  );
+
+  const selectedParts = (scenes[selectedScene] ?? null)?.parts ?? EMPTY_PARTS;
+
+  const setParts = useCallback(
+    (parts: readonly SynthPart[], resolve?: (id: string) => Patch | null): void => {
+      const index = selectedRef.current;
+      const copy = parts.map((p) => ({ ...p, notes: p.notes.map((n) => ({ ...n })) }));
+      setScenes((prev) => {
+        const next = [...prev];
+        while (next.length < SCENE_SLOTS) next.push(null);
+        const cur = next[index] ?? emptyScene(letterOf(index));
+        next[index] = { ...cur, parts: copy };
+        return next;
+      });
+      tableRef.current.setSynthParts(copy, resolve ?? ((id) => resolveRef.current(id)));
+    },
+    [setScenes],
+  );
+
+  const onSelect = (index: number): void => {
+    if (index === selectedRef.current || index < 0 || index >= SCENE_SLOTS) return;
+    let scene = slotAt(index);
+    if (scene === null) {
+      scene = emptyScene(letterOf(index));
+      writeSlot(index, scene);
+    }
+    selectedRef.current = index;
+    setSelectedScene(index);
+    if (songOverrideRef.current?.(index) === true) {
+      say(`Scene ${titleOf(index, scene)} now, until the next section.`);
+      return;
+    }
+    applyScene(scene, index);
+    say(
+      table.state.playing
+        ? `Scene ${titleOf(index, scene)} will start at the next bar.`
+        : `Scene ${titleOf(index, scene)}.`,
+    );
+  };
+
+  const onDuplicate = (): DuplicateOutcome => {
+    const from = selectedRef.current;
+    const cur = slotAt(from);
+    if (cur === null) return "done";
+    let target = -1;
+    for (let i = 0; i < SCENE_SLOTS; i++) {
+      if (i === from) continue;
+      const s = slotAt(i);
+      if (s === null || isEmptyScene(s)) {
+        target = i;
+        break;
+      }
+    }
+    if (target < 0) return "full";
+    writeSlot(target, duplicateScene(cur));
+    say(`Scene ${titleOf(from, cur)} copied into scene ${letterOf(target)}.`);
+    return "done";
+  };
+
+  const onDuplicateInto = (index: number): void => {
+    const from = selectedRef.current;
+    const cur = slotAt(from);
+    if (cur === null || index === from) {
+      say("Choose a different scene to copy over.");
+      return;
+    }
+    const before = slotAt(index);
+    writeSlot(index, duplicateScene(cur));
+    setUndo({ index, before, kind: "duplicate" });
+    say(`Scene ${letterOf(from)} copied over scene ${letterOf(index)}. Undo is available.`);
+  };
+
+  const onRename = (name: string): RenameOutcome => {
+    const i = selectedRef.current;
+    const cur = slotAt(i) ?? emptyScene(letterOf(i));
+    const result = renameScene(cur, name);
+    if (!result.ok) return { ok: false, reason: result.reason };
+    writeSlot(i, result.scene);
+    say(`Scene ${letterOf(i)} renamed to ${result.scene.name}.`);
+    return { ok: true };
+  };
+
+  const onClear = (): void => {
+    const i = selectedRef.current;
+    const cur = slotAt(i);
+    if (cur === null) return;
+    const cleared = clearScene(cur);
+    writeSlot(i, cleared);
+    setUndo({ index: i, before: cur, kind: "clear" });
+    applyScene(cleared, i);
+    say(`Scene ${titleOf(i, cur)} cleared. Undo is available.`);
+  };
+
+  const onDelete = (): void => {
+    const i = selectedRef.current;
+    const cur = slotAt(i);
+    if (cur === null) return;
+    let other = -1;
+    for (let k = 0; k < SCENE_SLOTS; k++) {
+      if (k !== i && slotAt(k) !== null) {
+        other = k;
+        break;
+      }
+    }
+    if (other < 0) {
+      // The only scene cannot go; deleting it clears it.
+      onClear();
+      return;
+    }
+    const next = slotAt(other) as Scene;
+    writeSlot(i, null);
+    setUndo({ index: i, before: cur, kind: "delete" });
+    selectedRef.current = other;
+    setSelectedScene(other);
+    applyScene(next, other);
+    say(`Scene ${titleOf(i, cur)} deleted. Scene ${titleOf(other, next)} is on the table. Undo is available.`);
+  };
+
+  const onUndo = (): void => {
+    if (undo === null) return;
+    const { index, before, kind } = undo;
+    setUndo(null);
+    writeSlot(index, before);
+    if (index === selectedRef.current && before !== null) applyScene(before, index);
+    say(`Undid ${kind} of scene ${letterOf(index)}.`);
+  };
+
+  return {
+    applyNow,
+    slots: scenes,
+    selected: selectedScene,
+    pending,
+    canUndo: undo !== null,
+    undoLabel: undo?.kind ?? "",
+    onSelect,
+    onDuplicate,
+    onDuplicateInto,
+    onRename,
+    onClear,
+    onDelete,
+    onUndo,
+    padSteps: selectedPadSteps,
+    setPadSteps,
+    parts: selectedParts,
+    setParts,
+  };
+}
