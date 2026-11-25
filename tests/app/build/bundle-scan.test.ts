@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DESK_MARKERS,
   eagerChunks,
   entriesFromHtml,
   findLeaks,
@@ -47,6 +48,17 @@ describe("entry chunk scan", () => {
     const eager = eagerChunks("assets/index-1.js", clean);
     const eagerFiles = Object.fromEntries(eager.map((n) => [n, clean[n as keyof typeof clean] ?? ""]));
     expect(findLeaks(eagerFiles, TONE_MARKERS)).toEqual([]);
+  });
+});
+
+describe("desk marker", () => {
+  it("is reported in an eager chunk and not when only the lazy chunk holds it", () => {
+    const leaky = { "assets/index-1.js": 'import"./s-2.js";', "assets/s-2.js": "x='__GRAMOPHANTOM_DESK_CHUNK__'", "assets/seance-3.js": "" };
+    const eagerOf = (f: Record<string, string>) => Object.fromEntries(eagerChunks("assets/index-1.js", f).map((n) => [n, f[n] ?? ""]));
+    expect(findLeaks(eagerOf(leaky), DESK_MARKERS)).toEqual([{ file: "assets/s-2.js", marker: "__GRAMOPHANTOM_DESK_CHUNK__" }]);
+    const clean = { ...leaky, "assets/s-2.js": "", "assets/seance-3.js": "y='__GRAMOPHANTOM_DESK_CHUNK__'" };
+    expect(findLeaks(eagerOf(clean), DESK_MARKERS)).toEqual([]);
+    expect(findLeaks(clean, DESK_MARKERS).map((l) => l.file)).toEqual(["assets/seance-3.js"]);
   });
 });
 

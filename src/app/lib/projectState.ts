@@ -3,6 +3,7 @@
 // Project's embedded Patch copies in step with the Patches its Synth_Parts use (R12.4, 12.6, 12.7).
 
 import { FACTORY_PRESETS } from "../audio/factoryPresets";
+import { DEFAULT_MIX } from "../audio/deskModel";
 import { libraryOf, mergeImported, resolvePatch } from "../audio/patchLibrary";
 import type { LibraryEntry } from "../audio/patchLibrary";
 import type { Patch } from "../audio/patchSchema";
@@ -49,6 +50,7 @@ export function initialProject(recordId: string, tempo: number): ProjectFile {
     song: [],
     patches: [],
     guests: [],
+    mix: DEFAULT_MIX,
   };
 }
 

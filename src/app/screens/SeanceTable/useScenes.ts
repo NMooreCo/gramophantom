@@ -14,6 +14,7 @@ import {
   snapshotScene,
 } from "../../audio/sceneModel.js";
 import type { LaneSceneState, Scene, SceneSlot } from "../../audio/sceneModel.js";
+import type { DeskMix } from "../../audio/deskModel.js";
 import { emptyPadStepRow } from "../../audio/padStepRow.js";
 import type { PadStepRow } from "../../audio/padStepRow.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
@@ -38,7 +39,8 @@ export type UndoKind = "clear" | "duplicate" | "delete";
 /** The one Undo slot: a single Scene as it was, or every Scene and the Song as they were before a starter. */
 type UndoSlot =
   | { kind: "scene"; sceneIndex: number; before: SceneSlot; action: UndoKind }
-  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined; label?: string };
+  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined; label?: string }
+  | { kind: "mix"; mix: DeskMix; label: string };
 
 const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
 const titleOf = (i: number, slot: SceneSlot): string =>
@@ -103,6 +105,11 @@ export interface UseScenes {
   onUndo(): void;
   /** the-program R18.8: keeps the Scenes, Song and banks as they are now as the single Undo, labelled `label`. */
   keepSongUndo(label: string): void;
+  /**
+   * mixing-desk R9.15: keeps `prev`, the whole Mix as it was before a completed desk gesture, as the single Undo,
+   * labelled `label`. Replaces any earlier Undo. Undo then restores that Mix, saves it and updates the live graph.
+   */
+  keepMixUndo(prev: DeskMix, label: string): void;
   /**
    * Replaces Scenes A to D and the Song with the starter, keeping the earlier Scenes and Song as the one Undo,
    * selects Scene A and announces it. Starts no audio.
@@ -253,6 +260,12 @@ export function useScenes(input: UseScenesInput): UseScenes {
 
   const [undo, setUndo] = useState<UndoSlot | null>(null);
 
+  // A Mix Undo belongs to the song it was made in: an import or a song switch drops it (R1.8).
+  const loadId = project.loadId;
+  useEffect(() => {
+    setUndo((u) => (u !== null && u.kind === "mix" ? null : u));
+  }, [loadId]);
+
   const selectedPadSteps = (scenes[selectedScene] ?? null)?.padSteps ?? EMPTY_ROW;
 
   const setPadSteps = useCallback(
@@ -391,6 +404,12 @@ export function useScenes(input: UseScenesInput): UseScenes {
   const onUndo = (): void => {
     if (undo === null) return;
     setUndo(null);
+    if (undo.kind === "mix") {
+      // The whole previous Mix comes back. The autosave saves it; useDesk applies it to the live graph.
+      project.setMix?.(undo.mix);
+      say(`Undid ${undo.label}. Your mix is back.`);
+      return;
+    }
     if (undo.kind === "project") {
       setScenes([...undo.scenes]);
       setSong([...undo.song]);
@@ -442,7 +461,9 @@ export function useScenes(input: UseScenesInput): UseScenes {
     selected: selectedScene,
     pending,
     canUndo: undo !== null,
-    undoLabel: undo === null ? "" : undo.kind === "project" ? (undo.label ?? "starter") : undo.action,
+    undoLabel:
+      undo === null ? "" : undo.kind === "mix" ? undo.label : undo.kind === "project" ? (undo.label ?? "starter") : undo.action,
+    keepMixUndo: (prev: DeskMix, label: string) => setUndo({ kind: "mix", mix: prev, label }),
     keepSongUndo: (label: string) =>
       setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current], banks: [...banksRef.current], label }),
     onSelect,

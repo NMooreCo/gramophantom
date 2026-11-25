@@ -2,6 +2,7 @@ import { useEffect, useId, useReducer, useRef } from "react";
 import type { SyntheticEvent } from "react";
 import type { BounceResult } from "../../engine/bounce.js";
 import { ConfirmUs } from "../ExportSheet/ConfirmUs.js";
+import { stemsStatement } from "./bounceFacts.js";
 import type { BounceOutcome } from "./bounceDeliver.js";
 import "../ExportSheet/export.css";
 import "./bounceDialog.css";
@@ -32,7 +33,8 @@ export interface BounceState {
 }
 
 export type BounceAction =
-  | { type: "confirm"; target: string }
+  /** `stems` is set for a Stem_Bounce: its choice is announced with the start (mixing-desk R8.12). */
+  | { type: "confirm"; target: string; stems?: "mixed" | "dry" }
   | { type: "decline" }
   | { type: "progress"; percent: number }
   | { type: "rendered"; result: BounceResult }
@@ -64,7 +66,11 @@ export function bounceReducer(state: BounceState, action: BounceAction): BounceS
   switch (action.type) {
     case "confirm":
       if (state.phase !== "confirm") return state;
-      return say(state, `Bouncing the ${action.target}. 0 percent.`, { phase: "rendering", percent: 0, band: 0 });
+      return say(
+        state,
+        `${action.stems === undefined ? "" : `${stemsStatement(action.stems)}. `}Bouncing the ${action.target}. 0 percent.`,
+        { phase: "rendering", percent: 0, band: 0 },
+      );
     case "decline":
       return state.phase === "confirm" ? { ...state, closed: true } : state;
     case "progress": {
@@ -102,7 +108,19 @@ export function bounceReducer(state: BounceState, action: BounceAction): BounceS
   }
 }
 
+// mixing-desk R8.13: the "Dry stems" choice lives here for the visit. It is off on every page load and is
+// never written to the Project_File or to storage.
+let dryStems = false;
+export const getDryStems = (): boolean => dryStems;
+export const setDryStems = (on: boolean): void => {
+  dryStems = on;
+};
+
 export interface BounceDialogProps {
+  /** mixing-desk: offer the "Dry stems" toggle and announce the stems choice (a Stem_Bounce). */
+  offerDry?: boolean;
+  /** mixing-desk R7.4, R7.6, R8.5, R10.8: the statements about what the run will write, for the given stems choice. */
+  describe?: (dry: boolean) => readonly string[];
   /** "song" or "scene C". */
   target: string;
   start: (signal: AbortSignal, onProgress: (percent: number) => void) => Promise<BounceResult>;
@@ -113,8 +131,11 @@ export interface BounceDialogProps {
   report?: () => readonly string[];
 }
 
-export function BounceDialog({ target, start, deliver, onClose, announce, report }: BounceDialogProps) {
+export function BounceDialog({ target, start, deliver, onClose, announce, report, offerDry, describe }: BounceDialogProps) {
   const [state, dispatch] = useReducer(bounceReducer, initialBounceState);
+  // Re-renders the dialog when the module-level "Dry stems" choice changes.
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const factsRef = useRef<{ key: string; lines: readonly string[] } | null>(null);
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -183,13 +204,45 @@ export function BounceDialog({ target, start, deliver, onClose, announce, report
     else dispatch({ type: "dismiss" });
   };
 
+  // The statements are made once per phase and stems choice, not on every progress tick.
+  const dry = getDryStems();
+  let facts: readonly string[] = [];
+  if (describe !== undefined) {
+    const key = `${state.phase}|${state.percent > 0}|${dry}`;
+    if (factsRef.current === null || factsRef.current.key !== key) factsRef.current = { key, lines: describe(dry) };
+    facts = factsRef.current.lines;
+  }
+  const factList =
+    facts.length > 0 ? (
+      <ul className="bounce-dialog__facts" aria-label="What this bounce makes">
+        {facts.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    ) : null;
+
   const confirm = (
     <ConfirmUs
       open={state.phase === "confirm" && !state.closed}
-      onConfirm={() => dispatch({ type: "confirm", target })}
+      onConfirm={() => dispatch({ type: "confirm", target, ...(offerDry === true ? { stems: dry ? ("dry" as const) : ("mixed" as const) } : {}) })}
       onDecline={() => dispatch({ type: "decline" })}
       returnFocusRef={returnFocusRef}
-    />
+    >
+      {offerDry === true ? (
+        <button
+          type="button"
+          className="bounce-dialog__dry"
+          aria-pressed={dry}
+          onClick={() => {
+            setDryStems(!dry);
+            bump();
+          }}
+        >
+          Dry stems
+        </button>
+      ) : null}
+      {factList}
+    </ConfirmUs>
   );
 
   if (state.phase === "confirm") return confirm;
@@ -203,6 +256,7 @@ export function BounceDialog({ target, start, deliver, onClose, announce, report
         <p role="status" className="bounce-dialog__status">
           Bouncing the {target}… <span className="bounce-dialog__percent">{state.percent}%</span>
         </p>
+        {factList}
         <progress className="bounce-dialog__bar" max={100} value={state.percent} aria-label="Bounce progress" />
         <div className="bounce-dialog__actions">
           <button type="button" className="bounce-dialog__cancel" onClick={cancel}>
@@ -213,9 +267,12 @@ export function BounceDialog({ target, start, deliver, onClose, announce, report
     );
   } else if (state.phase === "delivering") {
     body = (
-      <p role="status" className="bounce-dialog__status">
-        Saving the bounce and its provenance file…
-      </p>
+      <>
+        <p role="status" className="bounce-dialog__status">
+          Saving the bounce and its provenance file…
+        </p>
+        {factList}
+      </>
     );
   } else {
     const text =
@@ -230,6 +287,7 @@ export function BounceDialog({ target, start, deliver, onClose, announce, report
         <p role="status" className={`bounce-dialog__status bounce-dialog__status--${state.phase}`}>
           {text}
         </p>
+        {state.phase === "done" ? factList : null}
         {lines.length > 0 ? (
           <ul className="bounce-dialog__report">
             {lines.map((l) => (

@@ -10,6 +10,8 @@ import type { Pattern } from "../../audio/grid.js";
 import type { PadRef, PadStepRow } from "../../audio/padStepRow.js";
 import type { FilledPad, PadBank } from "../../audio/padBank.js";
 import type { Chord } from "../../audio/chords.js";
+import type { MixTrackId } from "../../audio/deskModel.js";
+import type { MixParams } from "../../audio/mixParams.js";
 import type { TransitionEffect } from "../../audio/transitions.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
@@ -25,6 +27,7 @@ import type { RecordKey } from "../../audio/recordKey.js";
 import type { Patch } from "../../audio/patchSchema.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
 import type { NoteResult } from "../../engine/synthVoices.js";
+import type { MeterSink } from "../../engine/meterClock.js";
 import type { SceneTable } from "../../engine/sceneApplier.js";
 import { INITIAL_MIX } from "../../lib/seance.js";
 import type { Mix, Track } from "../../lib/seance.js";
@@ -100,6 +103,17 @@ export interface UseTable {
   /** Creates, updates or removes (null) one live synth part, for the audition. Does nothing until the engine exists. */
   setSynthPart(partId: string, config: LiveSynthPartConfig | null): void;
   releaseAllSynth(): void;
+  /** mixing-desk: applies the resolved Mix to the live desk. Does nothing until the engine exists (useDesk re-applies when it is ready). */
+  setDesk(params: MixParams): void;
+  /** Meters one strip or the master. Kept across the engine being built, so a panel can ask first. Returns the stop function. */
+  watchDesk(id: MixTrackId | "master", sink: MeterSink): () => void;
+  /** "Clear over" (R11.9): resets one meter's held over mark in the frame clock. */
+  clearOver(id: MixTrackId | "master"): void;
+  /** Analysers may exist from now on (the first edit, or a non-default Mix on load). */
+  activateDesk(): void;
+  /** The desk's notice (a Room that could not be built), else null. */
+  deskNotice: string | null;
+  setMetersRunning(playing: boolean, shown: boolean, visible: boolean): void;
   /** The engine slice a Scene applier needs. Stable; every call does nothing until the engine exists. */
   sceneTable: SceneTable;
 }
@@ -115,6 +129,8 @@ export function useTable(input: UseTableInput): UseTable {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const engineRef = useRef<TableEngine | null>(null);
+  // Meter watches asked for before the engine existed (or kept across a rebuild); attached when it is built.
+  const watchesRef = useRef(new Map<string, { id: MixTrackId | "master"; sink: MeterSink; stop: (() => void) | null }>());
 
   // Options are read when the engine is built; later changes to them do not rebuild it.
   const optionsRef = useRef({ sessionTempo, pattern });
@@ -140,6 +156,7 @@ export function useTable(input: UseTableInput): UseTable {
           signal: abort.signal,
         });
         engineRef.current = built;
+        for (const w of watchesRef.current.values()) w.stop = built.watchDesk(w.id, w.sink);
         setEngine(built);
       })
       .catch(() => {
@@ -155,6 +172,7 @@ export function useTable(input: UseTableInput): UseTable {
       built?.dispose();
       built = null;
       engineRef.current = null;
+      for (const w of watchesRef.current.values()) w.stop = null;
       setEngine(null);
     };
   }, [wanted, tracks, attempt]);
@@ -191,6 +209,8 @@ export function useTable(input: UseTableInput): UseTable {
   );
   const getSnapshot = useCallback(() => (engine === null ? idleState : engine.getState()), [engine, idleState]);
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const getNotice = useCallback((): string | null => (engine === null ? null : engine.deskNotice), [engine]);
+  const deskNotice = useSyncExternalStore(subscribe, getNotice, getNotice);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -259,6 +279,22 @@ export function useTable(input: UseTableInput): UseTable {
       setSynthPart: (partId: string, config: LiveSynthPartConfig | null) =>
         engineRef.current?.setSynthPart(partId, config),
       releaseAllSynth: () => engineRef.current?.releaseAllSynth(),
+      setDesk: (params: MixParams) => engineRef.current?.setDesk(params),
+      activateDesk: () => engineRef.current?.activateDesk(),
+      clearOver: (id: MixTrackId | "master") => engineRef.current?.clearOver(id),
+      setMetersRunning: (playing: boolean, shown: boolean, visible: boolean) =>
+        engineRef.current?.setMetersRunning(playing, shown, visible),
+      watchDesk: (id: MixTrackId | "master", sink: MeterSink): (() => void) => {
+        const map = watchesRef.current;
+        map.get(id)?.stop?.();
+        const entry = { id, sink, stop: engineRef.current?.watchDesk(id, sink) ?? null };
+        map.set(id, entry);
+        return () => {
+          if (map.get(id) !== entry) return;
+          entry.stop?.();
+          map.delete(id);
+        };
+      },
     }),
     [],
   );
@@ -270,6 +306,7 @@ export function useTable(input: UseTableInput): UseTable {
     message: status === "failed" ? TABLE_FAILED_MESSAGE : null,
     retry,
     state,
+    deskNotice,
     sceneTable,
     ...actions,
   };

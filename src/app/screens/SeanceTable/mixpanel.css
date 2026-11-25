@@ -1,0 +1,559 @@
+/* The Mixing_Desk's strips, faders, meters and reset dialog (mixing-desk Requirements 11 to 14).
+   Look v2, "shellac and ectoplasm": every colour, size, space, duration and texture is a token. A strip's
+   glow arrives as --track-glow from its Track. No colour is carried by colour alone: each state also has text
+   or a shape (a dashed edge, a mark before a pressed button, the words "over" and "silenced by solo"). */
+
+.mx-strips {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  overflow-x: auto;
+}
+
+.mx-strip {
+  box-sizing: border-box;
+  flex: 0 0 var(--desk-strip-w);
+  width: var(--desk-strip-w);
+  min-height: var(--desk-strip-h);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  box-shadow: inset 0 3px 0 var(--track-glow, var(--line));
+  color: var(--parchment);
+  font-family: var(--font-plain);
+}
+
+.mx-strip[data-silenced="true"] {
+  border-style: dashed;
+  border-color: var(--withheld-edge);
+}
+
+.mx-strip-greyed {
+  border-style: dashed;
+  border-color: var(--withheld-edge);
+  background: var(--withheld-ground) var(--tx-hatch);
+  color: var(--withheld-text);
+  box-shadow: none;
+}
+
+.mx-name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  margin: 0;
+}
+
+.mx-dot {
+  flex: 0 0 auto;
+  width: var(--space-1);
+  height: var(--space-1);
+  margin-top: var(--space-1);
+  border-radius: 50%;
+  background: var(--track-glow, var(--line));
+}
+
+.mx-name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-small);
+}
+
+.mx-caption {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--parchment-3);
+}
+
+.mx-note {
+  margin: 0;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+.mx-greyed-note {
+  color: var(--withheld-text);
+}
+
+.mx-silenced {
+  color: var(--oxblood-text);
+}
+
+.mx-room-off {
+  min-height: var(--space-3);
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+.mx-status {
+  margin-top: auto;
+  min-height: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The fader beside its meter. The meter's own wrapper dissolves so its bar, value and over row join this grid. */
+
+.mx-faderrow {
+  display: grid;
+  grid-template-columns: var(--fader-cap-size) var(--meter-w);
+  justify-content: space-between;
+  align-items: start;
+  row-gap: var(--space-1);
+}
+
+.mx-meter {
+  display: contents;
+}
+
+.mx-meter-bar {
+  position: relative;
+  box-sizing: content-box;
+  width: var(--meter-w);
+  height: var(--fader-h);
+  border: 1px solid var(--line-strong);
+  background: var(--meter-ground);
+  overflow: hidden;
+}
+
+/* No transition: the bar is set on every frame and reduced motion needs no special case (R11.11, R14.7). */
+.mx-meter-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--track-glow, var(--amber));
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--meter-level, 0));
+}
+
+.mx-meter-value {
+  grid-column: 1 / -1;
+  min-height: var(--space-3);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-small);
+  text-align: center;
+  color: var(--parchment-2);
+}
+
+.mx-over-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+}
+
+.mx-over-row[data-shown="false"] {
+  visibility: hidden;
+}
+
+.mx-over {
+  padding: 0 var(--space-1);
+  border: 1px dashed var(--line-strong);
+  background: var(--meter-over);
+  color: var(--parchment);
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mx-clear {
+  flex: 1 1 auto;
+  min-width: 44px;
+  font-size: var(--text-small);
+  line-height: 1.2;
+}
+
+/* The sliders: a vertical Level fader and horizontal Pan and Room_Send rows. Each grab area is 44 px or more. */
+
+.mx-slider {
+  position: relative;
+  box-sizing: border-box;
+  user-select: none;
+  cursor: pointer;
+}
+
+.mx-slider:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.mx-slider-v {
+  width: var(--fader-cap-size);
+  height: var(--fader-h);
+  touch-action: pan-x;
+}
+
+.mx-slider-h {
+  width: 100%;
+  min-height: var(--space-6);
+  touch-action: pan-y;
+}
+
+.mx-slider-groove {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--fader-groove-edge);
+  border-radius: var(--pill);
+  background: var(--fader-groove);
+}
+
+.mx-slider-v .mx-slider-groove {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--meter-w);
+  transform: translateX(-50%);
+}
+
+.mx-slider-h .mx-slider-groove {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--meter-w);
+  transform: translateY(-50%);
+}
+
+/* Scale ticks: a hairline every 16 px beside the groove, and a centre line on Pan. */
+.mx-slider-v::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--space-1);
+  background: repeating-linear-gradient(to bottom, var(--fader-tick) 0 1px, transparent 1px 16px);
+}
+
+.mx-slider-h[data-control="pan"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--fader-tick);
+}
+
+.mx-slider-cap {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--fader-cap);
+  box-shadow: var(--shadow-1);
+}
+
+/* The brass line across the cap. */
+.mx-slider-cap::after {
+  content: "";
+  position: absolute;
+  background: var(--fader-cap-mark);
+}
+
+.mx-slider-v .mx-slider-cap {
+  left: 0;
+  right: 0;
+  height: var(--fader-cap-size);
+  bottom: calc(var(--mx-pos, 0) * (100% - var(--fader-cap-size)));
+}
+
+.mx-slider-v .mx-slider-cap::after {
+  left: var(--space-1);
+  right: var(--space-1);
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.mx-slider-h .mx-slider-cap {
+  top: 50%;
+  width: var(--space-3);
+  height: var(--space-4);
+  transform: translateY(-50%);
+  left: calc(var(--mx-pos, 0) * (100% - var(--space-3)));
+}
+
+.mx-slider-h .mx-slider-cap::after {
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+/* A key press moves the cap with the flash duration; a drag follows the pointer with none. */
+.mx-slider-v:not([data-dragging="true"]) .mx-slider-cap {
+  transition: bottom var(--dur-flash) linear;
+}
+
+.mx-slider-h:not([data-dragging="true"]) .mx-slider-cap {
+  transition: left var(--dur-flash) linear;
+}
+
+.mx-slider[aria-disabled="true"],
+.mx-field[aria-disabled="true"],
+.mx-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The number field under each slider. */
+
+.mx-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mx-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.mx-field:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* Buttons: the same brass-edged bakelite as the rest of the table. */
+
+.mx-btn {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.mx-btn:hover:not([aria-disabled="true"]) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.mx-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.mx-btn-primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.mx-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.mx-toggle {
+  padding: 0;
+  font-size: var(--text-small);
+}
+
+/* Pressed is the amber ground, a heavier face and a mark before the word. */
+.mx-toggle[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.mx-toggle[aria-pressed="true"]::before {
+  content: "\25CF\00A0";
+}
+
+.mx-reset {
+  font-size: var(--text-small);
+}
+
+/* The reset confirmation, after StarterConfirm. */
+
+.mx-dialog {
+  box-sizing: border-box;
+  width: min(512px, calc(100vw - var(--space-4)));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+
+.mx-dialog::backdrop {
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.mx-dialog-body {
+  padding: var(--space-3);
+}
+
+.mx-dialog-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+}
+
+.mx-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-slider-v:not([data-dragging="true"]) .mx-slider-cap,
+  .mx-slider-h:not([data-dragging="true"]) .mx-slider-cap {
+    transition: none;
+  }
+}
+
+/* The Mix panel: a head row, the sideways-scrolling strips and the Master_Strip outside the scroller. */
+
+.mx-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+
+.mx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.mx-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h2);
+  color: var(--parchment);
+}
+
+.mx-title:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.mx-help {
+  flex: 1 1 256px;
+}
+
+.mx-reset-desk {
+  font-size: var(--text-small);
+}
+
+.mx-desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mx-desk > .mx-strips,
+.mx-desk > .mx-empty {
+  flex: 1 1 256px;
+  min-height: var(--desk-strip-h);
+}
+
+.mx-slot {
+  display: contents;
+}
+
+.mx-master {
+  box-sizing: border-box;
+  flex: 0 0 var(--desk-master-w);
+  width: var(--desk-master-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  box-shadow: inset 0 3px 0 var(--amber);
+  font-family: var(--font-plain);
+}
+
+.mx-rooms {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}
+
+.mx-room {
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+
+.mx-room[aria-checked="true"] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.mx-room[aria-checked="true"]::before {
+  content: "\25CF\00A0";
+}
+
+.mx-notice {
+  margin: 0;
+  color: var(--oxblood-text);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 640px) {
+  .mx-master {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}

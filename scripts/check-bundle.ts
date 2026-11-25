@@ -22,6 +22,8 @@ export const STRETCHER_MARKERS: readonly string[] = ["signalsmith-stretch"];
 export const TABLE_MARKERS: readonly string[] = ["__GRAMOPHANTOM_TABLE_CHUNK__"];
 /** guest-spirits R8.7: the Guest_Picker is its own lazy chunk, never part of the entry. */
 export const GUEST_MARKERS: readonly string[] = ["__GRAMOPHANTOM_GUEST_CHUNK__"];
+/** mixing-desk R15: the Mix panel (MixPanel.tsx) belongs to the Seance chunk, never the entry. */
+export const DESK_MARKERS: readonly string[] = ["__GRAMOPHANTOM_DESK_CHUNK__"];
 
 /** first-load R4.5: the route chunks. Each screen other than the shop floor carries one, and none may be eager. */
 export const ROUTE_MARKERS: readonly string[] = [
@@ -186,6 +188,9 @@ function main(): void {
   const guest = holders(GUEST_MARKERS);
   console.log(`Guest marker in: ${guest.join(", ") || "(no chunk)"}`);
   if (guest.length === 0) failures.push("no chunk holds the guest picker marker");
+  const desk = holders(DESK_MARKERS);
+  console.log(`Desk marker in:  ${desk.join(", ") || "(no chunk)"}`);
+  if (desk.length === 0) failures.push("no chunk holds the desk marker: it may have been tree-shaken, so the leak check would prove nothing");
 
   if (tone.length === 0) failures.push("no chunk holds Tone: the markers may be stale, or Tone was dropped");
   if (stretcher.length === 0) failures.push("no chunk holds the stretcher: the markers may be stale");
@@ -214,7 +219,7 @@ function main(): void {
   const eager = new Set(entries.flatMap((entry) => eagerChunks(entry, files)));
   console.log(`Eager chunks (entry plus static imports): ${[...eager].join(", ")}`);
   for (const file of eager) {
-    for (const leak of findLeaks({ [file]: files[file] ?? "" }, [...TONE_MARKERS, ...STRETCHER_MARKERS, ...TABLE_MARKERS, ...GUEST_MARKERS])) {
+    for (const leak of findLeaks({ [file]: files[file] ?? "" }, [...TONE_MARKERS, ...STRETCHER_MARKERS, ...TABLE_MARKERS, ...GUEST_MARKERS, ...DESK_MARKERS])) {
       failures.push(`eager chunk ${file} contains lazy-only marker "${leak.marker}"`);
     }
   }

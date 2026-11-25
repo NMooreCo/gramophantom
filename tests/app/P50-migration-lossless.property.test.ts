@@ -4,6 +4,7 @@ import fc from "fast-check";
 import { sliceSelection } from "../../src/app/audio/chop.js";
 import { DEFAULT_PAD_SETTINGS, MAX_BANKS } from "../../src/app/audio/padBank.js";
 import { resolvePadRef } from "../../src/app/audio/padStepRow.js";
+import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
 import { migrateProject, migrateV1, migrateV2 } from "../../src/app/audio/projectMigrate.js";
 import { serializeProject, validateProject } from "../../src/app/audio/projectSchema.js";
 import { projectFileV1 } from "./generators.js";
@@ -16,7 +17,8 @@ describe("P50 migration", () => {
     fc.assert(
       fc.property(projectFileV1(), (v1) => {
         const before = JSON.parse(JSON.stringify(v1)) as typeof v1;
-        const m = migrateV2(migrateV1(v1));
+        const m3 = migrateV2(migrateV1(v1)); // version 3: the v2 to v3 step is unchanged
+        const m = migrateProject(m3); // version 4: the Default_Mix is added
         expect(v1).toEqual(before); // pure: the input is untouched
 
         // Valid, and the version 1 file text loads as the same migrated Project.
@@ -67,7 +69,8 @@ describe("P50 migration", () => {
 
         // Idempotent.
         expect(migrateProject(m)).toBe(m);
-        expect(migrateV2(migrateV1(v1))).toEqual(m);
+        expect(migrateV2(migrateV1(v1))).toEqual(m3);
+        expect(m).toEqual({ ...m3, schemaVersion: 4, mix: DEFAULT_MIX });
       }),
       RUNS,
     );

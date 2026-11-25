@@ -37,9 +37,11 @@ export function audibleGuests(
   banks: readonly PadBank[],
   guests: readonly GuestEntry[],
   unavailable: ReadonlySet<string>,
+  /** mixing-desk R10: record ids whose strip is a Silent_Strip; their hits are not audible. Absent: none. */
+  silent?: ReadonlySet<string>,
 ): GuestEntry[] {
   const hits = guestHits(events, banks);
-  return guests.filter((g) => (hits.get(g.id) ?? 0) > 0 && !unavailable.has(g.id));
+  return guests.filter((g) => (hits.get(g.id) ?? 0) > 0 && !unavailable.has(g.id) && !(silent?.has(g.id) ?? false));
 }
 
 /** Pad hits that render as silence because their record is unavailable. */

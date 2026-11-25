@@ -39,6 +39,12 @@ import type { RecordKey } from "../audio/recordKey.js";
 import type { NoteResult, SynthPart as LiveSynthPart, SynthPartDeps } from "./synthVoices.js";
 import type { MasterChain } from "./masterChain.js";
 import type { SynthPart as ScenePart } from "../audio/rollNotes.js";
+import type { MixTrackId } from "../audio/deskModel.js";
+import type { MixParams } from "../audio/mixParams.js";
+import { createDeskGraph } from "./deskGraph.js";
+import type { DeskGraph } from "./deskGraph.js";
+import { createMeterClock } from "./meterClock.js";
+import type { MeterClock, MeterSink } from "./meterClock.js";
 
 /** Smallest start lead for play: the design's `max(0.1, longest stretcher latency)`. */
 export const MIN_LEAD = 0.1;
@@ -316,6 +322,21 @@ export interface TableEngine {
   playSynthNote(partId: string, note: number, velocity: number, time?: number): NoteResult;
   releaseSynthNote(partId: string, note: number, time?: number): void;
   releaseAllSynth(): void;
+  /**
+   * mixing-desk: applies the resolved Mix to the live desk. Needs no context before prime(): the last value is
+   * applied when the graph is built. A value that is not the Default_Mix is an edit and activates the desk.
+   */
+  setDesk(params: MixParams): void;
+  /** Meters one strip or the master. Works before prime(); the meter attaches when the desk exists. Returns the stop function. */
+  watchDesk(id: MixTrackId | "master", sink: MeterSink): () => void;
+  /** "Clear over" (R11.9): resets the held over mark of one meter. */
+  clearOver(id: MixTrackId | "master"): void;
+  /** Sticky for the visit: analysers may exist from now on. Called on the first edit or a non-default load. */
+  activateDesk(): void;
+  /** The desk's notice (a Room that could not be built), else null. Subscribers are told when it changes. */
+  readonly deskNotice: string | null;
+  /** The meter frame clock runs only while playing, shown and visible. A stop cancels the pending frame. */
+  setMetersRunning(playing: boolean, shown: boolean, visible: boolean): void;
   /** Decoded stems by kind, for peaks and the phrase card. */
   getBuffers(): ReadonlyMap<string, AudioBuffer>;
   /** Resolves when every Track has settled (ready or unavailable). */
@@ -512,6 +533,14 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const seqBankMutes = timedValue<ReadonlySet<string>>(new Set());
   const seqChords = timedValue<readonly Chord[] | null>(null);
   let tapeStage: TapeStage | null = null;
+  // ----- mixing desk -----
+  let desk: DeskGraph | null = null;
+  let meterClock: MeterClock | null = null;
+  let deskParams: MixParams | null = null;
+  let deskActive = false;
+  const deskWatches = new Map<string, MeterSink>();
+  const deskStops = new Map<string, () => void>();
+  const meterFlags = { playing: false, shown: false, visible: true };
   const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
   let analyser: AnalyserNode | null = null;
   let meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -586,18 +615,18 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     master = native.createGain();
     out = native.createGain();
     out.gain.value = masterVolume;
+    // What `master` used to connect to: deskOut now takes its place as the join in front of it.
+    let deskDest: AudioNode = out;
     if (deps.createMasterChain !== undefined) {
       chain = deps.createMasterChain(native);
       tapeStage = deps.createTapeStage?.(native) ?? null;
       if (tapeStage !== null) {
-        master.connect(tapeStage.input);
+        deskDest = tapeStage.input;
         tapeStage.output.connect(chain.input);
       } else {
-        master.connect(chain.input);
+        deskDest = chain.input;
       }
       chain.output.connect(out);
-    } else {
-      master.connect(out);
     }
     out.connect(native.destination);
     // A tap for the pad meter: nothing is connected after it, so it changes no sound.
@@ -610,12 +639,29 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       r.vol = native.createGain();
       r.vol.gain.value = r.volume;
       r.gain.connect(r.vol);
-      r.vol.connect(master);
     }
+    // The desk is built after the lane nodes, so the gain nodes keep their creation order.
+    meterClock = createMeterClock({
+      request: (cb) => requestAnimationFrame(cb),
+      cancel: (id) => cancelAnimationFrame(id),
+      now: () => performance.now(),
+    });
+    desk = createDeskGraph(native, deskDest, {
+      meterClock,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      onNotice: () => emit(),
+    });
+    desk.sum.connect(master); // `master` is only the pad meter's tap: nothing is connected after it
+    for (const r of rts) r.vol?.connect(desk.head(r.track.kind === "original" ? "original" : `lane:${r.track.kind}`));
+    for (const [key, sink] of deskWatches) deskStops.set(key, desk.watch(key as MixTrackId | "master", sink));
+    meterClock.setRunning(meterFlags.playing, meterFlags.shown, meterFlags.visible);
+    if (deskParams !== null) desk.apply(deskParams);
+    if (deskActive) desk.activate();
     applyGains(true);
-    // With a master chain the kit joins it, so drums pass the limiter and the master volume (`out`).
+    // The kit joins deskOut, so drums pass the desk, then the limiter and the master volume (`out`).
     kit = deps.createKit(
-      tapeStage !== null ? tapeStage.input : chain !== null ? chain.input : native.destination,
+      desk.sum,
       (time) => {
         const base = seqPattern.get(time);
         return seqDrumsOverride.get(time) ?? base;
@@ -671,7 +717,9 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
   function buildSynthPart(id: string, cfg: LiveSynthPartConfig): void {
     if (ctx === null || master === null || deps.createSynthPart === undefined || synthParts.has(id)) return;
-    const part = deps.createSynthPart(ctx, master, {
+    // A Scene part (id "0", "1", …) is the strip `part:<i>`; a part made for anything else (an audition) is not mixed.
+    const dest = desk === null ? master : /^\d+$/.test(id) ? desk.head(`part:${Number(id)}`) : desk.sum;
+    const part = deps.createSynthPart(ctx, dest, {
       getPatch: () => synthConfigs.get(id)?.patch ?? null,
       key: () => recordKey,
       getSource: synthSource,
@@ -838,7 +886,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     g.gain.linearRampToValueAtTime(1, t + fade);
     g.gain.setValueAtTime(1, t + buf.duration - fade);
     g.gain.linearRampToValueAtTime(0, t + buf.duration);
-    g.connect(master);
+    g.connect(desk?.sum ?? master); // a Phrase_Selection pad belongs to no strip: it joins deskOut unmixed
     const src = c.createBufferSource();
     src.buffer = buf;
     src.connect(g);
@@ -929,7 +977,14 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     return "rendering";
   }
 
-  function soundFilled(c: AudioContext, pad: FilledPad, at: number, key: string, plan: PadVoicePlan): PadResult {
+  function soundFilled(
+    c: AudioContext,
+    pad: FilledPad,
+    at: number,
+    key: string,
+    plan: PadVoicePlan,
+    bankId?: string,
+  ): PadResult {
     if (disposed || master === null) return { ok: false, reason: "unavailable" };
     const slice = sliceBuffer(c, pad);
     if (slice === null) return { ok: false, reason: "unavailable" };
@@ -939,7 +994,11 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     const r = bookHit(book, { id, choke: plan.choke, startedAt: at });
     book = r.book;
     for (const rel of r.release) bankVoices.get(rel.id)?.handle.release(rel.at, rel.rampS);
-    const handle = startPadVoice(c, master, buf, plan, at);
+    // stripOfEvent's rule: a borrowed slice is the guest's strip, else the bank's; a preview has no bank (unmixed).
+    const padStrip: MixTrackId | null =
+      pad.slice.record !== undefined ? `guest:${pad.slice.record}` : bankId !== undefined ? `bank:${bankId}` : null;
+    const padDest = desk === null ? master : padStrip === null ? desk.sum : desk.head(padStrip);
+    const handle = startPadVoice(c, padDest, buf, plan, at);
     bankVoices.set(id, { handle, key, mode: plan.mode });
     handle.onEnded(() => {
       bankVoices.delete(id);
@@ -960,7 +1019,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     const pad = resolvePadRef(banks, ref);
     if (pad === null) return;
     const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
-    soundFilled(c, pad, Math.max(time, c.currentTime), refKey(ref), plan);
+    soundFilled(c, pad, Math.max(time, c.currentTime), refKey(ref), plan, ref.bank);
   }
 
   function releaseBankVoices(rampS: number): void {
@@ -1164,6 +1223,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     stopScheduler();
     transport?.stop();
     for (const r of rts) r.voice?.stop();
+    meterFlags.playing = false;
+    meterClock?.setRunning(false, meterFlags.shown, meterFlags.visible); // cancels the pending frame
     emit();
   }
 
@@ -1440,7 +1501,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       if (pad === null) return { ok: false, reason: "empty" };
       const c = prime();
       const plan = padVoicePlan(pad.slice, pad.settings);
-      return playNow(c, () => soundFilled(c, pad, c.currentTime, refKey(ref), plan));
+      return playNow(c, () => soundFilled(c, pad, c.currentTime, refKey(ref), plan, ref.bank));
     },
 
     padUp(ref) {
@@ -1469,7 +1530,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       if (effect.kind === "riser") {
         const bufs = rts.flatMap((r) => (r.buffer === null || r.track.kind === "original" ? [] : [r.buffer]));
         const band = effect.band === null ? null : (rts.find((r) => r.track.kind === effect.band?.lane)?.buffer ?? null);
-        playRiser(c, master, effect, origin, loudestPeak(bufs), band);
+        playRiser(c, desk?.sum ?? master, effect, origin, loudestPeak(bufs), band);
       } else if (effect.kind === "tape-stop") {
         tapeStage?.schedule(effect, origin);
       }
@@ -1557,6 +1618,52 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       seqPadRow.set(row, at);
     },
 
+    setDesk(params) {
+      if (disposed) return;
+      deskParams = params;
+      // Anything but the Default_Mix is an edit (or a non-default load): analysers may exist from now on.
+      if (params.master !== 1 || params.room !== "off" || params.strips.some((s) => !s.neutral)) deskActive = true;
+      if (desk === null) return; // applied by prime()
+      desk.apply(params);
+      if (deskActive) desk.activate();
+    },
+
+    watchDesk(id, sink) {
+      const key: string = id;
+      deskStops.get(key)?.();
+      deskStops.delete(key);
+      deskWatches.set(key, sink);
+      if (desk !== null && !disposed) deskStops.set(key, desk.watch(id, sink));
+      return () => {
+        if (deskWatches.get(key) !== sink) return;
+        deskWatches.delete(key);
+        deskStops.get(key)?.();
+        deskStops.delete(key);
+      };
+    },
+
+    clearOver(id) {
+      if (disposed) return;
+      desk?.clearOver(id);
+    },
+
+    activateDesk() {
+      if (disposed) return;
+      deskActive = true;
+      desk?.activate();
+    },
+
+    get deskNotice() {
+      return desk?.notice ?? null;
+    },
+
+    setMetersRunning(playing, shown, visible) {
+      meterFlags.playing = playing;
+      meterFlags.shown = shown;
+      meterFlags.visible = visible;
+      if (!disposed) meterClock?.setRunning(playing, shown, visible);
+    },
+
     getBuffers() {
       const m = new Map<string, AudioBuffer>();
       for (const r of rts) if (r.buffer !== null) m.set(r.track.kind, r.buffer);
@@ -1585,6 +1692,12 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         r.gain?.disconnect();
         r.vol?.disconnect();
       }
+      meterClock?.dispose();
+      meterClock = null;
+      desk?.dispose();
+      desk = null;
+      deskStops.clear();
+      deskWatches.clear();
       master?.disconnect();
       out?.disconnect();
       for (const p of synthParts.values()) p.dispose();

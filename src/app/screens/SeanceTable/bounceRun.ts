@@ -18,8 +18,12 @@ import { SCENE_LETTERS } from "../../audio/sceneModel.js";
 import type { SceneSlot } from "../../audio/sceneModel.js";
 import type { Song } from "../../audio/songTimeline.js";
 import type { PadBank } from "../../audio/padBank.js";
-import { bounce } from "../../engine/bounce.js";
+import { bounce, describeOutput } from "../../engine/bounce.js";
+import type { OutputDescription } from "../../engine/bounce.js";
+import { channelStatement, recordsStatement, skippedStatement, STEMS_MASTER_NOTE, stemsStatement, tailStatement } from "./bounceFacts.js";
 import type { BounceDeps, BounceInput, BounceResult, OfflineContextLike } from "../../engine/bounce.js";
+import type { DeskMix, MixTrackId } from "../../audio/deskModel.js";
+import { resolveMix } from "../../audio/mixParams.js";
 import { createMasterChain } from "../../engine/masterChain.js";
 import { createOfflineDrumKit } from "../../engine/offlineDrums.js";
 import * as room from "../../engine/room.js";
@@ -75,6 +79,23 @@ export interface BounceProject {
   banks?: readonly PadBank[];
   /** guest-spirits: the Project's Guest_Entries. */
   guests?: readonly GuestEntry[];
+  /** mixing-desk: the Mix and the strip ids of the Project. Absent: the default path. */
+  mix?: DeskMix;
+  deskIds?: readonly MixTrackId[];
+}
+
+/** mixing-desk R5.8: the desk input of a run, from the Mix as read at the start. */
+function deskOf(p: BounceProject, dry: boolean): Pick<BounceInput, "desk"> {
+  if (p.mix === undefined || p.deskIds === undefined) return {};
+  return { desk: { mix: p.mix, ids: p.deskIds, ...(dry ? { dry: true } : {}) } };
+}
+
+/** mixing-desk R10: the guest record ids whose `guest:<id>` strip is a Silent_Strip. */
+export function silentRecords(p: BounceProject): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (p.mix === undefined || p.deskIds === undefined) return out;
+  for (const s of resolveMix(p.mix, p.deskIds).strips) if (s.silent !== null && s.id.startsWith("guest:")) out.add(s.id.slice("guest:".length));
+  return out;
 }
 
 export type BounceWhat = { kind: "song" } | { kind: "scene"; sceneIndex: number };
@@ -116,6 +137,7 @@ async function guestsFor(
     { fetchRecord: deps.fetchRecord, fetchProvenance: deps.fetchProvenance, fetchFile: deps.fetchFile, decode: deps.decode },
     signal,
     hostText,
+    p.mix === undefined || p.deskIds === undefined ? undefined : silentRecords(p),
   );
   if (r.ok) return r;
   if (r.reason === "cancelled") return { fail: CANCELLED };
@@ -168,6 +190,30 @@ export interface BounceRun {
   deliver: (wav: Uint8Array) => Promise<BounceOutcome>;
   /** Lines the dialog shows once the file is saved: silenced guest pad hits. */
   report?: () => readonly string[];
+  /**
+   * mixing-desk R7.4, R7.6, R8.5, R8.12, R10.8: the statements the dialog shows before and while the run works.
+   * Before the start they come from the Mix as it is now; once the start has read the Mix and prepared the
+   * guests they come from that same input, so the listed records match the Provenance_File.
+   */
+  describe?: (dry: boolean) => readonly string[];
+}
+
+/** A stems map that holds only the kinds of the offered choices: `describeOutput` reads `has` and `keys` only. */
+function keysOnlyStems(choices: readonly StemChoice[]): Map<string, AudioBuffer> {
+  return new Map(choices.map((c) => [c.kind, null as unknown as AudioBuffer] as const));
+}
+
+function recordTitles(desc: OutputDescription, guests: readonly GuestEntry[]): string[] {
+  return desc.records.map((id) => guestShortTitle(guests.find((g) => g.id === id)?.title ?? "a borrowed record"));
+}
+
+/** Never throws: a description that cannot be made is no description. */
+function safely(make: () => readonly string[]): readonly string[] {
+  try {
+    return make();
+  } catch {
+    return [];
+  }
 }
 
 /** The two functions BounceDialog needs. `getProject` is read when the bounce starts. */
@@ -180,6 +226,22 @@ export function createBounceRun(
 ): BounceRun {
   const choices = bounceChoices(record);
   let prep: GuestPrep | null = null;
+  let started: OutputDescription | null = null;
+
+  const inputOf = (p: BounceProject, stems: Map<string, AudioBuffer>): BounceInput => ({
+    target: what.kind === "song" ? { kind: "song" } : { kind: "scene", sceneIndex: what.sceneIndex },
+    song: p.song,
+    scenes: p.scenes,
+    tempo: p.tempo,
+    key: p.key,
+    resolvePatch: p.resolvePatch,
+    stems,
+    laneRates: p.laneRates,
+    credits: creditsOf(record),
+    ...(p.banks === undefined ? {} : { banks: p.banks }),
+    ...(p.guests === undefined ? {} : { guests: p.guests }),
+    ...deskOf(p, false),
+  });
 
   async function loadStems(signal: AbortSignal): Promise<Map<string, AudioBuffer>> {
     const loaded = await Promise.all(
@@ -196,6 +258,7 @@ export function createBounceRun(
         if (signal.aborted) return CANCELLED;
         const p = getProject();
         prep = null;
+        started = null;
         let input: BounceInput = {
           target: what.kind === "song" ? { kind: "song" } : { kind: "scene", sceneIndex: what.sceneIndex },
           song: p.song,
@@ -207,12 +270,18 @@ export function createBounceRun(
           laneRates: p.laneRates,
           credits: creditsOf(record),
           ...(p.banks === undefined ? {} : { banks: p.banks }),
+          ...deskOf(p, false),
         };
         const g = await guestsFor(record, p, input, deps, signal);
         if (g !== null && "fail" in g) return g.fail;
         if (g !== null) {
           prep = g;
           input = withGuests(input, p, g);
+        }
+        try {
+          started = describeOutput(input);
+        } catch {
+          started = null;
         }
         return await deps.bounce(input, deps.bounceDeps, { onProgress, signal });
       } catch {
@@ -230,13 +299,21 @@ export function createBounceRun(
       });
     },
     report: () => silentLines(prep, getProject().guests ?? []),
+    describe: () =>
+      safely(() => {
+        const p = getProject();
+        const desc = started ?? describeOutput(inputOf(p, keysOnlyStems(choices)));
+        return [channelStatement(desc.plan), tailStatement(desc.plan), recordsStatement(recordTitles(desc, p.guests ?? []))].filter(
+          (l): l is string => l !== null,
+        );
+      }),
   };
 }
 
 /** The real engine builders, on an offline context. */
 export function realBounceDeps(): BounceDeps {
   return {
-    createContext: (length, sampleRate) => new OfflineAudioContext(1, length, sampleRate) as unknown as OfflineContextLike,
+    createContext: (length, sampleRate, channels) => new OfflineAudioContext(channels ?? 1, length, sampleRate) as unknown as OfflineContextLike,
     createBufferVoice: (ctx, buffer) => new BufferVoice(ctx, buffer),
     createStretchVoice: (ctx, channels, rate) => StretchVoice.create(ctx, channels, rate),
     renderSlices,
@@ -280,11 +357,14 @@ export function createStemBounceRun(
   getProject: () => BounceProject,
   deps: StemBounceRunDeps,
   songTag?: string,
+  /** mixing-desk R8.13: read once at the start; true means dry stems. Default: mixed. */
+  getDry: () => boolean = () => false,
 ): StemBounceRun {
   const choices = bounceChoices(record);
   let provenance: string | null = null;
   let prep: GuestPrep | null = null;
   let done: Extract<StemBounceResult, { ok: true }> | null = null;
+  let started: { desc: OutputDescription; dry: boolean } | null = null;
   const parts = { artist: record.artist, title: record.title, year: String(record.year) };
   const nameOf = (kind: string, ext: ".wav" | ".txt", guest?: string): string => {
     const g = guest === undefined ? undefined : prep?.names.get(guest);
@@ -308,6 +388,8 @@ export function createStemBounceRun(
         if (signal.aborted) return CANCELLED;
         const p = getProject();
         prep = null;
+        started = null;
+        const dry = getDry();
         let input: BounceInput = {
           target: { kind: "song" },
           song: p.song,
@@ -319,6 +401,7 @@ export function createStemBounceRun(
           laneRates: p.laneRates,
           credits: creditsOf(record),
           ...(p.banks === undefined ? {} : { banks: p.banks }),
+          ...deskOf(p, dry),
         };
         const g = await guestsFor(record, p, input, deps, signal, provenance ?? undefined);
         if (g !== null && "fail" in g) return g.fail;
@@ -326,6 +409,11 @@ export function createStemBounceRun(
           prep = g;
           provenance = g.text;
           input = withGuests(input, p, g);
+        }
+        try {
+          started = { desc: describeOutput(input), dry };
+        } catch {
+          started = null;
         }
         const r = await deps.stemBounce(input, deps.bounceDeps, { onProgress, signal });
         if (!r.ok) return { ok: false, reason: r.reason, message: r.message };
@@ -363,7 +451,10 @@ export function createStemBounceRun(
       if (r === null) return [];
       const banks = getProject().banks ?? [];
       const lines = r.files.map((f) => `${f.track.name}: ${f.gainDb === 0 ? "no gain change" : `${f.gainDb.toFixed(1)} dB`}`);
-      if (r.skipped.length > 0) lines.push(`Skipped as silent: ${r.skipped.map((t) => t.name).join(", ")}.`);
+      const idle = r.skipped.filter((t) => t.reason === undefined);
+      if (idle.length > 0) lines.push(`Skipped as silent: ${idle.map((t) => t.name).join(", ")}.`);
+      const why = skippedStatement(r.skipped);
+      if (why !== null) lines.push(why);
       lines.push(...silentLines(prep, getProject().guests ?? []));
       for (const l of r.leftOut) {
         const i = banks.findIndex((b) => b.id === l.bankId);
@@ -371,6 +462,30 @@ export function createStemBounceRun(
       }
       return lines;
     },
+    describe: (dryNow) =>
+      safely(() => {
+        const p = getProject();
+        const desc =
+          started?.desc ??
+          describeOutput({
+            target: { kind: "song" },
+            song: p.song,
+            scenes: p.scenes,
+            tempo: p.tempo,
+            key: p.key,
+            resolvePatch: p.resolvePatch,
+            stems: keysOnlyStems(choices),
+            laneRates: p.laneRates,
+            credits: creditsOf(record),
+            ...(p.banks === undefined ? {} : { banks: p.banks }),
+            ...(p.guests === undefined ? {} : { guests: p.guests }),
+            ...deskOf(p, dryNow),
+          });
+        const mode = started === null ? (dryNow ? "dry" : "mixed") : started.dry ? "dry" : "mixed";
+        return [stemsStatement(mode), STEMS_MASTER_NOTE, recordsStatement(recordTitles(desc, p.guests ?? []))].filter(
+          (l): l is string => l !== null,
+        );
+      }),
   };
 }
 

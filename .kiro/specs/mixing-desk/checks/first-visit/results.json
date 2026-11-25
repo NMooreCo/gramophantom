@@ -1,0 +1,332 @@
+{
+  "checks": [
+    {
+      "name": "Hear it built is a button in the hero next to Summon tonight's spirits",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "{\"box\":{\"x\":48,\"y\":634.015625,\"width\":160.21875,\"height\":56},\"sibling\":{\"x\":224.21875,\"y\":634.015625,\"width\":273.15625,\"height\":56}}"
+    },
+    {
+      "name": "Hear it built is at least 44 x 44 px",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "{\"x\":48,\"y\":634.015625,\"width\":160.21875,\"height\":56}"
+    },
+    {
+      "name": "Hear it built opens the table in Arrange",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Arrange"
+    },
+    {
+      "name": "the starter was applied with no confirmation",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "6 sections, confirmation shown: false"
+    },
+    {
+      "name": "the song is playing within 20 s of the click",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "1715 ms from the click to the Stop control"
+    },
+    {
+      "name": "the playhead moves",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "0% -> 1.459%"
+    },
+    {
+      "name": "no sideways scroll",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "{\"scrollWidth\":1280,\"clientWidth\":1280}"
+    },
+    {
+      "name": "program labels and headers are not cut off",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "none clipped"
+    },
+    {
+      "name": "a shortened track label keeps its full name as the tooltip",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "[{\"text\":\"voice\",\"short\":null,\"title\":null},{\"text\":\"band\",\"short\":null,\"title\":null},{\"text\":\"cornet\",\"short\":null,\"title\":null},{\"text\":\"piano\",\"short\":null,\"title\":null},{\"text\":\"tuba\",\"short\":null,\"title\":null},{\"text\":\"original\",\"short\":null,\"title\":null},{\"text\":\"drums\",\"short\":null,\"title\":null},{\"text\":\"Voice phrases\",\"short\":null,\"title\":null},{\"text\":\"Band hits\",\"short\":null,\"title\":null},{\"text\":\"Piano licks\",\"short\":null,\"title\":null},{\"text\":\"part 1\",\"short\":null,\"title\":null},{\"text\":\"part 2\",\"short\":null,\"title\":null}]"
+    },
+    {
+      "name": "a 2-bar column shows the bar count on its own line with the scene letter under it",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "[{\"aria\":\"Section 1: Intro, 2 bars, Scene A\",\"lines\":[273,294]},{\"aria\":\"Section 4: Break, 2 bars, Scene D\",\"lines\":[273,294]}]"
+    },
+    {
+      "name": "the blues starter's chord row is two whole 12-bar cycles in the record's key, each ending on its V7",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "[[\"Cm\",\"Cm\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"],[\"Fm\",\"Fm\",\"Cm\",\"Cm\",\"G7\",\"Fm\",\"Cm\",\"G7\"],[\"Cm\",\"Cm\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"],[\"Fm\",\"Fm\",\"Cm\",\"Cm\",\"G7\",\"Fm\",\"Cm\",\"G7\"]]"
+    },
+    {
+      "name": "Hear it built opens the table in Arrange",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "Arrange"
+    },
+    {
+      "name": "the starter was applied with no confirmation",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "6 sections, confirmation shown: false"
+    },
+    {
+      "name": "the song is playing within 20 s of the click",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "1582 ms from the click to the Stop control"
+    },
+    {
+      "name": "the playhead moves",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "0% -> 1.393%"
+    },
+    {
+      "name": "no sideways scroll",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "{\"scrollWidth\":768,\"clientWidth\":768}"
+    },
+    {
+      "name": "program labels and headers are not cut off",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "none clipped"
+    },
+    {
+      "name": "a shortened track label keeps its full name as the tooltip",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "[{\"text\":\"voice\",\"short\":null,\"title\":null},{\"text\":\"band\",\"short\":null,\"title\":null},{\"text\":\"cornet\",\"short\":null,\"title\":null},{\"text\":\"piano\",\"short\":null,\"title\":null},{\"text\":\"tuba\",\"short\":null,\"title\":null},{\"text\":\"original\",\"short\":null,\"title\":null},{\"text\":\"drums\",\"short\":null,\"title\":null},{\"text\":\"Voice phrases\",\"short\":null,\"title\":null},{\"text\":\"Band hits\",\"short\":null,\"title\":null},{\"text\":\"Piano licks\",\"short\":null,\"title\":null},{\"text\":\"part 1\",\"short\":null,\"title\":null},{\"text\":\"part 2\",\"short\":null,\"title\":null}]"
+    },
+    {
+      "name": "a 2-bar column shows the bar count on its own line with the scene letter under it",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "[{\"aria\":\"Section 1: Intro, 2 bars, Scene A\",\"lines\":[360,381]},{\"aria\":\"Section 4: Break, 2 bars, Scene D\",\"lines\":[360,381]}]"
+    },
+    {
+      "name": "Hear it built opens the table in Arrange",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "Arrange"
+    },
+    {
+      "name": "the starter was applied with no confirmation",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "6 sections, confirmation shown: false"
+    },
+    {
+      "name": "the song is playing within 20 s of the click",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "1540 ms from the click to the Stop control"
+    },
+    {
+      "name": "the playhead moves",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "0% -> 1.366%"
+    },
+    {
+      "name": "no sideways scroll",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "{\"scrollWidth\":360,\"clientWidth\":360}"
+    },
+    {
+      "name": "program labels and headers are not cut off",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "none clipped"
+    },
+    {
+      "name": "a shortened track label keeps its full name as the tooltip",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "[{\"text\":\"voice\",\"short\":null,\"title\":null},{\"text\":\"band\",\"short\":null,\"title\":null},{\"text\":\"cornet\",\"short\":null,\"title\":null},{\"text\":\"piano\",\"short\":null,\"title\":null},{\"text\":\"tuba\",\"short\":null,\"title\":null},{\"text\":\"original\",\"short\":null,\"title\":null},{\"text\":\"drums\",\"short\":null,\"title\":null},{\"text\":\"Voice phrases\",\"short\":null,\"title\":null},{\"text\":\"Band hits\",\"short\":null,\"title\":null},{\"text\":\"Piano licks\",\"short\":null,\"title\":null},{\"text\":\"part 1\",\"short\":null,\"title\":null},{\"text\":\"part 2\",\"short\":null,\"title\":null}]"
+    },
+    {
+      "name": "a 2-bar column shows the bar count on its own line with the scene letter under it",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "[{\"aria\":\"Section 1: Intro, 2 bars, Scene A\",\"lines\":[411,433]},{\"aria\":\"Section 4: Break, 2 bars, Scene D\",\"lines\":[411,433]}]"
+    },
+    {
+      "name": "the guide shows on a first visit",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "region named Séance guide"
+    },
+    {
+      "name": "the guide is a region, not a dialog",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "no dialog on the page"
+    },
+    {
+      "name": "the guide is at most half the viewport tall",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "180 px"
+    },
+    {
+      "name": "the guide adds no sideways scroll",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "{\"scrollWidth\":1280,\"clientWidth\":1280}"
+    },
+    {
+      "name": "the Summon a starter step focuses that button",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "summon"
+    },
+    {
+      "name": "the Play song step focuses its control",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "play"
+    },
+    {
+      "name": "the Light a cell in the Program step focuses its control",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "light"
+    },
+    {
+      "name": "the Bounce song step focuses its control",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "bounce"
+    },
+    {
+      "name": "Got it hides the guide",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "hidden"
+    },
+    {
+      "name": "Got it moves focus to the Guide button",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Guide"
+    },
+    {
+      "name": "the guide stays hidden after a reload",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "hidden after reload"
+    },
+    {
+      "name": "the Guide button brings it back",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "shown, aria-expanded true"
+    },
+    {
+      "name": "Escape closes the guide",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "hidden"
+    },
+    {
+      "name": "the guide shows on a first visit",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "region named Séance guide"
+    },
+    {
+      "name": "the guide is a region, not a dialog",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "no dialog on the page"
+    },
+    {
+      "name": "the guide is at most half the viewport tall",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "390 px"
+    },
+    {
+      "name": "the guide adds no sideways scroll",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "{\"scrollWidth\":360,\"clientWidth\":360}"
+    },
+    {
+      "name": "with storage blocked the table loads and the guide shows",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "guide visible"
+    },
+    {
+      "name": "with storage blocked Got it closes it for the page session",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "hidden"
+    },
+    {
+      "name": "a real pointer drag selects a stretch of the voice lane",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "33.399 to 86.837 s"
+    },
+    {
+      "name": "holding the carry at the bottom edge scrolls the pads into view",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "scrollY 1165, pad centre at 254 px"
+    },
+    {
+      "name": "while the pointer is held every pad shows the dashed --glow-voice outline",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "{\"style\":\"dashed\",\"color\":\"rgb(158, 240, 230)\",\"width\":\"2px\",\"glow\":\"rgb(158, 240, 230)\",\"dragging\":\"true\"}"
+    },
+    {
+      "name": "the pad holds the selected slice of the voice lane (within 10 ms)",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Pad 4 filled from voice 33.40 to 86.84 seconds (selected 33.399 to 86.837)"
+    },
+    {
+      "name": "the pad is no longer empty",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Pad 4 (4): voice 33.40 s, voice, one-shot"
+    },
+    {
+      "name": "a drag released outside every pad changes no pad",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "pads unchanged"
+    },
+    {
+      "name": "no request left the Dev_Server origin",
+      "viewport": "all",
+      "status": "passed",
+      "detail": "none blocked"
+    }
+  ],
+  "screenshots": [
+    "01-shop-floor-1280x800.png",
+    "02-arrange-after-hear-it-built-1280x800.png",
+    "05-blues-chord-row-1280x800.png",
+    "02-arrange-after-hear-it-built-768x1024.png",
+    "02-arrange-after-hear-it-built-360x780.png",
+    "03-guide-1280x800.png",
+    "03-guide-360x780.png",
+    "06-lane-to-pad-drop-1280x800.png"
+  ]
+}

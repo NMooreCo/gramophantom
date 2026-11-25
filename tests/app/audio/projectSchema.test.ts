@@ -1,3 +1,4 @@
+import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
 import { describe, expect, it } from "vitest";
 import {
   MAX_PROJECT_BYTES,
@@ -24,7 +25,7 @@ function project(): ProjectFile {
   };
   return {
     format: PROJECT_FORMAT,
-    schemaVersion: 3,
+    schemaVersion: 4,
     recordId: "rec-1",
     tempo: 100,
     banks: [emptyBank("b1", "Bank A")],
@@ -32,6 +33,7 @@ function project(): ProjectFile {
     song: [{ sceneIndex: 0, bars: 4 }],
     patches: [{ id: "mine", patch: structuredClone(FACTORY_PRESETS[0]!.patch) }],
     guests: [],
+    mix: DEFAULT_MIX,
   };
 }
 
@@ -55,8 +57,8 @@ describe("projectSchema", () => {
   });
 
   it("refuses a different schema version", () => {
-    // the-program: version 3 is current and versions 1 and 2 migrate, so version 3 is refused.
-    expect(reason({ ...json(project()), schemaVersion: 4 })).toBe("bad-schema-version");
+    // mixing-desk: version 4 is current and versions 1 to 3 migrate, so version 5 is refused.
+    expect(reason({ ...json(project()), schemaVersion: 5 })).toBe("bad-schema-version");
   });
 
   it("refuses a record id mismatch and the message names both ids", () => {

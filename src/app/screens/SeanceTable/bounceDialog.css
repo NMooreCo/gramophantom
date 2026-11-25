@@ -78,6 +78,39 @@
   font-weight: 700;
 }
 
+/* mixing-desk: the "Dry stems" toggle and the statements about what the bounce makes. */
+.bounce-dialog__dry {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: var(--surface-1);
+  color: var(--parchment);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bounce-dialog__dry[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber-wash);
+}
+
+.bounce-dialog__dry:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.bounce-dialog__facts {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
+  color: var(--parchment-3);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
 .bounce-dialog__cancel:focus-visible,
 .bounce-dialog__close:focus-visible {
   outline: 3px solid var(--amber);

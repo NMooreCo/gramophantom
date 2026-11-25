@@ -115,3 +115,80 @@ export function writeWav(
 
   return bytes;
 }
+
+/**
+ * Multi-channel variant of `writeWav` (mixing-desk R7.1): same 24-bit PCM, same header layout and same
+ * LIST/INFO chunk, with the channels interleaved. One channel gives the same bytes as `writeWav`.
+ * Every channel must have the length of the first; a shorter one is read as silence past its end.
+ */
+export function writeWavChannels(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  info: WavInfo,
+): Uint8Array {
+  const count = channels.length;
+  if (count < 1 || count > 0xffff) throw new RangeError("writeWavChannels needs between 1 and 65535 channels");
+  const frames = channels[0]?.length ?? 0;
+  const frameBytes = count * BYTES_PER_SAMPLE;
+  const dataBytes = frames * frameBytes;
+  const dataPad = dataBytes % 2;
+
+  const infoBody: number[] = [
+    ...infoChunk("INAM", info.INAM),
+    ...infoChunk("IART", info.IART),
+    ...infoChunk("ICRD", info.ICRD),
+    ...infoChunk("ICMT", info.ICMT),
+  ];
+  const listSize = 4 + infoBody.length;
+
+  const fmtTotal = 8 + 16;
+  const dataTotal = 8 + dataBytes + dataPad;
+  const listTotal = 8 + listSize;
+  const riffSize = 4 + fmtTotal + dataTotal + listTotal;
+  const bytes = new Uint8Array(8 + riffSize);
+  const view = new DataView(bytes.buffer);
+
+  const tag = (at: number, s: string): void => {
+    for (let i = 0; i < 4; i++) bytes[at + i] = s.charCodeAt(i);
+  };
+
+  let p = 0;
+  tag(p, "RIFF");
+  view.setUint32(p + 4, riffSize, true);
+  tag(p + 8, "WAVE");
+  p += 12;
+
+  tag(p, "fmt ");
+  view.setUint32(p + 4, 16, true);
+  view.setUint16(p + 8, 1, true); // PCM
+  view.setUint16(p + 10, count, true);
+  view.setUint32(p + 12, sampleRate, true);
+  view.setUint32(p + 16, sampleRate * frameBytes, true); // byte rate
+  view.setUint16(p + 20, frameBytes, true); // block align
+  view.setUint16(p + 22, 24, true);
+  p += fmtTotal;
+
+  tag(p, "data");
+  view.setUint32(p + 4, dataBytes, true);
+  let q = p + 8;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < count; c++) {
+      const raw = channels[c]?.[i] ?? 0;
+      const s = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;
+      const v = Math.round(s * FULL_SCALE);
+      const u = v < 0 ? v + 0x1000000 : v;
+      bytes[q] = u & 0xff;
+      bytes[q + 1] = (u >> 8) & 0xff;
+      bytes[q + 2] = (u >> 16) & 0xff;
+      q += 3;
+    }
+  }
+  p += dataTotal;
+
+  tag(p, "LIST");
+  view.setUint32(p + 4, listSize, true);
+  tag(p + 8, "INFO");
+  bytes.set(infoBody, p + 12);
+
+  return bytes;
+}

@@ -38,6 +38,8 @@ export async function prepareGuests(
   deps: GuestPrepDeps,
   signal: AbortSignal,
   hostText?: string,
+  /** mixing-desk R10: guest record ids whose strip is silent. Still re-checked; only the audio is skipped and the record is not listed. */
+  silent?: ReadonlySet<string>,
 ): Promise<GuestPrepResult> {
   const kindsUsed = guestKindsUsed(events, banks);
   const used = guests.filter((g) => kindsUsed.has(g.id));
@@ -84,7 +86,7 @@ export async function prepareGuests(
   // 3. Audio, only for guests still available.
   const guestStems = new Map<string, AudioBuffer>();
   for (const g of used) {
-    if (unavailable.has(g.id)) continue;
+    if (unavailable.has(g.id) || (silent?.has(g.id) ?? false)) continue;
     try {
       const loaded: [string, AudioBuffer][] = [];
       for (const kind of kindsUsed.get(g.id) ?? []) {
@@ -99,7 +101,7 @@ export async function prepareGuests(
   }
 
   // 4. The file names exactly the guests whose audio is in the render.
-  const audible = audibleGuests(events, banks, guests, unavailable).map((entry) => ({ entry, kinds: kindsUsed.get(entry.id) ?? [] }));
+  const audible = audibleGuests(events, banks, guests, unavailable, silent).map((entry) => ({ entry, kinds: kindsUsed.get(entry.id) ?? [] }));
   const text = buildProvenanceFile(host, audible, texts);
   return { ok: true, guestStems, unavailable, text, silent: silentGuestHits(events, banks, unavailable), names };
 }

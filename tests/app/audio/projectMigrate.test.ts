@@ -1,5 +1,6 @@
 // the-program R6.12 and R5.9: the song-builder (version 1) starter loads, migrates and schedules the
 // same events; the largest valid Project serialises under 1 MB.
+import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,7 +33,7 @@ describe("version 1 fixtures (song-builder starter)", () => {
     const r = parseProjectText(fileText, "fixture-record");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.project.schemaVersion).toBe(3);
+    expect(r.project.schemaVersion).toBe(4);
     expect(r.project.banks.length).toBe(1);
     const projectObj = JSON.parse(read("v1-starter-project.json")) as unknown;
     const r2 = validateProject(projectObj, "fixture-record");
@@ -61,10 +62,10 @@ describe("version 1 fixtures (song-builder starter)", () => {
     });
     const loaded = store.loadProject("fixture-record");
     expect(loaded.setAside).toBe(false);
-    expect(loaded.project?.schemaVersion).toBe(3);
+    expect(loaded.project?.schemaVersion).toBe(4);
     if (loaded.project === null) return;
     expect(store.saveProject("fixture-record", loaded.project)).toBe("ok");
-    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(3);
+    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(4);
   });
 
   it("a stored Project that cannot be read is set aside", () => {
@@ -103,7 +104,7 @@ describe("the largest valid Project", () => {
     }));
     const p: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 3,
+      schemaVersion: 4,
       recordId: "columbia-14093-d-down-home-blues",
       tempo: 180,
       banks,
@@ -111,6 +112,7 @@ describe("the largest valid Project", () => {
       song: song.map((s) => ({ ...s, chords: [...s.chords] })),
       patches: [],
       guests: [],
+      mix: DEFAULT_MIX,
     };
     const text = serializeProject(p);
     expect(validateProject(JSON.parse(text)).ok).toBe(true);

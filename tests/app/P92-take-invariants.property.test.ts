@@ -1,5 +1,6 @@
 // Property 92: Every take keeps the song invariants.
 // **Validates: Requirements 7.1, 7.2, 7.9, 7.10, 7.11, 7.12, 7.13, 8.4, 8.5, 8.6, 8.7**
+import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { FACTORY_PRESETS } from "../../src/app/audio/factoryPresets.js";
@@ -116,7 +117,7 @@ function check(base: StarterInput, take: number): void {
   const slots = Array.from({ length: SCENE_SLOTS }, (_, i) => s.scenes[i] ?? null);
   const file: ProjectFile = {
     format: PROJECT_FORMAT,
-    schemaVersion: 3,
+    schemaVersion: 4,
     recordId: "p92-record",
     tempo: input.tempo,
     banks: [...s.banks],
@@ -124,6 +125,7 @@ function check(base: StarterInput, take: number): void {
     song: [...s.song],
     patches: [],
     guests: [],
+    mix: DEFAULT_MIX,
   };
   const parsed = validateProject(JSON.parse(JSON.stringify(file)), "p92-record");
   expect(parsed.ok).toBe(true);

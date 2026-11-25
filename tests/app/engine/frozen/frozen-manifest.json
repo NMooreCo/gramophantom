@@ -1,0 +1,11 @@
+{
+  "format": "gramophantom-frozen-manifest",
+  "note": "The commit the Frozen_Reference was copied from, and the SHA-256 of each file (line endings read as LF).",
+  "commit": "4e7e5cf8cbf5b057cefb0b2c544981db31b2f03c",
+  "files": {
+    "bounceFrozen.ts": "5af413bf5d721c5d62252e509399b2943794c1bea88bdac9c78a01e3a2f6dfe6",
+    "stemBounceFrozen.ts": "13e7907705496f1110372b4ce5187de24a245fe9293e83d8b89aa92678340dfe",
+    "guestProvenanceFrozen.ts": "55defd06111e6a23c437a5a6f3204b5d3879998bc4e35daa374a0bc2c58bb596",
+    "guestBounceFrozen.ts": "411e2b5d036f5bd87815f1080c1b69ac638ca8a19527d33e234152fb96a3ee2e"
+  }
+}

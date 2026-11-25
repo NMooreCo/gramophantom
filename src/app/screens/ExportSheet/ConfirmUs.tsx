@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { MouseEvent, RefObject, SyntheticEvent } from 'react';
+import type { MouseEvent, ReactNode, RefObject, SyntheticEvent } from 'react';
 
 /*
  * Class names for export.css (task 11.3):
@@ -19,9 +19,11 @@ export interface ConfirmUsProps {
   onDecline: () => void;
   /** The "Leave an offering" control; focus goes back here when the dialog closes. */
   returnFocusRef: RefObject<HTMLElement | null>;
+  /** mixing-desk: what the bounce will make, shown between the text and the buttons. */
+  children?: ReactNode;
 }
 
-export function ConfirmUs({ open, onConfirm, onDecline, returnFocusRef }: ConfirmUsProps) {
+export function ConfirmUs({ open, onConfirm, onDecline, returnFocusRef, children }: ConfirmUsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -71,6 +73,7 @@ export function ConfirmUs({ open, onConfirm, onDecline, returnFocusRef }: Confir
           so check that you will use these stems in the US. This is our reading of US law, not legal
           advice.
         </p>
+        {children}
         <div className="confirm-us__actions">
           <button type="button" className="confirm-us__yes" onClick={onConfirm}>
             Yes, I'll use these in the US

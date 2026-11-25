@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { migrateProject } from "../../src/app/audio/projectMigrate.js";
+import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
+import { migrateProject, migrateV2 } from "../../src/app/audio/projectMigrate.js";
 import { parseProjectText, serializeProject, validateProject } from "../../src/app/audio/projectSchema.js";
 import { guestProject, projectFileV1, projectFileV2 } from "./generators.js";
 
@@ -13,14 +14,16 @@ describe("P73: migration to schema version 3 is lossless", () => {
     fc.assert(
       fc.property(projectFileV2(), (v2) => {
         const before = JSON.parse(JSON.stringify(v2)) as typeof v2;
+        const m3 = migrateV2(v2);
         const m = migrateProject(v2);
         expect(v2).toEqual(before); // the input is untouched
-        expect(m).toEqual({ ...v2, schemaVersion: 3, guests: [] });
+        expect(m3).toEqual({ ...v2, schemaVersion: 3, guests: [] });
+        expect(m).toEqual({ ...v2, schemaVersion: 4, guests: [], mix: DEFAULT_MIX });
         // The file text loads as the same Project.
         const loaded = validateProject(JSON.parse(JSON.stringify(v2)));
         expect(loaded.ok).toBe(true);
         if (loaded.ok) expect(loaded.project).toEqual(m);
-        // A version 3 Project migrates to itself.
+        // A current (version 4) Project migrates to itself.
         expect(migrateProject(m)).toBe(m);
       }),
       RUNS,
@@ -32,8 +35,9 @@ describe("P73: migration to schema version 3 is lossless", () => {
     fc.assert(
       fc.property(projectFileV1(), (v1) => {
         const m = migrateProject(v1);
-        expect(m.schemaVersion).toBe(3);
+        expect(m.schemaVersion).toBe(4);
         expect(m.guests).toEqual([]);
+        expect(m.mix).toEqual(DEFAULT_MIX);
         const loaded = validateProject(JSON.parse(JSON.stringify(v1)));
         expect(loaded.ok).toBe(true);
         if (loaded.ok) expect(loaded.project).toEqual(m);

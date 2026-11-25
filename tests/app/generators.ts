@@ -283,6 +283,7 @@ import type { Patch } from "../../src/app/audio/patchSchema.js";
 import type { RollNote, SynthPart } from "../../src/app/audio/rollNotes.js";
 import type { Scene } from "../../src/app/audio/sceneModel.js";
 import type { SectionOverrides, Song } from "../../src/app/audio/songTimeline.js";
+import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
 import type { ProjectFile, ProjectFileV1 } from "../../src/app/audio/projectSchema.js";
 import type { PadBank, PadSettings, PadSlice } from "../../src/app/audio/padBank.js";
 import type { PadRef } from "../../src/app/audio/padStepRow.js";
@@ -477,7 +478,7 @@ export const projectFileV1 = (): fc.Arbitrary<ProjectFileV1> =>
     });
   });
 
-/** A version 3 Project (no guests): banks, Pad_Ref cells into them, and the song-builder fields. */
+/** A version 4 Project (no guests, Default_Mix): banks, Pad_Ref cells into them, and the song-builder fields. */
 export const projectFile = (): fc.Arbitrary<ProjectFile> =>
   fc.tuple(fc.array(patch(), { maxLength: 2 }), padBanks()).chain(([patches, banks]) => {
     const embedded = patches.map((p, i) => ({ id: `embedded-${i}`, patch: p }));
@@ -485,7 +486,7 @@ export const projectFile = (): fc.Arbitrary<ProjectFile> =>
     const bankIds = banks.map((b) => b.id);
     return fc.record({
       format: fc.constant("gramophantom-project" as const),
-      schemaVersion: fc.constant(3 as const),
+      schemaVersion: fc.constant(4 as const),
       recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
       tempo: sessionTempo,
       banks: fc.constant(banks),
@@ -493,6 +494,7 @@ export const projectFile = (): fc.Arbitrary<ProjectFile> =>
       song: song(),
       patches: fc.constant(embedded),
       guests: fc.constant([] as never[]),
+      mix: fc.constant(DEFAULT_MIX),
     });
   });
 
@@ -589,7 +591,7 @@ export const guestEntry = (id: string): fc.Arbitrary<GuestEntry> =>
     stems: fc.uniqueArray(fc.constantFrom(...GUEST_KINDS), { minLength: 1, maxLength: 3 }),
   });
 
-/** A version 3 Project whose filled Pads borrow from 0 to 4 guests, with the guest list in first-use order. */
+/** A version 4 Project whose filled Pads borrow from 0 to 4 guests, with the guest list in first-use order. */
 export const guestProject = (): fc.Arbitrary<ProjectFile> =>
   fc
     .tuple(projectFile(), fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 1000 }))
@@ -615,9 +617,9 @@ export const guestProject = (): fc.Arbitrary<ProjectFile> =>
       }),
     );
 
-/** A version 2 Project: a version 3 one with no guests, as an older file holds it. */
+/** A version 2 Project: a version 4 one with no guests and no mix, as an older file holds it. */
 export const projectFileV2 = (): fc.Arbitrary<ProjectFileV2> =>
-  projectFile().map(({ guests: _g, ...rest }) => ({ ...rest, schemaVersion: 2 as const }));
+  projectFile().map(({ guests: _g, mix: _m, ...rest }) => ({ ...rest, schemaVersion: 2 as const }));
 
 /** Crate listings that mix cleared and arriving records, with some records repeated across crates. */
 export const listItem = (): fc.Arbitrary<ListItem> =>

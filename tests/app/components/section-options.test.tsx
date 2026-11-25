@@ -1,5 +1,6 @@
 // Section options on the Dance_Card (Requirement 21): the disclosure, the toggles, the fill Seed,
 // announcements, and Sections without overrides.
+import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
 import { createElement } from "react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -191,7 +192,7 @@ describe("Section options", () => {
 
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 3,
+      schemaVersion: 4,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
@@ -199,6 +200,7 @@ describe("Section options", () => {
       song: added,
       patches: [],
       guests: [],
+      mix: DEFAULT_MIX,
     };
     expect(serializeProject(project)).not.toContain("overrides");
   });

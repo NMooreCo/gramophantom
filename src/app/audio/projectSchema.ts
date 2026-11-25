@@ -15,12 +15,15 @@ import { MAX_BANKS, validatePadBank } from "./padBank.js";
 import type { PadBank } from "./padBank.js";
 import { isChord } from "./chords.js";
 import type { Chord } from "./chords.js";
-import { migrateV1, migrateV2 } from "./projectMigrate.js";
+import { migrateProject } from "./projectMigrate.js";
 import { guestRefsResolve, usedGuestIds, validateGuests } from "./guestEntry.js";
 import type { GuestEntry } from "./guestEntry.js";
+import { DEFAULT_MIX } from "./deskModel.js";
+import type { DeskMix } from "./deskModel.js";
+import { mixToStored, validateMix } from "./mixSchema.js";
 
 export const PROJECT_FORMAT = "gramophantom-project";
-export const PROJECT_SCHEMA_VERSION = 3;
+export const PROJECT_SCHEMA_VERSION = 4;
 export const MAX_TRACK_MUTES = 128;
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const MIN_TEMPO = 60;
@@ -45,12 +48,18 @@ export interface ProjectFileV2 {
   patches: EmbeddedPatch[];
 }
 
-/** The current Project (version 3, guest-spirits): version 2 plus the records its Pads borrow from. */
-export interface ProjectFile extends Omit<ProjectFileV2, "schemaVersion"> {
+/** A schema version 3 Project (guest-spirits): version 2 plus the records its Pads borrow from. */
+export interface ProjectFileV3 extends Omit<ProjectFileV2, "schemaVersion"> {
   schemaVersion: 3;
   /** 0..8 Guest_Entries, each used by at least one Pad, in order of first use. */
   guests: GuestEntry[];
 }
+
+/** The current Project (version 4, mixing-desk): version 3 plus the Mix of the song. */
+export type ProjectFile = Omit<ProjectFileV3, "schemaVersion"> & {
+  schemaVersion: 4;
+  mix: DeskMix;
+};
 
 /** A schema version 1 Project (song-builder): no banks, cells hold pad numbers 1..8. */
 export interface ProjectFileV1 {
@@ -343,15 +352,21 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
     if (version === 1) {
       const v1 = validateProjectV1(value, expectedRecordId);
       if (!v1.ok) return v1;
-      return { ok: true, project: migrateV2(migrateV1(v1.project)) };
+      return { ok: true, project: migrateProject(v1.project) };
     }
-    if (version !== 2 && version !== 3) {
+    if (version !== 2 && version !== 3 && version !== 4) {
+      if (typeof version === "number" && (!Number.isInteger(version) || version > PROJECT_SCHEMA_VERSION)) {
+        return refuse(
+          "bad-schema-version",
+          `That project was saved by version ${String(version)}, which this table does not understand.`,
+        );
+      }
       return refuse("bad-schema-version", "That project was saved by a version this table does not understand.");
     }
     const banks = validateBanks(value["banks"]);
     if (banks === null) return bad("the pad banks");
     let guests: GuestEntry[] = [];
-    if (version === 3) {
+    if (version === 3 || version === 4) {
       const hostId = value["recordId"];
       const g = validateGuests(value["guests"], typeof hostId === "string" ? hostId : undefined);
       if (g === null) return bad("the guest records");
@@ -367,6 +382,12 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
         return bad("a pad step whose bank is missing");
       }
     }
+    let mix: DeskMix = DEFAULT_MIX;
+    if (version === 4) {
+      const m = validateMix(value["mix"], { bankIds, guestIds: new Set(guests.map((g) => g.id)) });
+      if (!m.ok) return { ok: false, reason: m.reason, message: m.message };
+      mix = m.mix;
+    }
     return {
       ok: true,
       project: {
@@ -379,6 +400,7 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
         song: c.song,
         patches: c.patches,
         guests,
+        mix,
       },
     };
   } catch {
@@ -408,7 +430,15 @@ export function dropDanglingRefs(project: ProjectFile): ProjectFile {
       return Object.keys(overrides).length === 0 ? base : { ...base, overrides };
     });
   }
-  return changed ? { ...project, scenes, song } : project;
+  const guestIds = new Set(usedGuestIds(project.banks).filter((id) => project.guests.some((g) => g.id === id)));
+  const keepStrip = (id: string): boolean =>
+    (!id.startsWith("bank:") || ids.has(id.slice(5))) && (!id.startsWith("guest:") || guestIds.has(id.slice(6)));
+  let mix = project.mix;
+  if (mix.strips.some((s) => !keepStrip(s.id))) {
+    changed = true;
+    mix = { ...mix, strips: mix.strips.filter((s) => keepStrip(s.id)) };
+  }
+  return changed ? { ...project, scenes, song, mix } : project;
 }
 /** Parse project text: size check first, then JSON, then validation. Never throws. */
 export function parseProjectText(text: string, expectedRecordId?: string): ProjectResult {
@@ -439,7 +469,19 @@ export function serializeProject(project: ProjectFile): string {
   // A Guest_Entry is written only when a Pad uses it, in order of first use.
   const order = usedGuestIds(project.banks);
   const guests = order.map((id) => project.guests.find((g) => g.id === id)).filter((g): g is GuestEntry => g !== undefined);
-  return JSON.stringify({ ...project, song, guests });
+  // The key order is fixed here, so the text never depends on the order of the keys of the input.
+  return JSON.stringify({
+    format: project.format,
+    schemaVersion: project.schemaVersion,
+    recordId: project.recordId,
+    tempo: project.tempo,
+    banks: project.banks,
+    scenes: project.scenes,
+    song,
+    patches: project.patches,
+    guests,
+    mix: mixToStored(project.mix),
+  });
 }
 
 /** The embedded patches as an id → Patch map, for patchLibrary.resolvePatch. */

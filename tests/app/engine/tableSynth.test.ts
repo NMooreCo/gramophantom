@@ -123,20 +123,25 @@ describe("table engine: synth notes", () => {
     expect(r.part.releaseAll).toHaveBeenCalledWith(3);
   });
 
-  it("builds the drum kit on the master chain input, not the destination", () => {
+  it("builds the drum kit on deskOut, which joins the master chain input, not the destination", () => {
     const r = rig();
     r.engine.prime();
-    expect(r.createKit.mock.calls[0]?.[0]).toBe(r.chain.input);
+    const deskOut = r.createKit.mock.calls[0]?.[0] as { connect: { mock: { calls: unknown[][] } } };
+    expect(deskOut).not.toBe(r.chain.input);
+    expect(deskOut.connect.mock.calls.some((c) => c[0] === r.chain.input)).toBe(true);
   });
 
   it("puts synths and the master gain through the master chain", () => {
     const r = rig();
-    r.engine.setSynthPart("a", { patch: PATCH, volume: 1, mute: false });
+    r.engine.setSynthPart("0", { patch: PATCH, volume: 1, mute: false });
     r.engine.prime();
     expect(r.createMasterChain).toHaveBeenCalledTimes(1);
     expect(r.chain.output.connect).toHaveBeenCalledTimes(1);
-    const master = r.getDest() as { connect: { mock: { calls: unknown[][] } } };
-    expect(master.connect.mock.calls.some((c) => c[0] === r.chain.input)).toBe(true);
+    // The part's destination is its desk head; deskOut (the kit's destination) joins the chain input.
+    const head = r.getDest() as { connect: { mock: { calls: unknown[][] } } };
+    const deskOut = r.createKit.mock.calls[0]?.[0] as { connect: { mock: { calls: unknown[][] } } };
+    expect(head.connect.mock.calls.some((c) => c[0] === deskOut)).toBe(true);
+    expect(deskOut.connect.mock.calls.some((c) => c[0] === r.chain.input)).toBe(true);
     r.engine.dispose();
     expect(r.chain.dispose).toHaveBeenCalled();
     expect(r.part.dispose).toHaveBeenCalled();

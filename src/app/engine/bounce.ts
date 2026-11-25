@@ -5,13 +5,13 @@ import { sliceSelection } from "../audio/chop.js";
 import type { PhraseSelection } from "../audio/chop.js";
 import { scheduleScene, scheduleSong } from "../audio/bounceSchedule.js";
 import type { BounceSchedule, ScheduledEvent } from "../audio/bounceSchedule.js";
-import { peakGuard } from "../audio/level.js";
+import { peakGuard, peakGuardCommon } from "../audio/level.js";
 import type { Patch } from "../audio/patchSchema.js";
 import type { RecordKey } from "../audio/recordKey.js";
 import { sceneLengthBars } from "../audio/sceneModel.js";
 import type { Scene, SceneSlot } from "../audio/sceneModel.js";
 import type { Song } from "../audio/songTimeline.js";
-import { writeWav } from "../audio/wav.js";
+import { writeWav, writeWavChannels } from "../audio/wav.js";
 import type { DrumVoice } from "../audio/grid.js";
 import { isAudible, effectiveMix } from "../lib/seance.js";
 import type { Mix } from "../lib/seance.js";
@@ -31,6 +31,12 @@ import type { BounceTrackId } from "../audio/stemPartition.js";
 import { createTapeStage, loudestPeak, playRiser } from "./transitionNodes.js";
 import { padVoicePlan } from "../audio/padVoice.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
+import type { DeskMix, MixTrackId } from "../audio/deskModel.js";
+import { needsDesk, outputPlan, resolveMix } from "../audio/mixParams.js";
+import type { OutputPlan } from "../audio/mixParams.js";
+import { audibleGuests } from "../audio/guestProvenance.js";
+import { soundingStrips } from "../audio/mixTracks.js";
+import { buildOfflineDesk } from "./deskOffline.js";
 
 export const BOUNCE_SAMPLE_RATE = 48000;
 export const BOUNCE_LIMIT_SECONDS = 600;
@@ -76,7 +82,29 @@ export interface BounceCredits {
   archiveCredit: { text: string; url?: string | null };
 }
 
+/** mixing-desk R5.8, R8.3: the Mix as read once when the Bounce starts. Absent: the default path. */
+export interface DeskInput {
+  mix: DeskMix;
+  ids: readonly MixTrackId[];
+  /** Dry stems: no Level, Pan or Room; only Silent_Strips are skipped. */
+  dry?: boolean;
+}
+
+/** Where a source connects: a strip's id, or the sum (riser and transition nodes). */
+export type RouteId = MixTrackId | "transitions";
+
+/** The offline desk of one render. `input(id)` is the node a source connects to, or null for a Silent_Strip. */
+export interface DeskPlan {
+  /** Builds the desk nodes once the context and the node in front of the tape stage / master chain exist. */
+  build(ctx: BaseAudioContext, dest: AudioNode): { input(id: RouteId): AudioNode | null };
+  /** Seconds of Room tail added after the end of the target. */
+  tailSeconds: number;
+  channels: 1 | 2;
+}
+
 export interface BounceInput {
+  /** mixing-desk: absent, or a Mix that needs no desk, means the default path. */
+  desk?: DeskInput;
   target: { kind: "song" } | { kind: "scene"; sceneIndex: number };
   song: Song;
   scenes: readonly SceneSlot[];
@@ -98,7 +126,8 @@ export interface BounceInput {
 }
 
 export interface BounceDeps {
-  createContext(length: number, sampleRate: number): OfflineContextLike;
+  /** `channels` is passed only on the desk path; the default path calls it with two arguments. */
+  createContext(length: number, sampleRate: number, channels?: number): OfflineContextLike;
   createBufferVoice(ctx: BaseAudioContext, buffer: AudioBuffer): Voice;
   createStretchVoice(ctx: BaseAudioContext, channels: Float32Array[], rate: number): Promise<Voice>;
   renderSlices(ctx: BaseAudioContext, input: RenderSlicesInput): Promise<AudioBuffer[]>;
@@ -222,6 +251,39 @@ function sectionIndexAt(plans: readonly SectionPlan[], at: number): number {
   return found;
 }
 
+/**
+ * The desk plan of a render, or undefined on the default path (no `input.desk`, or the Mix needs no desk).
+ * Mixed: Level, Pan and Room per strip, mono unless Pan or a Room asks for two channels, plus the Room tail.
+ * Dry: only Silent_Strips are skipped, mono, no tail.
+ */
+export function deskPlanFor(
+  input: BounceInput,
+  schedule: BounceSchedule,
+  plans: readonly SectionPlan[],
+  opts: RenderOptions,
+): DeskPlan | undefined {
+  const desk = input.desk;
+  if (desk === undefined) return undefined;
+  const laneKinds = [...new Set(plans.flatMap((p) => laneKindsOf(p, input.stems)))];
+  const sounding = soundingStrips(schedule.events, laneKinds, input.banks ?? [], input.unavailableGuests ?? new Set<string>(), opts.only ?? undefined);
+  const params = resolveMix(desk.mix, desk.ids);
+  const dry = desk.dry === true;
+  if (dry) {
+    if (!params.strips.some((s) => sounding.has(s.id) && s.silent !== null)) return undefined;
+    return { build: (ctx, dest) => buildOfflineDesk(ctx, dest, { params, sounding, dry, applyMaster: false }), tailSeconds: 0, channels: 1 };
+  }
+  // The master level applies to the full Bounce only, never to a stem file (mixing-desk R8.2).
+  const applyMaster = opts.chain;
+  const effective = applyMaster ? params : { ...params, master: 1 };
+  if (!needsDesk(effective, sounding)) return undefined;
+  const out = outputPlan(effective, sounding);
+  return {
+    build: (ctx, dest) => buildOfflineDesk(ctx, dest, { params: effective, sounding, dry, applyMaster }),
+    tailSeconds: out.tailSeconds,
+    channels: out.channels,
+  };
+}
+
 /** Renders the mono samples of the whole target (or of one Track). Null when cancelled. */
 async function renderSamples(
   input: BounceInput,
@@ -231,9 +293,40 @@ async function renderSamples(
   plans: SectionPlan[],
   opts: RenderOptions,
 ): Promise<Float32Array | null> {
+  return (await renderBuffer(input, deps, hooks, schedule, plans, opts))?.getChannelData(0) ?? null;
+}
+
+/** Renders every channel of the target (or of one Track). Null when cancelled. */
+export async function renderChannels(
+  input: BounceInput,
+  deps: BounceDeps,
+  hooks: BounceHooks,
+  planned: { schedule: BounceSchedule; plans: SectionPlan[] },
+  opts: RenderOptions,
+): Promise<Float32Array[] | null> {
+  const buffer = await renderBuffer(input, deps, hooks, planned.schedule, planned.plans, opts);
+  if (buffer === null) return null;
+  const out: Float32Array[] = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) out.push(buffer.getChannelData(c));
+  return out;
+}
+
+/** Renders the whole target (or one Track) into a buffer. Null when cancelled. */
+async function renderBuffer(
+  input: BounceInput,
+  deps: BounceDeps,
+  hooks: BounceHooks,
+  schedule: BounceSchedule,
+  plans: SectionPlan[],
+  opts: RenderOptions,
+): Promise<AudioBuffer | null> {
   const wants = (track: BounceTrackId): boolean => opts.only === null || opts.only === track;
   const seconds = schedule.totalSeconds;
-  const ctx = deps.createContext(Math.ceil(seconds * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE);
+  const d = deskPlanFor(input, schedule, plans, opts);
+  const ctx =
+    d === undefined
+      ? deps.createContext(Math.ceil(seconds * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE)
+      : deps.createContext(Math.ceil((seconds + d.tailSeconds) * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE, d.channels);
   const master = opts.chain ? deps.createMasterChain(ctx) : { input: ctx.destination as AudioNode, output: null };
   if (master.output !== null) master.output.connect(ctx.destination);
   // the-program R20: the Song's transitions, from the same pure schedule the live table uses.
@@ -246,8 +339,15 @@ async function renderSamples(
     dest = stage.input;
     for (const e of tapeStops) stage.schedule(e, 0);
   }
+  // mixing-desk: on the default path every source connects to `dest`, exactly as before. A desk routes each
+  // source to its strip, and null means a Silent_Strip: its source is not built.
+  const desk = d?.build(ctx, dest);
+  const route = (id: RouteId): AudioNode | null => (desk === undefined ? dest : desk.input(id));
   const loud = loudestPeak(input.stems.values());
-  if (wants("transitions")) for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud, input.stems.get("band") ?? null);
+  if (wants("transitions")) {
+    const riserDest = route("transitions");
+    if (riserDest !== null) for (const e of effects) if (e.kind === "riser") playRiser(ctx, riserDest, e, 0, loud, input.stems.get("band") ?? null);
+  }
 
   // Phrase material, once per distinct phrase.
   const material = new Map<string, Promise<PhraseMaterial>>();
@@ -284,7 +384,8 @@ async function renderSamples(
     return m;
   };
 
-  const kit = deps.createOfflineDrumKit(ctx, dest);
+  const drumDest = route("drums");
+  const kit = drumDest === null ? null : deps.createOfflineDrumKit(ctx, drumDest);
   const sectionMaterial: PhraseMaterial[] = [];
   const sectionParts: (SynthPart | null)[][] = [];
 
@@ -302,6 +403,8 @@ async function renderSamples(
     for (const kind of laneKindsOf(plan, input.stems).filter((k) => wants(`lane:${k}`))) {
       const buffer = input.stems.get(kind);
       if (buffer === undefined) continue;
+      const laneDest = route(`lane:${kind}`);
+      if (laneDest === null) continue;
       const phrase = scene.phrase;
       const start = phrase === null ? 0 : phrase.start;
       const end = phrase === null ? buffer.duration : phrase.end;
@@ -318,7 +421,7 @@ async function renderSamples(
       }
       const lane = ctx.createGain();
       voice.connect(lane);
-      lane.connect(dest);
+      lane.connect(laneDest);
       const windowLen = (end - start) / rate;
       const count = windowLen > 0 ? Math.ceil((plan.endSeconds - plan.atSeconds) / windowLen - 1e-9) : 1;
       for (let k = 0; k < Math.max(1, count); k++) {
@@ -349,7 +452,12 @@ async function renderSamples(
         parts.push(null);
         return;
       }
-      const synth = deps.createSynthPart(ctx, dest, {
+      const partDest = route(`part:${partIndex}`);
+      if (partDest === null) {
+        parts.push(null);
+        return;
+      }
+      const synth = deps.createSynthPart(ctx, partDest, {
         getPatch: () => input.resolvePatch(part.patchId),
         key: () => input.key,
         getSource: (code) => (code === 0 ? mat.window : (mat.pads[code - 1] ?? null)),
@@ -407,13 +515,15 @@ async function renderSamples(
     if (slice === null) continue;
     // Sequenced hits play the slice once, exactly as the live Pad_Step_Row does.
     const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
-    startPadVoice(ctx, dest, voiceBuffer(ctx, slice, plan), plan, ev.atSeconds);
+    const padDest = route(pad.slice.record !== undefined ? `guest:${pad.slice.record}` : `bank:${ev.bankId}`);
+    if (padDest === null) continue;
+    startPadVoice(ctx, padDest, voiceBuffer(ctx, slice, plan), plan, ev.atSeconds);
   }
 
   for (const ev of schedule.events as ScheduledEvent[]) {
     const si = sectionIndexAt(plans, ev.atSeconds);
     if (ev.kind === "drum") {
-      if (wants("drums")) kit.hit(ev.voice as DrumVoice, ev.atSeconds);
+      if (wants("drums") && kit !== null) kit.hit(ev.voice as DrumVoice, ev.atSeconds);
     } else if (ev.kind === "pad") {
       // Scheduled above.
     } else {
@@ -457,7 +567,7 @@ async function renderSamples(
   rendering.catch(() => undefined);
   const outcome = await Promise.race([rendering, cancelled]);
   if (outcome === "cancelled" || signal?.aborted === true) return null;
-  return outcome.getChannelData(0);
+  return outcome;
 }
 
 /** The WAV of a render: attenuated only down to -1 dBFS, with the bounce's INFO fields. */
@@ -476,7 +586,33 @@ export function wavOf(samples: Float32Array, credits: BounceCredits, title: stri
   return { wav, gainDb: guarded.gainDb };
 }
 
+/**
+ * The WAV of a two-channel render (mixing-desk R7.5): one common peak guard on every channel, so the
+ * left to right ratio is kept, and the same INFO fields as `wavOf`.
+ */
+export function wavOfChannels(channels: readonly Float32Array[], credits: BounceCredits, title: string): { wav: Uint8Array; gainDb: number } {
+  const guarded = peakGuardCommon(channels, -1);
+  const url = credits.archiveCredit.url;
+  const comment =
+    "Transfer: " + credits.archiveCredit.text + (url ? " " + url : "") +
+    (credits.players.length > 0 ? ". Players: " + credits.players.join(", ") : "");
+  const wav = writeWavChannels(guarded.channels, BOUNCE_SAMPLE_RATE, {
+    INAM: title,
+    IART: credits.artist,
+    ICRD: credits.date,
+    ICMT: comment,
+  });
+  return { wav, gainDb: guarded.gainDb };
+}
+
 async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, schedule: BounceSchedule, plans: SectionPlan[]): Promise<BounceResult> {
+  if (deskPlanFor(input, schedule, plans, FULL_RENDER)?.channels === 2) {
+    const channels = await renderChannels(input, deps, hooks, { schedule, plans }, FULL_RENDER);
+    if (channels === null) return fail("cancelled", "Bounce cancelled. Nothing was saved.");
+    const { wav, gainDb } = wavOfChannels(channels, input.credits, input.credits.title);
+    hooks.onProgress(100);
+    return { ok: true, wav, seconds: schedule.totalSeconds, gainDb };
+  }
   const samples = await renderSamples(input, deps, hooks, schedule, plans, FULL_RENDER);
   if (samples === null) return fail("cancelled", "Bounce cancelled. Nothing was saved.");
   const { wav, gainDb } = wavOf(samples, input.credits, input.credits.title);
@@ -508,7 +644,8 @@ export async function bounce(input: BounceInput, deps: BounceDeps, hooks: Bounce
     if (hooks.signal?.aborted === true) return fail("cancelled", "Bounce cancelled. Nothing was saved.");
     const schedule = scheduleFor(input);
     const plans = planSections(schedule, input);
-    const limit = bounceLimit(schedule.totalSeconds);
+    // mixing-desk R7.8: a Room tail counts toward the limit.
+    const limit = bounceLimit(schedule.totalSeconds + (deskPlanFor(input, schedule, plans, FULL_RENDER)?.tailSeconds ?? 0));
     if (!limit.ok) return fail("too-long", limit.message ?? "This bounce is too long.");
     if (schedule.sections.length === 0 || schedule.totalSeconds <= 0 || !hasAudibleContent(schedule, plans, input)) {
       return fail("empty", "There is nothing to bounce yet. Add sound to the scene or song first.");
@@ -517,4 +654,33 @@ export async function bounce(input: BounceInput, deps: BounceDeps, hooks: Bounce
   } catch {
     return fail("failed", "The bounce failed. Nothing was saved, and your project is unchanged.");
   }
+}
+
+/** What the Bounce dialog states: the output plan, the stems mode and the guest records heard (mixing-desk R7.4, R10.8). */
+export interface OutputDescription {
+  plan: OutputPlan;
+  mode: "mixed" | "dry";
+  /** Ids of the Guest_Records whose audio is in the Bounce, in the Project's guest order. */
+  records: string[];
+}
+
+/**
+ * Pure: the channel count, its cause, the tail and the listed guest records of the full Bounce of `input`,
+ * from the same plan the Bounce uses. Reads only `has` and `keys` of `input.stems`, so a keys-only map works.
+ */
+export function describeOutput(input: BounceInput): OutputDescription {
+  const { schedule, plans } = planBounce(input);
+  const desk = input.desk;
+  const mode = desk?.dry === true ? "dry" : "mixed";
+  let plan: OutputPlan = { channels: 1, cause: null, tailSeconds: 0 };
+  let silent = new Set<string>();
+  if (desk !== undefined) {
+    const laneKinds = [...new Set(plans.flatMap((p) => laneKindsOf(p, input.stems)))];
+    const sounding = soundingStrips(schedule.events, laneKinds, input.banks ?? [], input.unavailableGuests ?? new Set<string>(), undefined);
+    const params = resolveMix(desk.mix, desk.ids);
+    silent = new Set(params.strips.filter((s) => s.silent !== null && s.id.startsWith("guest:")).map((s) => s.id.slice("guest:".length)));
+    if (mode === "mixed") plan = outputPlan(params, sounding);
+  }
+  const heard = audibleGuests(schedule.events, input.banks ?? [], input.guests ?? [], input.unavailableGuests ?? new Set<string>(), silent);
+  return { plan, mode, records: heard.map((g) => g.id) };
 }

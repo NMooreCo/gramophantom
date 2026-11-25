@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import type { DeskMix } from "../../audio/deskModel";
 import { libraryOf } from "../../audio/patchLibrary";
 import type { LibraryEntry } from "../../audio/patchLibrary";
 import type { Patch } from "../../audio/patchSchema";
@@ -66,8 +67,17 @@ export interface UseProject {
   /** guest-spirits R9: the records the Project's Pads borrow from. */
   guests: readonly GuestEntry[];
   setGuests: Dispatch<SetStateAction<readonly GuestEntry[]>>;
+  /**
+   * mixing-desk R9: the Mix of the Active_Song. Setting it is a change like any other: it autosaves once through
+   * the Store path. Strips for Tracks the Project no longer has stay here (so Undo can bring a Track back with its
+   * strip) and are dropped from the saved copy by `dropDanglingRefs`.
+   */
+  mix: DeskMix;
+  setMix: Dispatch<SetStateAction<DeskMix>>;
   tempo: number;
   setTempo: Dispatch<SetStateAction<number>>;
+  /** Counts every eplaceProject (an import or a song switch), so a one-level Undo of the old song can be dropped. */
+  loadId: number;
   selectedScene: number;
   setSelectedScene: Dispatch<SetStateAction<number>>;
   /** Factory_Presets first, then the user's Patches. */
@@ -94,6 +104,7 @@ interface Loaded {
   song: Song;
   banks: readonly PadBank[];
   guests: readonly GuestEntry[];
+  mix: DeskMix;
   tempo: number;
   userLibrary: readonly LibraryEntry[];
   setAside: boolean;
@@ -120,6 +131,7 @@ function load(
       song: fresh.song,
       banks: fresh.banks,
       guests: fresh.guests,
+      mix: fresh.mix,
       tempo: fresh.tempo,
       userLibrary: savedLibrary,
       setAside,
@@ -132,6 +144,7 @@ function load(
     song: r.project.song,
     banks: r.project.banks,
     guests: r.project.guests,
+    mix: r.project.mix,
     tempo: r.project.tempo,
     userLibrary: r.library,
     setAside,
@@ -153,8 +166,10 @@ export function useProject({
   const [song, setSong] = useState<Song>(loaded.song);
   const [banks, setBanks] = useState<readonly PadBank[]>(loaded.banks);
   const [guests, setGuests] = useState<readonly GuestEntry[]>(loaded.guests);
+  const [mix, setMix] = useState<DeskMix>(loaded.mix);
   const [tempo, setTempo] = useState<number>(loaded.tempo);
   const [selectedScene, setSelectedScene] = useState<number>(0);
+  const [loadId, setLoadId] = useState(0);
   const [userLibrary, setUserLibrary] = useState<readonly LibraryEntry[]>(loaded.userLibrary);
   const [projectFailed, setProjectFailed] = useState(false);
   const [libraryFailed, setLibraryFailed] = useState(false);
@@ -169,8 +184,8 @@ export function useProject({
     wasFailed.current = saveFailed;
   }, [saveFailed]);
 
-  const latest = useRef({ scenes, song, banks, guests, tempo, library, userLibrary });
-  latest.current = { scenes, song, banks, guests, tempo, library, userLibrary };
+  const latest = useRef({ scenes, song, banks, guests, mix, tempo, library, userLibrary });
+  latest.current = { scenes, song, banks, guests, mix, tempo, library, userLibrary };
   const storeRef = useRef(store);
   storeRef.current = store;
   const target = useRef({ songId, now, shelf });
@@ -194,6 +209,7 @@ export function useProject({
       song: [...l.song],
       patches: embedded.current,
       guests: [...pruneUnusedGuests(l.guests, l.banks)],
+      mix: l.mix,
     };
     const built = embedUsed(base, l.library);
     embedded.current = built.patches;
@@ -238,13 +254,13 @@ export function useProject({
       return next;
     });
   }, []);
-  const seen = useRef({ scenes, song, banks, guests, tempo, userLibrary });
+  const seen = useRef({ scenes, song, banks, guests, mix, tempo, userLibrary });
 
   // Autosave: 500 ms after the last change to Scenes, Song, tempo or the Patches in use.
   const firstRun = useRef(true);
   useEffect(() => {
     const before = seen.current;
-    seen.current = { scenes, song, banks, guests, tempo, userLibrary };
+    seen.current = { scenes, song, banks, guests, mix, tempo, userLibrary };
     if (firstRun.current) {
       firstRun.current = false;
       return;
@@ -258,15 +274,16 @@ export function useProject({
       song === before.song &&
       banks === before.banks &&
       guests === before.guests &&
+      mix === before.mix &&
       tempo === before.tempo &&
       userLibrary === before.userLibrary;
     // Nothing differs (a re-run of the effect, as React's development double-invoke does): not a change either.
-    const unchanged = scenes === before.scenes && song === before.song && banks === before.banks && guests === before.guests && tempo === before.tempo && userLibrary === before.userLibrary;
+    const unchanged = scenes === before.scenes && song === before.song && banks === before.banks && guests === before.guests && mix === before.mix && tempo === before.tempo && userLibrary === before.userLibrary;
     if (onlyQuietScenes || unchanged) return;
     dirty.current = true;
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = setTimeout(flush, debounceMs);
-  }, [scenes, song, banks, guests, tempo, userLibrary, debounceMs, flush]);
+  }, [scenes, song, banks, guests, mix, tempo, userLibrary, debounceMs, flush]);
 
   // Save at once when the table is left. State setters after unmount are harmless no-ops.
   useEffect(() => flush, [flush]);
@@ -296,6 +313,8 @@ export function useProject({
       setSong([...p.song]);
       setBanks([...p.banks]);
       setGuests([...p.guests]);
+      setMix(p.mix);
+      setLoadId((n) => n + 1);
       setTempo(clampTempo(p.tempo));
       setSelectedScene(0);
       setUserLibrary([...result.library]);
@@ -315,6 +334,9 @@ export function useProject({
     setBanks,
     guests,
     setGuests,
+    mix,
+    setMix,
+    loadId,
     tempo,
     setTempo,
     selectedScene,

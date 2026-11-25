@@ -189,3 +189,41 @@ describe("Look v2 contrast", () => {
     expect(contrastRatio(value("--roll-hole"), value("--roll-paper"))).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Mixing desk tokens (mixing-desk task 7.1, R12.2, R12.3, R12.6, R12.8)
+describe("Mixing desk contrast", () => {
+  const capStops = [...value("--tx-bakelite").matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
+  const allGlows = [...FIXED_GLOWS, ...FALLBACK_GLOWS];
+  it("finds the cap's gradient stops", () => {
+    expect(capStops.length).toBeGreaterThanOrEqual(2);
+  });
+  it.each([...SURFACES, "--fader-groove"])("fader channel edge on %s is 3:1", (bg) => {
+    expect(contrastRatio(value("--fader-groove-edge"), value(bg))).toBeGreaterThanOrEqual(3);
+  });
+  it("the cap mark reads on every stop of the cap (3:1)", () => {
+    for (const stop of capStops) {
+      expect(contrastRatio(value("--fader-cap-mark"), stop), stop).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("the cap mark reads against the groove (3:1)", () => {
+    expect(contrastRatio(value("--fader-cap-mark"), value("--fader-groove"))).toBeGreaterThanOrEqual(3);
+  });
+  it.each(allGlows)("meter bar glow %s on the meter ground is 3:1", (g) => {
+    expect(contrastRatio(value(g), value("--meter-ground"))).toBeGreaterThanOrEqual(3);
+  });
+  it("the over mark text reads on its ground (4.5:1)", () => {
+    expect(contrastRatio(value("--parchment"), value("--meter-over"))).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(SURFACES)("Room selector edge (--line-control) on %s is 3:1", (bg) => {
+    expect(contrastRatio(value("--line-control"), value(bg))).toBeGreaterThanOrEqual(3);
+  });
+  it.each(["--desk-strip-w", "--desk-master-w", "--desk-strip-h", "--fader-h", "--fader-cap-size", "--meter-w"])(
+    "%s is a multiple of 8px",
+    (n) => {
+      expect(px(value(n)) % 8).toBe(0);
+    },
+  );
+  it("the fader cap grab area is at least 44px", () => {
+    expect(px(value("--fader-cap-size"))).toBeGreaterThanOrEqual(44);
+  });
+});

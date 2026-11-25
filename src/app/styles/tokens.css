@@ -169,6 +169,21 @@
   --knob-pointer: var(--amber);
   --card-min-w: 240px;
 
+  /* mixing-desk: the strips, faders and peak meters. Colours are aliases; sizes are multiples of 8 px. */
+  --fader-groove: var(--groove-b);
+  --fader-groove-edge: var(--line-control);
+  --fader-cap: var(--tx-bakelite);
+  --fader-cap-mark: var(--amber);
+  --fader-tick: var(--line-strong);
+  --meter-ground: var(--groove-b);
+  --meter-over: var(--oxblood);
+  --desk-strip-w: 112px;
+  --desk-master-w: 144px;
+  --desk-strip-h: 832px;
+  --fader-h: 160px;
+  --fader-cap-size: 48px;
+  --meter-w: 8px;
+
   /* song-shelf: one row of the Song_Shelf list, and the list's own scroll height (six rows and five 8 px gaps). */
   --shelf-row-h: 64px;
   --shelf-list-h: 424px;

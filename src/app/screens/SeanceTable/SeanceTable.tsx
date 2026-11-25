@@ -62,6 +62,11 @@ import type { Mode } from "./ModeBar.js";
 import { Program } from "./Program.js";
 import { SectionEditor, songRefusalText } from "./SectionEditor.js";
 import { StarterConfirm } from "./StarterConfirm.js";
+import { MixPanel } from "./MixPanel.js";
+import { useDesk } from "./useDesk.js";
+import { stripNeverPlays } from "../../audio/mixTracks.js";
+import { scheduleSong } from "../../audio/bounceSchedule.js";
+import type { MixTrackId } from "../../audio/deskModel.js";
 import { ChordCells, NO_KEY_NOTE } from "./ChordRow.js";
 import { FormBar } from "./FormBar.js";
 import { TransitionCell } from "./TransitionsRow.js";
@@ -86,7 +91,7 @@ import { PadStepRow } from "./PadStepRow.js";
 import { createSongPlayer } from "../../engine/songPlayer.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
 import { LiveDanceCard } from "./LiveDanceCard.js";
-import { BounceDialog } from "./BounceDialog.js";
+import { BounceDialog, getDryStems } from "./BounceDialog.js";
 import { useGuests } from "./useGuests.js";
 import { guestHintLine, guestShortTitle, upsertGuestEntry, usedGuestIds, usedGuestKinds } from "../../audio/guestEntry.js";
 import { fillEmptyFrom, guestPadLabel } from "../../audio/guestFill.js";
@@ -517,7 +522,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     () => ({ ...project.currentProject(), tempo: clampTempo(state.tempo) }),
     // currentProject reads the latest state on every call; these are the values that change it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [project.scenes, project.song, project.library, state.tempo],
+    [project.scenes, project.song, project.library, project.mix, state.tempo],
   );
 
   // Held MIDI notes are let go when the table stops.
@@ -574,6 +579,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const [bouncing, setBouncing] = useState<BounceWhat | null>(null);
   const bounceLive = useRef({ project, state, recordKey });
   bounceLive.current = { project, state, recordKey };
+  const deskIdsRef = useRef<readonly MixTrackId[]>([]);
   // The engine reads the Project's banks for the Pad_Keys and the Pad_Step_Row.
   const setEngineBanks = table.setBanks;
   useEffect(() => {
@@ -607,6 +613,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                 laneRates,
                 banks: l.project.banks,
                 guests: l.project.guests,
+                mix: l.project.mix,
+                deskIds: deskIdsRef.current,
               };
             },
             realBounceRunDeps(),
@@ -629,10 +637,11 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               const l = bounceLive.current;
               const laneRates = new Map<string, number | null>();
               for (const t of l.state.tracks) laneRates.set(t.kind, t.locked && t.lock !== null ? t.lock.rate : null);
-              return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks, guests: l.project.guests };
+              return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks, guests: l.project.guests, mix: l.project.mix, deskIds: deskIdsRef.current };
             },
             realStemBounceRunDeps(),
             activeSongTag(),
+            getDryStems,
           ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bouncingStems],
@@ -1072,6 +1081,34 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     }
     return null;
   };
+  const mixDesk = useDesk({
+    project,
+    scenes,
+    table,
+    rows: programTracks,
+    guests: project.guests,
+  });
+  deskIdsRef.current = mixDesk.ids;
+  const deskNeverPlays = useMemo(() => {
+    const out = new Set<MixTrackId>();
+    if (mode !== "arrange") return out;
+    const events = scheduleSong(project.song, project.scenes, state.tempo, { banks: project.banks, key: recordKey, voiceLane }).events;
+    const unavailable = new Set(project.guests.filter((g) => guestsRt.statusOf(g.id) === "unavailable").map((g) => g.id));
+    for (const id of mixDesk.ids) if (stripNeverPlays(project.song, programCtx, events, id, unavailable)) out.add(id);
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, project.song, project.scenes, project.banks, project.guests, state.tempo, recordKey, voiceLane, mixDesk.ids, guestsRt.version]);
+  const deskGreyed = new Set<MixTrackId>(programTracks.filter((r) => r.greyed).map((r) => r.id));
+  const deskGlow = (id: MixTrackId): string => {
+    if (id.startsWith("guest:")) {
+      const g = project.guests.find((e) => `guest:${e.id}` === id);
+      const kind = g?.stems[0];
+      return kind === undefined ? "glow-voice" : glowToken(kind);
+    }
+    const row = programTracks.find((r) => r.id === id);
+    if (row === undefined) return "line-strong";
+    return trackGlow(row, glowToken, row.kind === "part" ? partEngine(Number(row.id.slice(5))) : null);
+  };
   const sectionIndex = Math.min(Math.max(selectedSection, 0), Math.max(project.song.length - 1, 0));
   const addProgramSection = (): void => {
     const slot = project.scenes[scenes.selected] ?? null;
@@ -1155,6 +1192,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           start={stemRun.start}
           deliver={stemRun.deliver}
           report={stemRun.report}
+          describe={stemRun.describe}
+          offerDry
           onClose={closeStems}
           announce={say}
         />
@@ -1182,6 +1221,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           start={bounceRun.start}
           deliver={bounceRun.deliver}
           report={bounceRun.report}
+          describe={bounceRun.describe}
           onClose={closeBounce}
           announce={say}
         />
@@ -1290,6 +1330,16 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               announce={say}
             />
           ) : null}
+          <MixPanel
+            desk={mixDesk}
+            glowOf={deskGlow}
+            greyed={deskGreyed}
+            neverPlays={deskNeverPlays}
+            watchDesk={table.watchDesk}
+            setMetersRunning={table.setMetersRunning}
+            clearOver={table.clearOver}
+            playing={state.playing}
+          />
           {starterAsk ? (
             <StarterConfirm
               onReplace={() => {

@@ -1,6 +1,7 @@
 // Combined accessibility scan over the song-builder components, each in a few representative
 // states. Uses the dependency-free scanner in ./scan.ts (control names, toggle/tab/checkable
 // state, dialog names). Requirements 14.1 and 14.8.
+import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
 import * as React from "react";
 import { createElement } from "react";
 import type { ReactElement } from "react";
@@ -318,7 +319,7 @@ describe("song-builder accessibility scan", () => {
   it("ProjectFileBar: closed, save failed, and the confirm dialog open", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 3,
+      schemaVersion: 4,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
@@ -326,6 +327,7 @@ describe("song-builder accessibility scan", () => {
       song: [],
       patches: [],
       guests: [],
+      mix: DEFAULT_MIX,
     };
     const base: ProjectFileBarProps = {
       project,
