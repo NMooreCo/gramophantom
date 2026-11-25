@@ -25,6 +25,7 @@ import type { PadBank } from "../audio/padBank.js";
 import { resolvePadRef } from "../audio/padStepRow.js";
 import { sectionMutesOf } from "../audio/trackPlan.js";
 import { scheduleTransitions } from "../audio/transitions.js";
+import type { BandOption } from "../audio/transitions.js";
 import type { BounceTrackId } from "../audio/stemPartition.js";
 import { createTapeStage, loudestPeak, playRiser } from "./transitionNodes.js";
 import { padVoicePlan } from "../audio/padVoice.js";
@@ -135,6 +136,12 @@ export interface SectionPlan {
   dropUntil: number | null;
 }
 
+/** The band Lane a riser is made from: "band" when the bounce has that stem; each Section plays its Scene's phrase window. */
+function bandOptionOf(input: BounceInput): BandOption | null {
+  if (!input.stems.has("band")) return null;
+  return { lane: "band", phrase: (i) => liveScene(input.scenes[input.song[i]?.sceneIndex ?? -1])?.phrase ?? null };
+}
+
 /** The voice Lane a Drop keeps: "voice" when the bounce has that stem. */
 function voiceLaneOf(input: BounceInput): string | null {
   return input.stems.has("voice") ? "voice" : null;
@@ -224,7 +231,7 @@ async function renderSamples(
   const master = opts.chain ? deps.createMasterChain(ctx) : { input: ctx.destination as AudioNode, output: null };
   if (master.output !== null) master.output.connect(ctx.destination);
   // the-program R20: the Song's transitions, from the same pure schedule the live table uses.
-  const effects = input.target.kind === "song" ? scheduleTransitions(input.song, input.tempo, { voiceLane: voiceLaneOf(input) }) : [];
+  const effects = input.target.kind === "song" ? scheduleTransitions(input.song, input.tempo, { voiceLane: voiceLaneOf(input), band: bandOptionOf(input) }) : [];
   const tapeStops = effects.filter((e) => e.kind === "tape-stop");
   let dest: AudioNode = master.input;
   if (tapeStops.length > 0) {
@@ -234,7 +241,7 @@ async function renderSamples(
     for (const e of tapeStops) stage.schedule(e, 0);
   }
   const loud = loudestPeak(input.stems.values());
-  if (wants("transitions")) for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud);
+  if (wants("transitions")) for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud, input.stems.get("band") ?? null);
 
   // Phrase material, once per distinct phrase.
   const material = new Map<string, Promise<PhraseMaterial>>();

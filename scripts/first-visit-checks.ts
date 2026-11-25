@@ -20,7 +20,9 @@ const SIZES = [
   { width: 360, height: 780 },
 ] as const;
 type Size = { width: number; height: number };
-export const FIRST_VISIT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "first-visit", "checks");
+// GRAMOPHANTOM_CHECKS_DIR sends the run to another spec's checks folder (song-form-polish re-runs these checks).
+export const FIRST_VISIT_DIR =
+  process.env.GRAMOPHANTOM_CHECKS_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "first-visit", "checks");
 
 interface Check {
   name: string;
@@ -184,10 +186,11 @@ async function runAll(): Promise<void> {
       if (size === SIZES[0]) {
         // The 12-bar blues starter chord row.
         const names = await chordNames(page);
-        const run = names.filter((_, i) => i !== 0 && i !== 3).flat(); // Verse, Chorus, Verse, Chorus
-        const first12 = run.slice(0, 12).join(" ");
-        note("the blues starter's chord row is the 12-bar blues in the record's key", label(size), first12 === "Cm Cm Cm Cm Fm Fm Cm Cm G7 Fm Cm G7", `${first12} (all sections: ${JSON.stringify(names)})`);
-        await scrollBelowPlate(page, ".pg-row-chords");
+        // song-form-polish R1.10: whole 12-bar cycles. Intro 2, Verse 4, Chorus 8, Break 2, then the same Verse and Chorus.
+        const verse = ["Cm", "Cm", "Cm", "Cm"];
+        const chorus = ["Fm", "Fm", "Cm", "Cm", "G7", "Fm", "Cm", "G7"];
+        const want = [["Cm", "Cm"], verse, chorus, ["Cm", "Cm"], verse, chorus];
+        note("the blues starter's chord row is two whole 12-bar cycles in the record's key, each ending on its V7", label(size), JSON.stringify(names) === JSON.stringify(want), JSON.stringify(names));        await scrollBelowPlate(page, ".pg-row-chords");
         await shot(page, `05-blues-chord-row-${label(size)}.png`);
       }
       await ctx.close();

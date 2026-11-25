@@ -41,6 +41,67 @@ describe("the riser", () => {
   });
 });
 
+describe("the riser made from the band (song-form-polish R4)", () => {
+  /** A 4 s band stem: a 440 Hz tone whose level grows with time, so a reversed read is easy to tell. */
+  const bandStem = (ctx: StandInContext) => {
+    const b = ctx.createBuffer(1, 4 * SR, SR);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (0.2 + 0.6 * (i / d.length)) * Math.sin((2 * Math.PI * 440 * i) / SR);
+    return b as unknown as AudioBuffer;
+  };
+  const song = [{ sceneIndex: 0, bars: 2, overrides: { transition: "riser" as const } }];
+  const plan = (band: boolean) =>
+    scheduleTransitions(song, TEMPO, { voiceLane: null, band: band ? { lane: "band", phrase: () => null } : null })[0];
+
+  it("is deterministic, follows the noise riser's gain curve and level, and ends silent at the boundary", () => {
+    const e = plan(true);
+    if (e === undefined || e.kind !== "riser" || e.band === null) throw new Error("no band riser");
+    const render = () => {
+      const ctx = new StandInContext(Math.round(4.2 * SR));
+      playRiser(asBase(ctx), node(ctx.destination), e, 0, 0.8, bandStem(ctx));
+      return ctx.render();
+    };
+    const a = render();
+    expect(Array.from(render())).toEqual(Array.from(a));
+    expect(peak(a, 0, 2)).toBe(0);
+    expect(peak(a, 2, 4)).toBeLessThanOrEqual(riserPeak(e, 0.8) + 1e-6);
+    expect(peak(a, 3.5, 3.98)).toBeGreaterThan(0.05);
+    expect(Math.abs(a[Math.round(4 * SR)] ?? 0)).toBeLessThan(1e-3);
+    expect(maxJump(a, 1.9, 2.1)).toBeLessThan(0.5);
+    expect(maxJump(a, 3.9, 4.1)).toBeLessThan(0.5);
+  });
+  it("sounds like the band, not like noise: it differs from the noise riser and is a pure tone", () => {
+    const withBand = plan(true);
+    const noise = plan(false);
+    if (withBand?.kind !== "riser" || noise?.kind !== "riser") throw new Error("no riser");
+    const run = (e: typeof withBand, buf: boolean) => {
+      const ctx = new StandInContext(Math.round(4.2 * SR));
+      playRiser(asBase(ctx), node(ctx.destination), e, 0, 0.8, buf ? bandStem(ctx) : null);
+      return ctx.render();
+    };
+    const band = run(withBand, true);
+    const hiss = run(noise, false);
+    expect(Array.from(band)).not.toEqual(Array.from(hiss));
+    // A 440 Hz tone crosses zero about 880 times a second; white noise crosses far more often.
+    const crossings = (x: Float32Array) => {
+      let n = 0;
+      for (let i = Math.round(3 * SR); i < Math.round(3.9 * SR); i++) if ((x[i - 1] as number) * (x[i] as number) < 0) n += 1;
+      return n;
+    };
+    expect(crossings(band)).toBeLessThan(crossings(hiss) / 2);
+  });
+  it("falls back to noise when the band buffer is missing", () => {
+    const withBand = plan(true);
+    const noise = plan(false);
+    if (withBand?.kind !== "riser" || noise?.kind !== "riser") throw new Error("no riser");
+    const run = (e: typeof withBand) => {
+      const ctx = new StandInContext(Math.round(4.2 * SR));
+      playRiser(asBase(ctx), node(ctx.destination), e, 0, 0.8, null);
+      return ctx.render();
+    };
+    expect(Array.from(run(withBand))).toEqual(Array.from(run(noise)));
+  });
+});
 describe("the tape stop", () => {
   const sine = (ctx: StandInContext, f: number, seconds: number) => {
     const b = ctx.createBuffer(1, Math.round(seconds * SR), SR);

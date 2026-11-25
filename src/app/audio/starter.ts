@@ -12,7 +12,7 @@ import { scaleRows } from "./scale.js";
 import { emptyScene } from "./sceneModel.js";
 import type { LaneSceneState, Scene, ScenePhrase } from "./sceneModel.js";
 import { addSection } from "./songTimeline.js";
-import { starterChords, starterFormOf } from "./starterChords.js";
+import { starterChords, starterFormOf, starterSections } from "./starterChords.js";
 import type { Song } from "./songTimeline.js";
 import type { Bars, RollNote, SynthPart } from "./rollNotes.js";
 import type { PadStepRow } from "./padStepRow.js";
@@ -39,7 +39,7 @@ export interface StarterInput {
 
 export interface Starter {
   scenes: readonly Scene[]; // 4: Intro, Verse, Chorus, Break (slots A to D)
-  song: Song; // 6 Sections, 20 Bars
+  song: Song; // 6 Sections: 20 Bars, or 28 for a blues starter
   patches: readonly Patch[]; // the Factory_Presets the parts use
   noKey: boolean;
   /** the-program R7: banks from the record's own Lanes (always at least one). */
@@ -47,7 +47,7 @@ export interface Starter {
 }
 
 export const STARTER_SCENE_NAMES = ["Intro", "Verse", "Chorus", "Break"] as const;
-/** [sceneIndex, bars] for the 6 Sections. */
+/** [sceneIndex, bars] for the 6 Sections of the verse-chorus and AABA starters (20 Bars). Blues uses `starterSections("blues")`. */
 export const STARTER_SECTIONS: readonly (readonly [number, number])[] = [
   [0, 2],
   [1, 4],
@@ -244,12 +244,13 @@ export function buildStarter(input: StarterInput): Starter {
   const breakScene: Scene = { ...base(3), lanes: breakLanes };
 
   let song: Song = [];
-  for (const [sceneIndex, bars] of STARTER_SECTIONS) {
+  const form = starterFormOf(input.recordStyle);
+  for (const [sceneIndex, bars] of starterSections(form)) {
     const r = addSection(song, sceneIndex, bars);
     if (r.ok) song = r.song;
   }
 
-  const chordPlan = starterChords(song, starterFormOf(input.recordStyle));
+  const chordPlan = starterChords(song, form);
   song = song.map((s, i) => ({ ...s, chords: chordPlan[i] }));
   const patches = [bassId, melodyId].map(presetPatch);
   return { scenes: [introScene, verseScene, chorusScene, breakScene], song, patches, noKey, banks };

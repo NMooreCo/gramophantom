@@ -42,6 +42,9 @@ import { resolvePadRef } from "../../../src/app/audio/padStepRow";
 import type { PadRef } from "../../../src/app/audio/padStepRow";
 import { padVoicePlan } from "../../../src/app/audio/padVoice";
 import { cutSlice, startPadVoice, voiceBuffer } from "../../../src/app/engine/padVoices";
+import { scheduleTransitions } from "../../../src/app/audio/transitions";
+import type { Song } from "../../../src/app/audio/songTimeline";
+import { createTapeStage, loudestPeak, playRiser } from "../../../src/app/engine/transitionNodes";
 
 
 const TEMPO = 120;
@@ -461,5 +464,128 @@ describe("no clicks at Theremin note edges", () => {
     const at = Math.round(0.6 * SR);
     for (let i = at; i < at + 200; i++) clicked[i] = (clicked[i] as number) + 0.9;
     expect(maxJump(clicked, 0.59, 0.61)).toBeGreaterThan(0.5);
+  });
+});
+
+// ---- transitions in the full render (song-form-polish R3) ----
+//
+// A Song with a riser in its first Bar and a tape stop. The live side is built the way tableCore builds
+// it: the same scheduleTransitions data, the same playRiser and createTapeStage, the tape stage ahead of
+// the master chain, and the band stem when there is one.
+
+const SONG_SCENE: Scene = {
+  ...emptyScene("S"),
+  lanes: { band: { mute: true, solo: false, locked: false }, voice: { mute: true, solo: false, locked: false } },
+  parts: [part("theremin", [{ pitch: 57, step: 0, length: 4, velocity: 100 }])],
+};
+const TRANSITION_SONG: Song = [
+  { sceneIndex: 0, bars: 1, overrides: { transition: "riser" } },
+  { sceneIndex: 0, bars: 2, overrides: { transition: "tape-stop" } },
+  { sceneIndex: 0, bars: 1 },
+];
+const SONG_SECONDS = 4 * BAR_SECONDS;
+
+function songStems(withBand: boolean): Map<string, AudioBuffer> {
+  return new Map<string, AudioBuffer>([[withBand ? "band" : "voice", toneStem() as unknown as AudioBuffer]]);
+}
+function bandOption(withBand: boolean) {
+  return withBand ? { lane: "band", phrase: () => null } : null;
+}
+function stripTransitions(song: Song): Song {
+  return song.map(({ overrides: _o, ...rest }) => rest);
+}
+
+async function runSongBounce(song: Song, withBand: boolean): Promise<Float32Array> {
+  const contexts: StandInContext[] = [];
+  const deps: BounceDeps = {
+    createContext(length): OfflineContextLike {
+      const c = new StandInContext(length);
+      contexts.push(c);
+      return c as unknown as OfflineContextLike;
+    },
+    createBufferVoice() {
+      throw new Error("the lanes are muted: no buffer voice expected");
+    },
+    createStretchVoice: () => Promise.reject(new Error("no stretch")),
+    renderSlices: async (ctx, input) => toAudioBuffers(ctx, await renderSliceData(input)),
+    createSynthPart,
+    createOfflineDrumKit,
+    createMasterChain,
+  };
+  const input: BounceInput = {
+    ...bounceInput(SONG_SCENE),
+    target: { kind: "song" },
+    song,
+    scenes: [SONG_SCENE],
+    stems: songStems(withBand),
+  };
+  const r = await bounce(input, deps, { onProgress: () => undefined });
+  if (!r.ok) throw new Error(`bounce refused: ${r.reason}`);
+  const raw = contexts[0]?.rendered;
+  if (raw === null || raw === undefined) throw new Error("no render captured");
+  return raw;
+}
+
+/** The live path: `leave` drops effects: "all" renders none, "first-bar" drops only those starting in Bar 1. */
+async function renderLiveSong(song: Song, withBand: boolean, leave: "none" | "all" | "first-bar" = "none"): Promise<Float32Array> {
+  const ctx = new StandInContext(Math.ceil(SONG_SECONDS * 48000));
+  const base = asBase(ctx);
+  const master = createMasterChain(base);
+  master.output.connect(asNode(ctx.destination));
+  const stems = songStems(withBand);
+  const effects = scheduleTransitions(song, TEMPO, { voiceLane: null, band: bandOption(withBand) }).filter(
+    (e) => leave === "none" || (leave === "first-bar" && e.startSeconds >= BAR_SECONDS - 1e-9),
+  );
+  let dest: AudioNode = asNode(master.input);
+  const stops = effects.filter((e) => e.kind === "tape-stop");
+  if (stops.length > 0) {
+    const stage = createTapeStage(base);
+    stage.output.connect(asNode(master.input));
+    dest = stage.input;
+    for (const e of stops) stage.schedule(e, 0);
+  }
+  const loud = loudestPeak(stems.values());
+  for (const e of effects) if (e.kind === "riser") playRiser(base, dest, e, 0, loud, stems.get("band") ?? null);
+  const synth = createSynthPart(base, dest, { getPatch: () => patches.theremin ?? null, key: () => null, getSource: () => null });
+  synth.setVolume(0.8);
+  let at = 0;
+  for (const s of song) {
+    for (let b = 0; b < s.bars; b++) {
+      synth.noteOn(57, 100, at + b * BAR_SECONDS);
+      synth.noteOff(57, at + b * BAR_SECONDS + 4 * STEP);
+    }
+    at += s.bars * BAR_SECONDS;
+    synth.releaseAll(at);
+  }
+  return ctx.render();
+}
+
+describe.each([
+  { name: "a noise riser", band: false },
+  { name: "a riser made from the band", band: true },
+])("live versus bounce parity with transitions: $name", ({ band }) => {
+  it("a riser in Bar 1 and a tape stop differ by less than -60 dBFS RMS after one gain fit", async () => {
+    const bounced = await runSongBounce(TRANSITION_SONG, band);
+    const live = await renderLiveSong(TRANSITION_SONG, band);
+    expect(bounced.length).toBe(live.length);
+    expect(differenceDb(bounced, live)).toBeLessThan(-60);
+  });
+
+  it("the transitions are really in the render: it differs from the same Song with none", async () => {
+    const withT = await runSongBounce(TRANSITION_SONG, band);
+    const without = await runSongBounce(stripTransitions(TRANSITION_SONG), band);
+    expect(peakOf(withT)).toBeGreaterThan(0.001);
+    expect(peakOf(without)).toBeGreaterThan(0.001);
+    expect(differenceDb(withT, without)).toBeGreaterThan(-60);
+    // The riser sits in Bar 1, where the notes alone are quiet before the swell's end.
+    let bar1 = 0;
+    for (let i = 0; i < BAR_FRAMES; i++) bar1 = Math.max(bar1, Math.abs((withT[i] as number) - (without[i] as number)));
+    expect(bar1).toBeGreaterThan(0.001);
+  });
+
+  it("the measure can fail: a live render without its transitions, or without Bar 1's riser, is above -60 dBFS", async () => {
+    const bounced = await runSongBounce(TRANSITION_SONG, band);
+    expect(differenceDb(bounced, await renderLiveSong(TRANSITION_SONG, band, "all"))).toBeGreaterThan(-60);
+    expect(differenceDb(bounced, await renderLiveSong(TRANSITION_SONG, band, "first-bar"))).toBeGreaterThan(-60);
   });
 });

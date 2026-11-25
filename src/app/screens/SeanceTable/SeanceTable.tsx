@@ -255,6 +255,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     applyNow: scenes.applyNow,
     table,
     voiceLane,
+    bandLane: lanes.some((l) => l.kind === "band" && l.type !== "withheld") ? "band" : null,
     laneKinds: lanes.map((l) => l.kind),
     bankIds: project.banks.map((b) => b.id),
   };
@@ -272,6 +273,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         setSectionMutes: (m, at) => songLive.current.table.setSectionMutes(m, at),
         setChords: (c, at) => songLive.current.table.setChords(c, at),
         playTransition: (e, origin) => songLive.current.table.playTransition(e, origin),
+        startedAt: () => songLive.current.table.startedAt(),
         getState: () => songLive.current.table.sceneTable.getState(),
         onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
       },
@@ -279,6 +281,11 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
       getSong: () => songLive.current.song,
       getScenes: () => songLive.current.scenes,
       voiceLane: () => songLive.current.voiceLane,
+      band: () => {
+        const live = songLive.current;
+        if (live.bandLane === null) return null;
+        return { lane: live.bandLane, phrase: (i: number) => live.scenes[live.song[i]?.sceneIndex ?? -1]?.phrase ?? null };
+      },
       dropMutes: () => ({
         lanes: new Set(songLive.current.laneKinds.filter((k) => k !== songLive.current.voiceLane)),
         banks: new Set(songLive.current.bankIds),

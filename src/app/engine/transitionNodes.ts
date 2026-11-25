@@ -1,6 +1,6 @@
 // The nodes of a Riser and a Tape stop (the-program R20), built from the pure TransitionEffect data
 // on a BaseAudioContext, so the live table and the bounce use the same code.
-import { EFFECT_FADE_S, TAPE_CROSSFADE_S, noiseSamples, tapeStopDelayCurve } from "../audio/transitions.js";
+import { BAND_HIGHPASS, EFFECT_FADE_S, TAPE_CROSSFADE_S, noiseSamples, reversedBandSamples, tapeStopDelayCurve } from "../audio/transitions.js";
 import type { TransitionEffect } from "../audio/transitions.js";
 
 type Riser = Extract<TransitionEffect, { kind: "riser" }>;
@@ -13,23 +13,38 @@ export function riserPeak(effect: Riser, loudestPeak: number): number {
 }
 
 /**
- * A swell of seeded noise through a rising low-pass, from silence to its peak over the last Bar,
- * ending with a ramp to silence at the boundary. `origin` maps effect times to the context clock.
+ * A swell from silence to its peak over the last Bar, ending with a ramp to silence at the boundary.
+ * With a band stem (`effect.band` and `bandBuffer`) it is the stem read backwards through a rising high-pass;
+ * otherwise it is seeded noise through a rising low-pass. `origin` maps effect times to the context clock.
  */
-export function playRiser(ctx: BaseAudioContext, dest: AudioNode, effect: Riser, origin: number, loudestPeak: number): void {
+export function playRiser(
+  ctx: BaseAudioContext,
+  dest: AudioNode,
+  effect: Riser,
+  origin: number,
+  loudestPeak: number,
+  bandBuffer: AudioBuffer | null = null,
+): void {
   const at = origin + effect.startSeconds;
   const len = effect.endSeconds - effect.startSeconds;
   if (!(len > 0)) return;
+  const swell = effect.band !== null && bandBuffer !== null ? bandSwell(ctx, effect.band, bandBuffer, len) : null;
   const rate = ctx.sampleRate;
-  const buf = ctx.createBuffer(1, Math.max(1, Math.ceil(len * rate)), rate);
-  buf.copyToChannel(noiseSamples(effect.seed, buf.length) as Float32Array<ArrayBuffer>, 0);
+  const buf = swell ?? ctx.createBuffer(1, Math.max(1, Math.ceil(len * rate)), rate);
+  if (swell === null) buf.copyToChannel(noiseSamples(effect.seed, buf.length) as Float32Array<ArrayBuffer>, 0);
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
   const [c0, c1] = [effect.cutoff[0], effect.cutoff[effect.cutoff.length - 1]];
-  lp.frequency.setValueAtTime(c0?.v ?? 300, at);
-  lp.frequency.exponentialRampToValueAtTime(c1?.v ?? 9000, at + len);
+  if (swell !== null) {
+    lp.type = "highpass";
+    lp.frequency.setValueAtTime(BAND_HIGHPASS.from, at);
+    lp.frequency.exponentialRampToValueAtTime(BAND_HIGHPASS.to, at + len);
+  } else {
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(c0?.v ?? 300, at);
+    lp.frequency.exponentialRampToValueAtTime(c1?.v ?? 9000, at + len);
+  }
   const g = ctx.createGain();
   const peak = riserPeak(effect, loudestPeak);
   g.gain.setValueAtTime(0, at);
@@ -47,6 +62,18 @@ export function playRiser(ctx: BaseAudioContext, dest: AudioNode, effect: Riser,
     lp.disconnect();
     g.disconnect();
   };
+}
+
+/** The reversed band samples as a mono buffer, or null when the stem is empty (the caller then plays noise). */
+function bandSwell(ctx: BaseAudioContext, band: NonNullable<Riser["band"]>, stem: AudioBuffer, len: number): AudioBuffer | null {
+  if (stem.length === 0 || !(stem.sampleRate > 0)) return null;
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < stem.numberOfChannels; c++) channels.push(stem.getChannelData(c));
+  const samples = reversedBandSamples(channels, stem.sampleRate, band, len);
+  if (samples.length === 0) return null;
+  const buf = ctx.createBuffer(1, samples.length, stem.sampleRate);
+  buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+  return buf;
 }
 
 export interface TapeStage {

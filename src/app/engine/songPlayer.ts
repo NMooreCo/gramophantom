@@ -10,6 +10,7 @@ import { sectionBarPlan } from "../audio/songTimeline.js";
 import { NO_SECTION_MUTES, sectionMutesOf } from "../audio/trackPlan.js";
 import type { SectionMutes } from "../audio/trackPlan.js";
 import { isDropBar, scheduleTransitions } from "../audio/transitions.js";
+import type { BandOption } from "../audio/transitions.js";
 import { STEPS, stepSeconds } from "../audio/grid.js";
 import type { Song } from "../audio/songTimeline.js";
 import type { TableEngine } from "./tableCore.js";
@@ -75,7 +76,7 @@ export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
 > &
-  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords" | "playTransition">>;
+  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords" | "playTransition" | "startedAt">>;
 
 const NO_MUTES: ReadonlySet<number> = new Set();
 
@@ -87,6 +88,8 @@ export interface SongPlayerOptions {
   getScenes(): readonly SceneSlot[];
   /** the-program R19.4: the live voice Lane a Drop keeps, or null (no Drop). */
   voiceLane?: () => string | null;
+  /** song-form-polish R4: the band Lane a riser is made from, with each Section's phrase window, or null (noise). */
+  band?: () => BandOption | null;
   /** the-program R20.2: what a Drop bar silences: every Lane but the voice, and every bank. */
   dropMutes?: () => SectionMutes;
   announce(message: string): void;
@@ -190,7 +193,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     const barS = STEPS * stepSeconds(tempo);
     const barStart = (song.slice(0, sectionIndex).reduce((n, s) => n + s.bars, 0) + bar) * barS;
     const origin = atTime - barStart;
-    for (const e of scheduleTransitions(song, tempo, { voiceLane: voice() })) {
+    for (const e of scheduleTransitions(song, tempo, { voiceLane: voice(), band: options.band?.() ?? null })) {
       if (e.kind === "drop" || e.sectionIndex !== sectionIndex) continue;
       if (e.startSeconds >= barStart - 1e-6 && e.startSeconds < barStart + barS - 1e-6) table.playTransition(e, origin);
     }
@@ -246,6 +249,10 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       applyPlan(fromSection, 0);
       unsubscribeBoundary = table.onNextBoundary(onBar);
       await table.play();
+      // The Bar boundary callback never fires for the transport's own start, so the first Bar's risers
+      // and tape stops are scheduled here, at the audio time the transport started (song-form-polish R2).
+      const startedAt = table.startedAt?.() ?? null;
+      if (startedAt !== null && !disposed && state.playing) playEffects(fromSection, 0, startedAt);
     },
 
     stopSong() {

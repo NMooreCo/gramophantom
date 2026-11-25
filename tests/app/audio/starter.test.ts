@@ -138,9 +138,11 @@ describe("first-visit: the starter's chords", () => {
 
   it("shows the 12-bar blues in C minor across the Verse and Chorus (R2.13)", () => {
     const run = names("blues");
-    // 1 1 1 1 4 4 1 1 V7 4 1 V7, then the run starts again for the second Verse and Chorus
+    // 1 1 1 1 4 4 1 1 V7 4 1 V7, then the run starts again at bar 1 for the second Verse and Chorus
     expect(run.slice(0, 12)).toEqual(["Cm", "Cm", "Cm", "Cm", "Fm", "Fm", "Cm", "Cm", "G7", "Fm", "Cm", "G7"]);
-    expect(run).toHaveLength(16);
+    expect(run).toHaveLength(24); // two whole cycles: Verse 4 + Chorus 8, twice
+    expect(run.slice(12)).toEqual(run.slice(0, 12)); // the second cycle starts again at bar 1
+    expect(buildStarter({ ...CHECK, recordStyle: "blues" }).song.map((s) => s.bars)).toEqual([2, 4, 8, 2, 4, 8]);
   });
   it("keeps Intro and Break on the tonic", () => {
     const st = buildStarter({ ...CHECK, recordStyle: "blues" });

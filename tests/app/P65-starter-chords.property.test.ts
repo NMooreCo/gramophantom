@@ -25,12 +25,14 @@ describe("P65 starter chords", () => {
           expect(s.chords).toHaveLength(s.bars);
           for (const c of s.chords ?? []) expect(isChord(c)).toBe(true);
         }
-        // Only the Chords depend on the style: Scenes, Song shape, Patches and banks do not.
+        // Only the Chords and the blues Chorus length depend on the style: Scenes, Patches and banks do not.
         const plain = buildStarter({ ...input });
         expect(a.scenes).toEqual(plain.scenes);
         expect(a.patches).toEqual(plain.patches);
         expect(a.banks).toEqual(plain.banks);
-        expect(a.song.map((s) => [s.sceneIndex, s.bars])).toEqual(plain.song.map((s) => [s.sceneIndex, s.bars]));
+        const shape = (song: typeof a.song) => song.map((s) => [s.sceneIndex, s.bars]);
+        if (starterFormOf(style) !== "blues") expect(shape(a.song)).toEqual(shape(plain.song));
+        else expect(shape(a.song).map(([i]) => i)).toEqual(shape(plain.song).map(([i]) => i));
         // Intro and Break (Scenes 0 and 3) stay on the tonic in every form.
         for (const s of a.song) if (s.sceneIndex === 0 || s.sceneIndex === 3) expect(s.chords).toEqual(Array(s.bars).fill("1"));
         const run = a.song.filter((s) => s.sceneIndex === 1 || s.sceneIndex === 2).flatMap((s) => [...(s.chords ?? [])]);

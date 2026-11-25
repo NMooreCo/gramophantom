@@ -12,6 +12,22 @@ export function starterFormOf(recordStyle: string | undefined | null): StarterFo
   return "verse-chorus";
 }
 
+/**
+ * The starter's Sections as [sceneIndex, bars]. A blues Pair (Verse then Chorus) covers one whole
+ * 12-bar cycle; the other forms keep Verse 4 + Chorus 4, which is one 8-bar phrase for AABA.
+ */
+export function starterSections(form: StarterForm): readonly (readonly [number, number])[] {
+  const chorus = form === "blues" ? 8 : 4;
+  return [
+    [0, 2],
+    [1, 4],
+    [2, chorus],
+    [3, 2],
+    [1, 4],
+    [2, chorus],
+  ];
+}
+
 type Role = "rest" | "verse" | "chorus";
 
 /** The starter's Scenes: 0 Intro and 3 Break stay on the tonic, 1 is the Verse, 2 the Chorus. */
@@ -37,9 +53,11 @@ export function starterChords(song: Song, form: StarterForm): readonly (readonly
   }
   const run: readonly Chord[] =
     form === "blues" ? (FORMS["twelve-bar-blues"][0]?.chords ?? ["1"]) : (FORMS["aaba-32"][0]?.chords ?? ["1"]);
-  let cursor = 0; // one run across the Verse and Chorus Sections in Song order
+  let cursor = 0; // bars into the current Pair; every Verse starts a new Pair at bar 1 of the run
   return song.map((s) => {
-    if (roleOf(s.sceneIndex) === "rest") return take(["1"], s.bars);
+    const role = roleOf(s.sceneIndex);
+    if (role === "rest") return take(["1"], s.bars);
+    if (role === "verse") cursor = 0;
     const list = take(run, s.bars, cursor);
     cursor += s.bars;
     return list;

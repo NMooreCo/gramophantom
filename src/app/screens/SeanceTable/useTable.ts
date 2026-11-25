@@ -75,6 +75,8 @@ export interface UseTable {
   setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
   setChords(chords: readonly Chord[] | null, at?: number): void;
   playTransition(effect: TransitionEffect, origin: number): void;
+  /** song-form-polish R2.7: the audio-clock time the transport started while playing, else null. */
+  startedAt(): number | null;
   /** Seconds into the anchor lane: live while playing, else where it stopped. 0 before the engine exists. */
   position(): number;
   /** Moves the playhead without starting playback. */
@@ -232,6 +234,7 @@ export function useTable(input: UseTableInput): UseTable {
         engineRef.current?.setSectionMutes(m, at),
       setChords: (c: readonly Chord[] | null, at?: number) => engineRef.current?.setChords(c, at),
       playTransition: (e: TransitionEffect, origin: number) => engineRef.current?.playTransition(e, origin),
+      startedAt: (): number | null => engineRef.current?.startedAt() ?? null,
       position: (): number => engineRef.current?.position() ?? 0,
       seek: (seconds: number) => engineRef.current?.seek(seconds),
       setLaneVolume: (kind: string, volume: number) => engineRef.current?.setLaneVolume(kind, volume),

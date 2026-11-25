@@ -255,6 +255,8 @@ export interface TableEngine {
   setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
   /** the-program R17: the playing Section's Chords from `at` (null: none, parts play as written). */
   setChords(chords: readonly Chord[] | null, at?: number): void;
+  /** song-form-polish R2.7: the audio-clock time the transport started, while it is playing; null when it is not. */
+  startedAt(): number | null;
   /** the-program R20: a Riser or a Tape stop from the pure schedule; `origin` is the context time of song second 0. */
   playTransition(effect: TransitionEffect, origin: number): void;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
@@ -1439,12 +1441,15 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
     bankVoiceCount: () => bankVoices.size,
 
+    startedAt: () => (playing ? playAt : null),
+
     playTransition(effect, origin) {
       const c = ctx;
       if (disposed || c === null || master === null) return;
       if (effect.kind === "riser") {
         const bufs = rts.flatMap((r) => (r.buffer === null || r.track.kind === "original" ? [] : [r.buffer]));
-        playRiser(c, master, effect, origin, loudestPeak(bufs));
+        const band = effect.band === null ? null : (rts.find((r) => r.track.kind === effect.band?.lane)?.buffer ?? null);
+        playRiser(c, master, effect, origin, loudestPeak(bufs), band);
       } else if (effect.kind === "tape-stop") {
         tapeStage?.schedule(effect, origin);
       }

@@ -23,14 +23,44 @@ export const EFFECT_FADE_S = 0.015;
 export const TAPE_CROSSFADE_S = 0.01;
 export const TAPE_CURVE_POINTS = 64;
 export const RISER_CUTOFF = { from: 300, to: 9000 } as const;
+/** The high-pass cutoff of a riser made from the band, in Hz, rising over the swell (song-form-polish R4.4). */
+export const BAND_HIGHPASS = { from: 200, to: 2400 } as const;
 
 export interface Point {
   t: number;
   v: number;
 }
 
+/**
+ * Where a riser reads the band stem: the Scene's playing window of the stem (`windowEnd` null: to the end of
+ * the stem) and how far into the Section the riser starts. The stem's own length is only known at play time.
+ */
+export interface BandRiser {
+  lane: string;
+  windowStart: number;
+  windowEnd: number | null;
+  offsetSeconds: number;
+}
+
+/** The band lane a riser may be made from, and the phrase window each Section plays it in. */
+export interface BandOption {
+  lane: string;
+  phrase(sectionIndex: number): { start: number; end: number } | null;
+}
+
 export type TransitionEffect =
-  | { kind: "riser"; sectionIndex: number; startSeconds: number; endSeconds: number; levelDb: number; gain: readonly Point[]; cutoff: readonly Point[]; seed: number }
+  | {
+      kind: "riser";
+      sectionIndex: number;
+      startSeconds: number;
+      endSeconds: number;
+      levelDb: number;
+      gain: readonly Point[];
+      cutoff: readonly Point[];
+      seed: number;
+      /** Set when the record has a band stem: the riser is a reversed, high-passed swell of it. Null: noise. */
+      band: BandRiser | null;
+    }
   | { kind: "drop"; sectionIndex: number; startSeconds: number; endSeconds: number; keep: string }
   | { kind: "tape-stop"; sectionIndex: number; startSeconds: number; endSeconds: number };
 
@@ -78,7 +108,7 @@ export function noiseSamples(seed: number, length: number): Float32Array {
  * Every effect of the Song, in time order. A Riser and a Tape stop sit at the end of their Section;
  * a Drop is the first Bar of the Section after (or that whole Section when it is 1 Bar).
  */
-export function scheduleTransitions(song: Song, tempo: number, opts: { voiceLane: string | null }): TransitionEffect[] {
+export function scheduleTransitions(song: Song, tempo: number, opts: { voiceLane: string | null; band?: BandOption | null }): TransitionEffect[] {
   if (!Number.isFinite(tempo) || tempo <= 0) return [];
   const secs = stepSeconds(tempo);
   const bar = STEPS * secs;
@@ -109,6 +139,7 @@ export function scheduleTransitions(song: Song, tempo: number, opts: { voiceLane
           { t: len, v: RISER_CUTOFF.to },
         ],
         seed: (i * 2654435761) >>> 0,
+        band: bandRiserOf(opts.band ?? null, i, from - start),
       });
     } else if (t === "tape-stop") {
       out.push({ kind: "tape-stop", sectionIndex: i, startSeconds: Math.max(start, end - beat), endSeconds: end });
@@ -120,6 +151,56 @@ export function scheduleTransitions(song: Song, tempo: number, opts: { voiceLane
     }
   });
   return out.sort((a, b) => a.startSeconds - b.startSeconds);
+}
+
+function bandRiserOf(band: BandOption | null, sectionIndex: number, offsetSeconds: number): BandRiser | null {
+  if (band === null) return null;
+  const p = band.phrase(sectionIndex);
+  const windowStart = p !== null && Number.isFinite(p.start) && Number.isFinite(p.end) && p.end > p.start && p.start >= 0 ? p.start : 0;
+  const windowEnd = p !== null && Number.isFinite(p.end) && p.end > windowStart ? p.end : null;
+  return { lane: band.lane, windowStart, windowEnd, offsetSeconds };
+}
+
+/**
+ * Where in the stem the swell starts reading backwards: the end of the Bar before the riser's Bar, inside the
+ * window (R4.3). The band loops its window from the Section start, so this is the window start plus the riser's
+ * offset modulo the window length; where that falls on the window start the previous pass has just ended.
+ */
+export function bandReadEnd(band: BandRiser, stemSeconds: number): number {
+  const end = Math.min(band.windowEnd ?? stemSeconds, stemSeconds);
+  const start = Math.min(band.windowStart, end);
+  const length = end - start;
+  if (!(length > 0)) return start;
+  const into = ((band.offsetSeconds % length) + length) % length;
+  return into < 1e-9 || length - into < 1e-9 ? end : start + into;
+}
+
+/**
+ * The swell's samples (mono, `lengthSeconds` long): the band stem read backwards from `bandReadEnd`, wrapping
+ * inside the window, scaled so its largest sample is 1 (as full-scale as the noise it replaces, so the riser
+ * peaks at `RISER_LEVEL_DB` below the loudest Track whatever the stem's own level). Pure and deterministic;
+ * the engine adds the high-pass and the gain curve.
+ */
+export function reversedBandSamples(channels: readonly Float32Array[], sampleRate: number, band: BandRiser, lengthSeconds: number): Float32Array {
+  const frames = channels[0]?.length ?? 0;
+  const n = Math.max(0, Math.ceil(lengthSeconds * sampleRate));
+  const out = new Float32Array(n);
+  if (frames === 0 || channels.length === 0 || !(sampleRate > 0)) return out;
+  const stemSeconds = frames / sampleRate;
+  const first = Math.min(frames - 1, Math.max(0, Math.floor(Math.min(band.windowStart, stemSeconds) * sampleRate)));
+  const last = Math.min(frames, Math.max(first + 1, Math.ceil(Math.min(band.windowEnd ?? stemSeconds, stemSeconds) * sampleRate)));
+  const span = last - first;
+  const from = Math.min(last, Math.max(first, Math.round(bandReadEnd(band, stemSeconds) * sampleRate)));
+  for (let j = 0; j < n; j++) {
+    const idx = first + ((((from - 1 - j - first) % span) + span) % span);
+    let sum = 0;
+    for (const c of channels) sum += c[idx] ?? 0;
+    out[j] = sum / channels.length;
+  }
+  let top = 0;
+  for (const v of out) top = Math.max(top, Math.abs(v));
+  if (top > 0) for (let j = 0; j < n; j++) out[j] = (out[j] as number) / top;
+  return out;
 }
 
 /** True when Bar `bar` of Section `index` is a Drop bar (the Section before it holds a Drop). */
