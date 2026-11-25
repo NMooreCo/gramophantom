@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { runFirstVisitChecks } from "./first-visit-checks.ts";
 import { runProgramChecks } from "./the-program-checks.ts";
+import { starterFormOf, starterSections } from "../src/app/audio/starterChords.ts";
 import type { Browser, BrowserContext, Download, Page } from "playwright-core";
 
 const ORIGIN = "http://localhost:5173";
@@ -154,7 +155,7 @@ function hashFor(screen: Screen, id: string): string {
 const READY: Record<Screen, string> = {
   "shop-floor": "figure[role='img']",
   turntable: ".summon",
-  "seance-table": ".pad",
+  "seance-table": ".pb-pad",
   "export-sheet": ".ex-title",
 };
 
@@ -397,7 +398,31 @@ const READ_SELECTION = `(() => {
     end: Number(el.getAttribute("data-phrase-end")) }));
 })()`;
 
-const READ_PADS = `Array.from(document.querySelectorAll(".pad")).map((b) => b.getAttribute("data-state"))`;
+/** The 16 pad buttons of the current pad bank: how many there are, how many hold a slice, and whether the table is ready. */
+const READ_PADS = `({
+  pads: document.querySelectorAll(".pb-pad").length,
+  filled: document.querySelectorAll(".pb-pad:not([data-empty])").length,
+  filledFrom9: Array.from(document.querySelectorAll(".pb-pad")).map((b, i) => (i >= 8 && !b.hasAttribute("data-empty") ? 1 : 0)).reduce((a, b) => a + b, 0),
+  ready: !!document.querySelector(".st-play") && !document.querySelector(".st-play").disabled,
+})`;
+
+/** The Pad_Key letters A S D F J K L ; play pads 9 to 16 of a bank, so the old eight chop pads live there. */
+const FIRST_KEY_PAD = 8;
+
+/**
+ * Fills pads 9 to 16 of the current bank with the 8 equal slices of the Phrase_Selection, using the Chop panel
+ * (Equal 8, first pad 9). This is how the eight pads the old Pads panel always showed are made on the pad bank.
+ */
+async function fillPadsFromPhrase(page: Page): Promise<{ ok: boolean; reason?: string }> {
+  await page.getByRole("button", { name: "Equal 8", exact: true }).click({ timeout: 10_000 });
+  await page.locator(".pb-chop-col").getByLabel("First pad").selectOption({ value: String(FIRST_KEY_PAD) }, { timeout: 10_000 });
+  await page.getByRole("button", { name: `Fill bank A from ${FIRST_KEY_PAD + 1}`, exact: true }).click({ timeout: 10_000 });
+  await sleep(400);
+  const s = await ev<{ filledFrom9: number; filled: number }>(page, READ_PADS);
+  return s.filledFrom9 === 8 && s.filled === 8
+    ? { ok: true }
+    : { ok: false, reason: `after Fill, ${s.filledFrom9} of pads 9 to 16 hold a slice and ${s.filled} pads are filled; expected 8 and 8` };
+}
 
 interface Sel {
   lane: string | null;
@@ -437,8 +462,8 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
     let ready = false;
     try {
       await page.waitForFunction(
-        `window.__gpTable && document.querySelectorAll(".pad").length === 8 &&
-          Array.from(document.querySelectorAll(".pad")).every((b) => b.getAttribute("data-state") === "ready") &&
+        `window.__gpTable && document.querySelectorAll(".pb-pad").length === 16 &&
+          !!document.querySelector(".st-play") && !document.querySelector(".st-play").disabled &&
           document.querySelector(".lane-surface[data-phrase-start]") !== null`,
         undefined,
         { timeout: 40_000 },
@@ -488,11 +513,14 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
       return quiet === 0 ? { ok: true } : { ok: false, reason: `${quiet} of 8 slices peak at or below ${SILENT}: ${JSON.stringify(peaks)}` };
     });
 
+    // The pad bank starts empty: make the eight slices the old pads showed, on the keys A S D F J K L ;.
+    await guarded("chop-fills-pads-9-to-16", "11.6", async () => fillPadsFromPhrase(page));
+
     await guarded("pads-ready-before-input", "11.6", async () => {
-      const states = await ev<Array<string | null>>(page, READ_PADS);
+      const states = await ev<{ pads: number; filled: number; filledFrom9: number; ready: boolean }>(page, READ_PADS);
       data["padStatesBeforeInput"] = states;
-      const ok = ready && states.length === 8 && states.every((s) => s === "ready");
-      return ok ? { ok: true } : { ok: false, reason: `pad states: ${JSON.stringify(states)}${ready ? "" : " (table not ready in 40 s)"}` };
+      const ok = ready && states.pads === 16 && states.filledFrom9 === 8 && states.ready;
+      return ok ? { ok: true } : { ok: false, reason: `pads: ${JSON.stringify(states)}${ready ? "" : " (table not ready in 40 s)"}` };
     });
 
     // Hits: each pad by click, then each by key.
@@ -507,7 +535,7 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
         await guarded(hitId, "11.5", async () => {
           const before = await ev<Meter | null>(page, READ_METER);
           await ev<boolean>(page, "(window.__chk.flashAt = null, window.__chk.down = 0, true)");
-          if (mode === "click") await page.locator(".pad").nth(i).click({ timeout: 10_000 });
+          if (mode === "click") await page.locator(".pb-pad").nth(FIRST_KEY_PAD + i).click({ timeout: 10_000 });
           else {
             // Keys go to the window; keep focus off any text field.
             await page.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()");
@@ -522,10 +550,10 @@ async function padsCheck(context: BrowserContext, id: string): Promise<void> {
           const audio =
             after !== null &&
             playsDelta > 0 &&
-            after.lastIndex === i &&
+            after.lastIndex === FIRST_KEY_PAD + i &&
             (after.lastOutputPeak > SILENT || after.lastBufferPeak > SILENT);
           hits.push({
-            pad: i,
+            pad: FIRST_KEY_PAD + i,
             key,
             via: mode,
             flashMs,
@@ -819,6 +847,8 @@ async function songBuilderAt(browser: Browser, size: { width: number; height: nu
     await page.waitForSelector(".st-play:not([disabled])", { timeout: 60_000 });
     await page.waitForSelector(".ss-tab", { timeout: 20_000 });
     await sleep(500);
+    // The pad bank starts empty: fill pads 9 to 16 from the phrase (keys A S D F J K L ;) before the roll is opened.
+    await run("pads-filled-from-phrase", "17.5", async () => fillPadsFromPhrase(page));
     // On phones the drum roll and the Pad_Step_Row sit behind the Pads / Drum roll switch.
     if (phone) {
       await page.click("#st-tab-roll");
@@ -840,7 +870,7 @@ async function songBuilderAt(browser: Browser, size: { width: number; height: nu
 
     await run("pad-1-hit-lands-on-step", "17.5", async () => {
       await page.waitForFunction(
-        `document.querySelectorAll(".pad").length === 8 && Array.from(document.querySelectorAll(".pad")).every((b) => b.getAttribute("data-state") === "ready")`,
+        `document.querySelectorAll(".pb-pad").length === 16 && Array.from(document.querySelectorAll(".pb-pad")).slice(8).every((b) => !b.hasAttribute("data-empty"))`,
         undefined,
         { timeout: 40_000 },
       );
@@ -859,8 +889,8 @@ async function songBuilderAt(browser: Browser, size: { width: number; height: nu
         `Array.from(document.querySelectorAll(".psr-cell[data-on='true']")).map((el) => el.getAttribute("aria-label") || "")`,
       );
       sizeData["padStepCellsOn"] = labels;
-      const hit = labels.some((l) => l.startsWith(`Pad 1 (${PAD_KEYS[0]})`));
-      return hit ? { ok: true } : { ok: false, reason: `no step shows Pad 1 after the hit: ${JSON.stringify(labels)}` };
+      const hit = labels.some((l) => new RegExp(`^Bank A pad ${FIRST_KEY_PAD + 1} \\(${PAD_KEYS[0]}\\), step \\d+, on$`).test(l));
+      return hit ? { ok: true } : { ok: false, reason: `no step shows Pad 9 (key A) after the hit: ${JSON.stringify(labels)}` };
     });
 
     await run("scene-b-synth-part-factory-preset", "17.5", async () => {
@@ -1000,7 +1030,11 @@ async function songBuilderAt(browser: Browser, size: { width: number; height: nu
 // ---------------------------------------------------------------------------
 // Check 5: the starter (song-builder task 24.2, requirement R22)
 
-const STARTER_ANNOUNCEMENT = /^Starter summoned: 4 scenes, 20 bars/;
+/** The starter's real length: the bars of its sections for the record's style (28 for a blues record, 20 otherwise). */
+function starterBars(crate: string | undefined): number {
+  return starterSections(starterFormOf(crate)).reduce((n, [, bars]) => n + bars, 0);
+}
+const starterAnnouncement = (bars: number): RegExp => new RegExp(`^Starter summoned: 4 scenes, ${bars} bars`);
 const SYNTH_EMPTY = "Add a part to play a spirit as an instrument.";
 const DANCE_EMPTY = "Add a section: pick a scene and how many bars.";
 const BOUNCE_HINT = "Add a section to the dance card first.";
@@ -1067,7 +1101,11 @@ async function starterAt(browser: Browser, size: { width: number; height: number
     await page.click(`#st-tab-${name}`, { timeout: 10_000 });
     await sleep(200);
   };
-  const bounceButton = page.getByRole("button", { name: "Bounce song", exact: true });
+  // The dance card's own button, by its stable attribute. The guide has a step button of a similar name; it only points here.
+  const bounceButton = page.locator("button[data-bounce-song]");
+  const sleeve = ((await getJson(`/api/records/${encodeURIComponent(id)}`)) as { sleeve?: { crate?: string } }).sleeve;
+  const expectedBars = starterBars(sleeve?.crate);
+  sizeData["expectedStarterBars"] = { crate: sleeve?.crate ?? null, bars: expectedBars };
   const textOf = (selector: string): Promise<string> =>
     ev<string>(page, `(document.querySelector(${JSON.stringify(selector)}) || { innerText: "" }).innerText`);
 
@@ -1103,6 +1141,16 @@ async function starterAt(browser: Browser, size: { width: number; height: number
         : { ok: false, reason: `scene tab text ${JSON.stringify(texts)}, expected ${JSON.stringify(want)}` };
     });
 
+    // Two buttons must not share one accessible name when they do different things: the guide's step button
+    // moves focus to the real control, so its name says so, and "Bounce song" names the dance card's button alone.
+    await run("bounce-song-accessible-name-is-unique", "22.1", async () => {
+      await openTab("dance");
+      const named = await page.getByRole("button", { name: "Bounce song", exact: true }).count();
+      const guideButton = await page.getByRole("region", { name: "Séance guide" }).getByRole("button", { name: /Bounce song/ }).count();
+      sizeData["bounceNames"] = { named, guideButton };
+      return named === 1 && guideButton === 1 ? { ok: true } : { ok: false, reason: `${named} buttons are named exactly "Bounce song" (expected 1), ${guideButton} in the guide (expected 1)` };
+    });
+
     await run("before-bounce-song-disabled-with-description", "22.1", async () => {
       await openTab("dance");
       if ((await bounceButton.count()) === 0) return { ok: false, reason: `no "Bounce song" button` };
@@ -1135,9 +1183,9 @@ async function starterAt(browser: Browser, size: { width: number; height: number
       await page.waitForFunction(`window.__ann.some((t) => t.startsWith("Starter summoned:"))`, undefined, { timeout: 10_000 });
       const heard = await ev<string[]>(page, `window.__ann.filter((t) => t.startsWith("Starter summoned:"))`);
       sizeData["announcement"] = heard;
-      return heard.some((t) => STARTER_ANNOUNCEMENT.test(t))
+      return heard.some((t) => starterAnnouncement(expectedBars).test(t))
         ? { ok: true }
-        : { ok: false, reason: `announcement ${JSON.stringify(heard)} does not start "Starter summoned: 4 scenes, 20 bars"` };
+        : { ok: false, reason: `announcement ${JSON.stringify(heard)} does not start "Starter summoned: 4 scenes, ${expectedBars} bars"` };
     });
 
     await run("summon-six-sections", "22.2", async () => {

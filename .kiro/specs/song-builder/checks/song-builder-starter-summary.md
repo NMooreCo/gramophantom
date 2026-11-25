@@ -4,14 +4,14 @@ Record: columbia-14093-d-down-home-blues, after "Summon a starter". Pass means: 
 
 | Shot | Viewport | scrollWidth / clientWidth | Smallest control | Panels visible | Fit | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| synths | 1280x800 | 1280 / 1280 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb:yes .mr:yes | select true, roll true, scrolls true | pass |
+| synths | 1280x800 | 1280 / 1280 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb[aria-label='Patch']:yes .mr:yes | select true, roll true, scrolls true | pass |
 | dance | 1280x800 | 1280 / 1280 | 105x44 (Play song) | .dc:yes | n/a | pass |
-| browser | 1280x800 | 1280 / 1280 | 97x44 (Audition Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
-| synths | 768x1024 | 768 / 768 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb:yes .mr:yes | select true, roll true, scrolls true | pass |
+| browser | 1280x800 | 1280 / 1280 | 122x44 (Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
+| synths | 768x1024 | 768 / 768 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb[aria-label='Patch']:yes .mr:yes | select true, roll true, scrolls true | pass |
 | dance | 768x1024 | 768 / 768 | 105x44 (Play song) | .dc:yes | n/a | pass |
-| browser | 768x1024 | 768 / 768 | 97x44 (Audition Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
-| synths | 360x780 | 360 / 360 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb:yes .mr:yes | select true, roll true, scrolls true | pass |
+| browser | 768x1024 | 768 / 768 | 122x44 (Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
+| synths | 360x780 | 360 / 360 | 105x44 (Duplicate) | .ss:yes .sp:yes .pb[aria-label='Patch']:yes .mr:yes | select true, roll true, scrolls true | pass |
 | dance | 360x780 | 360 / 360 | 105x44 (Play song) | .dc:yes | n/a | pass |
-| browser | 360x780 | 360 / 360 | 97x44 (Audition Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
+| browser | 360x780 | 360 / 360 | 122x44 (Candle Stub) | dialog.pbr[open]:yes | n/a | pass |
 
 Overall: pass

@@ -48,6 +48,13 @@ describe("the Seance_Guide", () => {
     expect(html).toMatch(/aria-disabled="true"[^>]*aria-describedby="sg-why-play"/);
     expect(html).toContain("Play song is available after you summon a starter.");
   });
+  it("names each step button apart from the real control it points at (Go to: ...), and keeps the visible words in the name", () => {
+    for (const l of ["Summon a starter", "Play song", "Light a cell in the Program", "Bounce song"]) {
+      expect(html).toContain(`aria-label="Go to: ${l}"`);
+      expect(html).toContain(`>${l}</button>`); // the visible text is inside the name (label in name)
+    }
+    expect(html).not.toMatch(/aria-label="Bounce song"/);
+  });
   it("passes the markup scan", () => {
     expect(scanMarkup(html)).toEqual([]);
   });

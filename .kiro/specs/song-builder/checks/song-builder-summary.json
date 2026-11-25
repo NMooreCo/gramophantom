@@ -9,7 +9,7 @@
       "file": "song-builder-synths-1280x800.png",
       "scrollWidth": 1280,
       "clientWidth": 1280,
-      "controls": 154,
+      "controls": 155,
       "smallest": {
         "width": 105,
         "height": 44,
@@ -31,7 +31,7 @@
       "file": "song-builder-dance-1280x800.png",
       "scrollWidth": 1280,
       "clientWidth": 1280,
-      "controls": 19,
+      "controls": 20,
       "smallest": {
         "width": 105,
         "height": 44,
@@ -72,7 +72,7 @@
       "file": "song-builder-synths-768x1024.png",
       "scrollWidth": 768,
       "clientWidth": 768,
-      "controls": 154,
+      "controls": 155,
       "smallest": {
         "width": 105,
         "height": 44,
@@ -94,7 +94,7 @@
       "file": "song-builder-dance-768x1024.png",
       "scrollWidth": 768,
       "clientWidth": 768,
-      "controls": 19,
+      "controls": 20,
       "smallest": {
         "width": 105,
         "height": 44,
@@ -135,7 +135,7 @@
       "file": "song-builder-synths-360x780.png",
       "scrollWidth": 360,
       "clientWidth": 360,
-      "controls": 154,
+      "controls": 155,
       "smallest": {
         "width": 105,
         "height": 44,
@@ -157,7 +157,7 @@
       "file": "song-builder-dance-360x780.png",
       "scrollWidth": 360,
       "clientWidth": 360,
-      "controls": 19,
+      "controls": 20,
       "smallest": {
         "width": 105,
         "height": 44,

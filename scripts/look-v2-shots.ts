@@ -56,7 +56,7 @@ const shots: Shot[] = [{ name: "floor", hash: "#/", ready: ".hero-disc", fullPag
 for (const r of RECORDS) {
   const rec = `#/record/${encodeURIComponent(r.id)}`;
   shots.push({ name: `record-${r.slug}`, hash: rec, ready: ".tt-title", fullPage: true });
-  shots.push({ name: `seance-${r.slug}`, hash: `${rec}/seance`, ready: ".pad", fullPage: true });
+  shots.push({ name: `seance-${r.slug}`, hash: `${rec}/seance`, ready: ".pb-pad", fullPage: true });
   shots.push({ name: `export-${r.slug}`, hash: `${rec}/export`, ready: ".ex-title" });
 }
 
@@ -139,9 +139,9 @@ async function songBuilderRun(): Promise<void> {
       await page.goto("about:blank");
       await page.goto(`${ORIGIN}/#/record/${encodeURIComponent(SB_RECORD)}/seance`, { waitUntil: "load", timeout: 30_000 });
       try {
-        await page.waitForSelector(".pad", { timeout: 20_000 });
+        await page.waitForSelector(".pb-pad", { timeout: 20_000 });
       } catch {
-        console.log(`MISS  seance@${viewport}: .pad not found`);
+        console.log(`MISS  seance@${viewport}: .pb-pad not found`);
       }
       await sleep(2500);
 
@@ -190,7 +190,8 @@ async function songBuilderRun(): Promise<void> {
       await record("dance", "body", [".dc", ".dc-row"], true);
 
       // 3. Bounce dialog: the US confirm comes first.
-      await page.getByRole("button", { name: "Bounce song" }).first().click();
+      // The dance card's button, by its stable attribute (the guide's step button is named "Go to: Bounce song").
+await page.locator("button[data-bounce-song]").click();
       try {
         await page.waitForSelector("dialog.confirm-us[open]", { timeout: 10_000 });
       } catch {
@@ -274,9 +275,9 @@ async function songBuilderStarterRun(): Promise<void> {
       await page.goto("about:blank");
       await page.goto(`${ORIGIN}/#/record/${encodeURIComponent(SB_RECORD)}/seance`, { waitUntil: "load", timeout: 30_000 });
       try {
-        await page.waitForSelector(".pad", { timeout: 20_000 });
+        await page.waitForSelector(".pb-pad", { timeout: 20_000 });
       } catch {
-        console.log(`MISS  seance@${viewport}: .pad not found`);
+        console.log(`MISS  seance@${viewport}: .pb-pad not found`);
       }
       await sleep(2500);
 
@@ -326,7 +327,8 @@ async function songBuilderStarterRun(): Promise<void> {
       await sleep(500);
       await openTab("synths");
       await sleep(400);
-      await record("synths", [".ss", ".sp", ".pb", ".mr"], true, true);
+      // ".pb" is also the class of the pad bank panel, which a phone shows on another tab: name the Patch bar by its label.
+  await record("synths", [".ss", ".sp", ".pb[aria-label='Patch']", ".mr"], true, true);
 
       // 2. Dance card with Section 2's options open.
       await openTab("dance");

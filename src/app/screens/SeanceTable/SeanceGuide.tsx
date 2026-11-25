@@ -52,6 +52,8 @@ export const SeanceGuide = forwardRef<HTMLHeadingElement, SeanceGuideProps>(func
             <button
               type="button"
               className="sg-step-btn"
+              // The step moves focus to the real control, which has the same name: say so, so the two differ.
+              aria-label={`Go to: ${s.label}`}
               aria-disabled={s.why !== null ? "true" : undefined}
               aria-describedby={s.why !== null ? `sg-why-${s.id}` : `sg-note-${s.id}`}
               onClick={() => onStep(s.id)}

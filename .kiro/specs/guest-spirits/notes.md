@@ -52,9 +52,31 @@ A saved v3 project whose guest is sealed (Paddlin' Madelin' Home, 1926) loads, s
 
 ## Open items
 
-- Regression run of the existing browser checks, written to `checks/regression/` (both scripts now take `GRAMOPHANTOM_CHECKS_DIR`, which redirects every output; earlier specs' folders are untouched):
+- Regression run of the existing browser checks (superseded by "Regression cleanup" below), written to `checks/regression/` (both scripts now take `GRAMOPHANTOM_CHECKS_DIR`, which redirects every output; earlier specs' folders are untouched):
   - `check-browser.ts`: 82 passed, 32 failed (shop-redesign 23 of 43, song-builder 59 of 71).
   - `look-v2-shots.ts`: 30 screenshots written, 9 `MISS` lines (`.pad not found`).
   - The same runs on the committed code (this change stashed) gave the identical 32 failures and 9 misses, with no difference in names. So none comes from the schema change. The causes are stale checks from earlier specs: they look for the old eight-pad `.pad` component, which no screen mounts now; they expect one "Bounce song" button where the screen has two; and they expect a 20-bar starter where the starter is now 28 bars. Not fixed here: that means editing earlier specs' checks, or the UI, outside this feature.
   - Because the old pad checks fail before they reach the Project, they do not exercise saving. Saving, reloading and loading a v3 file are covered by `check-guest-scenario.ts` and the unit and property tests; v2 and v1 files loading in a browser is covered only by those unit and property tests.
 - Guest key and tempo come from the first stem entry that lists them; a record whose stems disagree shows the first.
+
+## Regression cleanup
+
+The 32 failures and 9 misses found in the regression run were stale checks from earlier specs (the same on the committed code). Fixed, without loosening any assertion:
+
+- **Old eight-pad `.pad` component** (`check-browser.ts`, `look-v2-shots.ts`). No screen mounts it now. The ready selector is `.pb-pad` (16 pads). The pad bank starts empty, so the checks first fill pads 9 to 16 with the phrase's 8 equal slices through the Chop panel (Equal 8, first pad 9, "Fill bank A from 9"). That puts the old eight slices on the keys A S D F J K L ; as before. New check `chop-fills-pads-9-to-16` (and `pads-filled-from-phrase` in the song-builder section) verifies the fill. Kept as they were: pads ready before input; each pad by click and by key with a flash within 50 ms and an audible peak, now expecting meter index 8 to 15; a pad-1 hit landing on its step (label now `Bank A pad 9 (A), step N, on`); drag replaces the selection; no sideways scroll; sizes.
+- **Two buttons named "Bounce song".** One is the dance card's, the other is the séance guide's step button, which only moves focus to the real control, so they do different things. The guide's step buttons now carry `aria-label="Go to: <step>"` (the visible words stay inside the name). The checks target the real button by `button[data-bounce-song]`. New check `bounce-song-accessible-name-is-unique` asserts exactly one button named "Bounce song"; new unit test in `first-visit.test.tsx` covers the guide's names. The guide's "Summon a starter" and "Play song" steps had the same problem and are fixed the same way. The guide's "Got it" is unchanged.
+- **Starter length.** The check reads the record's crate from the API and expects `starterSections(starterFormOf(crate))` bars (28 for blues, 20 otherwise), not a fixed 20.
+- **Two stale selectors in the `--only` modes of `look-v2-shots.ts`**, found by running them: the bounce shot clicked the first button whose name contains "Bounce song" (now `button[data-bounce-song]`), and the synths shot named the Patch bar `.pb`, which is now also the pad bank panel's class, so on a phone it found the panel on another tab (now `.pb[aria-label='Patch']`).
+- **Not fixed, noted:** `.pb`, `.pb-field` and `.pb-label` are class names shared by the Patch bar (`patchbar.css`) and the pad bank panel (`padbank.css`). Both are flex columns, so nothing looks wrong, but a later style change to one would change the other. Renaming is a UI-wide change, outside this cleanup.
+
+Results with `GRAMOPHANTOM_CHECKS_DIR` unset (earlier specs' folders refreshed):
+
+| Run | Result |
+| --- | --- |
+| `check-browser.ts` | "All checks passed": shop-redesign 44 of 44, song-builder 77 of 77 |
+| `look-v2-shots.ts` | 30 screenshots, 0 MISS |
+| `look-v2-shots.ts --only song-builder` | ALL PASS |
+| `look-v2-shots.ts --only song-builder-starter` | ALL PASS |
+| `check-browser.ts --only first-visit` (output to a temp folder) | 53 pass, 0 fail |
+
+Final commands: `npm run typecheck`, `npm test` (251 files, 2280 tests, 1 todo), `npm run build`, `npm run check:bundle`, `npm run check:licenses` all pass.
