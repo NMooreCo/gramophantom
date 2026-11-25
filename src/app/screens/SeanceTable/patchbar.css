@@ -1,35 +1,40 @@
-/* The Patch bar. Tokens only. Controls are at least 44 x 44 px. */
-
-.pb {
+/* The Patch bar. Tokens only. Controls are at least 44 x 44 px.
+   first-load R6: its own class names (patchbar-*). Until then it shared .pb, .pb-field and .pb-btn with the pad
+   bank panel, and took some of that panel's rules; those properties are written here so it looks the same. */
+.patchbar {
   max-width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   color: var(--parchment);
   font-family: var(--font-plain);
   font-size: var(--text-body);
   line-height: var(--line-body);
 }
-
-.pb-row {
+.patchbar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }
-
-.pb-field {
+.patchbar-field {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--space-1);
+  color: var(--parchment-3);
+  font-size: var(--text-small);
 }
-
-.pb-label {
+.patchbar-label {
   color: var(--parchment-2);
 }
-
-.pb-input {
+/* As specific as base.css's input rule, which would otherwise set a 44 px minimum width. */
+.patchbar-field input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.patchbar-input {
   width: 256px;
   max-width: 100%;
   min-height: 44px;
@@ -41,53 +46,48 @@
   font-family: var(--font-plain);
   font-size: var(--text-body);
 }
-
-.pb-input[aria-invalid="true"] {
+.patchbar-input[aria-invalid="true"] {
   border-color: var(--oxblood-text);
 }
-
-.pb-marker {
+.patchbar-marker {
   font-family: var(--font-label);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--parchment-3);
 }
-
-.pb-marker[data-factory="true"] {
+.patchbar-marker[data-factory="true"] {
   color: var(--amber);
 }
-
-.pb-btn {
+.patchbar-btn {
   min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-2);
   border: 1px solid var(--line-control);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--parchment);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment-2);
   font-family: var(--font-plain);
-  font-size: var(--text-body);
+  font-size: var(--text-small);
   cursor: pointer;
 }
-
-.pb-btn:hover:not(:disabled) {
+.patchbar-btn:hover:not(:disabled) {
   border-color: var(--amber);
   color: var(--amber-hi);
 }
-
-.pb-btn:disabled {
+.patchbar-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-
-.pb-btn:focus-visible,
-.pb-input:focus-visible {
+.patchbar-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.patchbar-input:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
-
-.pb-amounts {
+.patchbar-amounts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -97,8 +97,7 @@
   padding: 0;
   border: 0;
 }
-
-.pb-radio {
+.patchbar-radio {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -106,31 +105,26 @@
   min-height: 44px;
   cursor: pointer;
 }
-
-.pb-radio input {
+.patchbar-radio input {
   width: 24px;
   height: 24px;
   margin: 0;
   accent-color: var(--amber);
 }
-
-.pb-radio input:focus-visible {
+.patchbar-radio input:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
-
-.pb-note,
-.pb-status {
+.patchbar-note,
+.patchbar-status {
   margin: 0;
   color: var(--parchment-3);
   font-size: var(--text-small);
 }
-
-.pb-warn {
+.patchbar-warn {
   color: var(--oxblood-text);
 }
-
-.pb-ask {
+.patchbar-ask {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -139,8 +133,7 @@
   border-radius: var(--radius-1);
   background: var(--surface-1);
 }
-
-.pb-file {
+.patchbar-file {
   position: absolute;
   width: 1px;
   height: 1px;

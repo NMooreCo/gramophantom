@@ -15,6 +15,7 @@ import type { ChipPress, ChipRecord, ChipState, StemChip } from "../../lib/chips
 import { classHeading, classYear, countdown, nextUnlockMs } from "../../lib/countdown.js";
 import { FEATURED_SIDE_IDS, pickFeatured } from "../../lib/featured.js";
 import { FLOOR_HASH, recordHash, seanceHash } from "../../lib/route.js";
+import { prefetchRoute } from "../../lib/routeChunks.js";
 import { MAX_QUERY_UNITS, normalizeQuery } from "../../lib/search.js";
 import { sleeveSpec } from "../../lib/sleeve.js";
 import { catalogNumberOnly, longDate, nextArrivalYear } from "../../lib/text.js";
@@ -335,6 +336,10 @@ function ArrivalCountdown({ targetMs, year }: { targetMs: number; year: number }
   );
 }
 
+/** first-load R3: hovering or focusing anything that opens a record page starts loading that page's chunk. */
+const prefetchRecord = (): void => prefetchRoute("record");
+const prefetchSeance = (): void => prefetchRoute("seance");
+
 /** The sleeve's card: the sleeve, a Preview button on a cleared record, the title as the link, artist and year, spirits. */
 function PreviewButton({ id, title }: { id: string; title: string }) {
   const [failure, setFailure] = useState<string | null>(null);
@@ -377,7 +382,7 @@ function SleeveCard({
   const { item, crate } = entry;
   const sealed = item.status === "arriving";
   return (
-    <li className={`card-item${sealed ? " card-sealed" : ""}`} ref={observeRef}>
+    <li className={`card-item${sealed ? " card-sealed" : ""}`} ref={observeRef} onPointerEnter={prefetchRecord} onFocus={prefetchRecord}>
       <div className="sleeve-wrap">
         <Sleeve record={item} crate={crate} catalogNumber={catalogNumber} />
         {sealed ? null : <PreviewButton id={item.id} title={item.title} />}
@@ -540,12 +545,23 @@ export function ShopFloorView(props: ShopFloorViewProps) {
             </p>
             <div className="hero-actions">
               {featured !== null ? (
-                <button type="button" className="btn btn-brass" onClick={() => hearItBuilt(featured)}>
+                <button
+                  type="button"
+                  className="btn btn-brass"
+                  onClick={() => hearItBuilt(featured)}
+                  onPointerEnter={spiritsKnown ? prefetchSeance : prefetchRecord}
+                  onFocus={spiritsKnown ? prefetchSeance : prefetchRecord}
+                >
                   Hear it built
                 </button>
               ) : null}
               {featured !== null ? (
-                <a className="btn btn-brass" href={spiritsKnown ? seanceHash(featured.id) : recordHash(featured.id)}>
+                <a
+                  className="btn btn-brass"
+                  href={spiritsKnown ? seanceHash(featured.id) : recordHash(featured.id)}
+                  onPointerEnter={spiritsKnown ? prefetchSeance : prefetchRecord}
+                  onFocus={spiritsKnown ? prefetchSeance : prefetchRecord}
+                >
                   Summon tonight&rsquo;s spirits
                 </a>
               ) : null}
@@ -560,7 +576,9 @@ export function ShopFloorView(props: ShopFloorViewProps) {
                 </div>
                 <div className="tonight-body">
                   <h2 className="tonight-title">
-                    <a href={recordHash(featured.id)}>{featured.title}</a>
+                    <a href={recordHash(featured.id)} onPointerEnter={prefetchRecord} onFocus={prefetchRecord}>
+                      {featured.title}
+                    </a>
                   </h2>
                   <p className="tonight-line">
                     {[

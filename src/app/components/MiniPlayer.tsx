@@ -2,7 +2,10 @@ import { useSyncExternalStore } from "react";
 import { nowPlaying } from "../lib/nowPlaying.js";
 import type { NowPlayingState } from "../lib/nowPlaying.js";
 import { recordHash } from "../lib/route.js";
+import { prefetchRoute } from "../lib/routeChunks.js";
 import "./components.css";
+
+const prefetchRecord = (): void => prefetchRoute("record");
 
 // The persistent bar at the bottom of the App. It shows only while a preview or a turntable
 // original is playing or paused, and names what it is playing.
@@ -34,7 +37,7 @@ export function MiniPlayerView({ state, onToggle }: { state: NowPlayingState; on
       >
         <span aria-hidden="true">{playing ? "Pause" : "Play"}</span>
       </button>
-      <a className="mini-open" href={recordHash(state.recordId)} aria-label={`Open record ${title}`}>
+      <a className="mini-open" href={recordHash(state.recordId)} aria-label={`Open record ${title}`} onPointerEnter={prefetchRecord} onFocus={prefetchRecord}>
         Open record
       </a>
     </aside>

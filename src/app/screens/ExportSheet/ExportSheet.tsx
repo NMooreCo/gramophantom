@@ -306,6 +306,8 @@ export function ExportSheet({ id, onClose }: { id: string; onClose: () => void }
     </Sheet>
   );
 }
+/** first-load R4.5: identifies the export sheet's chunk; check:bundle fails if it reaches the entry chunk. */
+ExportSheet.chunkMarker = "__GRAMOPHANTOM_EXPORT_CHUNK__";
 
 function Loaded({ answer, onClose }: { answer: LoadedAnswer; onClose: () => void }) {
   const offerRef = useRef<HTMLButtonElement | null>(null);

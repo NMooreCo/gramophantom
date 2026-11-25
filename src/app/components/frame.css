@@ -1,0 +1,71 @@
+/* first-load: the App shell and the screen frames, moved unchanged from turntable.css and seance.css so they
+   load with the entry chunk. The Route_Fallback draws these frames while a screen's chunk loads. Tokens only. */
+.screen:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--parchment-3);
+  text-decoration: none;
+  font-size: 1rem;
+}
+.back-link:hover {
+  color: var(--parchment);
+}
+.tt-main {
+  position: relative;
+  z-index: 1;
+  max-width: var(--page-w);
+  min-height: 60vh;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+}
+/* The séance table's frame. */
+.st-top {
+  position: relative;
+  z-index: 1;
+  max-width: 1376px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
+}
+.st-top .back-link {
+  margin-left: 0;
+}
+.seance .tt-main {
+  width: 100%;
+  max-width: 1376px;
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+@media (max-width: 1023px) {
+  .tt-main {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+}
+@media (max-width: 767px) {
+  .st-top {
+    padding: var(--space-1) var(--space-2) 0;
+  }
+  .seance .tt-main {
+    padding: 0 var(--space-1) var(--space-2);
+  }
+}
+@media (max-width: 599px) {
+  .tt-main {
+    padding: var(--space-3) var(--space-2) var(--space-6);
+  }
+}

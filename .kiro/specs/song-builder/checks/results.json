@@ -1,7 +1,7 @@
 {
   "origin": "http://localhost:5173",
   "record": "columbia-14093-d-down-home-blues",
-  "at": "2026-11-25T11:51:13.375Z",
+  "at": "2026-11-25T13:36:11.209Z",
   "summary": {
     "total": 77,
     "passed": 77,
@@ -502,7 +502,7 @@
     "360x780": {
       "sceneTabs": 8,
       "padStepCellsOn": [
-        "Bank A pad 9 (A), step 2, on"
+        "Bank A pad 9 (A), step 3, on"
       ],
       "synthPart": {
         "before": "sampler-candle-stub",
@@ -543,7 +543,7 @@
           "ICRD",
           "ICMT"
         ],
-        "peakDbfs": -1.634641830312073
+        "peakDbfs": -1.9302612977395195
       },
       "scroll": {
         "sw": 360,
@@ -563,7 +563,7 @@
         "The dance card"
       ],
       "sceneTabTextBefore": [
-        "Scene Aempty",
+        "Scene A",
         "Scene Bempty",
         "Scene Cempty",
         "Scene Dempty",
@@ -581,9 +581,9 @@
         "describedBy": "st-bounce-song-hint",
         "hint": "Add a section to the dance card first."
       },
-      "starterConfirmAsked": false,
+      "starterConfirmAsked": true,
       "announcement": [
-        "Starter summoned: 4 scenes, 28 bars"
+        "Starter summoned: 4 scenes, 28 bars. Press Undo to restore your song."
       ],
       "sceneTabsEmptyAtoD": [
         "false",
@@ -654,7 +654,7 @@
         "The dance card"
       ],
       "sceneTabTextBefore": [
-        "Scene Aempty",
+        "Scene A",
         "Scene Bempty",
         "Scene Cempty",
         "Scene Dempty",
@@ -672,9 +672,9 @@
         "describedBy": "st-bounce-song-hint",
         "hint": "Add a section to the dance card first."
       },
-      "starterConfirmAsked": false,
+      "starterConfirmAsked": true,
       "announcement": [
-        "Starter summoned: 4 scenes, 28 bars"
+        "Starter summoned: 4 scenes, 28 bars. Press Undo to restore your song."
       ],
       "sceneTabsEmptyAtoD": [
         "false",

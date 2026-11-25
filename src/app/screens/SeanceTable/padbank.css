@@ -1,9 +1,17 @@
-/* The Pad_Bank panel, the pad editor and the Chop panel (the-program). Tokens only. */
+/* The Pad_Bank panel, the pad editor and the Chop panel (the-program). Tokens only.
+   first-load R6: the Patch bar used to share .pb, .pb-field and .pb-btn, and its rules reached these elements.
+   Those properties (the max-width, colour and type of .pb, the centring of .pb-field, the 44 px minimum width
+   and hover of .pb-btn) are written here, so the panel looks the same now that the Patch bar has its own names. */
 .pb {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
 }
 .pb-head {
   display: flex;
@@ -56,6 +64,13 @@
   font-size: var(--text-small);
   cursor: pointer;
 }
+.pb-btn {
+  min-width: 44px;
+}
+.pb-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
 .pb-btn[aria-disabled="true"],
 .pb-btn:disabled {
   opacity: 0.55;
@@ -77,6 +92,7 @@
 .pb-field {
   display: inline-flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--space-1);
   color: var(--parchment-3);
   font-size: var(--text-small);

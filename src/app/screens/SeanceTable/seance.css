@@ -30,26 +30,7 @@
   }
 }
 
-/* ── Frame and screen layout ── */
-
-.st-top {
-  position: relative;
-  z-index: 1;
-  max-width: 1376px;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-4) 0;
-}
-
-.st-top .back-link {
-  margin-left: 0;
-}
-
-.seance .tt-main {
-  width: 100%;
-  max-width: 1376px;
-  min-height: 0;
-  padding: 0 var(--space-4) var(--space-4);
-}
+/* ── Frame and screen layout (the frame itself, .st-top and .seance .tt-main, is in components/frame.css) ── */
 
 .st-ready {
   min-width: 0;
@@ -505,14 +486,6 @@
    volume and "Leave an offering" sit in the More panel, which opens under the plate. Targets stay 44 px. */
 
 @media (max-width: 767px) {
-  .st-top {
-    padding: var(--space-1) var(--space-2) 0;
-  }
-
-  .seance .tt-main {
-    padding: 0 var(--space-1) var(--space-2);
-  }
-
   .st-heading-row {
     padding: 0 var(--space-1);
     gap: 0 var(--space-2);

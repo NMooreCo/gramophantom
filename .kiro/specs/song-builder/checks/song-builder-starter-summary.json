@@ -18,7 +18,7 @@
       "panels": {
         ".ss": true,
         ".sp": true,
-        ".pb[aria-label='Patch']": true,
+        ".patchbar[aria-label='Patch']": true,
         ".mr": true
       },
       "noOverflow": true,
@@ -91,7 +91,7 @@
       "panels": {
         ".ss": true,
         ".sp": true,
-        ".pb[aria-label='Patch']": true,
+        ".patchbar[aria-label='Patch']": true,
         ".mr": true
       },
       "noOverflow": true,
@@ -164,7 +164,7 @@
       "panels": {
         ".ss": true,
         ".sp": true,
-        ".pb[aria-label='Patch']": true,
+        ".patchbar[aria-label='Patch']": true,
         ".mr": true
       },
       "noOverflow": true,

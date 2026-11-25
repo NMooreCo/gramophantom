@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 /** Strings that must never appear in any built file. */
 export const FORBIDDEN_MARKERS: readonly string[] = [
@@ -21,6 +22,59 @@ export const STRETCHER_MARKERS: readonly string[] = ["signalsmith-stretch"];
 export const TABLE_MARKERS: readonly string[] = ["__GRAMOPHANTOM_TABLE_CHUNK__"];
 /** guest-spirits R8.7: the Guest_Picker is its own lazy chunk, never part of the entry. */
 export const GUEST_MARKERS: readonly string[] = ["__GRAMOPHANTOM_GUEST_CHUNK__"];
+
+/** first-load R4.5: the route chunks. Each screen other than the shop floor carries one, and none may be eager. */
+export const ROUTE_MARKERS: readonly string[] = [
+  "__GRAMOPHANTOM_TURNTABLE_CHUNK__",
+  "__GRAMOPHANTOM_SEANCE_CHUNK__",
+  "__GRAMOPHANTOM_EXPORT_CHUNK__",
+];
+
+/**
+ * first-load R4.2, R4.3: the largest gzip size, in bytes, allowed for the entry chunk's own file.
+ * Set from the measured entry after the route split, 84,665 bytes (see .kiro/specs/first-load/notes.md), plus about
+ * 10 percent (93,132), rounded up to a whole KiB: 91 KiB.
+ */
+export const ENTRY_GZIP_BUDGET = 91 * 1024;
+
+export interface ChunkSize {
+  file: string;
+  raw: number;
+  gzip: number;
+  entry: boolean;
+}
+
+/** Raw and gzip size of every chunk, sorted by file name. Gzip is zlib's default level, so every machine agrees (R4.4). */
+export function chunkSizes(files: Readonly<Record<string, string>>, entries: readonly string[]): ChunkSize[] {
+  const entrySet = new Set(entries);
+  return Object.keys(files)
+    .sort()
+    .map((file) => {
+      const bytes = Buffer.from(files[file] ?? "", "utf8");
+      return { file, raw: bytes.length, gzip: gzipSync(bytes).length, entry: entrySet.has(file) };
+    });
+}
+
+/** Gzip bytes of the entry chunk: the entry file plus every chunk it imports statically (the chunks marked entry). */
+export function entryGzip(sizes: readonly ChunkSize[]): number {
+  return sizes.reduce((n, s) => (s.entry ? n + s.gzip : n), 0);
+}
+
+/** A failure when the entry chunk's gzip size is over the budget; none otherwise. */
+export function budgetFailures(sizes: readonly ChunkSize[], budget: number): string[] {
+  const total = entryGzip(sizes);
+  if (total <= budget) return [];
+  const files = sizes.filter((s) => s.entry).map((s) => s.file);
+  return [`entry chunk (${files.join(", ")}) is ${total} bytes gzip, over the budget of ${budget} bytes`];
+}
+
+/** One line per chunk: file, raw bytes, gzip bytes, and "entry" for the entry chunk. */
+export function formatSizes(sizes: readonly ChunkSize[]): string[] {
+  const width = Math.max(4, ...sizes.map((s) => s.file.length));
+  return sizes.map(
+    (s) => `${s.file.padEnd(width)}  ${String(s.raw).padStart(9)} B raw  ${String(s.gzip).padStart(8)} B gzip${s.entry ? "  entry" : ""}`,
+  );
+}
 
 export interface Leak {
   file: string;
@@ -165,8 +219,21 @@ function main(): void {
     }
   }
 
+  // first-load R4: every chunk's size, the route chunks kept out of the entry, and the entry budget.
+  const sizes = chunkSizes(files, [...eager]);
+  console.log("JS chunks (raw and gzip bytes):");
+  for (const line of formatSizes(sizes)) console.log(`  ${line}`);
+  console.log(`Entry chunk: ${entryGzip(sizes)} bytes gzip; budget ${ENTRY_GZIP_BUDGET} bytes.`);
+  failures.push(...budgetFailures(sizes, ENTRY_GZIP_BUDGET));
+  for (const marker of ROUTE_MARKERS) {
+    const holders = findLeaks(files, [marker]).map((l) => l.file);
+    console.log(`Route marker ${marker} in: ${holders.join(", ") || "(no chunk)"}`);
+    if (holders.length === 0) failures.push(`no chunk holds the route marker "${marker}"`);
+    for (const file of holders) if (eager.has(file)) failures.push(`eager chunk ${file} contains route marker "${marker}"`);
+  }
+
   if (failures.length === 0) {
-    console.log("check:bundle: ok. No dev-only strings, and Tone and the stretcher load only on demand.");
+    console.log("check:bundle: ok. No dev-only strings, Tone and the stretcher load only on demand, the route chunks are lazy, and the entry is within its budget.");
     return;
   }
   for (const f of failures) console.error(`check:bundle: ${f}`);

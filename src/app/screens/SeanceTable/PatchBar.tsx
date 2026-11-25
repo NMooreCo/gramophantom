@@ -259,13 +259,13 @@ export function PatchBar({
   };
 
   return (
-    <div className="pb" role="group" aria-label="Patch">
-      <div className="pb-row">
-        <label className="pb-field" htmlFor={nameId}>
-          <span className="pb-label">Patch name</span>
+    <div className="patchbar" role="group" aria-label="Patch">
+      <div className="patchbar-row">
+        <label className="patchbar-field" htmlFor={nameId}>
+          <span className="patchbar-label">Patch name</span>
           <input
             id={nameId}
-            className="pb-input"
+            className="patchbar-input"
             type="text"
             value={name}
             aria-invalid={nameProblem !== ""}
@@ -277,21 +277,21 @@ export function PatchBar({
             }}
           />
         </label>
-        <span className="pb-marker" data-factory={entry.factory}>
+        <span className="patchbar-marker" data-factory={entry.factory}>
           {entry.factory ? "Factory preset" : "Your patch"}
         </span>
       </div>
 
-      <div className="pb-row">
-        <button type="button" className="pb-btn" onClick={onSave} disabled={nameProblem !== ""}>
+      <div className="patchbar-row">
+        <button type="button" className="patchbar-btn" onClick={onSave} disabled={nameProblem !== ""}>
           Save patch
         </button>
-        <button type="button" className="pb-btn" onClick={onDuplicate}>
+        <button type="button" className="patchbar-btn" onClick={onDuplicate}>
           Duplicate
         </button>
         <button
           type="button"
-          className="pb-btn"
+          className="patchbar-btn"
           onClick={onDelete}
           disabled={entry.factory}
           aria-describedby={entry.factory ? `${noteId}-factory` : undefined}
@@ -300,17 +300,17 @@ export function PatchBar({
         </button>
       </div>
 
-      <div className="pb-row">
-        <button type="button" className="pb-btn" onClick={onExport}>
+      <div className="patchbar-row">
+        <button type="button" className="patchbar-btn" onClick={onExport}>
           Export patches
         </button>
-        <button type="button" className="pb-btn" onClick={() => fileRef.current?.click()}>
+        <button type="button" className="patchbar-btn" onClick={() => fileRef.current?.click()}>
           Import patches
         </button>
         <input
           ref={fileRef}
           id={fileId}
-          className="pb-file"
+          className="patchbar-file"
           type="file"
           accept="application/json,.json"
           aria-label="Choose a patch file to import"
@@ -322,16 +322,16 @@ export function PatchBar({
       </div>
 
       {onMutate !== undefined || onAudition !== undefined ? (
-        <div className="pb-row">
+        <div className="patchbar-row">
           {onMutate !== undefined ? (
             <>
-              <button type="button" className="pb-btn" onClick={onMutateClick}>
+              <button type="button" className="patchbar-btn" onClick={onMutateClick}>
                 Mutate
               </button>
-              <fieldset className="pb-amounts">
-                <legend className="pb-label">Mutation amount</legend>
+              <fieldset className="patchbar-amounts">
+                <legend className="patchbar-label">Mutation amount</legend>
                 {AMOUNTS.map((a) => (
-                  <label key={a.value} className="pb-radio">
+                  <label key={a.value} className="patchbar-radio">
                     <input
                       type="radio"
                       name={amountName}
@@ -343,13 +343,13 @@ export function PatchBar({
                   </label>
                 ))}
               </fieldset>
-              <button type="button" className="pb-btn" onClick={onSaveVersion}>
+              <button type="button" className="patchbar-btn" onClick={onSaveVersion}>
                 Save as new version
               </button>
             </>
           ) : null}
           {onAudition !== undefined ? (
-            <button ref={browserBtnRef} type="button" className="pb-btn" onClick={() => setBrowsing(true)}>
+            <button ref={browserBtnRef} type="button" className="patchbar-btn" onClick={() => setBrowsing(true)}>
               Patch browser
             </button>
           ) : null}
@@ -370,25 +370,25 @@ export function PatchBar({
       ) : null}
 
       {entry.factory ? (
-        <p className="pb-note" id={`${noteId}-factory`}>
+        <p className="patchbar-note" id={`${noteId}-factory`}>
           Factory presets cannot be deleted. Saving an edit makes a new patch of your own.
         </p>
       ) : null}
 
       {nameProblem !== "" ? (
-        <p className="pb-note pb-warn" id={noteId}>
+        <p className="patchbar-note patchbar-warn" id={noteId}>
           {nameProblem}
         </p>
       ) : null}
 
       {asking?.kind === "replace" ? (
-        <div className="pb-ask" role="group" aria-label={`Replace ${name}?`}>
-          <p className="pb-note">Replace {name}? A patch with that name already exists.</p>
-          <div className="pb-row">
-            <button type="button" className="pb-btn" onClick={onReplace}>
+        <div className="patchbar-ask" role="group" aria-label={`Replace ${name}?`}>
+          <p className="patchbar-note">Replace {name}? A patch with that name already exists.</p>
+          <div className="patchbar-row">
+            <button type="button" className="patchbar-btn" onClick={onReplace}>
               Replace
             </button>
-            <button type="button" className="pb-btn" onClick={cancel}>
+            <button type="button" className="patchbar-btn" onClick={cancel}>
               Cancel
             </button>
           </div>
@@ -396,8 +396,8 @@ export function PatchBar({
       ) : null}
 
       {asking?.kind === "delete" ? (
-        <div className="pb-ask" role="group" aria-label={`Delete ${entry.patch.name}?`}>
-          <p className="pb-note">
+        <div className="patchbar-ask" role="group" aria-label={`Delete ${entry.patch.name}?`}>
+          <p className="patchbar-note">
             {entry.patch.name} is used in{" "}
             {used.map((u, i) => (
               <span key={u.index}>
@@ -407,18 +407,18 @@ export function PatchBar({
             ))}
             . Delete it anyway?
           </p>
-          <div className="pb-row">
-            <button type="button" className="pb-btn" onClick={doDelete}>
+          <div className="patchbar-row">
+            <button type="button" className="patchbar-btn" onClick={doDelete}>
               Delete anyway
             </button>
-            <button type="button" className="pb-btn" onClick={cancel}>
+            <button type="button" className="patchbar-btn" onClick={cancel}>
               Cancel
             </button>
           </div>
         </div>
       ) : null}
 
-      <p className="pb-status" role="status">
+      <p className="patchbar-status" role="status">
         {message}
       </p>
     </div>

@@ -2,15 +2,14 @@ import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
-import { Dust } from "../../components/Dust.js";
-import { RecordMark } from "../../components/RecordMark.js";
+import { RECORD_WAIT, RecordFrame, ROUTE_FAILED } from "../../components/ScreenFrame.js";
 import { Sleeve } from "../../components/Sleeve.js";
 import { SpiritBadge } from "../../components/SpiritBadge.js";
 import { takeHearIntent } from "../../lib/hearIntent.js";
 import { setOpener } from "../../lib/overlay.js";
 import { announcement, audioPath, clock, needleIsDown, versionLabel, versionsOf } from "../../lib/playback.js";
 import type { PlaybackState, Version } from "../../lib/playback.js";
-import { exportHash, FLOOR_HASH, seanceHash } from "../../lib/route.js";
+import { exportHash, seanceHash } from "../../lib/route.js";
 import { ribbonLabel } from "../../lib/seance.js";
 import { catalogNumberOnly, longDate, playerCredit, webUrl } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
@@ -68,6 +67,8 @@ export function Turntable({ id }: { id: string }) {
   }
   return <TurntableFrame view={view} onRetry={load} deck={(record) => <Deck record={record} />} />;
 }
+/** first-load R4.5: identifies the record page's chunk; check:bundle fails if it reaches the entry chunk. */
+Turntable.chunkMarker = "__GRAMOPHANTOM_TURNTABLE_CHUNK__";
 
 /** The screen's frame. Presentational, so it can be rendered statically. */
 export function TurntableFrame({
@@ -80,44 +81,27 @@ export function TurntableFrame({
   deck: (record: RecordDetail) => ReactNode;
 }) {
   return (
-    <div className="shop turntable">
-      <Dust />
-      <header className="floor-head">
-        <div className="floor-head-in">
-          <a className="brand" href={FLOOR_HASH}>
-            <RecordMark />
-            <span className="wordmark">Gramophantom</span>
-          </a>
-          <a className="back-link" href={FLOOR_HASH}>
-            <span aria-hidden="true">&larr; </span>Back to the shop floor
-          </a>
-        </div>
-      </header>
-      <main className="tt-main">
-        {view.kind === "loading" ? (
-          <p className="shop-note" role="status">
-            Bringing the record out from the back…
-          </p>
-        ) : null}
-        {view.kind === "missing" ? (
-          <p className="shop-note" role="alert">
-            That record is not on the table.
-          </p>
-        ) : null}
-        {view.kind === "error" ? (
-          <p className="shop-note" role="alert">
-            The shop could not be reached.{" "}
-            <button type="button" className="link-button" onClick={onRetry}>
-              Try again
-            </button>
-          </p>
-        ) : null}
-        {view.kind === "ready" ? deck(view.record) : null}
-      </main>
-      <footer className="shop-foot">
-        <p>Our reading of US law, not legal advice.</p>
-      </footer>
-    </div>
+    <RecordFrame>
+      {view.kind === "loading" ? (
+        <p className="shop-note" role="status">
+          {RECORD_WAIT}
+        </p>
+      ) : null}
+      {view.kind === "missing" ? (
+        <p className="shop-note" role="alert">
+          That record is not on the table.
+        </p>
+      ) : null}
+      {view.kind === "error" ? (
+        <p className="shop-note" role="alert">
+          {ROUTE_FAILED}{" "}
+          <button type="button" className="link-button" onClick={onRetry}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+      {view.kind === "ready" ? deck(view.record) : null}
+    </RecordFrame>
   );
 }
 

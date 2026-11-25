@@ -28,13 +28,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "1995 ms from the click to the Stop control"
+      "detail": "1600 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "0.078% -> 2.342%"
+      "detail": "0% -> 1.381%"
     },
     {
       "name": "no sideways scroll",
@@ -61,10 +61,10 @@
       "detail": "[{\"aria\":\"Section 1: Intro, 2 bars, Scene A\",\"lines\":[273,295]},{\"aria\":\"Section 4: Break, 2 bars, Scene D\",\"lines\":[273,295]}]"
     },
     {
-      "name": "the blues starter's chord row is the 12-bar blues in the record's key",
+      "name": "the blues starter's chord row is two whole 12-bar cycles in the record's key, each ending on its V7",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "Cm Cm Cm Cm Fm Fm Cm Cm G7 Fm Cm G7 (all sections: [[\"Cm\",\"Cm\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"],[\"Fm\",\"Fm\",\"Cm\",\"Cm\"],[\"Cm\",\"Cm\"],[\"G7\",\"Fm\",\"Cm\",\"G7\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"]])"
+      "detail": "[[\"Cm\",\"Cm\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"],[\"Fm\",\"Fm\",\"Cm\",\"Cm\",\"G7\",\"Fm\",\"Cm\",\"G7\"],[\"Cm\",\"Cm\"],[\"Cm\",\"Cm\",\"Cm\",\"Cm\"],[\"Fm\",\"Fm\",\"Cm\",\"Cm\",\"G7\",\"Fm\",\"Cm\",\"G7\"]]"
     },
     {
       "name": "Hear it built opens the table in Arrange",
@@ -82,13 +82,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "1402 ms from the click to the Stop control"
+      "detail": "1510 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "0.018% -> 2.309%"
+      "detail": "0% -> 1.377%"
     },
     {
       "name": "no sideways scroll",
@@ -130,13 +130,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "1529 ms from the click to the Stop control"
+      "detail": "1568 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "0.41% -> 2.696%"
+      "detail": "0% -> 1.408%"
     },
     {
       "name": "no sideways scroll",
@@ -286,7 +286,7 @@
       "name": "holding the carry at the bottom edge scrolls the pads into view",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "scrollY 1149, pad centre at 270 px"
+      "detail": "scrollY 1165, pad centre at 254 px"
     },
     {
       "name": "while the pointer is held every pad shows the dashed --glow-voice outline",

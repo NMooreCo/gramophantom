@@ -4,7 +4,7 @@ import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
 import { emptyPattern, togglePattern } from "../../audio/grid.js";
 import { slicePeaks } from "../../audio/padwave.js";
-import { Dust } from "../../components/Dust.js";
+import { ROUTE_FAILED, SEANCE_WAIT, SeanceShell } from "../../components/ScreenFrame.js";
 import { say } from "../../components/Announcer.js";
 import { glowToken } from "../../lib/glow.js";
 import { recordHash } from "../../lib/route.js";
@@ -151,6 +151,8 @@ export function SeanceTable({ id }: { id: string }) {
     />
   );
 }
+/** first-load R4.5: identifies the séance table's screen chunk; check:bundle fails if it reaches the entry chunk. */
+SeanceTable.chunkMarker = "__GRAMOPHANTOM_SEANCE_CHUNK__";
 
 /** The screen's frame. Presentational, so it can be rendered statically. */
 export function SeanceFrame({
@@ -165,38 +167,27 @@ export function SeanceFrame({
   table: (record: RecordDetail) => ReactNode;
 }) {
   return (
-    <div className="shop seance">
-      <Dust />
-      <header className="st-top">
-        <a className="back-link" href={backTo}>
-          <span aria-hidden="true">&larr; </span>Back to the turntable
-        </a>
-      </header>
-      <main className="tt-main">
-        {view.kind === "loading" ? (
-          <p className="shop-note" role="status">
-            Lighting the lamp…
-          </p>
-        ) : null}
-        {view.kind === "missing" ? (
-          <p className="shop-note" role="alert">
-            {NOT_ON_TABLE}
-          </p>
-        ) : null}
-        {view.kind === "error" ? (
-          <p className="shop-note" role="alert">
-            The shop could not be reached.{" "}
-            <button type="button" className="link-button" onClick={onRetry}>
-              Try again
-            </button>
-          </p>
-        ) : null}
-        {view.kind === "ready" ? table(view.record) : null}
-      </main>
-      <footer className="shop-foot">
-        <p>Our reading of US law, not legal advice.</p>
-      </footer>
-    </div>
+    <SeanceShell backTo={backTo}>
+      {view.kind === "loading" ? (
+        <p className="shop-note" role="status">
+          {SEANCE_WAIT}
+        </p>
+      ) : null}
+      {view.kind === "missing" ? (
+        <p className="shop-note" role="alert">
+          {NOT_ON_TABLE}
+        </p>
+      ) : null}
+      {view.kind === "error" ? (
+        <p className="shop-note" role="alert">
+          {ROUTE_FAILED}{" "}
+          <button type="button" className="link-button" onClick={onRetry}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+      {view.kind === "ready" ? table(view.record) : null}
+    </SeanceShell>
   );
 }
 

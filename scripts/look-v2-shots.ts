@@ -327,8 +327,8 @@ async function songBuilderStarterRun(): Promise<void> {
       await sleep(500);
       await openTab("synths");
       await sleep(400);
-      // ".pb" is also the class of the pad bank panel, which a phone shows on another tab: name the Patch bar by its label.
-  await record("synths", [".ss", ".sp", ".pb[aria-label='Patch']", ".mr"], true, true);
+      // The Patch bar has its own class since first-load (it used to share ".pb" with the pad bank panel).
+      await record("synths", [".ss", ".sp", ".patchbar[aria-label='Patch']", ".mr"], true, true);
 
       // 2. Dance card with Section 2's options open.
       await openTab("dance");

@@ -1,16 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazyScreen } from "./lib/lazyScreen.js";
 import { clearOpener, getOpener } from "./lib/overlay.js";
 import { FLOOR_HASH, parseHash, recordHash, seanceHash } from "./lib/route.js";
 import type { Route } from "./lib/route.js";
+import { loadExport, loadSeance, loadTurntable } from "./lib/routeChunks.js";
 import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
-import { SeanceTable } from "./screens/SeanceTable/SeanceTable.js";
-import { ExportSheet } from "./screens/ExportSheet/ExportSheet.js";
-import { Turntable } from "./screens/Turntable/Turntable.js";
+import { RouteBoundary, RouteWait } from "./components/ScreenFrame.js";
 import { Announcer } from "./components/Announcer.js";
 import { MiniPlayer, miniPlayerShowing, useNowPlaying } from "./components/MiniPlayer.js";
 
 // Four places, chosen by the URL hash: the shop floor, a record's turntable, its séance table and its export sheet. The floor stays
 // mounted (hidden) once visited, so Back returns to the same open crates and scroll position.
+// first-load R1: only the shop floor is in the entry chunk. The other three screens load by dynamic import, through the
+// same loaders the shop floor prefetches with; while one loads, its own frame shows with its loading sentence. A screen
+// whose chunk is already loaded renders at once (lib/lazyScreen.ts).
+const Turntable = lazyScreen(loadTurntable, (m) => m.Turntable);
+const SeanceTable = lazyScreen(loadSeance, (m) => m.SeanceTable);
+const ExportSheet = lazyScreen(loadExport, (m) => m.ExportSheet);
 
 function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
@@ -109,9 +115,27 @@ export function App() {
           <ShopFloor />
         </div>
       ) : null}
-      {baseRoute.screen === "record" ? <Turntable key={baseRoute.id} id={baseRoute.id} /> : null}
-      {baseRoute.screen === "seance" ? <SeanceTable key={baseRoute.id} id={baseRoute.id} /> : null}
-      {route.screen === "export" ? <ExportSheet key={route.id} id={route.id} onClose={closeSheet} /> : null}
+      {baseRoute.screen === "record" ? (
+        <RouteBoundary key={`record/${baseRoute.id}`} route="record" backTo={FLOOR_HASH}>
+          <Suspense fallback={<RouteWait route="record" backTo={FLOOR_HASH} />}>
+            <Turntable key={baseRoute.id} id={baseRoute.id} />
+          </Suspense>
+        </RouteBoundary>
+      ) : null}
+      {baseRoute.screen === "seance" ? (
+        <RouteBoundary key={`seance/${baseRoute.id}`} route="seance" backTo={recordHash(baseRoute.id)}>
+          <Suspense fallback={<RouteWait route="seance" backTo={recordHash(baseRoute.id)} />}>
+            <SeanceTable key={baseRoute.id} id={baseRoute.id} />
+          </Suspense>
+        </RouteBoundary>
+      ) : null}
+      {route.screen === "export" ? (
+        <RouteBoundary key={`export/${route.id}`} route="export" backTo={closeHash}>
+          <Suspense fallback={null}>
+            <ExportSheet key={route.id} id={route.id} onClose={closeSheet} />
+          </Suspense>
+        </RouteBoundary>
+      ) : null}
       <Announcer />
       <MiniPlayer />
     </div>
