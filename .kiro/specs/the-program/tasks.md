@@ -180,26 +180,26 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 9. Checkpoint - step 4 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Step 5: transitions
-  - [ ] 10.1 Implement `transitions.ts` and Section `transition`
+- [x] 10. Step 5: transitions
+  - [x] 10.1 Implement `transitions.ts` and Section `transition`
     - `scheduleTransitions` (riser over the last Bar, 12 dB below the loudest Track peak, ending ramp at least 10 ms; drop for the first Bar of the next Section keeping the voice Lane; tape stop over the last beat), `tapeStopDelayCurve` (64 points, `T * (u + (1-u)^3/3 - 1/3)`), `noiseSamples(seed, length)` with mulberry32.
     - `projectSchema.ts` validates `transition` and refuses `fill` with `transition`. `setTransition` is the single setter. `trackPlan.ts` expresses the Drop as lane silences plus plan mutes. A Song with no transitions returns `[]`.
     - _Requirements: 19.1, 19.4, 19.5, 19.7, 19.8, 19.9, 20.1, 20.2, 20.3, 20.4, 20.8_
-  - [ ]* 10.2 Write property test for transitions
+  - [x]* 10.2 Write property test for transitions
     - **Property 59: Transitions stay one per boundary and inside their Sections**
     - **Validates: Requirements 19.1, 19.7, 19.9, 20.8**
     - File `tests/app/P59-transitions.property.test.ts`; compares against `v1-starter-schedule.json` for a Song with no transitions.
-  - [ ] 10.3 Engine: track bus, transition nodes and schedule events
+  - [x] 10.3 Engine: track bus, transition nodes and schedule events
     - `engine/trackBus.ts` (unity gain, with a delay path only when the Song has a tape stop), `engine/transitionNodes.ts` (`playRiser`), `tableCore.ts` and `songPlayer.ts` boundary calls (riser at the last Bar, tape stop at `+3` beats, Drop at the first Bar), `bounceSchedule.ts` emits `transition` and `tape-stop` events, `bounce.ts` builds the same nodes. No timer is added. Master limiter stays in the chain.
     - _Requirements: 19.6, 20.1, 20.2, 20.3, 20.5, 20.7, 27.1, 27.3, 27.4_
-  - [ ] 10.4 Transitions row and Fill sync
+  - [x] 10.4 Transitions row and Fill sync
     - `TransitionsRow.tsx` aligned under the columns: select named "Transition after section n, <Scene label>" with None, Fill, Riser, Drop, Tape stop, dashed brass chip for a set one, `drop` disabled with "Needs a voice spirit and a section after it". Setting Fill and the "Fill on last bar" toggle stay in step with the same Seed rule. Announce "Section n, <Scene label>: <transition> after".
     - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.10, 28.11_
-  - [ ]* 10.5 Write parity, no-click and component tests
+  - [x]* 10.5 Write parity, no-click and component tests
     - Extend `tests/app/engine/bounce-parity.test.ts` with the fixed Song (reverse pad, choke pair, chord change with held notes, one transition of each kind), keeping existing thresholds (-60 dBFS RMS; -50 dBFS with live drums). Add the no-click assertion (no neighbouring-sample jump above 0.5) and a `DelayNode` model in the test stand-in. Add `tests/app/engine/trackBus.test.ts`, `transitionNodes.test.ts` and `tests/app/components/TransitionsRow.test.tsx`.
     - _Requirements: 19.2, 19.4, 20.5, 20.6, 27.6, 30.4_
 
-- [ ] 11. Checkpoint - step 5 complete
+- [x] 11. Checkpoint - step 5 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Step 6: polish

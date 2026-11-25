@@ -50,6 +50,7 @@ import { SectionEditor, songRefusalText } from "./SectionEditor.js";
 import { StarterConfirm } from "./StarterConfirm.js";
 import { ChordCells, NO_KEY_NOTE } from "./ChordRow.js";
 import { FormBar } from "./FormBar.js";
+import { TransitionCell } from "./TransitionsRow.js";
 import { FORM_LABEL } from "../../audio/forms.js";
 import { chordLabel, setChord } from "../../audio/chords.js";
 import { tracksOf } from "../../audio/trackPlan.js";
@@ -242,8 +243,18 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   });
 
   // The song player is made once. It reads the Song and the Scenes through refs, and applies Scenes through useScenes.
-  const songLive = useRef({ song: project.song, scenes: project.scenes, applyNow: scenes.applyNow, table });
-  songLive.current = { song: project.song, scenes: project.scenes, applyNow: scenes.applyNow, table };
+  const voiceLane = lanes.some((l) => l.kind === "voice" && l.type !== "withheld") ? "voice" : null;
+  const songLiveNow = {
+    song: project.song,
+    scenes: project.scenes,
+    applyNow: scenes.applyNow,
+    table,
+    voiceLane,
+    laneKinds: lanes.map((l) => l.kind),
+    bankIds: project.banks.map((b) => b.id),
+  };
+  const songLive = useRef(songLiveNow);
+  songLive.current = songLiveNow;
   if (songPlayerRef.current === null) {
     songPlayerRef.current = createSongPlayer({
       table: {
@@ -255,12 +266,18 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         setPartMutes: (m, at) => songLive.current.table.setPartMutes(m, at),
         setSectionMutes: (m, at) => songLive.current.table.setSectionMutes(m, at),
         setChords: (c, at) => songLive.current.table.setChords(c, at),
+        playTransition: (e, origin) => songLive.current.table.playTransition(e, origin),
         getState: () => songLive.current.table.sceneTable.getState(),
         onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
       },
       applyNow: (scene, index, atTime) => songLive.current.applyNow(scene, index, atTime),
       getSong: () => songLive.current.song,
       getScenes: () => songLive.current.scenes,
+      voiceLane: () => songLive.current.voiceLane,
+      dropMutes: () => ({
+        lanes: new Set(songLive.current.laneKinds.filter((k) => k !== songLive.current.voiceLane)),
+        banks: new Set(songLive.current.bankIds),
+      }),
       announce: say,
     });
   }
@@ -777,6 +794,9 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           />
           {recordKey === null ? <p className="st-quiet">{NO_KEY_NOTE}</p> : null}
           <Program
+            transitionCell={(i) => (
+              <TransitionCell song={project.song} index={i} voiceLane={voiceLane} onSongChange={project.setSong} announce={say} />
+            )}
             chordCell={(i) => {
               const s = project.song[i];
               if (s === undefined) return null;

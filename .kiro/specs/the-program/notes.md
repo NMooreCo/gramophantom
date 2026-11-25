@@ -93,3 +93,13 @@ Copied from tasks.md. Each edit is logged below when it is made.
   - A part moved to an Upright bass Patch turns Follow chords on; the starter's Upright bass part has it on. Changing a part's Patch also resets Follow chords to that default.
   - A Form keeps the earlier Scenes, Song and banks as the Scene Undo, labelled with the form, and shows its own Undo button (the Scene_Strip is hidden in Arrange).
   - Program columns are at least one 48 px chord cell per Bar wide in every row, so all rows line up; the card scrolls sideways.
+
+## Checkpoint 11 (step 5, transitions)
+
+- `npm test`: 229 files, 2174 passed, 1 todo. typecheck, check:bundle and check:licenses are green.
+- Decisions and limits:
+  - The tape stop is one stage in front of the master chain: a dry path and a delay path whose growing `delayTime` makes pitch and tempo fall together. Drums also go through it live, and the bounce inserts it only when the Song has a tape stop. The design had a delay per Track bus; one stage on the sum sounds the same because a delay is linear. Each stem bounce (step 7) gets its own stage.
+  - The riser always uses seeded noise through a rising low-pass. The catalog has no dust stem kind, so the "record's own crackle" source is not used. Its peak is 12 dB under the loudest stem's peak, measured the same way live and offline.
+  - Drop: in the live table, mutes go out at the Section's first Bar and the plan of Bar 2 brings the Tracks back; the bounce silences the non-voice lanes and the schedule drops drum, pad and synth events in that Bar.
+  - Parity is tested at the level of the shared pieces, not as a full live render against a full bounce. The song player schedules exactly the effects of `scheduleTransitions` at the same song times through the Bar callback (`songPlayer-transitions.test.ts`), and both paths build them with the same node builders. The rendered effects are checked for clicks, level and timing (`transitionNodes.test.ts`, `bounce-transitions.test.ts`). The full-render parity test in `bounce-parity.test.ts` was not extended with transitions.
+  - A riser or tape stop in the first Bar of the Section a song starts from is not played live (no boundary callback has fired yet).

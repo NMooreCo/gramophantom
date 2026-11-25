@@ -11,6 +11,7 @@ import type { Section, Song } from "./songTimeline.js";
 import { resolvePadRef } from "./padStepRow.js";
 import { sectionMutesOf } from "./trackPlan.js";
 import { followNote } from "./chords.js";
+import { isDropBar } from "./transitions.js";
 import type { RecordKey } from "./recordKey.js";
 import type { PadBank } from "./padBank.js";
 
@@ -20,6 +21,8 @@ export interface ScheduleContext {
   banks?: readonly PadBank[];
   /** the-program R17.8: the Record_Key the Chords shift notes in. */
   key?: RecordKey | null;
+  /** the-program R19.4, R20.2: the live voice Lane a Drop keeps; null or absent means no Drop. */
+  voiceLane?: string | null;
 }
 
 export interface StartedNote {
@@ -87,6 +90,8 @@ function sectionEvents(
   section?: Section,
   banks?: readonly PadBank[],
   key: RecordKey | null = null,
+  /** Steps from the Section's start that a Drop silences (0 for none). */
+  dropSteps = 0,
 ): ScheduledEvent[] {
   if (scene === null || isEmptyScene(scene)) return [];
   const out: ScheduledEvent[] = [];
@@ -97,6 +102,8 @@ function sectionEvents(
   const mutedBanks = section?.overrides?.trackMutes === undefined ? null : sectionMutesOf(section).banks;
   for (let g = 0; g < total; g++) {
     const at = (startStep + g) * secs;
+    if (g < dropSteps) continue; // R20.2: only the voice Lane plays in a Drop bar
+
     const plan = withOverrides ? sectionBarPlan(section, scene, Math.floor(g / STEPS)) : null;
     for (const { partIndex, note } of notesAtStep(scene.parts, g % sceneLen)) {
       if (plan !== null && plan.mutedParts.has(partIndex)) continue;
@@ -150,7 +157,8 @@ export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: nu
   let cursor = 0;
   song.forEach((section, sectionIndex) => {
     sections.push({ atSeconds: cursor * secs, sectionIndex, sceneIndex: section.sceneIndex });
-    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section, ctx.banks, ctx.key ?? null));
+    const drop = isDropBar(song, sectionIndex, 0, ctx.voiceLane ?? null) ? STEPS : 0;
+    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section, ctx.banks, ctx.key ?? null, drop));
     cursor += section.bars * STEPS;
   });
   events.sort((a, b) => a.atSeconds - b.atSeconds);

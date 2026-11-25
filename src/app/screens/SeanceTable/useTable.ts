@@ -10,6 +10,7 @@ import type { Pattern } from "../../audio/grid.js";
 import type { PadRef, PadStepRow } from "../../audio/padStepRow.js";
 import type { FilledPad, PadBank } from "../../audio/padBank.js";
 import type { Chord } from "../../audio/chords.js";
+import type { TransitionEffect } from "../../audio/transitions.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
 import type {
@@ -73,6 +74,7 @@ export interface UseTable {
   previewPad(pad: FilledPad): PadResult;
   setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
   setChords(chords: readonly Chord[] | null, at?: number): void;
+  playTransition(effect: TransitionEffect, origin: number): void;
   /** Seconds into the anchor lane: live while playing, else where it stopped. 0 before the engine exists. */
   position(): number;
   /** Moves the playhead without starting playback. */
@@ -229,6 +231,7 @@ export function useTable(input: UseTableInput): UseTable {
       setSectionMutes: (m: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number) =>
         engineRef.current?.setSectionMutes(m, at),
       setChords: (c: readonly Chord[] | null, at?: number) => engineRef.current?.setChords(c, at),
+      playTransition: (e: TransitionEffect, origin: number) => engineRef.current?.playTransition(e, origin),
       position: (): number => engineRef.current?.position() ?? 0,
       seek: (seconds: number) => engineRef.current?.seek(seconds),
       setLaneVolume: (kind: string, volume: number) => engineRef.current?.setLaneVolume(kind, volume),

@@ -8,6 +8,9 @@ import { emptyScene } from "../audio/sceneModel.js";
 import type { Scene, SceneSlot } from "../audio/sceneModel.js";
 import { sectionBarPlan } from "../audio/songTimeline.js";
 import { NO_SECTION_MUTES, sectionMutesOf } from "../audio/trackPlan.js";
+import type { SectionMutes } from "../audio/trackPlan.js";
+import { isDropBar, scheduleTransitions } from "../audio/transitions.js";
+import { STEPS, stepSeconds } from "../audio/grid.js";
 import type { Song } from "../audio/songTimeline.js";
 import type { TableEngine } from "./tableCore.js";
 
@@ -72,7 +75,7 @@ export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
 > &
-  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords">>;
+  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords" | "playTransition">>;
 
 const NO_MUTES: ReadonlySet<number> = new Set();
 
@@ -82,6 +85,10 @@ export interface SongPlayerOptions {
   applyNow(scene: Scene, sceneIndex: number, atTime?: number): void;
   getSong(): Song;
   getScenes(): readonly SceneSlot[];
+  /** the-program R19.4: the live voice Lane a Drop keeps, or null (no Drop). */
+  voiceLane?: () => string | null;
+  /** the-program R20.2: what a Drop bar silences: every Lane but the voice, and every bank. */
+  dropMutes?: () => SectionMutes;
   announce(message: string): void;
 }
 
@@ -99,6 +106,7 @@ export interface SongPlayer {
 
 export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
   const { table, applyNow, getSong, getScenes, announce } = options;
+  const voice = (): string | null => options.voiceLane?.() ?? null;
   let state: SongPlayerState = IDLE_SONG_STATE;
   let unsubscribeBoundary: (() => void) | null = null;
   const listeners = new Set<() => void>();
@@ -148,6 +156,14 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     const section = getSong()[sectionIndex];
     if (section === undefined) return;
     if (bar === 0) applyChords(sectionIndex, atTime);
+    // R20.2: a Drop bar plays only the voice Lane: no drums, no parts, no pads, no other Lane.
+    if (isDropBar(getSong(), sectionIndex, bar, voice())) {
+      overridesActive = true;
+      table.setDrumsOverride?.(emptyPattern(), atTime);
+      table.setPartMutes?.(new Set([0, 1, 2, 3]), atTime);
+      table.setSectionMutes?.(options.dropMutes?.() ?? NO_SECTION_MUTES, atTime);
+      return;
+    }
     if (section.overrides === undefined) {
       clearOverrides(atTime);
       return;
@@ -166,10 +182,25 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     unsubscribeBoundary = null;
   };
 
+  /** Risers and tape stops that start in this Bar, scheduled at the Bar's audio time (no extra timer). */
+  const playEffects = (sectionIndex: number, bar: number, atTime: number): void => {
+    if (table.playTransition === undefined || state.override !== null) return;
+    const song = getSong();
+    const tempo = table.getState().tempo;
+    const barS = STEPS * stepSeconds(tempo);
+    const barStart = (song.slice(0, sectionIndex).reduce((n, s) => n + s.bars, 0) + bar) * barS;
+    const origin = atTime - barStart;
+    for (const e of scheduleTransitions(song, tempo, { voiceLane: voice() })) {
+      if (e.kind === "drop" || e.sectionIndex !== sectionIndex) continue;
+      if (e.startSeconds >= barStart - 1e-6 && e.startSeconds < barStart + barS - 1e-6) table.playTransition(e, origin);
+    }
+  };
+
   const onBar = (atTime: number): void => {
     if (disposed || !state.playing) return;
     const result = advance(state, getSong());
     set(result.state);
+    playEffects(result.state.sectionIndex, result.state.barInSection, atTime);
     if (result.action.type === "apply") {
       applySection(result.action.sectionIndex, atTime);
       applyPlan(result.action.sectionIndex, 0, atTime);
@@ -180,6 +211,8 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       if (section?.overrides?.fill !== undefined && s.barInSection === section.bars - 1) {
         applyPlan(s.sectionIndex, s.barInSection, atTime);
       }
+      // The Bar after a Drop bar brings every Track back.
+      if (s.barInSection === 1 && isDropBar(getSong(), s.sectionIndex, 0, voice())) applyPlan(s.sectionIndex, 1, atTime);
     } else if (result.action.type === "end") {
       unhook();
       clearOverrides();

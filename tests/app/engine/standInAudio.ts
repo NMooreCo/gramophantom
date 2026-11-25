@@ -74,6 +74,14 @@ export class StandInParam {
   setTargetAtTime(value: number, time: number, timeConstant: number): StandInParam {
     return this.add({ kind: "target", time, value, tc: Math.max(1e-9, timeConstant) });
   }
+  /** As Web Audio: linear interpolation between the curve's values over [time, time + duration]. */
+  setValueCurveAtTime(curve: ArrayLike<number>, time: number, duration: number): StandInParam {
+    const n = curve.length;
+    if (n === 0) return this;
+    this.add({ kind: "set", time, value: curve[0] as number, tc: 0 });
+    for (let i = 1; i < n; i++) this.add({ kind: "linear", time: time + (duration * i) / (n - 1), value: curve[i] as number, tc: 0 });
+    return this;
+  }
   cancelScheduledValues(time: number): StandInParam {
     this.events = this.events.filter((e) => e.time < time);
     return this;
@@ -224,6 +232,29 @@ export class StandInCompressor extends StandInNode {
   }
 }
 
+/** A delay line: output[n] = input at (n - delayTime(n) * sampleRate), linearly interpolated (the-program tape stop). */
+export class StandInDelay extends StandInNode {
+  readonly delayTime = new StandInParam(0);
+  constructor(ctx: StandInContext, readonly maxDelayTime: number) {
+    super(ctx);
+  }
+  protected process(input: Float32Array): Float32Array {
+    const sr = this.ctx.sampleRate;
+    const d = this.delayTime.values(input.length, sr);
+    const out = new Float32Array(input.length);
+    for (let n = 0; n < out.length; n++) {
+      const pos = n - Math.min(this.maxDelayTime, Math.max(0, d[n] as number)) * sr;
+      if (pos < 0) continue;
+      const k = Math.floor(pos);
+      const f = pos - k;
+      const a = input[k] ?? 0;
+      const b = input[k + 1] ?? 0;
+      out[n] = a + (b - a) * f;
+    }
+    return out;
+  }
+}
+
 export class StandInDestination extends StandInNode {
   protected process(input: Float32Array): Float32Array {
     return input;
@@ -336,6 +367,9 @@ export class StandInContext {
   }
   createBiquadFilter(): StandInBiquad {
     return new StandInBiquad(this);
+  }
+  createDelay(maxDelayTime = 1): StandInDelay {
+    return new StandInDelay(this, maxDelayTime);
   }
   createDynamicsCompressor(): StandInCompressor {
     return new StandInCompressor(this);

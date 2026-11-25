@@ -362,3 +362,38 @@
 .pg-row-chords .pg-col {
   min-width: max(var(--program-col-min), calc(var(--bars, 1) * 46px));
 }
+/* The transitions row: a select per boundary, and the dashed brass chip for a set transition. */
+.tr {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
+  min-width: 0;
+}
+.tr-select {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-small);
+}
+.tr-select:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.tr-chip {
+  padding: 0 var(--space-1);
+  border: 1px dashed var(--line-brass);
+  border-radius: var(--pill);
+  color: var(--amber-hi);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}

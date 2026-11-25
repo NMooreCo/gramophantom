@@ -20,6 +20,9 @@ import type { FilledPad, PadBank, PadMode } from "../audio/padBank.js";
 import { EMPTY_BOOK, hit as bookHit, padVoicePlan, release as bookRelease } from "../audio/padVoice.js";
 import type { PadVoicePlan, VoiceBook } from "../audio/padVoice.js";
 import type { Chord } from "../audio/chords.js";
+import type { TransitionEffect } from "../audio/transitions.js";
+import { loudestPeak, playRiser } from "./transitionNodes.js";
+import type { TapeStage } from "./transitionNodes.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
 import type { PadVoiceHandle } from "./padVoices.js";
 import { sliceSelection, validatePhrase } from "../audio/chop.js";
@@ -118,6 +121,8 @@ export interface TableDeps {
   createSynthPart?(ctx: AudioContext, destination: AudioNode, deps: SynthPartDeps): LiveSynthPart;
   /** Builds the master bus placed between the master gain and the volume stage. */
   createMasterChain?(ctx: AudioContext): MasterChain;
+  /** the-program R20.3: the tape-stop stage in front of the master chain. Optional: absent in tests. */
+  createTapeStage?(ctx: BaseAudioContext): TapeStage;
 }
 
 /** What setSynthPart stores for one live part. */
@@ -250,6 +255,8 @@ export interface TableEngine {
   setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
   /** the-program R17: the playing Section's Chords from `at` (null: none, parts play as written). */
   setChords(chords: readonly Chord[] | null, at?: number): void;
+  /** the-program R20: a Riser or a Tape stop from the pure schedule; `origin` is the context time of song second 0. */
+  playTransition(effect: TransitionEffect, origin: number): void;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
   position(): number;
   /** Moves the playhead. While playing, every lane restarts there at once. */
@@ -498,6 +505,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let sectionLaneMutes: ReadonlySet<string> = new Set();
   const seqBankMutes = timedValue<ReadonlySet<string>>(new Set());
   const seqChords = timedValue<readonly Chord[] | null>(null);
+  let tapeStage: TapeStage | null = null;
   const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
   let analyser: AnalyserNode | null = null;
   let meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -574,7 +582,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     out.gain.value = masterVolume;
     if (deps.createMasterChain !== undefined) {
       chain = deps.createMasterChain(native);
-      master.connect(chain.input);
+      tapeStage = deps.createTapeStage?.(native) ?? null;
+      if (tapeStage !== null) {
+        master.connect(tapeStage.input);
+        tapeStage.output.connect(chain.input);
+      } else {
+        master.connect(chain.input);
+      }
       chain.output.connect(out);
     } else {
       master.connect(out);
@@ -595,7 +609,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     applyGains(true);
     // With a master chain the kit joins it, so drums pass the limiter and the master volume (`out`).
     kit = deps.createKit(
-      chain !== null ? chain.input : native.destination,
+      tapeStage !== null ? tapeStage.input : chain !== null ? chain.input : native.destination,
       (time) => {
         const base = seqPattern.get(time);
         return seqDrumsOverride.get(time) ?? base;
@@ -1424,6 +1438,17 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     },
 
     bankVoiceCount: () => bankVoices.size,
+
+    playTransition(effect, origin) {
+      const c = ctx;
+      if (disposed || c === null || master === null) return;
+      if (effect.kind === "riser") {
+        const bufs = rts.flatMap((r) => (r.buffer === null || r.track.kind === "original" ? [] : [r.buffer]));
+        playRiser(c, master, effect, origin, loudestPeak(bufs));
+      } else if (effect.kind === "tape-stop") {
+        tapeStage?.schedule(effect, origin);
+      }
+    },
 
     setChords(chords, at) {
       if (disposed) return;

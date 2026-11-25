@@ -11,6 +11,7 @@ import * as room from "./room.js";
 import { loadStems } from "./stems.js";
 import { BufferVoice, StretchVoice, renderSlices } from "./stretcher.js";
 import { createMasterChain } from "./masterChain.js";
+import { createTapeStage } from "./transitionNodes.js";
 import { createSynthSequence } from "./synthPlayer.js";
 import { createSynthPart } from "./synthVoices.js";
 import { createTableCore } from "./tableCore.js";
@@ -41,6 +42,7 @@ function realDeps(): TableDeps {
     createSynthSequence: (getParts, noteOn, noteOff, getChords) =>
       createSynthSequence(Tone, getChords === undefined ? { getParts, noteOn, noteOff } : { getParts, noteOn, noteOff, getChords }),
     renderSlices,
+    createTapeStage,
     createSynthPart,
     createMasterChain,
   };

@@ -24,6 +24,8 @@ import { stretchOrBuffer } from "./voiceFallback.js";
 import type { PadBank } from "../audio/padBank.js";
 import { resolvePadRef } from "../audio/padStepRow.js";
 import { sectionMutesOf } from "../audio/trackPlan.js";
+import { scheduleTransitions } from "../audio/transitions.js";
+import { createTapeStage, loudestPeak, playRiser } from "./transitionNodes.js";
 import { padVoicePlan } from "../audio/padVoice.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
 
@@ -120,6 +122,13 @@ interface SectionPlan {
   scene: Scene | null;
   /** the-program R14.5, R14.7: Lanes the Section mutes on top of its Scene. */
   mutedLanes: ReadonlySet<string>;
+  /** the-program R20.2: end of the Drop bar that opens the Section (only the voice Lane plays), or null. */
+  dropUntil: number | null;
+}
+
+/** The voice Lane a Drop keeps: "voice" when the bounce has that stem. */
+function voiceLaneOf(input: BounceInput): string | null {
+  return input.stems.has("voice") ? "voice" : null;
 }
 
 function liveScene(slot: SceneSlot | undefined): Scene | null {
@@ -129,7 +138,7 @@ function liveScene(slot: SceneSlot | undefined): Scene | null {
 
 function scheduleFor(input: BounceInput): BounceSchedule {
   const banks = input.banks ?? [];
-  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo, { banks, key: input.key });
+  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo, { banks, key: input.key, voiceLane: voiceLaneOf(input) });
   const index = input.target.sceneIndex;
   const scene = liveScene(input.scenes[index]);
   if (scene === null) return { events: [], sections: [], totalSeconds: 0 };
@@ -151,7 +160,10 @@ function audibleKinds(scene: Scene, stems: ReadonlyMap<string, AudioBuffer>): st
 }
 
 function planSections(schedule: BounceSchedule, input: BounceInput): SectionPlan[] {
+  const drops =
+    input.target.kind === "song" ? scheduleTransitions(input.song, input.tempo, { voiceLane: voiceLaneOf(input) }).filter((e) => e.kind === "drop") : [];
   return schedule.sections.map((b, i) => ({
+    dropUntil: drops.find((d) => d.sectionIndex === b.sectionIndex)?.endSeconds ?? null,
     atSeconds: b.atSeconds,
     endSeconds: schedule.sections[i + 1]?.atSeconds ?? schedule.totalSeconds,
     scene: liveScene(input.scenes[b.sceneIndex]),
@@ -193,7 +205,18 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
   const ctx = deps.createContext(Math.ceil(seconds * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE);
   const master = deps.createMasterChain(ctx);
   master.output.connect(ctx.destination);
-  const dest = master.input;
+  // the-program R20: the Song's transitions, from the same pure schedule the live table uses.
+  const effects = input.target.kind === "song" ? scheduleTransitions(input.song, input.tempo, { voiceLane: voiceLaneOf(input) }) : [];
+  const tapeStops = effects.filter((e) => e.kind === "tape-stop");
+  let dest: AudioNode = master.input;
+  if (tapeStops.length > 0) {
+    const stage = createTapeStage(ctx);
+    stage.output.connect(master.input);
+    dest = stage.input;
+    for (const e of tapeStops) stage.schedule(e, 0);
+  }
+  const loud = loudestPeak(input.stems.values());
+  for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud);
 
   // Phrase material, once per distinct phrase.
   const material = new Map<string, Promise<PhraseMaterial>>();
@@ -271,8 +294,20 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
         voice.start(plan.atSeconds + k * windowLen, start);
       }
       const fadeFrom = Math.max(plan.atSeconds, plan.endSeconds - LANE_FADE);
-      lane.gain.setValueAtTime(1, fadeFrom);
-      lane.gain.linearRampToValueAtTime(0, plan.endSeconds);
+      if (plan.dropUntil !== null && kind !== voiceLaneOf(input)) {
+        // The Drop bar: silent from the Section start, back with a 10 ms ramp at the end of the bar.
+        // A 1-Bar Section stays silent to its end.
+        lane.gain.setValueAtTime(0, plan.atSeconds);
+        if (plan.dropUntil < fadeFrom) {
+          lane.gain.setValueAtTime(0, plan.dropUntil - LANE_FADE);
+          lane.gain.linearRampToValueAtTime(1, plan.dropUntil);
+          lane.gain.setValueAtTime(1, fadeFrom);
+          lane.gain.linearRampToValueAtTime(0, plan.endSeconds);
+        }
+      } else {
+        lane.gain.setValueAtTime(1, fadeFrom);
+        lane.gain.linearRampToValueAtTime(0, plan.endSeconds);
+      }
       voice.stop(plan.endSeconds);
     }
 
