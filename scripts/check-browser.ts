@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { runProgramChecks } from "./the-program-checks.ts";
 import type { Browser, BrowserContext, Download, Page } from "playwright-core";
 
 const ORIGIN = "http://localhost:5173";
@@ -1383,6 +1384,10 @@ async function main(): Promise<number> {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(USAGE);
     return 0;
+  }
+  // the-program (task 16.1): its own checks, written only to .kiro/specs/the-program/checks/results.json.
+  if (process.argv.includes("--only") && process.argv[process.argv.indexOf("--only") + 1] === "the-program") {
+    return runProgramChecks();
   }
   mkdirSync(OUT_DIR, { recursive: true });
 

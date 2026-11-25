@@ -127,3 +127,13 @@ Copied from tasks.md. Each edit is logged below when it is made.
   - The stem dialog is the existing BounceDialog (US-use confirmation, progress, Cancel, announcements) with a new optional `report` listing each file's gain, the skipped silent Tracks and pad hits left out from the original.
   - Lane stems render as Tracks only when that lane sounds somewhere in the Song.
 - Bug fix outside this spec: `src/app/lib/keyboardNotes.ts` `noteForKey` clamped a high scale note to MIDI 108, which is off the scale in some keys. The existing property test in `tests/app/lib/keyboardNotes.test.ts` failed in about 2 of 10 runs from its random seed; that code was unchanged since song-builder. It now takes the highest scale note at or below 108, and the test passed 10 of 10 runs. The test itself was not edited.
+
+## Browser checks and screenshots (task 16)
+
+- `npx tsx scripts/check-browser.ts --only the-program`: 49 of 49 checks passed at 1280x800, 768x1024 and 360x780 on columbia-14093-d-down-home-blues (`checks/results.json`). No request went to another origin.
+  - Sticky transport: 384, 326 and 157 control positions checked while scrolling in steps of a viewport less the plate, none covered; 118, 118 and 116 controls focused by keyboard, none under the plate.
+  - Bounce stems reached 100 % at 1280x800 and saved one ZIP: 9 files, drums at -0.8 dB, the rest unchanged; banks the Song never plays were skipped as silent.
+  - The drag check has no Lane selection on a fresh table, so it uses the "put it on pad n" button, and Chop on transients covers filling a bank. A real pointer drag between a Lane and a pad was not driven.
+- `npx tsx scripts/look-v2-shots.ts --only the-program`: 12 viewport captures (arrange-starter, pad-bank-chopped, pad-knobs, twelve-bar-blues at each size), all with no sideways scroll (`checks/summary.md`, `checks/shots.json`). No full-page capture.
+- The first screenshots showed the pads card (bank, pad editor and Chop panel) squeezed to 480 px beside the drum roll at 1280 px. It now takes the desk's full width (`seance.css`), and the shots were taken again.
+- Script changes: the new module `scripts/the-program-checks.ts`, with `--only the-program` entries in `check-browser.ts` and `look-v2-shots.ts`. Browser-side code is passed as source text, because tsx adds a `__name` helper to nested functions and `tsconfig.cli.json` has no DOM lib.

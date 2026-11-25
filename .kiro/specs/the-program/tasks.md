@@ -264,29 +264,29 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 15. Checkpoint - step 7 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 16. Step 8: browser checks and screenshots
-  - [ ] 16.1 Extend `scripts/check-browser.ts`
+- [x] 16. Step 8: browser checks and screenshots
+  - [x] 16.1 Extend `scripts/check-browser.ts`
     - Open `columbia-14093-d-down-home-blues` on `localhost:5173` with a starter at 1280x800, 768x1024 and 360x780 and check everything in R30.5: Mode_Bar and Program (6 Section columns, a row per Track), Cell toggle by click and Space, arrow movement, bank add, rename, duplicate, delete with Undo, Shift+1 and Shift+2, `1` and `A` schedule a pad event, drag from a Lane fills a pad, Chop on transients fills a bank, Knob by key and typed entry, 12-bar blues gives 12 Bars of Chords, a Transition on a boundary, the Upright bass roll shows a punched cell, Patch cards, "Bounce stems" reaches 100 percent, document `scrollWidth` equals `clientWidth`. At 360 px check the Program has `overflow-x: auto` inside a card no wider than the viewport. Add the sticky-transport check (scroll in steps of viewport minus `--transport-h`, element at each control's centre is the control; focus each control by keyboard and check its top edge is at or below the bar). Write `.kiro/specs/the-program/checks/results.json`. Requests only to `localhost:5173`. If the server is not reachable, record that and exit without starting one.
     - _Requirements: 26.3, 26.4, 26.5, 30.5, 30.6, 30.7, 30.9, 30.10_
-  - [ ] 16.2 Extend `scripts/look-v2-shots.ts`
+  - [x] 16.2 Extend `scripts/look-v2-shots.ts`
     - Save, at all three Viewport_Sizes, screenshots into `.kiro/specs/the-program/checks/`: the Arrange view with a starter on `columbia-14093-d-down-home-blues`, a pad bank filled by Chop on transients, a pad's knobs, and 12-bar blues applied. Capture by scrolling and taking separate captures, never a full-page capture, and say so in the summary. Write the measurements and pass or fail to `results.json` and `summary.md`. Never write to the song-builder or shop-redesign check folders; restore any file overwritten.
     - _Requirements: 26.6, 30.8, 30.9_
-  - [ ] 16.3 Run the checks
+  - [x] 16.3 Run the checks
     - Only if `localhost:5173` already answers, run `npx tsx scripts/check-browser.ts` then `npx tsx scripts/look-v2-shots.ts` in PowerShell. Do not start a server. Record each result in `notes.md`. If the server is down, or any check fails, record the check name and measurement and leave this task open.
     - _Requirements: 26.5, 30.10, 30.11_
 
-- [ ] 17. Closing work
-  - [ ] 17.1 Update the design-language steering file
+- [x] 17. Closing work
+  - [x] 17.1 Update the design-language steering file
     - Add to `.kiro/steering/design-language.md` the motifs: Program grid, chord row, transitions row, pad bank and its tabs, chop panel and slice markers, knob, patch card, using existing and new tokens, and the glow token for each Track kind (Lane glow, `--glow-reference` for the original, `--amber` for drums, first-pad Lane glow for a bank, engine accent for a part).
     - _Requirements: 28.8_
-  - [ ] 17.2 Final review and rights guard
+  - [x] 17.2 Final review and rights guard
     - Scan every file added or changed by this spec for slurs, artist photos, label logos, performer names in bank names, and colour literals outside `tokens.css`. In PowerShell run `git status --short -- src/rights tests/rights` and `git diff --stat -- src/rights tests/rights`; both must show nothing. Confirm no commit was made and `package.json` dependencies are unchanged. Record results in `notes.md`.
     - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 29.9_
-  - [ ] 17.3 Run the final commands
+  - [x] 17.3 Run the final commands
     - In PowerShell run `npm test`, `npm run typecheck`, `npm run build`, `npm run check:bundle` and `npm run check:licenses`, and record each result in `notes.md`. Scripts must compile under `tsconfig.cli.json`.
     - _Requirements: 29.7, 29.8, 30.12_
 
-- [ ] 18. Final checkpoint - Ensure all tests pass
+- [x] 18. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise. Report any task left open (checks not run, blocked guard rails) from `notes.md`.
 
 ## Existing tests that change

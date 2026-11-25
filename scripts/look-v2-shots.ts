@@ -23,6 +23,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { runProgramShots } from "./the-program-checks.ts";
 
 const ORIGIN = "http://localhost:5173";
 const SIZES = [
@@ -382,12 +383,14 @@ async function songBuilderStarterRun(): Promise<void> {
 
 if (process.argv.includes("--only")) {
   const which = process.argv[process.argv.indexOf("--only") + 1];
-  if (which === "song-builder-starter") {
+  if (which === "the-program") {
+    process.exitCode = await runProgramShots();
+  } else if (which === "song-builder-starter") {
     await songBuilderStarterRun();
   } else if (which === "song-builder") {
     await songBuilderRun();
   } else {
-    console.error("Unknown --only value. Supported: --only song-builder, --only song-builder-starter");
+    console.error("Unknown --only value. Supported: --only song-builder, --only song-builder-starter, --only the-program");
     process.exit(2);
   }
   process.exit(process.exitCode ?? 0);

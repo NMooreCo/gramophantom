@@ -427,8 +427,9 @@
 
 /* From 768 px the four panels are all shown: Pads and Drum roll side by side where there is room
    (wrapping to full width when there is not), Synths and Dance card full width. Nothing is clipped. */
+/* the-program: the pads card holds the bank, the pad editor and the Chop panel, so it takes the full row. */
 .st-pads-card {
-  flex: 1 1 480px;
+  flex: 1 1 100%;
 }
 
 .st-grid-card {

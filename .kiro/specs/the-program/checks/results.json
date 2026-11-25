@@ -1,0 +1,301 @@
+{
+  "record": "columbia-14093-d-down-home-blues",
+  "origin": "http://localhost:5173",
+  "blockedRequests": 0,
+  "checks": [
+    {
+      "name": "mode-bar-and-program",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "6 section columns, 12 track rows"
+    },
+    {
+      "name": "cell-toggle-click-and-space",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "aria-pressed true -> false -> true"
+    },
+    {
+      "name": "cell-arrow-keys",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "voice, section 1, Scene A | voice, section 2, Scene B, silent in this scene | band, section 2, Scene B"
+    },
+    {
+      "name": "phone-grid-scrolls-in-its-card",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "overflow-x auto, card 1168 px of 1280, content 1168 in 1168"
+    },
+    {
+      "name": "bank-add-rename-duplicate-delete-undo",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "tabs 3 > 4 > 5 > 4 > 5, renamed \"DBank D, Check bank\""
+    },
+    {
+      "name": "shift-digit-switches-bank",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "selected A then B"
+    },
+    {
+      "name": "pad-keys-1-and-A-play",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Pad 1 (1): voice 15.19 s, voice, one-shot | Pad 9 (A): voice 17.63 s, voice, one-shot"
+    },
+    {
+      "name": "chop-transients-fills-a-bank",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "9 markers; Filled bank A from pad 1 with 10 slices, replacing 10"
+    },
+    {
+      "name": "drag-or-place-selection-on-a-pad",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "selection placed on the edited pad"
+    },
+    {
+      "name": "knob-keys-and-typed-entry",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "pitch 0 -> 1 (ArrowUp) -> 5 (typed +5 st)"
+    },
+    {
+      "name": "transition-on-a-boundary",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "chip \"riser\""
+    },
+    {
+      "name": "twelve-bar-blues-form",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "1 section, 12 chord cells: Cm Cm Cm Cm Fm Fm Cm Cm G7 Fm Cm G7"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "scrollWidth 1280, clientWidth 1280"
+    },
+    {
+      "name": "sticky-transport-never-covers",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "384 control positions checked, 0 covered; 118 focused, 0 under the plate"
+    },
+    {
+      "name": "upright-bass-roll-shows-its-notes",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "8 punched cells, rows C2 to B2"
+    },
+    {
+      "name": "patch-cards",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "18 cards, list display grid"
+    },
+    {
+      "name": "bounce-stems-reaches-100",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Saved the bounce and its provenance file. voice: no gain change; band: no gain change; cornet: no gain change; piano: no gain change; drums: -0.8 dB; Voice phrases: no gain change; part 1: no gain change; part 2: no gain change; transitions: no gain change; Skipped as silent: Band hits, Piano licks, Check bank, Check bank copy."
+    },
+    {
+      "name": "mode-bar-and-program",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "6 section columns, 12 track rows"
+    },
+    {
+      "name": "cell-toggle-click-and-space",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "aria-pressed true -> false -> true"
+    },
+    {
+      "name": "cell-arrow-keys",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "voice, section 1, Scene A | voice, section 2, Scene B, silent in this scene | band, section 2, Scene B"
+    },
+    {
+      "name": "phone-grid-scrolls-in-its-card",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "overflow-x auto, card 656 px of 768, content 1160 in 656"
+    },
+    {
+      "name": "bank-add-rename-duplicate-delete-undo",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "tabs 3 > 4 > 5 > 4 > 5, renamed \"DBank D, Check bank\""
+    },
+    {
+      "name": "shift-digit-switches-bank",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "selected A then B"
+    },
+    {
+      "name": "pad-keys-1-and-A-play",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "Pad 1 (1): voice 15.19 s, voice, one-shot | Pad 9 (A): voice 17.63 s, voice, one-shot"
+    },
+    {
+      "name": "chop-transients-fills-a-bank",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "9 markers; Filled bank A from pad 1 with 10 slices, replacing 10"
+    },
+    {
+      "name": "drag-or-place-selection-on-a-pad",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "selection placed on the edited pad"
+    },
+    {
+      "name": "knob-keys-and-typed-entry",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "pitch 0 -> 1 (ArrowUp) -> 5 (typed +5 st)"
+    },
+    {
+      "name": "transition-on-a-boundary",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "chip \"riser\""
+    },
+    {
+      "name": "twelve-bar-blues-form",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "1 section, 12 chord cells: Cm Cm Cm Cm Fm Fm Cm Cm G7 Fm Cm G7"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "scrollWidth 768, clientWidth 768"
+    },
+    {
+      "name": "sticky-transport-never-covers",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "326 control positions checked, 0 covered; 118 focused, 0 under the plate"
+    },
+    {
+      "name": "upright-bass-roll-shows-its-notes",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "8 punched cells, rows C2 to B2"
+    },
+    {
+      "name": "patch-cards",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "18 cards, list display grid"
+    },
+    {
+      "name": "mode-bar-and-program",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "6 section columns, 12 track rows"
+    },
+    {
+      "name": "cell-toggle-click-and-space",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "aria-pressed true -> false -> true"
+    },
+    {
+      "name": "cell-arrow-keys",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "voice, section 1, Scene A | voice, section 2, Scene B, silent in this scene | band, section 2, Scene B"
+    },
+    {
+      "name": "phone-grid-scrolls-in-its-card",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "overflow-x auto, card 312 px of 360, content 1080 in 312"
+    },
+    {
+      "name": "bank-add-rename-duplicate-delete-undo",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "tabs 3 > 4 > 5 > 4 > 5, renamed \"DBank D, Check bank\""
+    },
+    {
+      "name": "shift-digit-switches-bank",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "selected A then B"
+    },
+    {
+      "name": "pad-keys-1-and-A-play",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "Pad 1 (1): voice 15.19 s, voice, one-shot | Pad 9 (A): voice 17.63 s, voice, one-shot"
+    },
+    {
+      "name": "chop-transients-fills-a-bank",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "9 markers; Filled bank A from pad 1 with 10 slices, replacing 10"
+    },
+    {
+      "name": "drag-or-place-selection-on-a-pad",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "selection placed on the edited pad"
+    },
+    {
+      "name": "knob-keys-and-typed-entry",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "pitch 0 -> 1 (ArrowUp) -> 5 (typed +5 st)"
+    },
+    {
+      "name": "transition-on-a-boundary",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "chip \"riser\""
+    },
+    {
+      "name": "twelve-bar-blues-form",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "1 section, 12 chord cells: Cm Cm Cm Cm Fm Fm Cm Cm G7 Fm Cm G7"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "scrollWidth 360, clientWidth 360"
+    },
+    {
+      "name": "sticky-transport-never-covers",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "157 control positions checked, 0 covered; 116 focused, 0 under the plate"
+    },
+    {
+      "name": "upright-bass-roll-shows-its-notes",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "8 punched cells, rows C2 to B2"
+    },
+    {
+      "name": "patch-cards",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "18 cards, list display grid"
+    }
+  ]
+}
