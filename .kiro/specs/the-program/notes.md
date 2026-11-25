@@ -116,3 +116,14 @@ Copied from tasks.md. Each edit is logged below when it is made.
   - The roll opens on the C-based octave holding most of the part's notes (C2 for an empty bass, C4 otherwise). Selecting a part again drops the user's octave moves. "n notes above" and "n notes below" jump to the nearest such octave.
   - Patch cards keep the row element (`li.pbr-row`, `data-factory`), so the song-builder browser tests keep their subject. Pressing a card's name selects the Patch through `onLibraryChange`, announces "Selected <name>" and closes.
   - The plate's height is measured at run time and set as `scroll-padding-top` on the document, because the plate wraps to more rows at 768 and 360 px. `--transport-h` is the CSS fallback. Whether the plate covers content is checked in a real browser in task 16.
+
+## Checkpoint 15 (step 7, multitrack bounce)
+
+- `npm test`: 236 files, 2193 passed, 1 todo. typecheck, check:bundle and check:licenses are green.
+- Decisions:
+  - `bounce.ts` has `renderSamples` with `{ only, chain }`. The full bounce is `{ only: null, chain: true }` and its output is unchanged, as the existing parity test still shows. Each stem renders `{ only: track, chain: false }`, through a tape stage when the Song has a tape stop, and is attenuated alone to -1 dBFS.
+  - The stem run fetches the Provenance_File before rendering; a 404 refuses with nothing rendered. Delivery is one ZIP (the WAVs plus the Provenance_File once, byte for byte as UTF-8) up to 512 MiB, else separate downloads, and separate downloads on any zip refusal.
+  - `exportFileName` takes only `.wav` or `.txt` and `fileName.ts` must not change, so the zip name is the cleaned `song-stems` name with `.wav` swapped for `.zip`.
+  - The stem dialog is the existing BounceDialog (US-use confirmation, progress, Cancel, announcements) with a new optional `report` listing each file's gain, the skipped silent Tracks and pad hits left out from the original.
+  - Lane stems render as Tracks only when that lane sounds somewhere in the Song.
+- Bug fix outside this spec: `src/app/lib/keyboardNotes.ts` `noteForKey` clamped a high scale note to MIDI 108, which is off the scale in some keys. The existing property test in `tests/app/lib/keyboardNotes.test.ts` failed in about 2 of 10 runs from its random seed; that code was unchanged since song-builder. It now takes the highest scale note at or below 108, and the test passed 10 of 10 runs. The test itself was not edited.

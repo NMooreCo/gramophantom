@@ -109,9 +109,11 @@ export interface BounceDialogProps {
   deliver: (wav: Uint8Array) => Promise<BounceOutcome>;
   onClose: () => void;
   announce: (text: string) => void;
+  /** the-program R21.5, R21.7: lines shown once the files are saved (each file's gain, skipped Tracks). */
+  report?: () => readonly string[];
 }
 
-export function BounceDialog({ target, start, deliver, onClose, announce }: BounceDialogProps) {
+export function BounceDialog({ target, start, deliver, onClose, announce, report }: BounceDialogProps) {
   const [state, dispatch] = useReducer(bounceReducer, initialBounceState);
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -222,10 +224,20 @@ export function BounceDialog({ target, start, deliver, onClose, announce }: Boun
         : state.phase === "cancelled"
           ? BOUNCE_CANCELLED
           : (state.message ?? BOUNCE_FAILED);
+    const lines = state.phase === "done" && report !== undefined ? report() : [];
     body = (
-      <p role="status" className={`bounce-dialog__status bounce-dialog__status--${state.phase}`}>
-        {text}
-      </p>
+      <>
+        <p role="status" className={`bounce-dialog__status bounce-dialog__status--${state.phase}`}>
+          {text}
+        </p>
+        {lines.length > 0 ? (
+          <ul className="bounce-dialog__report">
+            {lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        ) : null}
+      </>
     );
   }
 

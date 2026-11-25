@@ -236,32 +236,32 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 13. Checkpoint - step 6 complete
   - Run `npm run typecheck` and `npx vitest --run`, plus the existing colour-literal and contrast tests. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 14. Step 7: multitrack bounce
-  - [ ] 14.1 Implement `stemPartition.ts` and `leftOut`
+- [x] 14. Step 7: multitrack bounce
+  - [x] 14.1 Implement `stemPartition.ts` and `leftOut`
     - `trackOfEvent`, `partitionEvents`, `bounceTracksOf` (skip silent Tracks, `transitions` when a riser exists), `leftOutPads`. `bounceSchedule.ts` removes Reference_Lane pads from `events` and counts them in `leftOut`.
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.15_
-  - [ ] 14.2 Implement `zip.ts`
+  - [x] 14.2 Implement `zip.ts`
     - Pure stored-only ZIP: `crc32` (table built at load), `writeZip` (local headers, UTF-8 flag, central directory, end record, constant 1980 DOS time), refusals for empty, over 255 byte, path-bearing or repeated names, more than 65535 entries, or a total over 4 GiB. No dependency.
     - _Requirements: 22.1, 22.3, 22.4, 22.5_
-  - [ ]* 14.3 Write property test for the stem partition
+  - [x]* 14.3 Write property test for the stem partition
     - **Property 61: The stem partition**
     - **Validates: Requirements 21.4, 21.5, 21.6, 21.15**
     - File `tests/app/P61-stem-partition.property.test.ts`.
-  - [ ]* 14.4 Write property test for the zip round-trip
+  - [x]* 14.4 Write property test for the zip round-trip
     - **Property 62: The zip round-trip**
     - **Validates: Requirements 22.1, 22.3, 22.4, 22.5, 22.6**
     - File `tests/app/P62-zip-round-trip.property.test.ts` with the test-only reader `tests/app/audio/zipReader.ts` (not shipped).
-  - [ ] 14.5 Stem bounce engine and delivery
+  - [x] 14.5 Stem bounce engine and delivery
     - `bounce.ts` `render` gets `only: BounceTrackId | null` and `chain: boolean`; the full bounce is `{ only: null, chain: true }` and is unchanged. New `engine/stemBounce.ts`: pre-checks in order (non-empty Song, no Track over 600 s, US-use confirmation, Provenance_File fetched first, 404 refuses), one mono 48 kHz 24-bit render per Track without the master chain, own attenuate-only gain to -1 dBFS, INFO `INAM` naming the Track, names `song-<track>` via `exportFileName`, progress in whole percent, cancel within 1 second, any failure ships nothing. `bounceDeliver.ts`: one ZIP with the Provenance_File (byte for byte, once) up to 512 MiB, otherwise separate downloads, and fall back to separate downloads on a zip refusal.
     - _Requirements: 21.2, 21.3, 21.6, 21.7, 21.9, 21.10, 21.11, 21.12, 21.13, 21.14, 22.1, 27.7_
-  - [ ] 14.6 Stem bounce dialog and buttons
+  - [x] 14.6 Stem bounce dialog and buttons
     - `StemBounceDialog.tsx`: US-use confirmation, progress and announcements at 0, 25, 50, 75 and 100, Cancel, skipped Tracks, per-file gain, left-out Reference_Lane pad hits by bank, riser noise note, failure message naming the Track. "Bounce stems" beside "Bounce song" in the Dance_Card and the Program, same enabling rules and description.
     - _Requirements: 21.1, 21.2, 21.4, 21.5, 21.11, 21.13, 28.11_
-  - [ ]* 14.7 Write integration and component tests for stems
+  - [x]* 14.7 Write integration and component tests for stems
     - `tests/app/engine/stem-bounce.test.ts`: on the stand-in renderer, stems before their own attenuation sum to the full signal before the limiter within 2^-23 per sample for a fixed Song. `tests/app/components/StemBounceDialog.test.tsx` with the scanner: no render or request before confirmation, 404 refusal, cancel, failure.
     - _Requirements: 21.1, 21.2, 21.8, 21.11, 21.13, 30.3_
 
-- [ ] 15. Checkpoint - step 7 complete
+- [x] 15. Checkpoint - step 7 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 16. Step 8: browser checks and screenshots

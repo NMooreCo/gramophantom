@@ -68,8 +68,11 @@ export function noteForKey(code: string, opts: NoteForKeyOptions): number | null
     const rows = scaleRows(opts.key);
     let start = rows.findIndex((n) => n >= base);
     if (start < 0) start = rows.length - 1;
-    const at = Math.min(rows.length - 1, start + (upper ? 7 : 0) + index);
-    return clamp(rows[at] as number);
+    // Stay on the scale at the top of the range: the highest scale note at or below the maximum
+    // (clamping alone could give a note off the scale, for example 108 in D major).
+    const inRange = rows.filter((n) => n <= MAX_KEY_NOTE);
+    const at = Math.min(inRange.length - 1, start + (upper ? 7 : 0) + index);
+    return clamp(inRange[at] as number);
   }
   return clamp(base + (upper ? 12 : 0) + index);
 }

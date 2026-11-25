@@ -74,7 +74,7 @@ import { createSongPlayer } from "../../engine/songPlayer.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
 import { LiveDanceCard } from "./LiveDanceCard.js";
 import { BounceDialog } from "./BounceDialog.js";
-import { bounceOffered, createBounceRun, realBounceRunDeps, targetLabel } from "./bounceRun.js";
+import { bounceOffered, createBounceRun, createStemBounceRun, realBounceRunDeps, realStemBounceRunDeps, targetLabel } from "./bounceRun.js";
 import type { BounceWhat } from "./bounceRun.js";
 import { createRecorder } from "../../engine/recorder.js";
 import type { Recorder } from "../../engine/recorder.js";
@@ -457,6 +457,54 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     [bouncing],
   );
   const closeBounce = useCallback(() => setBouncing(null), []);
+  // the-program R21: "Bounce stems", offered under the same conditions as "Bounce song".
+  const [bouncingStems, setBouncingStems] = useState(false);
+  const stemRun = useMemo(
+    () =>
+      !bouncingStems
+        ? null
+        : createStemBounceRun(
+            record,
+            () => {
+              const l = bounceLive.current;
+              const laneRates = new Map<string, number | null>();
+              for (const t of l.state.tracks) laneRates.set(t.kind, t.locked && t.lock !== null ? t.lock.rate : null);
+              return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks };
+            },
+            realStemBounceRunDeps(),
+          ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bouncingStems],
+  );
+  const closeStems = useCallback(() => setBouncingStems(false), []);
+  const bounceButtons = (cls: string) =>
+    canBounce ? (
+      <>
+        <button
+          type="button"
+          className={cls}
+          disabled={project.song.length === 0}
+          aria-describedby={project.song.length === 0 ? BOUNCE_HINT_ID : undefined}
+          onClick={() => setBouncing({ kind: "song" })}
+        >
+          Bounce song
+        </button>
+        <button
+          type="button"
+          className={cls}
+          disabled={project.song.length === 0}
+          aria-describedby={project.song.length === 0 ? BOUNCE_HINT_ID : undefined}
+          onClick={() => setBouncingStems(true)}
+        >
+          Bounce stems
+        </button>
+        {project.song.length === 0 ? (
+          <span className="dc-note" id={BOUNCE_HINT_ID}>
+            Add a section to the dance card first.
+          </span>
+        ) : null}
+      </>
+    ) : undefined;
 
   // The table stopped while the Song thought it was playing: the Song stops too.
   useEffect(() => {
@@ -776,6 +824,16 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           }
         />
       ) : null}
+      {bouncingStems && stemRun !== null ? (
+        <BounceDialog
+          target="song stems"
+          start={stemRun.start}
+          deliver={stemRun.deliver}
+          report={stemRun.report}
+          onClose={closeStems}
+          announce={say}
+        />
+      ) : null}
       {bouncing !== null && bounceRun !== null ? (
         <BounceDialog
           target={targetLabel(bouncing)}
@@ -848,6 +906,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             message={programMessage}
             headerSlot={
               <>
+                {bounceButtons("pb-btn")}
                 {songState.playing ? (
                   <button type="button" className="pb-btn" onClick={songPlayer.stopSong}>
                     Stop
@@ -1184,26 +1243,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             onStopSong={songPlayer.stopSong}
             onLoopSection={songPlayer.setLoopSection}
             announce={say}
-            bounceSlot={
-              canBounce ? (
-                <>
-                  <button
-                    type="button"
-                    className="dc-btn"
-                    disabled={project.song.length === 0}
-                    aria-describedby={project.song.length === 0 ? BOUNCE_HINT_ID : undefined}
-                    onClick={() => setBouncing({ kind: "song" })}
-                  >
-                    Bounce song
-                  </button>
-                  {project.song.length === 0 ? (
-                    <span className="dc-note" id={BOUNCE_HINT_ID}>
-                      Add a section to the dance card first.
-                    </span>
-                  ) : null}
-                </>
-              ) : undefined
-            }
+            bounceSlot={mode === "play" ? bounceButtons("dc-btn") : undefined}
           />
         </div>
       </section>

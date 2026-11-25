@@ -25,6 +25,7 @@ import type { PadBank } from "../audio/padBank.js";
 import { resolvePadRef } from "../audio/padStepRow.js";
 import { sectionMutesOf } from "../audio/trackPlan.js";
 import { scheduleTransitions } from "../audio/transitions.js";
+import type { BounceTrackId } from "../audio/stemPartition.js";
 import { createTapeStage, loudestPeak, playRiser } from "./transitionNodes.js";
 import { padVoicePlan } from "../audio/padVoice.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
@@ -105,7 +106,15 @@ export interface BounceHooks {
   signal?: AbortSignal;
 }
 
-export type BounceRefusal = "too-long" | "empty" | "cancelled" | "failed";
+export type BounceRefusal = "too-long" | "empty" | "cancelled" | "failed" | "refused";
+
+/** the-program R21: the Track a stem render builds sources for; null builds every Track. */
+export interface RenderOptions {
+  only: BounceTrackId | null;
+  /** True: through the master chain (the full bounce). False: the plain sum (each stem, R21.7). */
+  chain: boolean;
+}
+export const FULL_RENDER: RenderOptions = { only: null, chain: true };
 
 export type BounceResult =
   | { ok: true; wav: Uint8Array; seconds: number; gainDb: number }
@@ -116,7 +125,7 @@ const fail = (reason: BounceRefusal, message: string): BounceResult => ({ ok: fa
 // ---------------------------------------------------------------------------
 // Planning (no context needed)
 
-interface SectionPlan {
+export interface SectionPlan {
   atSeconds: number;
   endSeconds: number;
   scene: Scene | null;
@@ -200,11 +209,20 @@ function sectionIndexAt(plans: readonly SectionPlan[], at: number): number {
   return found;
 }
 
-async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, schedule: BounceSchedule, plans: SectionPlan[]): Promise<BounceResult> {
+/** Renders the mono samples of the whole target (or of one Track). Null when cancelled. */
+async function renderSamples(
+  input: BounceInput,
+  deps: BounceDeps,
+  hooks: BounceHooks,
+  schedule: BounceSchedule,
+  plans: SectionPlan[],
+  opts: RenderOptions,
+): Promise<Float32Array | null> {
+  const wants = (track: BounceTrackId): boolean => opts.only === null || opts.only === track;
   const seconds = schedule.totalSeconds;
   const ctx = deps.createContext(Math.ceil(seconds * BOUNCE_SAMPLE_RATE), BOUNCE_SAMPLE_RATE);
-  const master = deps.createMasterChain(ctx);
-  master.output.connect(ctx.destination);
+  const master = opts.chain ? deps.createMasterChain(ctx) : { input: ctx.destination as AudioNode, output: null };
+  if (master.output !== null) master.output.connect(ctx.destination);
   // the-program R20: the Song's transitions, from the same pure schedule the live table uses.
   const effects = input.target.kind === "song" ? scheduleTransitions(input.song, input.tempo, { voiceLane: voiceLaneOf(input) }) : [];
   const tapeStops = effects.filter((e) => e.kind === "tape-stop");
@@ -216,7 +234,7 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
     for (const e of tapeStops) stage.schedule(e, 0);
   }
   const loud = loudestPeak(input.stems.values());
-  for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud);
+  if (wants("transitions")) for (const e of effects) if (e.kind === "riser") playRiser(ctx, dest, e, 0, loud);
 
   // Phrase material, once per distinct phrase.
   const material = new Map<string, Promise<PhraseMaterial>>();
@@ -268,7 +286,7 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
     sectionMaterial.push(mat);
 
     // Stem lanes.
-    for (const kind of laneKindsOf(plan, input.stems)) {
+    for (const kind of laneKindsOf(plan, input.stems).filter((k) => wants(`lane:${k}`))) {
       const buffer = input.stems.get(kind);
       if (buffer === undefined) continue;
       const phrase = scene.phrase;
@@ -313,7 +331,11 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
 
     // Synth parts.
     const parts: (SynthPart | null)[] = [];
-    scene.parts.forEach((part) => {
+    scene.parts.forEach((part, partIndex) => {
+      if (!wants(`part:${partIndex}`)) {
+        parts.push(null);
+        return;
+      }
       const synth = deps.createSynthPart(ctx, dest, {
         getPatch: () => input.resolvePatch(part.patchId),
         key: () => input.key,
@@ -353,7 +375,7 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
   };
   const banks = input.banks ?? [];
   for (const ev of schedule.events) {
-    if (ev.kind !== "pad") continue;
+    if (ev.kind !== "pad" || !wants(`bank:${ev.bankId}`)) continue;
     const pad = resolvePadRef(banks, { bank: ev.bankId, pad: ev.padIndex });
     if (pad === null) continue;
     const slice = await sliceFor(pad.slice.lane, pad.slice.start, pad.slice.end, plans[sectionIndexAt(plans, ev.atSeconds)]?.scene ?? null);
@@ -366,7 +388,7 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
   for (const ev of schedule.events as ScheduledEvent[]) {
     const si = sectionIndexAt(plans, ev.atSeconds);
     if (ev.kind === "drum") {
-      kit.hit(ev.voice as DrumVoice, ev.atSeconds);
+      if (wants("drums")) kit.hit(ev.voice as DrumVoice, ev.atSeconds);
     } else if (ev.kind === "pad") {
       // Scheduled above.
     } else {
@@ -409,24 +431,51 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
   const rendering = ctx.startRendering();
   rendering.catch(() => undefined);
   const outcome = await Promise.race([rendering, cancelled]);
-  if (outcome === "cancelled" || signal?.aborted === true) {
-    return fail("cancelled", "Bounce cancelled. Nothing was saved.");
-  }
-  const samples = outcome.getChannelData(0);
+  if (outcome === "cancelled" || signal?.aborted === true) return null;
+  return outcome.getChannelData(0);
+}
+
+/** The WAV of a render: attenuated only down to -1 dBFS, with the bounce's INFO fields. */
+export function wavOf(samples: Float32Array, credits: BounceCredits, title: string): { wav: Uint8Array; gainDb: number } {
   const guarded = peakGuard(samples, -1);
-  const c = input.credits;
-  const url = c.archiveCredit.url;
+  const url = credits.archiveCredit.url;
   const comment =
-    "Transfer: " + c.archiveCredit.text + (url ? " " + url : "") +
-    (c.players.length > 0 ? ". Players: " + c.players.join(", ") : "");
+    "Transfer: " + credits.archiveCredit.text + (url ? " " + url : "") +
+    (credits.players.length > 0 ? ". Players: " + credits.players.join(", ") : "");
   const wav = writeWav(guarded.samples, BOUNCE_SAMPLE_RATE, {
-    INAM: c.title,
-    IART: c.artist,
-    ICRD: c.date,
+    INAM: title,
+    IART: credits.artist,
+    ICRD: credits.date,
     ICMT: comment,
   });
+  return { wav, gainDb: guarded.gainDb };
+}
+
+async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, schedule: BounceSchedule, plans: SectionPlan[]): Promise<BounceResult> {
+  const samples = await renderSamples(input, deps, hooks, schedule, plans, FULL_RENDER);
+  if (samples === null) return fail("cancelled", "Bounce cancelled. Nothing was saved.");
+  const { wav, gainDb } = wavOf(samples, input.credits, input.credits.title);
   hooks.onProgress(100);
-  return { ok: true, wav, seconds, gainDb: guarded.gainDb };
+  return { ok: true, wav, seconds: schedule.totalSeconds, gainDb };
+}
+
+/** What a stem bounce needs: the schedule and the Section plans of a Song, as the full bounce makes them. */
+export function planBounce(input: BounceInput): { schedule: BounceSchedule; plans: SectionPlan[]; laneKinds: string[] } {
+  const schedule = scheduleFor(input);
+  const plans = planSections(schedule, input);
+  const laneKinds = [...new Set(plans.flatMap((p) => laneKindsOf(p, input.stems)))];
+  return { schedule, plans, laneKinds };
+}
+
+/** Renders one Track (or the plain sum with `only: null`) without the master chain. Null when cancelled. */
+export function renderTrack(
+  input: BounceInput,
+  deps: BounceDeps,
+  hooks: BounceHooks,
+  planned: { schedule: BounceSchedule; plans: SectionPlan[] },
+  opts: RenderOptions,
+): Promise<Float32Array | null> {
+  return renderSamples(input, deps, hooks, planned.schedule, planned.plans, opts);
 }
 
 export async function bounce(input: BounceInput, deps: BounceDeps, hooks: BounceHooks): Promise<BounceResult> {
