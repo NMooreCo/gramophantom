@@ -39,6 +39,8 @@ function outDir(): string {
   return join(REPO_ROOT, ".kiro", "specs", "mixing-desk", "checks", "desk-scenario");
 }
 const OUT_DIR = outDir();
+/** `--strip-height-only`: open the desk at each size, run only the strip height checks and print the numbers. */
+const MEASURE_ONLY = process.argv.includes("--strip-height-only");
 
 interface Check {
   name: string;
@@ -316,6 +318,51 @@ const COVER_SOURCE = `(async () => {
   return { checked, covered, miniPlayer: mini !== null, scrollPaddingTop: getComputedStyle(document.documentElement).scrollPaddingTop, scrollPaddingBottom: getComputedStyle(document.documentElement).scrollPaddingBottom };
 })()`;
 
+/**
+ * Strip heights (mixing-desk task 12.2). Worst-case state first: every strip with controls gets the "plays nothing in
+ * this song" reason and the "silenced by solo" line if it does not show them (the over row reserves its height always).
+ * Then, with the token in force: clientHeight and scrollHeight. Then with min-height 0 and the stretch off: the natural
+ * content height. Everything is restored before it returns.
+ */
+const STRIP_HEIGHT_SOURCE = `(() => {
+  const token = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--desk-strip-h"));
+  const strips = Array.from(document.querySelectorAll(".mx-strips .mx-strip"));
+  const master = document.querySelector(".mx-master");
+  const added = [];
+  for (const s of strips) {
+    if (s.classList.contains("mx-strip-greyed")) continue;
+    const status = s.querySelector(".mx-status");
+    if (status === null) continue;
+    const have = (cls) => status.querySelector(cls) !== null;
+    if (!status.querySelector("p.mx-note:not(.mx-silenced)")) { const p = document.createElement("p"); p.className = "mx-note"; p.textContent = "plays nothing in this song"; status.appendChild(p); added.push(p); }
+    if (!have(".mx-silenced")) { const p = document.createElement("p"); p.className = "mx-note mx-silenced"; p.textContent = "silenced by solo"; status.appendChild(p); added.push(p); }
+  }
+  const read = (el) => ({ client: el.clientHeight, scroll: el.scrollHeight, rect: el.getBoundingClientRect().height });
+  const kind = (s) => (s.classList.contains("mx-strip-greyed") ? "greyed" : s.getAttribute("data-disabled") === "true" ? "disabled" : s.getAttribute("data-silenced") === "true" ? "silenced" : "plain");
+  const withToken = strips.map((s) => ({ name: ((s.querySelector(".mx-name-text") || {}).textContent || "").trim(), kind: kind(s), ...read(s) }));
+  const masterToken = master === null ? null : read(master);
+  const touched = [];
+  const set = (el, prop, v) => { if (el) { touched.push([el, prop, el.style[prop]]); el.style[prop] = v; } };
+  for (const s of strips) set(s, "minHeight", "0");
+  set(document.querySelector(".mx-strips"), "minHeight", "0");
+  set(document.querySelector(".mx-strips"), "alignItems", "flex-start");
+  set(document.querySelector(".mx-desk"), "alignItems", "flex-start");
+  set(master, "minHeight", "0");
+  const natural = strips.map((s) => read(s));
+  const masterNatural = master === null ? null : read(master);
+  for (const [el, prop, old] of touched.reverse()) el.style[prop] = old;
+  for (const p of added) p.remove();
+  const rows = withToken.map((w, i) => ({ ...w, naturalScroll: natural[i].scroll, naturalRect: natural[i].rect }));
+  return { token, rows, master: masterToken === null ? null : { ...masterToken, naturalScroll: masterNatural.scroll, naturalRect: masterNatural.rect }, innerWidth: window.innerWidth };
+})()`;
+
+interface StripHeights {
+  token: number;
+  rows: { name: string; kind: string; client: number; scroll: number; rect: number; naturalScroll: number; naturalRect: number }[];
+  master: { client: number; scroll: number; rect: number; naturalScroll: number; naturalRect: number } | null;
+  innerWidth: number;
+}
+
 async function valueOf(page: Page, id: string, control: "level" | "pan" | "send"): Promise<string> {
   return ev<string>(page, `(() => { const s = document.querySelector('[data-strip-id=${JSON.stringify(id)}] [role="slider"][data-control="${control}"]'); return s ? s.getAttribute("aria-valuenow") || "" : "missing"; })()`);
 }
@@ -355,11 +402,28 @@ async function scenarioAt(browser: Browser, size: { width: number; height: numbe
     await borrowGuest(page);
     await waitForDesk(page);
 
+    const stripHeightChecks = async (): Promise<void> => {
+      let h: StripHeights | null = null;
+      await step("strip-no-clip", async () => {
+        h = await ev<StripHeights>(page, STRIP_HEIGHT_SOURCE);
+        const all = [...h.rows, ...(h.master === null ? [] : [{ name: "Master", kind: "master", ...h.master }])];
+        const clipped = all.filter((r) => r.scroll > r.client + 1);
+        if (MEASURE_ONLY) console.log(`MEASURE ${at} ${JSON.stringify(h)}`);
+        return [clipped.length === 0 && h.rows.length > 0, `${h.rows.length} strips and the Master measured with the token ${h.token} px: ${clipped.length} with scrollHeight over clientHeight + 1${clipped.length > 0 ? ` ${JSON.stringify(clipped.map((c) => `${c.name} ${c.scroll}/${c.client}`))}` : ""}; client heights ${JSON.stringify([...new Set(all.map((r) => r.client))])}`];
+      });
+      await step("strip-no-extra-blank", async () => {
+        if (h === null) return [false, "no measurement"];
+        const m = h as StripHeights;
+        const tallest = Math.max(...m.rows.filter((r) => r.kind !== "greyed").map((r) => r.naturalRect));
+        return [Math.abs(m.token - tallest) <= 8 && tallest <= m.token + 1, `tallest strip's natural height (border box, what min-height sets) ${tallest.toFixed(1)} px (strips with min-height 0, worst-case notes shown), --desk-strip-h ${m.token} px, difference ${(m.token - tallest).toFixed(1)} px (must be within 8); Master natural ${m.master === null ? "none" : m.master.naturalRect.toFixed(1)} px`];
+      });
+    };
+
     // Default-mix Bounce, before the desk is touched (the path that adds no node to the render).
     let d0: { wav: Bytes | null; phase: string; names: string[] } | null = null;
     let d0b: { wav: Bytes | null; phase: string; names: string[] } | null = null;
     let d0c: { wav: Bytes | null; phase: string; names: string[] } | null = null;
-    if (wide) {
+    if (wide && !MEASURE_ONLY) {
       const mixBefore = await ev<string>(page, `JSON.stringify(Object.keys(localStorage).filter((k) => k.startsWith("gramophantom.project.")).map((k) => { try { return JSON.parse(localStorage.getItem(k)).mix } catch (e) { return null } }))`);
       d0 = await bounceSong(page, downloads);
       extra.bounceInfo["mixInStorageBeforeFirstBounce"] = mixBefore;
@@ -429,6 +493,9 @@ async function scenarioAt(browser: Browser, size: { width: number; height: numbe
         `${r.n} controls measured with getBoundingClientRect (sliders, radios, buttons, number fields, "Clear over"), ${r.bad.length} under 44 x 44${r.bad.length > 0 ? `: ${JSON.stringify(r.bad.slice(0, 6))}` : ""}. Smallest vertical cap ${r.capV.w} x ${r.capV.h} (${r.capV.count}); smallest horizontal cap ${r.capH.w} x ${r.capH.h} (${r.capH.count}), a drawn knob inside a slider whose own box, the pointer target, is measured above`,
       ];
     });
+
+    await stripHeightChecks();
+    if (MEASURE_ONLY) return;
 
     // Screenshot of the desk, viewport only.
     await scrollBelowPlate(page, ".mx-panel");

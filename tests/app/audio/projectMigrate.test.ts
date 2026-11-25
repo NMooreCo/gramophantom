@@ -1,6 +1,9 @@
 // the-program R6.12 and R5.9: the song-builder (version 1) starter loads, migrates and schedules the
 // same events; the largest valid Project serialises under 1 MB.
-import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { MAX_MIX_STRIPS, PAN_MIN, SEND_MAX } from "../../../src/app/audio/deskModel.js";
+import type { DeskMix, MixTrackId } from "../../../src/app/audio/deskModel.js";
+import { MAX_GUESTS, MAX_GUEST_ID, MAX_GUEST_STEMS, MAX_GUEST_TEXT } from "../../../src/app/audio/guestEntry.js";
+import type { GuestEntry } from "../../../src/app/audio/guestEntry.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -78,16 +81,38 @@ describe("version 1 fixtures (song-builder starter)", () => {
 
 describe("the largest valid Project", () => {
   it("serialises to under 1 MB and validates", () => {
-    const pad = (i: number) => ({
-      slice: { lane: "instrument-bass-saxophone", start: 1234.567891 + i, end: 1235.987654 + i },
+    // 8 Guest_Entries with the longest ids (100 characters), text (120) and 12 stems each. Every Pad borrows from one.
+    const guests: GuestEntry[] = Array.from({ length: MAX_GUESTS }, (_, g) => ({
+      id: `g${g}${"a".repeat(MAX_GUEST_ID - 2)}`,
+      title: "t".repeat(MAX_GUEST_TEXT),
+      artist: "a".repeat(MAX_GUEST_TEXT),
+      stems: ["voice", "band", ...Array.from({ length: MAX_GUEST_STEMS - 2 }, (_, k) => `instrument-${String(k).padStart(2, "0")}${"x".repeat(51)}`)],
+    }));
+    const pad = (i: number, b: number) => ({
+      slice: { lane: "instrument-bass-saxophone", start: 1234.567891 + i, end: 1235.987654 + i, record: guests[(b * 16 + i) % MAX_GUESTS]!.id },
       settings: { ...DEFAULT_PAD_SETTINGS, gainDb: -12.345678, attackMs: 123.456789, releaseMs: 987.654321, cutoffHz: 12345.6789, warblePct: 33.333333, mode: "loop" as const, choke: 4 as const },
       label: "x".repeat(24),
     });
     const banks: PadBank[] = Array.from({ length: MAX_BANKS }, (_, b) => ({
       id: `b${b + 1}`,
       name: "n".repeat(24),
-      pads: Array.from({ length: 16 }, (_, i) => pad(i)),
+      pads: Array.from({ length: 16 }, (_, i) => pad(i, b)),
     }));
+    // The maximal Mix: 26 banks + 8 guests + original + drums + 4 parts + 24 lanes = 64 strips, none at a default value.
+    const LONG_DB = -59.99999999999999;
+    const stripIds: MixTrackId[] = [
+      ...banks.map((b) => `bank:${b.id}` as const),
+      ...guests.map((g) => `guest:${g.id}` as const),
+      "original",
+      "drums",
+      ...[0, 1, 2, 3].map((n) => `part:${n}` as const),
+      ...Array.from({ length: MAX_MIX_STRIPS - 40 }, (_, i) => `lane:instrument-${String(i).padStart(2, "0")}${"y".repeat(51)}` as const),
+    ];
+    const mix: DeskMix = {
+      strips: stripIds.map((id) => ({ id, level: LONG_DB, pan: PAN_MIN, send: SEND_MAX, mute: true, solo: true })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+      master: LONG_DB,
+      room: "picture-palace",
+    };
     const patchId = FACTORY_PRESETS[0]!.id;
     const notes = Array.from({ length: 64 }, (_, step) => ({ pitch: 100, step, length: 1, velocity: 127 }));
     const scene = {
@@ -100,7 +125,7 @@ describe("the largest valid Project", () => {
       sceneIndex: i % 8,
       bars: 4,
       chords: ["1", "4", "V7", "6"] as const,
-      overrides: i % 2 === 0 ? { mutedParts: [0, 1, 2, 3], trackMutes, transition: "tape-stop" as const } : { drumsOff: true as const, mutedParts: [0, 1, 2, 3], trackMutes, fill: 4294967295 },
+      overrides: i % 2 === 0 ? { mutedParts: [0, 1, 2, 3], trackMutes, transition: "tape-stop" as const } : { drumsOff: true as const, mutedParts: [0, 1, 2, 3], fill: 4294967295, trackMutes },
     }));
     const p: ProjectFile = {
       format: PROJECT_FORMAT,
@@ -111,11 +136,17 @@ describe("the largest valid Project", () => {
       scenes: Array.from({ length: 8 }, () => scene),
       song: song.map((s) => ({ ...s, chords: [...s.chords] })),
       patches: [],
-      guests: [],
-      mix: DEFAULT_MIX,
+      guests,
+      mix,
     };
     const text = serializeProject(p);
     expect(validateProject(JSON.parse(text)).ok).toBe(true);
     expect(utf8Length(text)).toBeLessThan(MAX_PROJECT_BYTES);
+    const parsed = parseProjectText(text);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.project.mix.strips.length).toBe(MAX_MIX_STRIPS);
+    expect(parsed.project.mix.room).toBe("picture-palace");
+    expect(serializeProject(parsed.project)).toBe(text);
   });
 });

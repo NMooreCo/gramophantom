@@ -154,6 +154,10 @@ Listed here before they are edited. Fill the "Done" column as each edit is made.
 | `tests/app/engine/tableSynth.test.ts` ("builds the drum kit on the master chain input, not the destination"; "puts synths and the master gain through the master chain") | The kit's destination is now `deskOut` (`desk.sum`), which connects to the chain input; the synth part's destination is its desk head. The tests assert the same things one hop later: the kit node and the part's head both reach `chain.input` through `deskOut`, and `chain.output` connects once. | Added by 6.5: `master` no longer feeds the chain, `deskOut` takes its place (design, "Live graph"). The subject (which node connects to the chain input) changed. | Done (6.5). |
 | `tests/app/colour.test.ts` | Adds a "Mixing desk contrast" block: fader edge on surfaces and groove (3:1), cap mark on the cap's gradient stops (3:1), cap mark on the groove (3:1), every glow on the meter ground (3:1), `--parchment` on `--meter-over` (4.5:1), Room selector edge on surfaces (3:1); and a block checking the new desk sizes are multiples of 8 px (44 px minimum for the cap). Nothing existing is edited. | Task 7.1: each new colour pair of the desk is added to the contrast test (R12.3). | Done (7.1). |
 | `tests/app/build/bundle-scan.test.ts` | Adds a "desk marker" case (a leak in an eager chunk is reported; a marker only in a lazy chunk is not). Nothing existing is edited. | Task 9.5: `check-bundle.ts` gained `DESK_MARKERS`. | Done (9.5). Added in the final review of this file: it was edited but not listed before. |
+| 	ests/app/engine/meterClock.test.ts (helper `sink()`) | The helper gains an `idle` call counter and records the order of calls; no existing assertion changes. New cases: `setRunning(false)` and `dispose` call `idle()` after the silent `set`, `clear()` and a playing silent frame do not, a failed sink gets no `idle()`. | 12.1: `MeterSink` gains an optional `idle()`. | Done (12.1). |
+| `tests/app/components/MixPanel.test.tsx`, `DeskStripParts.test.tsx` | No existing expected text changes (they assert the name `Voice peak`, `role=meter`, min/max/now -60, none assert the old `-inf` or `minus infinity decibels`). Added: the `peak` caption, the idle `—` and the `no reading` `aria-valuetext` in the markup. | 12.1: idle readout and caption. | Done (12.1). |
+| `tests/app/components/PeakMeter.test.tsx` (new) | New file: drives `bindMeterSink` with plain objects: `—` on idle, live dB and `-inf` for a silent playing frame, `no reading` aria text, one aria write a second with the trailing write. | 12.1. | Done (12.1). |
+| `tests/app/audio/projectMigrate.test.ts` ("the largest valid Project serialises to under 1 MB and validates") | The Project's `mix` changes from `DEFAULT_MIX` to a maximal Mix: 64 strips for Tracks the Project has (26 banks, 8 guests, `original`, `drums`, 4 parts, 24 lanes), every value off default and long, a long Master_Level, room `picture-palace`. Adds 8 Guest_Entries (100-character ids, 120-character text, 12 stems) that the Pads borrow from, so the guest strips survive. Adds checks: parse ok, 64 strips, `serialize(parse(text)) === text`. The under-1 MiB and validates assertions stay. | 12.3: with `DEFAULT_MIX` the case no longer proved the biggest file stays under 1 MiB. | Done (12.3). |
 
 No assertion is weakened.
 
@@ -660,3 +664,76 @@ Files written in `.kiro/specs/mixing-desk/checks/first-visit`: `01-shop-floor-12
 
 ## Task 11.2 (ticks)
 - Every task in `tasks.md` is ticked. None failed or was blocked. The open items for the owner are listed in the Summary under "Left open for the owner": R15.2, R17.9, a stateful component renderer, the P105 tail clash and `--desk-strip-h`. They are recorded decisions, not failed tasks.
+
+## Follow-ups (after review, commit a27b4e0)
+
+The owner reviewed and committed the spec as a27b4e0. The P103 run-time decision and the other deviations above stand. Four follow-ups, tasks 12.1 to 12.5 in tasks.md:
+
+1. Meter readout: the idle meter's "-inf" beside the "0.0 dB" level field reads like the Level. Make it clearly a peak (12.1).
+2. Strip height: `--desk-strip-h` (832px) was a CSS estimate. Measure it in the browser at three widths and set it to fit (12.2).
+3. Largest project: "the largest valid Project" now carries the Default_Mix. Give it a maximal Mix and keep the 1 MiB assertion (12.3).
+4. P103 coverage: count the generator's features over one 100-run and require at least 5 percent each (12.4).
+
+Results are recorded below as each task finishes.
+
+### Task 12.1 (meter readout reads as a peak)
+
+- **Change:** `PeakMeter.tsx` shows a "peak" caption (`.mx-meter-caption`: `--font-label` 600, capitals, `--parchment-3`, `--text-small`) above the value, in one `.mx-meter-readout` block. Both lines always exist (`min-height` from `--space-2` and `--space-3`), so nothing shifts. The value shows "—" (U+2014, `METER_IDLE_TEXT`) before the first frame and after the meter goes idle, and the live `formatLevel` text while playing. The readout is `aria-hidden`; the meter keeps `role="meter"`, the name "<Track> peak" and `aria-valuenow`. `aria-valuetext` is "no reading" while idle (also the initial markup) and the spoken dB while playing, still at most one write a second with the trailing write.
+- **Choice (how idle is told from a silent frame):** `MeterSink` gained an optional `idle()` in `meterClock.ts`. The clock calls it on `setRunning(false…)` and on `dispose`, right after the existing silent `set(-Infinity, false)` (so the bar and over mark clear as before). `clear()` ("Clear over") and a playing silent frame call only `set`, so a real silent frame keeps "-inf" and "minus infinity decibels". A failed sink gets no `idle()` and keeps "Meter unavailable". It is optional so sinks that only draw frames (many existing tests) need no change. A `playing` prop was rejected: the clock, not the panel, knows when frames stop (hidden or off-screen too).
+- **Refactor:** the sink code moved out of the effect into exported `bindMeterSink(elements, clock)` in `PeakMeter.tsx`, behaviour unchanged, so it can be tested in the node environment with plain objects (there is still no DOM renderer).
+- **Tests:** new `tests/app/components/PeakMeter.test.tsx` (caption, "—", "no reading", no "-inf" in idle markup, "-inf" kept for a silent playing frame, throttle with trailing write) and three cases in `tests/app/engine/meterClock.test.ts`. No existing assertion changed or weakened; the "Existing tests that change" table has the rows.
+- **Result:** `npm run typecheck` passed. `npx vitest --run tests/app`: 264 files, 2378 passed, 1 todo, 0 failed. Nothing under `src/rights`, `tests/rights` or `src/worker` touched; Frozen_Reference untouched; nothing committed or staged.
+
+### Task 12.2 (strip height measured, `--desk-strip-h` set)
+
+- **How measured:** `scripts/check-desk-scenario.ts` gained `STRIP_HEIGHT_SOURCE` and the checks below, plus a `--strip-height-only` flag (open the desk at each width, run only these checks, print `MEASURE` lines; used with `--out $env:TEMP\desk-measure` so nothing is written in the repo). Song: Down Home Blues in Arrange, starter summoned, guest band borrowed (14 strips: 13 Program rows and 1 guest; includes a Greyed_Lane strip "tuba" and four disabled strips with their reason). To make every strip show the tallest state, the measurement adds the "plays nothing in this song" reason and the "silenced by solo" line to any strip without them, then removes them. The over row always reserves its height. Natural height is read with `min-height: 0` on the strips and the strips area and `align-items: flex-start` (so nothing stretches), then restored.
+- **Measured (identical at all three widths):** tallest strip, natural: scrollHeight 866 px, border box 867.8 px (min-height is a border-box size). Greyed strip: 115 px (117.4 border box). Master strip natural: 645 px (647.4 border box); it is shorter than a strip, so it does not set the reserved height. With the old token (832 px) every strip was 866 px client height, so 832 was too small by 36 px and the strips grew past the reservation (a layout shift when the data arrived).
+
+| Width | Strip scrollHeight | Strip border box | Master natural (border box) | Strips area client height (new token) |
+|---|---|---|---|---|
+| 1280 x 800 | 866 | 867.8 | 645 (647.4) | 886 |
+| 768 x 1024 | 866 | 867.8 | 645 (647.4) | 886 |
+| 360 x 780 | 866 | 867.8 | 645 (647.4), wraps under the strips | 870 (Master wraps) |
+
+- **Token:** `--desk-strip-h` 832px to **872px** (smallest multiple of 8 at or above 867.8). Blank below the tallest strip 4.2 px.
+- **One extra CSS change:** the strips area (`.mx-desk > .mx-strips, .mx-empty`) now has `min-height: calc(var(--desk-strip-h) + var(--space-2))`, since the area adds 8 px padding top and bottom around the strips; with the bare token it would still grow on load. Strips keep `min-height: var(--desk-strip-h)`. A horizontal scrollbar, where the browser draws one that takes space, is not reserved.
+- **New permanent checks (all three widths):** `strip-no-clip` (every strip and the Master: scrollHeight <= clientHeight + 1) and `strip-no-extra-blank` (tallest non-greyed strip's natural border-box height within 8 px of `--desk-strip-h`, and not above it). With 872 px all six passed. The full scenario was not run (task 12.5).
+- **Checks run:** `npm run typecheck` passed; `npx vitest --run tests/app/colour.test.ts tests/app/components`: 37 files, 497 tests passed (the multiple-of-8 check for `--desk-strip-h` included). The design.md table still lists 400px for this token, untouched.
+
+### Task 12.3 (largest valid Project with a maximal Mix)
+
+- **Size:** the serialized Project is **514,645 bytes**; headroom under 1 MiB (1,048,576) is **533,931 bytes** (about 51 percent). The Mix itself is a small share of it.
+- **Strips:** exactly 64 (`MAX_MIX_STRIPS`). The Project holds 26 banks, 8 guests, `original`, `drums` and 4 parts (40 Tracks), plus 24 `lane:` strips. The validator does not check lane ids against the Project (lanes belong to the host record), so a lane strip survives. Strips for banks and guests survive only when the Project has them. A guest also survives only when a Pad borrows from it, so all 8 Guest_Entries (100-character ids, 120-character text, 12 stems) are used by the Pads (`slice.record`).
+- **Values:** every strip has level, and master, -59.99999999999999 (the longest finite form), pan -100, send 100, mute true, solo true (`false` is the longer text but is a default value, so "off default" won), room `picture-palace`. Lane ids are 69 characters, guest ids 106.
+- **Test fix of an input order:** the case's section overrides listed `fill` after `trackMutes`; the stored form puts `fill` first, so `serialize(parse(text)) === text` failed. The input now lists `fill` first. No assertion changed.
+- **Added assertions:** parse ok, 64 strips, room, `serialize(parse(text)) === text`. The under-1 MiB and validates assertions are unchanged.
+- **Result:** `projectMigrate`, `projectSchema` and P107: 3 files, 28 tests passed. `npm run typecheck` passed. Nothing under `src/rights`, `tests/rights` or `src/worker` touched; nothing committed or staged.
+
+### Task 12.4 (P103 generator coverage)
+- **Counter:** the main 100-run property in `tests/app/P103-default-mix-equals-frozen.property.test.ts` now counts per compared run (there is no `fc.pre`, so all 100 runs are compared), prints the counts once with `process.stderr.write` after `fc.assert`, then asserts each feature is at least `ceil(0.05 × runs)` = 5. Guests and Pad steps are counted only when the Project has a Pad_Bank, because the render ignores them otherwise. Transitions are read from the Song overrides.
+- **Generator change:** the first draw would have put guests 1 and 2 near 6.7 percent each, too close to the 5 percent floor. `bank` weights went from (false, false, true) to (false, true, true), and `guests` from (0, 0, 0, 1, 2) to (0, 0, 1, 2). The property, the 100 runs and the timeout are unchanged. The other P103 cases use their own generators and are unaffected.
+- **Counts (compared runs 100):** synth parts 42, pad steps 56, Pad_Bank 65, guests 0: 71, guests 1: 13, guests 2: 16, riser 19, drop 21, tape-stop 22, 2-section Songs 26. All at or above 5.
+- **Result:** the P103 file passed (6 tests, about 110 s). `npm run typecheck` passed. The P103 file was run twice because the first run's output was lost to a pipe; both passed. Frozen_Reference files, manifest and goldens untouched; nothing under `src/rights`, `tests/rights` or `src/worker`; nothing committed or staged.
+
+### Task 12.5 (checks and the desk scenario)
+Every step ran alone, in the foreground. No fix was needed and nothing was edited. Dev server was already on http://localhost:5173 and was not started.
+- **1. `npm run typecheck`:** exit 0 (all four tsc projects clean).
+- **2. `npm test`:** exit 0. 311 test files passed (0 failed). 2878 tests passed, 1 todo, 0 failed (2879 total). Duration 140.12 s.
+- **3. `npm run build`:** exit 0. Entry `index-VZgODefj.js` 275.18 kB, gzip 86.13 kB (Vite's own gzip figure). `SeanceTable-DzmaaGkU.js` 337.55 kB, gzip 106.45 kB. Other chunks: table 367.91 kB, SignalsmithStretch 99.17 kB, waveform 53.33 kB.
+- **4. `npm run check:bundle`:** exit 0, "ok" (entry within its 93184 B gzip budget).
+
+| Chunk | Now (raw / gzip) | Task 1.2 baseline | Change vs 1.2 | a27b4e0 | Change vs a27b4e0 |
+|---|---|---|---|---|---|
+| Entry | 275184 / 85218 | 275184 / 85221 | 0 / -3 | 275184 / 85224 | 0 / -6 |
+| SeanceTable | 337555 / 105529 | 299747 / 93644 | +37808 / +11885 | 337258 / 105421 | +297 / +108 |
+
+  The Seance chunk growth since a27b4e0 is the 12.1 meter readout (caption, idle text, `bindMeterSink`) plus the 12.2 CSS.
+- **5. `npm run check:licenses`:** exit 0. No GPL, LGPL, AGPL, empty or missing licences, apart from the two owner-accepted dev-time exceptions (`@img/sharp-win32-x64`, `@img/sharp-wasm32`). The four typefaces are SIL OFL.
+- **6. `npx tsx scripts/check-desk-scenario.ts --out .kiro/specs/mixing-desk/checks/desk-scenario`:** exit 0. 51 checks: **48 passed, 0 failed, 3 not run.** Wrote `360x780-desk.png`, `768x1024-desk.png`, `1280x800-desk.png` and `desk-results.json` in that folder.
+  - **New checks:** `strip-no-clip` passed at 360, 768 and 1280 (0 of 14 strips and the Master with scrollHeight over clientHeight + 1). `strip-no-extra-blank` passed at all three (tallest strip 867.8 px against `--desk-strip-h` 872 px, difference 4.2 px, limit 8).
+  - **Not run (3):** `bounce-and-reset-comparisons` at 360x780 and at 768x1024 (by design, run at 1280 only). `default-mix-bounce-is-byte-reproducible-in-the-browser` at 1280x800: two untouched browser Bounces differ (about 941k of 3.58M samples, largest step 22 of 8388608, -111.6 dBFS), so byte equality can't be tested; the reset comparison passed against that noise floor.
+  - **Meter readout:** the scenario has no dedicated check for it. I read the 1280x800 screenshot: every strip and the Master show the caption "PEAK" with "—" beneath it while idle, apart from the "0.0 dB" Level field. During playback the scenario saw live values (for example "-10.9 dB", "0.7 dB") and "-inf" for a silent playing frame, with 0 layout shift.
+- Nothing under `src/rights`, `tests/rights` or `src/worker` touched; Frozen_Reference files, manifest and goldens untouched; nothing committed or staged.
+
+### Follow-ups closed
+- Tasks 12.1 to 12.5 are ticked. The Summary's open item on `--desk-strip-h` (832px estimate) is resolved by 12.2: the token is now 872px, set from a browser measurement (tallest strip 867.8 px at all three widths). The browser scenario checks it with strip-no-clip and strip-no-extra-blank.

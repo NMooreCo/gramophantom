@@ -272,6 +272,22 @@ Eleven steps, in the owner's order. First freeze today's Bounce and Stem_Bounce 
     - Tick every task in this file that is done and verified. Leave any task that failed or was blocked unticked, and name it in `notes.md`.
     - _Requirements: 17.12_
 
+- [x] 12. Follow-ups after review (commit a27b4e0)
+  - [x] 12.1 Make the meter readout read as a peak
+    - Under each fader the idle Peak_Meter shows "-inf" beside the "0.0 dB" level field, so it reads as the Level. Make the meter value clearly a peak: a small "peak" caption in `--font-label` beside or above the value, and "—" (no reading) while stopped or before the first frame, with the live dB text while playing. Keep the screen-reader text accurate: the meter keeps `role="meter"`, its name "<Track> peak", and an `aria-valuetext` that says "no reading" while stopped and the spoken dB while playing. Tokens only, no layout shift (reserve the caption's space). Update the PeakMeter, MixPanel and meter tests whose expected text changes, recording each in the notes.md "Existing tests that change" table first.
+    - _Requirements: 11.3, 11.8, 11.10, 12.7, 14.3_
+  - [x] 12.2 Measure the strip height and set `--desk-strip-h`
+    - Measure a strip's real content height (`scrollHeight` of `.mx-strip`, and the Master_Strip) in the browser at 1280 x 800, 768 x 1024 and 360 x 780 on the desk scenario song, including a strip with "silenced by solo", a disabled strip with its reason and an over mark shown. Set `--desk-strip-h` in `src/app/styles/tokens.css` to the smallest multiple of 8 px that fits the tallest strip at every width with no clipping. Add a check to `scripts/check-desk-scenario.ts` that no strip clips (`scrollHeight <= clientHeight`) and that the blank space below the tallest strip's content is under 8 px. Keep the reserved height so loading shifts nothing. Record the measured heights and the new value in notes.md.
+    - _Requirements: 12.8, 14.1, 14.3_
+  - [x] 12.3 Give "the largest valid Project" a maximal Mix
+    - In `tests/app/audio/projectMigrate.test.ts`, the "largest valid Project" case now carries the Default_Mix, so it no longer proves the biggest file stays under 1 MiB. Give it a maximal Mix: 64 strips (`MAX_MIX_STRIPS`) for Tracks the Project has, every value off its default and as long as possible when serialized (for example Level -59.5, Pan -100, send 100, mute and solo on), Master_Level and a Room set. Keep the under-1 MiB assertion and check the Project still validates. Record the edit in the notes.md table first.
+    - _Requirements: 9.3, 9.6_
+  - [x] 12.4 Record P103's generator coverage
+    - In `tests/app/P103-default-mix-equals-frozen.property.test.ts`, count across the main 100-run property how often the generator produces: synth parts, pad steps, Pad_Banks, guests (0, 1 and 2), each transition kind, and 2-section Songs. Use a counter like P109's, printed once, and assert a lower bound of at least 5 percent of runs for each feature after `fc.assert`. If a feature is under 5 percent, bias the generator (never weaken the property). Record the counts in notes.md.
+    - _Requirements: 6.10, 17.2_
+  - [x] 12.5 Run the checks and the desk scenario
+    - One at a time, in the foreground: `npm run typecheck`, `npm test`, `npm run build`, `npm run check:bundle`, `npm run check:licenses`, then `npx tsx scripts/check-desk-scenario.ts --out .kiro/specs/mixing-desk/checks/desk-scenario` with the screenshots at 360, 768 and 1280 wide. Record every result in the notes.md "Follow-ups" section.
+    - _Requirements: 14.1, 15.2, 17.12_
 ## Notes
 
 - Test sub-tasks are not marked optional here. The owner wants every test written and run, which overrides the usual `*` convention.
@@ -351,7 +367,12 @@ Eleven steps, in the owner's order. First freeze today's Bounce and Stem_Bounce 
     { "id": 63, "tasks": ["10.11"] },
     { "id": 64, "tasks": ["10.12"] },
     { "id": 65, "tasks": ["11.1"] },
-    { "id": 66, "tasks": ["11.2"] }
+    { "id": 66, "tasks": ["11.2"] },
+    { "id": 67, "tasks": ["12.1"] },
+    { "id": 68, "tasks": ["12.2"] },
+    { "id": 69, "tasks": ["12.3"] },
+    { "id": 70, "tasks": ["12.4"] },
+    { "id": 71, "tasks": ["12.5"] }
   ]
 }
 ```

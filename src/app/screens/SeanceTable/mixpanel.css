@@ -144,8 +144,25 @@
   transform: scaleY(var(--meter-level, 0));
 }
 
-.mx-meter-value {
+/* The caption and value are one readout; both lines are always there, so nothing shifts when the value changes. */
+.mx-meter-readout {
   grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mx-meter-caption {
+  min-height: var(--space-2);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--parchment-3);
+}
+
+.mx-meter-value {
   min-height: var(--space-3);
   font-family: var(--font-mono);
   font-weight: 500;
@@ -501,7 +518,7 @@
 .mx-desk > .mx-strips,
 .mx-desk > .mx-empty {
   flex: 1 1 256px;
-  min-height: var(--desk-strip-h);
+  min-height: calc(var(--desk-strip-h) + var(--space-2));
 }
 
 .mx-slot {

@@ -66,12 +66,14 @@ function reader(peaks: Array<number | "unavailable" | "throw"> | (() => number),
 
 function sink() {
   const calls: Array<{ db: number; over: boolean }> = [];
-  const state = { unavailable: 0 };
+  const state = { unavailable: 0, idle: 0 };
+  const order: string[] = [];
   const s: MeterSink = {
-    set: (db, over) => void calls.push({ db, over }),
+    set: (db, over) => void (calls.push({ db, over }), order.push("set")),
     unavailable: () => void state.unavailable++,
+    idle: () => void (state.idle++, order.push("idle")),
   };
-  return { s, calls, state };
+  return { s, calls, state, order };
 }
 
 describe("meterClock", () => {
@@ -320,5 +322,46 @@ describe("meterClock", () => {
     expect(seen.length).toBe(8);
     expect(first.length).toBe(2048);
     expect(seen.every((b) => b === first)).toBe(true);
+  });
+});
+
+describe("meterClock: idle() (task 12.1)", () => {
+  it("setRunning(false) and dispose call idle() once, after the silent set", () => {
+    const fc = frameClock();
+    const clock = createMeterClock(fc.deps);
+    const sk = sink();
+    clock.add("a", reader([0.5]).r, sk.s);
+    clock.setRunning(true, true, true);
+    fc.frame(0);
+    expect(sk.state.idle).toBe(0);
+    clock.setRunning(false, true, true);
+    expect(sk.state.idle).toBe(1);
+    expect(sk.order.slice(-2)).toEqual(["set", "idle"]);
+    clock.dispose();
+    expect(sk.state.idle).toBe(2);
+  });
+
+  it("a silent frame while playing and clear() are not idle", () => {
+    const fc = frameClock();
+    const clock = createMeterClock(fc.deps);
+    const sk = sink();
+    clock.add("a", reader([0]).r, sk.s);
+    clock.setRunning(true, true, true);
+    fc.frame(0);
+    expect(lastOf(sk.calls).db).toBe(Number.NEGATIVE_INFINITY);
+    clock.clear("a");
+    expect(sk.state.idle).toBe(0);
+  });
+
+  it("a sink that failed gets no idle()", () => {
+    const fc = frameClock();
+    const clock = createMeterClock(fc.deps);
+    const sk = sink();
+    clock.add("a", { read: () => "unavailable" }, sk.s);
+    clock.setRunning(true, true, true);
+    fc.frame(0);
+    clock.setRunning(false, true, true);
+    expect(sk.state.unavailable).toBe(1);
+    expect(sk.state.idle).toBe(0);
   });
 });

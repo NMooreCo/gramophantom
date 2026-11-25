@@ -91,8 +91,8 @@ const fxArb: fc.Arbitrary<Fx> = fc.integer({ min: 1, max: 2 }).chain((n) =>
     scenes: fc.array(sceneSpec, { minLength: n, maxLength: n }),
     song: fc.integer({ min: 1, max: 4 }).chain((k) => fc.array(sectionSpec(n), { minLength: k > 3 ? 2 : 1, maxLength: k > 3 ? 2 : 1 })),
     kinds: fc.subarray(["voice", "band"] as const, { minLength: 0 }).map((k) => [...k]),
-    bank: fc.constantFrom(false, false, true),
-    guests: fc.constantFrom<0 | 1 | 2>(0, 0, 0, 1, 2),
+    bank: fc.constantFrom(false, true, true),
+    guests: fc.constantFrom<0 | 1 | 2>(0, 0, 1, 2),
     failSecondGuest: fc.boolean(),
   }),
 );
@@ -375,15 +375,34 @@ describe("P103: the Default_Mix equals the Frozen_Reference byte for byte", () =
   it(
     "writes the frozen bytes with desk absent, with DEFAULT_MIX, and with a Mix neutral for the sounding strips",
     async () => {
+      // Generator coverage: each run is compared (there is no fc.pre) and counts once per feature, from data the render uses.
+      const counts = { runs: 0, synth: 0, padSteps: 0, bank: 0, guests0: 0, guests1: 0, guests2: 0, riser: 0, drop: 0, tapeStop: 0, twoSections: 0 };
       await fc.assert(
         fc.asyncProperty(fxArb, noiseArb, async (fx, noise) => {
           const frozen = await run(FROZEN, fx, ABSENT);
           for (const variant of [ABSENT, DEFAULT_DESK, neutralVariant(noise)]) {
             expectSame(variant.label, { fx, noise: variant.label === "desk with a neutral Mix" ? noise : undefined }, frozen, await run(REAL, fx, variant));
           }
+          // Guests and Pad steps reach the render only through a Pad_Bank (buildScene, baseInput).
+          const borrowed = fx.bank ? fx.guests : 0;
+          const overrides = songOf(fx).map((s) => s.overrides?.transition);
+          counts.runs += 1;
+          if (fx.scenes.some((s) => s.part)) counts.synth += 1;
+          if (fx.bank && fx.scenes.some((s) => s.padSteps.length > 0)) counts.padSteps += 1;
+          if (fx.bank) counts.bank += 1;
+          if (borrowed === 0) counts.guests0 += 1;
+          if (borrowed === 1) counts.guests1 += 1;
+          if (borrowed === 2) counts.guests2 += 1;
+          if (overrides.includes("riser")) counts.riser += 1;
+          if (overrides.includes("drop")) counts.drop += 1;
+          if (overrides.includes("tape-stop")) counts.tapeStop += 1;
+          if (fx.song.length === 2) counts.twoSections += 1;
         }),
         run100,
       );
+      process.stderr.write("P103 coverage " + JSON.stringify(counts) + "\n");
+      const floor = Math.ceil(0.05 * counts.runs);
+      for (const [name, n] of Object.entries(counts)) if (name !== "runs") expect(n, `P103 coverage: ${name}`).toBeGreaterThanOrEqual(floor);
     },
     TEST_TIMEOUT,
   );

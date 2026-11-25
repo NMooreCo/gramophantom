@@ -1304,6 +1304,73 @@
         "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
         "timestamp": 1795645774825
       }
+    ],
+    "12.1 Make the meter readout read as a peak": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646035550
+      },
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646325456
+      }
+    ],
+    "12.2 Measure the strip height and set `--desk-strip-h`": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646325867
+      },
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646507589
+      }
+    ],
+    "12.3 Give \"the largest valid Project\" a maximal Mix": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646508393
+      },
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646731403
+      }
+    ],
+    "12.4 Record P103's generator coverage": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646731943
+      },
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646926457
+      }
+    ],
+    "12.5 Run the checks and the desk scenario": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795646926837
+      },
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795647339454
+      }
+    ],
+    "12. Follow-ups after review (commit a27b4e0)": [
+      {
+        "executionId": "1b226d44-497b-422c-b1b1-009dc676d241",
+        "chatSessionId": "sess_cda23912-b1ac-4323-9219-fb3a53226479",
+        "timestamp": 1795647339516
+      }
     ]
   }
 }

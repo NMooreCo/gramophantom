@@ -20,6 +20,11 @@ export interface MeterReader {
 export interface MeterSink {
   set(db: number, over: boolean): void;
   unavailable(): void;
+  /**
+   * The meter has stopped (stopped, hidden, cleared by dispose): there is no reading. Different from `set(-Infinity, ...)`,
+   * which is a real silent frame while playing. Optional so a sink that only draws frames still works.
+   */
+  idle?(): void;
 }
 
 export interface MeterClock {
@@ -72,6 +77,12 @@ export function createMeterClock(deps: MeterClockDeps): MeterClock {
     entry.state = METER_CLEAR;
     if (entry.failed) return; // keeps showing "Meter unavailable"
     safely(() => entry.sink.set(METER_CLEAR.db, METER_CLEAR.over));
+  }
+
+  function idle(entry: Entry): void {
+    silence(entry);
+    if (entry.failed) return;
+    safely(() => entry.sink.idle?.());
   }
 
   function fail(entry: Entry): void {
@@ -146,7 +157,7 @@ export function createMeterClock(deps: MeterClockDeps): MeterClock {
         return;
       }
       cancelPending();
-      for (const entry of entries.values()) silence(entry);
+      for (const entry of entries.values()) idle(entry);
     },
 
     dispose() {
@@ -155,7 +166,7 @@ export function createMeterClock(deps: MeterClockDeps): MeterClock {
       running = false;
       cancelPending();
       for (const entry of entries.values()) {
-        silence(entry);
+        idle(entry);
         retire(entry);
       }
       entries.clear();

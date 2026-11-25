@@ -1,10 +1,10 @@
 {
   "origin": "http://localhost:5173",
   "record": "columbia-14093-d-down-home-blues",
-  "at": "2026-11-25T22:26:41.036Z",
+  "at": "2026-11-25T22:54:26.686Z",
   "summary": {
-    "total": 45,
-    "passed": 42,
+    "total": 51,
+    "passed": 48,
     "failed": 0,
     "notRun": 3
   },
@@ -14,7 +14,7 @@
       "delivered": true,
       "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav",
       "bytes": 10752454,
-      "sha256": "25d6c3a3b66d5e6fdd2e0b2f7b403b2001a3b5335b94030638118369156b341d",
+      "sha256": "e0317084e2417c6c069fea624fc9c749dff746febbba7f05cbd776bc14d78cfb",
       "wav": {
         "channels": 1,
         "sampleRate": 48000,
@@ -31,7 +31,7 @@
       "delivered": true,
       "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav",
       "bytes": 10752454,
-      "sha256": "58c63b8f89ea99bc8668981ed15c6a712868c18298484705eeeda39c989318c3",
+      "sha256": "d7c1644d5c9287f05bb9426181f5f627b9a18fcc352b0e2c7f73ec2b962cedb5",
       "wav": {
         "channels": 1,
         "sampleRate": 48000,
@@ -43,7 +43,7 @@
       "delivered": true,
       "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav",
       "bytes": 10752454,
-      "sha256": "99dff32c4e1790de1e6fb91034db73b121034d3a0e42fd580a52afb1b24eb2ac",
+      "sha256": "50acedda3210041b41d5a88158f438b2a0757f90f0caa0f66478046bbb235b97",
       "wav": {
         "channels": 1,
         "sampleRate": 48000,
@@ -55,7 +55,7 @@
       "delivered": true,
       "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav",
       "bytes": 21504454,
-      "sha256": "4eaea165d350ded2a10266043b15ced1e78c5faf321f147cf41287f68f7417c4",
+      "sha256": "f03ad478f3774a0ad34ed4253f88e87e42f594ca68d89806dd7389c30d53f7b7",
       "wav": {
         "channels": 2,
         "sampleRate": 48000,
@@ -72,7 +72,7 @@
       "delivered": true,
       "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav",
       "bytes": 10752454,
-      "sha256": "ddcc9ed15a60b447fbf9415e9ab4eaad9db8553a7f2a0defaa00ce03d15f2d98",
+      "sha256": "6d62e87c7679f161013256cafd9bf86c6960992028f0a6a34e62e792d67e36ea",
       "wav": {
         "channels": 1,
         "sampleRate": 48000,
@@ -86,11 +86,11 @@
       ]
     },
     "repeatability": {
-      "sameSession": "header equal, 935109 of 3584136 samples differ, largest step 15 of 8388608 (-115.0 dBFS), rms 0.5",
-      "afterReload": "header equal, 209902 of 3584136 samples differ, largest step 14 of 8388608 (-115.6 dBFS), rms 0.3",
+      "sameSession": "header equal, 941732 of 3584136 samples differ, largest step 22 of 8388608 (-111.6 dBFS), rms 0.6",
+      "afterReload": "header equal, 943014 of 3584136 samples differ, largest step 15 of 8388608 (-115.0 dBFS), rms 0.6",
       "byteReproducible": false
     },
-    "firstDefaultVsAfterReset": "first differing byte 97091, 207447 of 10752454 bytes differ"
+    "firstDefaultVsAfterReset": "first differing byte 96944, 235457 of 10752454 bytes differ"
   },
   "comparisons": {
     "possible": [
@@ -129,10 +129,22 @@
       "detail": "138 controls measured with getBoundingClientRect (sliders, radios, buttons, number fields, \"Clear over\"), 0 under 44 x 44. Smallest vertical cap 48 x 48 (14); smallest horizontal cap 24 x 32 (26), a drawn knob inside a slider whose own box, the pointer target, is measured above"
     },
     {
+      "name": "strip-no-clip",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "14 strips and the Master measured with the token 872 px: 0 with scrollHeight over clientHeight + 1; client heights [870,645]"
+    },
+    {
+      "name": "strip-no-extra-blank",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "tallest strip's natural height (border box, what min-height sets) 867.8 px (strips with min-height 0, worst-case notes shown), --desk-strip-h 872 px, difference 4.2 px (must be within 8); Master natural 647.4 px"
+    },
+    {
       "name": "no-layout-shift-drag-meter-solo",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-126.6 dB\",\"-inf\",\"-17.2 dB\",\"0.9 dB\",\"-108.9 dB\",\"-7.9 dB\"]"
+      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-124.3 dB\",\"-inf\",\"-10.9 dB\",\"0.7 dB\",\"-104.9 dB\",\"-7.5 dB\"]"
     },
     {
       "name": "plate-and-mini-player-do-not-cover-controls",
@@ -174,7 +186,7 @@
       "name": "mini-player-does-not-cover-master-or-strips",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 299.6 px above the bar (screen padding-bottom 80px)"
+      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 299.9 px above the bar (screen padding-bottom 80px)"
     },
     {
       "name": "no-horizontal-page-scroll-at-end",
@@ -207,10 +219,22 @@
       "detail": "138 controls measured with getBoundingClientRect (sliders, radios, buttons, number fields, \"Clear over\"), 0 under 44 x 44. Smallest vertical cap 48 x 48 (14); smallest horizontal cap 24 x 32 (26), a drawn knob inside a slider whose own box, the pointer target, is measured above"
     },
     {
+      "name": "strip-no-clip",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "14 strips and the Master measured with the token 872 px: 0 with scrollHeight over clientHeight + 1; client heights [870,886]"
+    },
+    {
+      "name": "strip-no-extra-blank",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "tallest strip's natural height (border box, what min-height sets) 867.8 px (strips with min-height 0, worst-case notes shown), --desk-strip-h 872 px, difference 4.2 px (must be within 8); Master natural 647.4 px"
+    },
+    {
       "name": "no-layout-shift-drag-meter-solo",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-126.6 dB\",\"-inf\",\"-21.4 dB\",\"0.9 dB\",\"-108.9 dB\",\"-7.9 dB\"]"
+      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-126.6 dB\",\"-inf\",\"-15.6 dB\",\"0.9 dB\",\"-108.9 dB\",\"-7.9 dB\"]"
     },
     {
       "name": "plate-and-mini-player-do-not-cover-controls",
@@ -252,7 +276,7 @@
       "name": "mini-player-does-not-cover-master-or-strips",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 380.0 px above the bar (screen padding-bottom 80px)"
+      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 380.3 px above the bar (screen padding-bottom 80px)"
     },
     {
       "name": "no-horizontal-page-scroll-at-end",
@@ -285,10 +309,22 @@
       "detail": "138 controls measured with getBoundingClientRect (sliders, radios, buttons, number fields, \"Clear over\"), 0 under 44 x 44. Smallest vertical cap 48 x 48 (14); smallest horizontal cap 24 x 32 (26), a drawn knob inside a slider whose own box, the pointer target, is measured above"
     },
     {
+      "name": "strip-no-clip",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "14 strips and the Master measured with the token 872 px: 0 with scrollHeight over clientHeight + 1; client heights [870,886]"
+    },
+    {
+      "name": "strip-no-extra-blank",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "tallest strip's natural height (border box, what min-height sets) 867.8 px (strips with min-height 0, worst-case notes shown), --desk-strip-h 872 px, difference 4.2 px (must be within 8); Master natural 647.4 px"
+    },
+    {
       "name": "no-layout-shift-drag-meter-solo",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-126.6 dB\",\"-inf\",\"-17.2 dB\",\"0.9 dB\",\"-108.9 dB\",\"-7.9 dB\"]"
+      "detail": "desk layout shift 0 (whole page 0, 0 entries), \"silenced by solo\" shown on 12 strip(s), meter values seen [\"-126.6 dB\",\"-inf\",\"-21.4 dB\",\"0.9 dB\",\"-108.9 dB\",\"-7.9 dB\"]"
     },
     {
       "name": "plate-and-mini-player-do-not-cover-controls",
@@ -336,19 +372,19 @@
       "name": "default-mix-bounce-is-byte-reproducible-in-the-browser",
       "viewport": "1280x800",
       "status": "not-run",
-      "detail": "NOT reproducible, with the desk untouched: same session header equal, 935109 of 3584136 samples differ, largest step 15 of 8388608 (-115.0 dBFS), rms 0.5; after reload header equal, 209902 of 3584136 samples differ, largest step 14 of 8388608 (-115.6 dBFS), rms 0.3. So byte equality between two browser Bounces cannot be tested; the reset comparison below uses this as its noise floor"
+      "detail": "NOT reproducible, with the desk untouched: same session header equal, 941732 of 3584136 samples differ, largest step 22 of 8388608 (-111.6 dBFS), rms 0.6; after reload header equal, 943014 of 3584136 samples differ, largest step 15 of 8388608 (-115.0 dBFS), rms 0.6. So byte equality between two browser Bounces cannot be tested; the reset comparison below uses this as its noise floor"
     },
     {
       "name": "default-mix-bounce-after-reset-matches-untouched-desk-bounce",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "NOT byte-identical (first differing byte 1736, 227999 of 10752454 bytes differ); against the noise floor of two untouched Bounces (largest step 15): header equal, 226951 of 3584136 samples differ, largest step 13 of 8388608 (-116.2 dBFS), rms 0.3. A pass here means within that floor, not equal bytes"
+      "detail": "NOT byte-identical (first differing byte 980, 938175 of 10752454 bytes differ); against the noise floor of two untouched Bounces (largest step 22): header equal, 934276 of 3584136 samples differ, largest step 15 of 8388608 (-115.0 dBFS), rms 0.6. A pass here means within that floor, not equal bytes"
     },
     {
       "name": "changed-desk-bounce-differs-from-default-mix-bounce",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "changed 4eaea165d350ded2 (21504454 bytes), default after reset ddcc9ed15a60b447 (10752454 bytes)"
+      "detail": "changed f03ad478f3774a0a (21504454 bytes), default after reset 6d62e87c7679f161 (10752454 bytes)"
     },
     {
       "name": "default-mix-bounce-is-mono",
@@ -360,7 +396,7 @@
       "name": "mini-player-does-not-cover-master-or-strips",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 295.9 px above the bar (screen padding-bottom 80px)"
+      "detail": "Mini_Player showing, 124 desk controls focused, 0 covered; the last Master control, focused, is 296.2 px above the bar (screen padding-bottom 80px)"
     },
     {
       "name": "no-horizontal-page-scroll-at-end",
