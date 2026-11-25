@@ -169,6 +169,10 @@
   --knob-pointer: var(--amber);
   --card-min-w: 240px;
 
+  /* song-shelf: one row of the Song_Shelf list, and the list's own scroll height (six rows). */
+  --shelf-row-h: 64px;
+  --shelf-list-h: 384px;
+
   /* Type: display serif, label caps, plain sans, mono numbers. Each stack ends in a generic family. */
   --font-display: "Bodoni Moda Variable", Didot, "Bodoni 72", Georgia, serif;
   --font-label: "Big Shoulders Display", "Big Shoulders Fallback", "Arial Narrow", Impact, sans-serif;

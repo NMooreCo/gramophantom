@@ -1,0 +1,670 @@
+{
+  "pbtResults": {
+    "2.2 Write property test for shelf operations": {
+      "status": "passed",
+      "lastRunTimestamp": 1795619605729
+    },
+    "2.3 Write property test for the Shelf_Index round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795619728510
+    },
+    "2.4 Write property test for the \"Hear it built\" decision": {
+      "status": "passed",
+      "lastRunTimestamp": 1795619726617
+    },
+    "4.3 Write property test for Take 1": {
+      "status": "passed",
+      "lastRunTimestamp": 1795619957849
+    },
+    "4.4 Write property test for determinism": {
+      "status": "passed",
+      "lastRunTimestamp": 1795619989557
+    },
+    "4.5 Write property test for distinct takes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795620049427
+    },
+    "4.6 Write property test for take invariants": {
+      "status": "passed",
+      "lastRunTimestamp": 1795620130045
+    },
+    "6.2 Write property test for migration": {
+      "status": "passed",
+      "lastRunTimestamp": 1795620410999
+    },
+    "6.3 Write property test for failed writes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795620467327
+    },
+    "10.2 Write property test for the Song_Tag": {
+      "status": "passed",
+      "lastRunTimestamp": 1795621588047
+    }
+  },
+  "executionHistory": {
+    "1.1 Capture the Legacy_Starter and the golden fixture before any source edit": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619197681
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619205599
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619286886
+      }
+    ],
+    "1.2 Baseline and size measurement, and create `notes.md`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619197791
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619286933
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619458662
+      }
+    ],
+    "2.1 Implement `src/app/audio/shelf.ts`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619197881
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619461468
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619544958
+      }
+    ],
+    "2.2 Write property test for shelf operations": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619197951
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619545017
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619620267
+      }
+    ],
+    "2.3 Write property test for the Shelf_Index round-trip": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198026
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619620337
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619659090
+      }
+    ],
+    "2.4 Write property test for the \"Hear it built\" decision": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198143
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619659153
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619705746
+      }
+    ],
+    "3. Checkpoint - shelf model": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198220
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619706284
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619735857
+      }
+    ],
+    "4.1 Implement `src/app/audio/starterTake.ts`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198285
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619736534
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619832217
+      }
+    ],
+    "4.2 Wire takes into `buildStarter`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198344
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619832901
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619907743
+      }
+    ],
+    "4.3 Write property test for Take 1": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198392
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619907878
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619970871
+      }
+    ],
+    "4.4 Write property test for determinism": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198451
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619970938
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620004570
+      }
+    ],
+    "4.5 Write property test for distinct takes": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198500
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620004533
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620059149
+      }
+    ],
+    "4.6 Write property test for take invariants": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198553
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620059812
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620140558
+      }
+    ],
+    "4.7 Update the measurement in `notes.md`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198602
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620141262
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620214365
+      }
+    ],
+    "5. Checkpoint - takes": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198650
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620214959
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620239666
+      }
+    ],
+    "6.1 Implement `src/app/lib/shelfStore.ts` and extend `store.ts`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198697
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620240377
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620321867
+      }
+    ],
+    "6.2 Write property test for migration": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198746
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620321908
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620419392
+      }
+    ],
+    "6.3 Write property test for failed writes": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198812
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620420045
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620478738
+      }
+    ],
+    "7. Checkpoint - storage": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198904
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620478792
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620520883
+      }
+    ],
+    "8.1 Add `useShelf.ts` and change `useProject.ts`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619198987
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620521513
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620668770
+      }
+    ],
+    "8.2 Write the `SongShelf.tsx` panel and `songshelf.css`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199045
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620669048
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620828946
+      }
+    ],
+    "8.3 Wire `SeanceTable.tsx`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199109
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620829567
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620991456
+      }
+    ],
+    "8.4 Write component tests for the shelf": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199164
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620991994
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621232065
+      }
+    ],
+    "8.5 Update existing tests whose subject changed": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199219
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621232614
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621361846
+      }
+    ],
+    "9. Checkpoint - shelf in the app": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199285
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621361934
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621408173
+      }
+    ],
+    "10.1 Implement `src/app/audio/songTag.ts` and use it in the bounce paths": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199342
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621408214
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621526965
+      }
+    ],
+    "10.2 Write property test for the Song_Tag": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199397
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621527093
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621604787
+      }
+    ],
+    "10.3 Update bounce tests whose file names changed": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199459
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621605381
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621651650
+      }
+    ],
+    "11.1 Write `scripts/song-shelf-checks.ts`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199518
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621651685
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621720001
+      }
+    ],
+    "11.2 Let the guest-scenario script honour `GRAMOPHANTOM_CHECKS_DIR`": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199567
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621720051
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621761679
+      }
+    ],
+    "12.1 Static and build checks": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199624
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621762090
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621900700
+      }
+    ],
+    "12.2 Browser checks": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199677
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621900745
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795624393436
+      }
+    ],
+    "13.1 Write `notes.md`, tick the tasks, report and stop": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619199730
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795624393494
+      },
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795624425610
+      }
+    ],
+    "1. Freeze today's behaviour and measure": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619458742
+      }
+    ],
+    "2. The shelf model (pure)": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795619705795
+      }
+    ],
+    "4. Takes": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620214430
+      }
+    ],
+    "6. Storage and migration": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795620478875
+      }
+    ],
+    "8. Hooks, panel and wiring": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621361984
+      }
+    ],
+    "10. Bounce names": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621651734
+      }
+    ],
+    "11. Browser scenario and script changes": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795621761727
+      }
+    ],
+    "12. Final checks, one at a time, in this order": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795624393562
+      }
+    ],
+    "13. Notes, tick and stop": [
+      {
+        "executionId": "cacf8bcf-8836-40d6-9f71-83a4f9298754",
+        "chatSessionId": "sess_cc84c02d-082b-4d24-9323-9cba867f8954",
+        "timestamp": 1795624425678
+      }
+    ]
+  }
+}

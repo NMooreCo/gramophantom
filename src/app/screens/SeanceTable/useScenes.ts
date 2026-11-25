@@ -79,6 +79,11 @@ export interface UseScenesInput {
    * and answers true; otherwise it answers false and the normal apply runs.
    */
   songOverride?: (index: number) => boolean;
+  /**
+   * song-shelf: true until the user first acts after a load or a song switch. The table's own snapshot of
+   * the selected Scene in that time is set quietly, so it is not saved as a change.
+   */
+  settling?: () => boolean;
 }
 
 export interface UseScenes {
@@ -117,6 +122,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
   const { table, phrase, project, laneKinds, withheldKinds } = input;
   const songOverrideRef = useRef(input.songOverride);
   songOverrideRef.current = input.songOverride;
+  const settlingRef = useRef(input.settling);
+  settlingRef.current = input.settling;
   const { scenes, setScenes, selectedScene, setSelectedScene, resolvePatch, song, setSong } = project;
   const songRef = useRef(song);
   songRef.current = song;
@@ -224,7 +231,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
     if (key === lastKey.current) return;
     lastKey.current = key;
     const index = selectedRef.current;
-    setScenes((prev) => {
+    const quiet = settlingRef.current?.() === true && project.setScenesQuietly !== undefined;
+    (quiet ? (project.setScenesQuietly as typeof setScenes) : setScenes)((prev) => {
       const cur = prev[index] ?? null;
       const next = [...prev];
       while (next.length < SCENE_SLOTS) next.push(null);

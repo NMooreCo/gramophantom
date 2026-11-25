@@ -1,0 +1,145 @@
+{
+  "record": "columbia-14093-d-down-home-blues",
+  "origin": "http://localhost:5173",
+  "blockedRequests": 0,
+  "checks": [
+    {
+      "name": "write-three-takes",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "3 rows: Take 1 | Take 2 | Take 3; \"3 of 12 songs\""
+    },
+    {
+      "name": "rename-one",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "delete-and-undo",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "3 > 2 > 3"
+    },
+    {
+      "name": "keyboard-switching",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "1 tab stop; active Checked take > Take 2 > Take 1"
+    },
+    {
+      "name": "reload-keeps-all-three",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "3 rows after reload: Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "scrollWidth 1280, clientWidth 1280"
+    },
+    {
+      "name": "bounce-one-with-song-tag",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "song \"Take 1\" (row 1), tag \"take-1-take-1\", files [\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-take-1-take-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance-take-1-take-1.txt\"]; Saved the bounce and its provenance file."
+    },
+    {
+      "name": "no-layout-shift-in-shelf",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "0 shifts in the shelf (sum 0.0000); 4 on the page"
+    },
+    {
+      "name": "write-three-takes",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "3 rows: Take 1 | Take 2 | Take 3; \"3 of 12 songs\""
+    },
+    {
+      "name": "rename-one",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "delete-and-undo",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "3 > 2 > 3"
+    },
+    {
+      "name": "keyboard-switching",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "1 tab stop; active Checked take > Take 2 > Take 1"
+    },
+    {
+      "name": "reload-keeps-all-three",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "3 rows after reload: Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "scrollWidth 768, clientWidth 768"
+    },
+    {
+      "name": "no-layout-shift-in-shelf",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "0 shifts in the shelf (sum 0.0000); 2 on the page"
+    },
+    {
+      "name": "write-three-takes",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "3 rows: Take 1 | Take 2 | Take 3; \"3 of 12 songs\""
+    },
+    {
+      "name": "rename-one",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "delete-and-undo",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "3 > 2 > 3"
+    },
+    {
+      "name": "keyboard-switching",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "1 tab stop; active Checked take > Take 2 > Take 1"
+    },
+    {
+      "name": "reload-keeps-all-three",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "3 rows after reload: Take 1 | Take 2 | Checked take"
+    },
+    {
+      "name": "no-sideways-scroll",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "scrollWidth 360, clientWidth 360"
+    },
+    {
+      "name": "controls-44-by-44",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "every shelf control is at least 44 x 44 px"
+    },
+    {
+      "name": "no-layout-shift-in-shelf",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "0 shifts in the shelf (sum 0.0000); 1 on the page"
+    }
+  ]
+}

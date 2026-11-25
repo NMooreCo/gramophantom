@@ -15,6 +15,15 @@ import { parseRecordKey } from "../../audio/recordKey.js";
 import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
 import { buildStarter } from "../../audio/starter.js";
+import type { Starter, StarterInput } from "../../audio/starter.js";
+import { takePlan } from "../../audio/starterTake.js";
+import { starterFormOf } from "../../audio/starterChords.js";
+import type { ProjectFile } from "../../audio/projectSchema.js";
+import type { ShelfForm } from "../../audio/shelf.js";
+import { songTag } from "../../audio/songTag.js";
+import { useShelf } from "./useShelf.js";
+import type { ShelfOutcome } from "./useShelf.js";
+import { ActiveSongName, SongShelf } from "./SongShelf.js";
 import { takeHearIntent } from "../../lib/hearIntent.js";
 import { guideFlagSet, setGuideFlag } from "../../lib/guideFlag.js";
 import { SeanceGuide, GUIDE_STEP_LABELS, GUIDE_STEP_NOTES } from "./SeanceGuide.js";
@@ -32,7 +41,7 @@ import { MidiConnect } from "./MidiConnect.js";
 import { ProjectFileBar } from "./ProjectFileBar.js";
 import type { AcceptedImport } from "./ProjectFileBar.js";
 import { emptyScene, isEmptyScene } from "../../audio/sceneModel.js";
-import { clampTempo } from "../../lib/projectState.js";
+import { clampTempo, embedUsed, initialProject, restore } from "../../lib/projectState.js";
 import { SynthPanel } from "./SynthPanel.js";
 
 const BOUNCE_HINT_ID = "st-bounce-song-hint";
@@ -222,7 +231,23 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
 
   // Scenes and the saved Project. A record with no id is never saved.
   const projectStore = useMemo(() => store ?? createLocalStore(recordId === undefined ? null : undefined), [store, recordId]);
-  const project = useProject({ recordId: recordId ?? "", store: projectStore });
+  // song-shelf: the record's songs. The Active_Song drives the Project; no stored song is a Draft (songId null).
+  const shelf = useShelf({ recordId: recordId ?? "", store: projectStore });
+  // The form of a "Summon a starter" made on a Draft, noted on the song its first change creates.
+  const draftForm = useRef<ShelfForm | undefined>(undefined);
+  const project = useProject({
+    recordId: recordId ?? "",
+    store: projectStore,
+    songId: shelf.activeId,
+    shelf: {
+      onSaved: (bars, at) => shelf.noteEdited(bars, at),
+      onDraftChange: (file) => {
+        const out = shelf.createFromDraft(file);
+        if (out.ok && draftForm.current !== undefined) shelf.noteTake(draftForm.current);
+        draftForm.current = undefined;
+      },
+    },
+  });
   const banksUi = useBanks({
     banks: project.banks,
     setBanks: project.setBanks,
@@ -253,12 +278,27 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const laneKinds = useMemo(() => lanes.map((l) => l.kind), [lanes]);
   const withheldKinds = useMemo(() => lanes.filter((l) => l.type === "withheld").map((l) => l.kind), [lanes]);
   const songPlayerRef = useRef<SongPlayer | null>(null);
+  // song-shelf R1.7: until the user first presses a key or a pointer after a load or a song switch, the table's
+  // own Scene snapshot is not a change, so a Draft stays unsaved and a song's edited time stays.
+  const userActed = useRef(false);
+  useEffect(() => {
+    const acted = (): void => {
+      userActed.current = true;
+    };
+    window.addEventListener("pointerdown", acted, true);
+    window.addEventListener("keydown", acted, true);
+    return () => {
+      window.removeEventListener("pointerdown", acted, true);
+      window.removeEventListener("keydown", acted, true);
+    };
+  }, []);
   const scenes = useScenes({
     table,
     phrase,
     project,
     laneKinds,
     withheldKinds,
+    settling: () => !userActed.current,
     // While a Song plays, a tab is a live override until the next Section boundary.
     songOverride: (index) => {
       const player = songPlayerRef.current;
@@ -378,18 +418,95 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   // "Summon a starter": build from the live table, apply, then move focus to "Play song" once it is enabled.
   const playSongRef = useRef<HTMLButtonElement | null>(null);
   const [starterTick, setStarterTick] = useState(0);
+  const starterInputFor = (take: number): StarterInput => ({
+    recordKey,
+    tempo: clampTempo(state.tempo),
+    phrase: phrase.model.selection,
+    stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
+    lanes: starterLanes(),
+    ...(record.sleeve?.crate !== undefined && record.sleeve.crate !== "" ? { recordStyle: record.sleeve.crate } : {}),
+    take,
+  });
+  const formOfTake = (input: StarterInput, take: number): ShelfForm => takePlan(input, take)?.form ?? starterFormOf(input.recordStyle);
+  // "Summon a starter" builds the next Take into the Active_Song (confirm and Undo are the caller's and useScenes').
   const onSummonStarter = (): void => {
     songPlayer.stopSong();
-    const starter = buildStarter({
-      recordKey,
-      tempo: clampTempo(state.tempo),
-      phrase: phrase.model.selection,
-      stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
-      lanes: starterLanes(),
-      ...(record.sleeve?.crate !== undefined && record.sleeve.crate !== "" ? { recordStyle: record.sleeve.crate } : {}),
-    });
+    const take = shelf.shelf.nextTake;
+    const input = starterInputFor(take);
+    const starter = buildStarter(input);
     scenes.applyStarter(starter);
+    const form = formOfTake(input, take);
+    if (shelf.activeId === null) draftForm.current = form;
+    else shelf.noteTake(form);
     setStarterTick((n) => n + 1);
+  };
+  // song-shelf R2.6: put a stored song on the table the way an import does. `file` is given for a song just made.
+  const adoptSong = (id: string | null, file?: ProjectFile): void => {
+    songPlayer.stopSong();
+    const stored = file ?? (id === null || recordId === undefined ? null : projectStore.loadSong(recordId, id).project);
+    const next = stored ?? initialProject(recordId ?? "", state.tempo);
+    const restored = restore(next, projectStore.loadPatchLibrary());
+    importedTempo.current = clampTempo(restored.project.tempo);
+    project.replaceProject(restored, { save: false });
+    userActed.current = false;
+    setImportTick((n) => n + 1);
+  };
+  const starterFile = (starter: Starter): ProjectFile => {
+    const base = initialProject(recordId ?? "", state.tempo);
+    const slots = [...base.scenes];
+    starter.scenes.forEach((scene, i) => {
+      slots[i] = scene;
+    });
+    return embedUsed({ ...base, scenes: slots, song: [...starter.song], banks: [...starter.banks] }, project.library);
+  };
+  // A new Take as a new song; never replaces one (R9.2). Used by "Write another take" and "Hear it built".
+  const writeTakeNow = (): ShelfOutcome => {
+    songPlayer.stopSong();
+    const built: { file: ProjectFile | null } = { file: null };
+    const out = shelf.writeTake((take) => {
+      const input = starterInputFor(take);
+      const file = starterFile(buildStarter(input));
+      built.file = file;
+      return { file, form: formOfTake(input, take) };
+    });
+    if (out.ok && built.file !== null) adoptSong(out.id, built.file);
+    return out;
+  };
+  // Every shelf action saves a pending change first, then puts the song it lands on on the table.
+  const landOn = (out: ShelfOutcome): ShelfOutcome => {
+    if (out.ok) adoptSong(out.id);
+    return out;
+  };
+  const shelfHandlers = {
+    onNew: (): ShelfOutcome => {
+      project.flush();
+      const file = initialProject(recordId ?? "", state.tempo);
+      const out = shelf.newSong(file);
+      if (out.ok) adoptSong(out.id, file);
+      return out;
+    },
+    onTake: (): ShelfOutcome => {
+      project.flush();
+      return writeTakeNow();
+    },
+    onDuplicate: (): ShelfOutcome => {
+      project.flush();
+      return landOn(shelf.duplicate());
+    },
+    onRename: (raw: string): ShelfOutcome => shelf.rename(raw),
+    onDelete: (): ShelfOutcome => {
+      project.flush();
+      return landOn(shelf.remove());
+    },
+    onUndo: (): ShelfOutcome => {
+      project.flush();
+      return landOn(shelf.undo());
+    },
+    onSwitch: (id: string): ShelfOutcome => {
+      songPlayer.stopSong();
+      project.flush();
+      return landOn(shelf.switchTo(id));
+    },
   };
   useEffect(() => {
     if (starterTick > 0) playSongRef.current?.focus();
@@ -462,6 +579,14 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   useEffect(() => {
     if (status === "ready") setEngineBanks(project.banks);
   }, [status, project.banks, setEngineBanks]);
+  // song-shelf R10: the Active_Song's Song_Tag goes into every bounced file name (a Draft reads as "Song 1").
+  const shelfLive = useRef(shelf);
+  shelfLive.current = shelf;
+  const activeSongTag = (): string => {
+    const s = shelfLive.current;
+    const row = s.rows.find((r) => r.id === s.activeId);
+    return songTag(row?.name ?? "Song 1", row?.take ?? null, 40);
+  };
   const bounceRun = useMemo(
     () =>
       bouncing === null
@@ -485,6 +610,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               };
             },
             realBounceRunDeps(),
+            activeSongTag(),
           ),
     // The record's fields are stable for this table; a new target makes a new run.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -506,6 +632,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks, guests: l.project.guests };
             },
             realStemBounceRunDeps(),
+            activeSongTag(),
           ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bouncingStems],
@@ -559,8 +686,18 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   useEffect(() => {
     if (hear.current !== "waiting" || !decoded) return;
     hear.current = "started";
-    if (hasContent) say("Playing your song");
-    else onSummonStarter(); // no confirmation: the Project is empty, and Undo keeps what was there
+    // song-shelf R9: Take 1 into an empty shelf, else the next Take as a new song. A song is never replaced.
+    const plan = shelf.plan;
+    if (plan.kind === "write-take-1") {
+      onSummonStarter(); // no confirmation: nothing is stored, and Undo keeps what was there
+    } else if (plan.kind === "add-take") {
+      const out = writeTakeNow();
+      if (!out.ok) setHearMessage(out.reason);
+    } else {
+      const text = "The shelf is full, so your open song plays. Delete a song to hear a new take.";
+      setHearMessage(text);
+      say(text);
+    }
     setHearGo(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [decoded]);
@@ -977,6 +1114,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           </button>
         ) : null}
         {hasStems ? <ModeBar mode={mode} onMode={setMode} /> : null}
+        {hasStems && mode !== "arrange" ? <ActiveSongName name={shelf.rows.find((r) => r.id === shelf.activeId)?.name ?? "Song 1"} /> : null}
       </div>
       <TransportBar
         ready={ready}
@@ -1061,6 +1199,15 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
 
       {hasStems && mode === "arrange" ? (
         <div className="st-arrange">
+          <SongShelf
+            rows={shelf.rows}
+            activeId={shelf.activeId}
+            isFull={shelf.isFull}
+            status={shelf.status}
+            canUndo={shelf.canUndo}
+            undoName={shelf.undoName}
+            {...shelfHandlers}
+          />
           <FormBar
             song={project.song}
             scenes={project.scenes}

@@ -8,6 +8,7 @@ import type { RecordDetail, StemInfo } from "../../api/index.js";
 import { guestShortTitle } from "../../audio/guestEntry.js";
 import type { GuestEntry } from "../../audio/guestEntry.js";
 import { silentHitsText } from "../../audio/guestProvenance.js";
+import { bounceKind } from "../../audio/songTag.js";
 import { planBounce } from "../../engine/bounce.js";
 import { prepareGuests } from "./guestBounce.js";
 import type { GuestPrep } from "./guestBounce.js";
@@ -175,6 +176,7 @@ export function createBounceRun(
   what: BounceWhat,
   getProject: () => BounceProject,
   deps: BounceRunDeps,
+  songTag?: string,
 ): BounceRun {
   const choices = bounceChoices(record);
   let prep: GuestPrep | null = null;
@@ -224,6 +226,7 @@ export function createBounceRun(
         wav: new Blob([wav as Uint8Array<ArrayBuffer>], { type: "audio/wav" }),
         fetchProvenance: prep === null ? deps.fetchProvenance : (async () => (prep as GuestPrep).text),
         save: deps.save,
+        songTag,
       });
     },
     report: () => silentLines(prep, getProject().guests ?? []),
@@ -272,7 +275,12 @@ export interface StemBounceRun extends BounceRun {
   report: () => readonly string[];
 }
 
-export function createStemBounceRun(record: BounceRecord, getProject: () => BounceProject, deps: StemBounceRunDeps): StemBounceRun {
+export function createStemBounceRun(
+  record: BounceRecord,
+  getProject: () => BounceProject,
+  deps: StemBounceRunDeps,
+  songTag?: string,
+): StemBounceRun {
   const choices = bounceChoices(record);
   let provenance: string | null = null;
   let prep: GuestPrep | null = null;
@@ -280,7 +288,8 @@ export function createStemBounceRun(record: BounceRecord, getProject: () => Boun
   const parts = { artist: record.artist, title: record.title, year: String(record.year) };
   const nameOf = (kind: string, ext: ".wav" | ".txt", guest?: string): string => {
     const g = guest === undefined ? undefined : prep?.names.get(guest);
-    return exportFileName({ ...(g === undefined ? parts : { artist: g.artist, title: g.title, year: g.year }), kind }, ext);
+    const tagged = songTag === undefined ? kind : bounceKind(kind, songTag);
+    return exportFileName({ ...(g === undefined ? parts : { artist: g.artist, title: g.title, year: g.year }), kind: tagged }, ext);
   };
   // exportFileName takes .wav or .txt only (fileName.ts is not changed): the zip keeps its cleaned name.
   const zipName = (): string => nameOf("song-stems", ".wav").replace(/\.wav$/, ".zip");

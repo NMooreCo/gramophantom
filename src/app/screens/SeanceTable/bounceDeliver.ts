@@ -2,6 +2,7 @@
 // Everything impure is injected. The 404 rule and the refusal text are the Export_Sheet's own.
 
 import { ApiError } from "../../api/client.js";
+import { bounceKind } from "../../audio/songTag.js";
 import { exportFileName } from "../../lib/fileName.js";
 import { NOT_ON_TABLE } from "../ExportSheet/runExport.js";
 import { bounceFileName } from "./bounceFileName.js";
@@ -20,6 +21,8 @@ export interface BounceDeliverDeps {
   wav: Blob;
   fetchProvenance: (id: string) => Promise<string>;
   save: (fileName: string, data: Blob) => void | Promise<void>;
+  /** The Active_Song's Song_Tag, put in the `kind` slot of every file name. Absent: names as before. */
+  songTag?: string | undefined;
 }
 
 export type BounceOutcome = { kind: "done" } | { kind: "refused"; message: string } | { kind: "failed" };
@@ -40,11 +43,16 @@ export async function bounceDeliver(deps: BounceDeliverDeps): Promise<BounceOutc
   }
   const provenance = new Blob([text], { type: "text/plain;charset=utf-8" });
   const provenanceName = exportFileName(
-    { artist: record.artist, title: record.title, year: String(record.year), kind: "provenance" },
+    {
+      artist: record.artist,
+      title: record.title,
+      year: String(record.year),
+      kind: deps.songTag === undefined ? "provenance" : bounceKind("provenance", deps.songTag),
+    },
     ".txt",
   );
   try {
-    await deps.save(bounceFileName(record, deps.target), deps.wav);
+    await deps.save(bounceFileName(record, deps.target, deps.songTag), deps.wav);
     await deps.save(provenanceName, provenance);
   } catch {
     return { kind: "failed" };

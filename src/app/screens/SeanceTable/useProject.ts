@@ -12,6 +12,7 @@ import type { ProjectFile } from "../../audio/projectSchema";
 import type { SceneSlot } from "../../audio/sceneModel";
 import type { Song } from "../../audio/songTimeline";
 import type { PadBank } from "../../audio/padBank";
+import { barsOf } from "../../audio/shelf";
 import { pruneUnusedGuests } from "../../audio/guestEntry";
 import type { GuestEntry } from "../../audio/guestEntry";
 import { clampTempo, embedUsed, initialProject, resolverFor, restore } from "../../lib/projectState";
@@ -27,11 +28,36 @@ export interface UseProjectOptions {
   debounceMs?: number;
   /** Tempo for a fresh Project (the record's own tempo, when known). */
   defaultTempo?: number;
+  /**
+   * The Shelf_Song this Project belongs to. A string saves through `saveSong`; `null` is a Draft that saves
+   * nothing until its first change (then `shelf.onDraftChange` is called); `undefined` keeps the old
+   * single-Project save.
+   */
+  songId?: string | null;
+  /** Clock for the edited time; injected for tests. */
+  now?: () => number;
+  shelf?: {
+    /** After a successful save of a Shelf_Song: its Bar count and the save time. */
+    onSaved(bars: number, at: number): void;
+    /** A Draft changed for the first time; the callback may create the Shelf_Song. */
+    onDraftChange(file: ProjectFile): void;
+  };
+}
+
+export interface ReplaceOptions {
+  /** False: the replacement is not a change, so nothing is saved and the edited time stays. Default true. */
+  save?: boolean;
 }
 
 export interface UseProject {
   scenes: readonly SceneSlot[];
   setScenes: Dispatch<SetStateAction<readonly SceneSlot[]>>;
+  /**
+   * song-shelf: sets the Scenes without counting it as a change, for the table's own snapshot before any user
+   * input. A Draft is then not stored and a Shelf_Song's edited time stays. A change to anything else in the
+   * same render still counts.
+   */
+  setScenesQuietly?: Dispatch<SetStateAction<readonly SceneSlot[]>>;
   song: Song;
   setSong: Dispatch<SetStateAction<Song>>;
   /** the-program R5.5: the Project's Pad_Banks (always at least one). */
@@ -58,7 +84,9 @@ export interface UseProject {
    * Replaces the whole Project (Scenes, Song, tempo, embedded Patches) with an accepted import and stores
    * its merged Patch library. Call only after any confirmation. The first Scene becomes the selected one.
    */
-  replaceProject: (result: { project: ProjectFile; library: readonly LibraryEntry[] }) => void;
+  replaceProject: (result: { project: ProjectFile; library: readonly LibraryEntry[] }, options?: ReplaceOptions) => void;
+  /** Saves a pending change now. Call before switching Shelf_Song. */
+  flush: () => void;
 }
 
 interface Loaded {
@@ -72,9 +100,19 @@ interface Loaded {
   libraryChanged: boolean;
 }
 
-function load(recordId: string, store: Store, defaultTempo: number): Loaded {
+function load(
+  recordId: string,
+  store: Store,
+  defaultTempo: number,
+  songId: string | null | undefined,
+): Loaded {
   const savedLibrary = store.loadPatchLibrary();
-  const { project, setAside } = store.loadProject(recordId);
+  const { project, setAside } =
+    songId === undefined
+      ? store.loadProject(recordId)
+      : songId === null
+        ? { project: null, setAside: false }
+        : store.loadSong(recordId, songId);
   if (project === null) {
     const fresh = initialProject(recordId, defaultTempo);
     return {
@@ -101,8 +139,16 @@ function load(recordId: string, store: Store, defaultTempo: number): Loaded {
   };
 }
 
-export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 90 }: UseProjectOptions): UseProject {
-  const [loaded] = useState<Loaded>(() => load(recordId, store, defaultTempo));
+export function useProject({
+  recordId,
+  store,
+  debounceMs = 500,
+  defaultTempo = 90,
+  songId,
+  now = Date.now,
+  shelf,
+}: UseProjectOptions): UseProject {
+  const [loaded] = useState<Loaded>(() => load(recordId, store, defaultTempo, songId));
   const [scenes, setScenes] = useState<readonly SceneSlot[]>(loaded.scenes);
   const [song, setSong] = useState<Song>(loaded.song);
   const [banks, setBanks] = useState<readonly PadBank[]>(loaded.banks);
@@ -127,6 +173,10 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
   latest.current = { scenes, song, banks, guests, tempo, library, userLibrary };
   const storeRef = useRef(store);
   storeRef.current = store;
+  const target = useRef({ songId, now, shelf });
+  target.current = { songId, now, shelf };
+  // Set by replaceProject({ save: false }); the next change effect is then not a user edit.
+  const skipNext = useRef(false);
 
   // The embedded copies from the last build: a Patch deleted from the library while a part still uses it
   // stays playable (and saved) from its copy here.
@@ -162,17 +212,57 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     }
     if (!dirty.current) return;
     dirty.current = false;
-    const result = storeRef.current.saveProject(recordId, build());
+    const { songId: id, now: clock, shelf: hooks } = target.current;
+    if (id === undefined) {
+      const result = storeRef.current.saveProject(recordId, build());
+      setProjectFailed(result === "failed");
+      return;
+    }
+    if (id === null) {
+      // A Draft: nothing is saved until its first change, which lets the shelf create the song.
+      hooks?.onDraftChange(build());
+      return;
+    }
+    const file = build();
+    const result = storeRef.current.saveSong(recordId, id, file);
     setProjectFailed(result === "failed");
+    if (result === "ok") hooks?.onSaved(barsOf(file.song), clock());
   }, [recordId, build]);
+
+  // The Scenes last set by setScenesQuietly, and the values the change effect last saw.
+  const quietScenes = useRef<readonly SceneSlot[] | null>(null);
+  const setScenesQuietly = useCallback((update: SetStateAction<readonly SceneSlot[]>): void => {
+    setScenes((prev) => {
+      const next = typeof update === "function" ? update(prev) : update;
+      quietScenes.current = next;
+      return next;
+    });
+  }, []);
+  const seen = useRef({ scenes, song, banks, guests, tempo, userLibrary });
 
   // Autosave: 500 ms after the last change to Scenes, Song, tempo or the Patches in use.
   const firstRun = useRef(true);
   useEffect(() => {
+    const before = seen.current;
+    seen.current = { scenes, song, banks, guests, tempo, userLibrary };
     if (firstRun.current) {
       firstRun.current = false;
       return;
     }
+    if (skipNext.current) {
+      skipNext.current = false;
+      return;
+    }
+    const onlyQuietScenes =
+      scenes === quietScenes.current &&
+      song === before.song &&
+      banks === before.banks &&
+      guests === before.guests &&
+      tempo === before.tempo &&
+      userLibrary === before.userLibrary;
+    // Nothing differs (a re-run of the effect, as React's development double-invoke does): not a change either.
+    const unchanged = scenes === before.scenes && song === before.song && banks === before.banks && guests === before.guests && tempo === before.tempo && userLibrary === before.userLibrary;
+    if (onlyQuietScenes || unchanged) return;
     dirty.current = true;
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = setTimeout(flush, debounceMs);
@@ -198,9 +288,10 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
   );
 
   const replaceProject = useCallback(
-    (result: { project: ProjectFile; library: readonly LibraryEntry[] }): void => {
+    (result: { project: ProjectFile; library: readonly LibraryEntry[] }, options?: ReplaceOptions): void => {
       const p = result.project;
       embedded.current = p.patches;
+      if (options?.save === false) skipNext.current = true;
       setScenes([...p.scenes]);
       setSong([...p.song]);
       setBanks([...p.banks]);
@@ -214,8 +305,10 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
 
   return {
     replaceProject,
+    flush,
     scenes,
     setScenes,
+    setScenesQuietly,
     song,
     setSong,
     banks,

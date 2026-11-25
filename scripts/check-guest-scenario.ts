@@ -1,12 +1,12 @@
 // Browser checks for guest-spirits, in a real browser (Edge through playwright-core), at 1280 x 800, 768 x 1024 and 360 x 780.
 //   npx tsx scripts/check-guest-scenario.ts
 // It needs the Dev_Server on http://localhost:5173 (it starts none), opens only that origin, and writes screenshots
-// and guest-results.json under .kiro/specs/guest-spirits/checks/ and nothing else.
+// and guest-results.json under .kiro/specs/guest-spirits/checks/ (or the folder in GRAMOPHANTOM_CHECKS_DIR) and nothing else.
 // Scenario: on Down Home Blues, borrow the band of a Hot Jazz record (Fletcher Henderson, Money Blues) into a new
 // bank, play the pad, record it into the step row, bounce stems, and check the provenance names both records.
 // Exit code: 0 all checks passed; 1 a check failed; 2 the Dev_Server is not reachable.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import type { BrowserContext, Download, Page } from "playwright-core";
@@ -15,7 +15,10 @@ const ORIGIN = "http://localhost:5173";
 const HOST = "columbia-14093-d-down-home-blues";
 const GUEST = "columbia-383-d-money-blues";
 const SEALED = "columbia-503-d-paddlin-madelin-home";
-const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "guest-spirits", "checks");
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT_DIR = process.env.GRAMOPHANTOM_CHECKS_DIR
+  ? resolve(REPO_ROOT, process.env.GRAMOPHANTOM_CHECKS_DIR)
+  : join(REPO_ROOT, ".kiro", "specs", "guest-spirits", "checks");
 const SIZES = [
   { width: 1280, height: 800 },
   { width: 768, height: 1024 },

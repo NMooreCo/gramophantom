@@ -523,6 +523,43 @@ export const starterInput = (): fc.Arbitrary<StarterInput> => {
   });
 };
 
+// song-shelf (task 4.3): `starterInput` plus the optional crate key and measured Lanes.
+// The original `starterInput` is kept as it is, so the tests that use it keep their inputs.
+const STARTER_STYLES = ["blues", "hot-jazz", "dance-band", "old-time", "stage-and-parlor", "unknown-crate"] as const;
+
+export const starterInputFull = (): fc.Arbitrary<StarterInput> =>
+  starterInput().chain((base) =>
+    fc.record({
+      recordStyle: fc.option(fc.constantFrom(...STARTER_STYLES), { nil: undefined }),
+      lanes: fc.option(
+        fc.uniqueArray(
+          fc.record({
+            kind: fc.constantFrom(...STARTER_KINDS),
+            greyed: fc.boolean(),
+            lengthSeconds: fc.option(fc.double({ min: 1, max: 60, noNaN: true, noDefaultInfinity: true }), { nil: null }),
+            rms: fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+            slices: fc.constantFrom(
+              null,
+              [] as { start: number; end: number }[],
+              [
+                { start: 0, end: 1 },
+                { start: 1, end: 2.5 },
+                { start: 2.5, end: 4 },
+              ],
+            ),
+          }),
+          { selector: (l) => l.kind, maxLength: STARTER_KINDS.length },
+        ),
+        { nil: undefined },
+      ),
+    }).map((extra) => {
+      const out: StarterInput = { ...base };
+      if (extra.recordStyle !== undefined) out.recordStyle = extra.recordStyle;
+      if (extra.lanes !== undefined) out.lanes = extra.lanes;
+      return out;
+    }),
+  );
+
 // song-builder (task 22.3): the Mutation_Amount of `mutatePatch`.
 export const mutationAmount = (): fc.Arbitrary<"small" | "medium" | "wild"> =>
   fc.constantFrom("small" as const, "medium" as const, "wild" as const);
@@ -610,3 +647,69 @@ export const crateListings = (): fc.Arbitrary<{ crate: string; name: string; rec
     }),
     { maxLength: 5 },
   );
+
+// ---------------------------------------------------------------------------
+// song-shelf (task 2.2). Shelf_Index values and shelf-operation sequences.
+// ---------------------------------------------------------------------------
+import { SHELF_CAP, emptyShelf } from "../../src/app/audio/shelf.js";
+import type { ShelfForm, ShelfIndex, ShelfRow } from "../../src/app/audio/shelf.js";
+
+const shelfForm = fc.constantFrom<ShelfForm>("blues", "aaba", "verse-chorus", null);
+
+/** A valid Shelf_Index: 0 to SHELF_CAP rows, ids below nextSeq, an active row when non-empty. */
+export const shelfIndex = (recordId: string = "rec-1"): fc.Arbitrary<ShelfIndex> =>
+  fc
+    .tuple(
+      fc.integer({ min: 0, max: SHELF_CAP }),
+      fc.integer({ min: 0, max: 20 }),
+      fc.integer({ min: 1, max: 40 }),
+      fc.nat(SHELF_CAP),
+    )
+    .chain(([count, gap, nextTake, pick]) =>
+      fc
+        .array(
+          fc.record({
+            name: fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ]{0,38}[A-Za-z0-9]$/),
+            take: fc.option(fc.integer({ min: 1, max: 9999 }), { nil: null }),
+            form: shelfForm,
+            bars: fc.integer({ min: 0, max: 64 }),
+            editedAt: fc.integer({ min: 0, max: 2_000_000_000_000 }),
+          }),
+          { minLength: count, maxLength: count },
+        )
+        .map((rows): ShelfIndex => {
+          const songs: ShelfRow[] = rows.map((r, i) => ({ id: `s${(i + 1) * (gap + 1)}`, ...r }));
+          const maxSeq = songs.length === 0 ? 0 : Math.max(...songs.map((s) => Number(s.id.slice(1))));
+          const active = songs.length === 0 ? null : (songs[pick % songs.length] as ShelfRow).id;
+          return { ...emptyShelf(recordId), active, nextTake, nextSeq: maxSeq + 1 + gap, songs };
+        }),
+    );
+
+export type ShelfOpSpec =
+  | { op: "addTake"; form: ShelfForm; bars: number; at: number }
+  | { op: "duplicate"; pick: number; at: number }
+  | { op: "rename"; pick: number; raw: string }
+  | { op: "switch"; pick: number }
+  | { op: "delete"; pick: number }
+  | { op: "touch"; pick: number; bars: number; at: number };
+
+/** 0 to 30 operations; `pick` is an index into the current rows (wrapped), so most hit a real song. */
+export const shelfOps = (): fc.Arbitrary<ShelfOpSpec[]> => {
+  const at = fc.integer({ min: 0, max: 2_000_000_000_000 });
+  const pick = fc.nat(100);
+  return fc.array(
+    fc.oneof(
+      fc.record({ op: fc.constant("addTake" as const), form: shelfForm, bars: fc.integer({ min: 0, max: 64 }), at }),
+      fc.record({ op: fc.constant("duplicate" as const), pick, at }),
+      fc.record({
+        op: fc.constant("rename" as const),
+        pick,
+        raw: fc.oneof(fc.stringMatching(/^ {0,2}[A-Za-z0-9 ]{0,45} {0,2}$/), fc.string({ maxLength: 60 })),
+      }),
+      fc.record({ op: fc.constant("switch" as const), pick }),
+      fc.record({ op: fc.constant("delete" as const), pick }),
+      fc.record({ op: fc.constant("touch" as const), pick, bars: fc.integer({ min: 0, max: 64 }), at }),
+    ),
+    { maxLength: 30 },
+  );
+};

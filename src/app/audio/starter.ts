@@ -11,8 +11,9 @@ import type { RecordKey } from "./recordKey.js";
 import { scaleRows } from "./scale.js";
 import { emptyScene } from "./sceneModel.js";
 import type { LaneSceneState, Scene, ScenePhrase } from "./sceneModel.js";
-import { addSection } from "./songTimeline.js";
+import { addSection, setSectionOverrides } from "./songTimeline.js";
 import { starterChords, starterFormOf, starterSections } from "./starterChords.js";
+import { CHORUS_PATTERNS, INTRO_PATTERNS, VERSE_PATTERNS, takePlan } from "./starterTake.js";
 import type { Song } from "./songTimeline.js";
 import type { Bars, RollNote, SynthPart } from "./rollNotes.js";
 import type { PadStepRow } from "./padStepRow.js";
@@ -35,6 +36,8 @@ export interface StarterInput {
   lanes?: readonly StarterLane[];
   /** first-visit R2: the record's crate key (lues, dance-band, ...). It picks the chord progression only. */
   recordStyle?: string;
+  /** song-shelf R6: the Take_Number. Absent, 1 or invalid is Take 1, the existing path. */
+  take?: number;
 }
 
 export interface Starter {
@@ -155,7 +158,10 @@ export function buildStarter(input: StarterInput): Starter {
   // The Reference_Lane is always on the table unless the record lists it as greyed.
   const referenceLive = greyed.get(REFERENCE) !== true;
   const hasKind = (k: string): boolean => (k === REFERENCE ? referenceLive : live.includes(k));
-  const lead = ["voice", "band", REFERENCE].find(hasKind) ?? null;
+  const take1Lead = ["voice", "band", REFERENCE].find(hasKind) ?? null;
+  // song-shelf R7: a Take above 1 has a plan; Take 1 has none and runs the lines below as they were.
+  const plan = takePlan(input, input.take ?? 1);
+  const lead = plan === null ? take1Lead : plan.lead;
 
   const phraseOk = phraseUsable(input.phrase) && lead !== null;
   const phrase: ScenePhrase | null =
@@ -176,17 +182,19 @@ export function buildStarter(input: StarterInput): Starter {
   // Seeded choices, drawn in a fixed order.
   const useSampler = phrase !== null && seed % 2 === 1;
   const melodyBox = rng() < 0.5;
-  const padPicks = [0, 1, 2, 3].map(() => 1 + pickIndex(rng, 8));
+  const takeOnePicks = [0, 1, 2, 3].map(() => 1 + pickIndex(rng, 8));
+  const padPicks = plan === null ? takeOnePicks : plan.padPicks;
 
   const rows = scaleRows(scaleKey);
   const bassRows = rows.filter((r) => r >= BASS_RANGE.min && r <= BASS_RANGE.max);
   const melodyRows = rows.filter((r) => r >= MELODY_RANGE.min && r <= MELODY_RANGE.max);
   const root = scaleKey.tonic;
 
-  const bassId = useSampler ? PRESET_BASS_SAMPLER : PRESET_BASS_UPRIGHT;
-  const melodyId = melodyBox ? PRESET_MELODY_MUSIC_BOX : PRESET_MELODY_THEREMIN;
-  const bass = bassPart(bassId, bassRows, root, snapMode, rng);
-  const melody = melodyPart(melodyId, melodyRows, root, snapMode, rng);
+  const bassId = plan !== null ? plan.bassId : useSampler ? PRESET_BASS_SAMPLER : PRESET_BASS_UPRIGHT;
+  const melodyId = plan !== null ? plan.melodyId : melodyBox ? PRESET_MELODY_MUSIC_BOX : PRESET_MELODY_THEREMIN;
+  const noteRng = plan === null ? rng : mulberry32(plan.noteSeed);
+  const bass = bassPart(bassId, bassRows, root, snapMode, noteRng);
+  const melody = melodyPart(melodyId, melodyRows, root, snapMode, noteRng);
 
   // Banks: from every live stem except the Reference_Lane, measured where the App knows the Lane.
   const measured = new Map((input.lanes ?? []).map((l) => [l.kind, l]));
@@ -209,7 +217,8 @@ export function buildStarter(input: StarterInput): Starter {
     if (referenceLive) out[REFERENCE] = lane(true);
     return out;
   };
-  const intro = lanesFor((k) => k === "voice");
+  const intro = lanesFor((k) => k === (plan === null ? "voice" : lead));
+  if (plan !== null && lead === REFERENCE && referenceLive) intro[REFERENCE] = lane(false);
   const verse = lanesFor((k) => k === "band");
   const chorus = lanesFor(() => true);
   const breakLanes: Record<string, LaneSceneState> = {};
@@ -224,34 +233,35 @@ export function buildStarter(input: StarterInput): Starter {
     ...base(0),
     lanes: intro,
     phrase,
-    pattern: patternOf(INTRO_HITS),
+    pattern: patternOf(plan === null ? INTRO_HITS : (INTRO_PATTERNS[plan.drumVariant[0]] ?? INTRO_HITS)),
     padSteps: phrase !== null ? padSteps : noPads,
   };
   const verseScene: Scene = {
     ...base(1),
     lanes: verse,
     phrase,
-    pattern: patternOf(VERSE_HITS),
+    pattern: patternOf(plan === null ? VERSE_HITS : (VERSE_PATTERNS[plan.drumVariant[1]] ?? VERSE_HITS)),
     parts: [bass],
   };
   const chorusScene: Scene = {
     ...base(2),
     lanes: chorus,
     phrase,
-    pattern: patternOf(CHORUS_HITS),
+    pattern: patternOf(plan === null ? CHORUS_HITS : (CHORUS_PATTERNS[plan.drumVariant[2]] ?? CHORUS_HITS)),
     parts: [bass, melody].map((p) => ({ ...p, notes: p.notes.map((n) => ({ ...n })) })),
   };
   const breakScene: Scene = { ...base(3), lanes: breakLanes };
 
   let song: Song = [];
-  const form = starterFormOf(input.recordStyle);
-  for (const [sceneIndex, bars] of starterSections(form)) {
+  const form = plan === null ? starterFormOf(input.recordStyle) : plan.form;
+  for (const [sceneIndex, bars] of plan === null ? starterSections(form) : plan.sections) {
     const r = addSection(song, sceneIndex, bars);
     if (r.ok) song = r.song;
   }
 
   const chordPlan = starterChords(song, form);
   song = song.map((s, i) => ({ ...s, chords: chordPlan[i] }));
+  if (plan !== null) for (const f of plan.fills) song = setSectionOverrides(song, f.section, { fill: f.seed });
   const patches = [bassId, melodyId].map(presetPatch);
   return { scenes: [introScene, verseScene, chorusScene, breakScene], song, patches, noKey, banks };
 }

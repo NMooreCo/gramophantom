@@ -14,6 +14,8 @@ interface EffectSlot {
 
 export interface Rendered<T> {
   readonly current: T;
+  /** Runs several state changes as one batch, then renders once (as React does inside an event handler). */
+  act(change: () => void): void;
   unmount(): void;
 }
 
@@ -51,6 +53,9 @@ export function renderHook<T>(hook: () => T): Rendered<T> {
         const i = cursor++;
         if (!(i in slots)) slots[i] = { current: init };
         return slots[i];
+      },
+      useId() {
+        return `:r${cursor++}:`;
       },
       useMemo(factory: () => unknown, deps: readonly unknown[]) {
         const i = cursor++;
@@ -120,6 +125,15 @@ export function renderHook<T>(hook: () => T): Rendered<T> {
   return {
     get current() {
       return result;
+    },
+    act(change) {
+      busy = true;
+      try {
+        change();
+      } finally {
+        busy = false;
+      }
+      if (dirty) commit();
     },
     unmount() {
       for (const s of slots) {

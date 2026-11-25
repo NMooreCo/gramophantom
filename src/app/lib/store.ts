@@ -4,13 +4,11 @@
 import type { LibraryEntry } from "../audio/patchLibrary";
 import { validatePatch } from "../audio/patchSchema";
 import { dropDanglingRefs, parseProjectText, serializeProject, type ProjectFile } from "../audio/projectSchema";
+import { createShelfStore, type ShelfStore } from "./shelfStore";
+import { projectKey, setAsideKey, type StorageLike } from "./storageKeys";
 
-/** The slice of the Storage interface the store uses, so tests can fake it. */
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+export { projectKey, setAsideKey };
+export type { StorageLike };
 
 export interface LoadedProject {
   project: ProjectFile | null;
@@ -18,7 +16,7 @@ export interface LoadedProject {
   setAside: boolean;
 }
 
-export interface Store {
+export interface Store extends ShelfStore {
   loadProject(recordId: string): LoadedProject;
   saveProject(recordId: string, file: ProjectFile): "ok" | "failed";
   loadPatchLibrary(): LibraryEntry[];
@@ -28,12 +26,6 @@ export interface Store {
 export const PATCH_LIBRARY_FORMAT = "gramophantom-patch-library";
 export const PATCH_LIBRARY_SCHEMA_VERSION = 1;
 
-export function projectKey(recordId: string): string {
-  return `gramophantom.project.${recordId}`;
-}
-export function setAsideKey(recordId: string): string {
-  return `gramophantom.setaside.${recordId}`;
-}
 export const PATCHES_KEY = "gramophantom.patches";
 export const PATCHES_SETASIDE_KEY = "gramophantom.setaside.patches";
 
@@ -82,8 +74,10 @@ function parseLibrary(raw: string): LibraryEntry[] | null {
   return out;
 }
 
-export function createStore(storage: StorageLike | null): Store {
+export function createStore(storage: StorageLike | null, now: () => number = Date.now): Store {
   return {
+    ...createShelfStore(storage, now),
+
     loadProject(recordId: string): LoadedProject {
       if (storage === null) return { project: null, setAside: false };
       let raw: string | null;
@@ -157,6 +151,6 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
-export function createLocalStore(storage?: StorageLike | null): Store {
-  return createStore(storage === undefined ? defaultStorage() : storage);
+export function createLocalStore(storage?: StorageLike | null, now: () => number = Date.now): Store {
+  return createStore(storage === undefined ? defaultStorage() : storage, now);
 }
