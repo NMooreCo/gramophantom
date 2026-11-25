@@ -1,0 +1,226 @@
+{
+  "record": "columbia-14093-d-down-home-blues",
+  "minControl": 44,
+  "pass": true,
+  "results": [
+    {
+      "shot": "synths",
+      "viewport": "1280x800",
+      "file": "song-builder-starter-synths-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 269,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".pb": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": {
+        "selectFits": true,
+        "rollFits": true,
+        "rollScrolls": true
+      },
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "1280x800",
+      "file": "song-builder-starter-dance-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 50,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "browser",
+      "viewport": "1280x800",
+      "file": "song-builder-starter-browser-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 37,
+      "smallest": {
+        "width": 97,
+        "height": 44,
+        "name": "Audition Candle Stub"
+      },
+      "panels": {
+        "dialog.pbr[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "synths",
+      "viewport": "768x1024",
+      "file": "song-builder-starter-synths-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 269,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".pb": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": {
+        "selectFits": true,
+        "rollFits": true,
+        "rollScrolls": true
+      },
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "768x1024",
+      "file": "song-builder-starter-dance-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 50,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "browser",
+      "viewport": "768x1024",
+      "file": "song-builder-starter-browser-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 37,
+      "smallest": {
+        "width": 97,
+        "height": 44,
+        "name": "Audition Candle Stub"
+      },
+      "panels": {
+        "dialog.pbr[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "synths",
+      "viewport": "360x780",
+      "file": "song-builder-starter-synths-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 269,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".pb": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": {
+        "selectFits": true,
+        "rollFits": true,
+        "rollScrolls": true
+      },
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "360x780",
+      "file": "song-builder-starter-dance-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 50,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    },
+    {
+      "shot": "browser",
+      "viewport": "360x780",
+      "file": "song-builder-starter-browser-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 37,
+      "smallest": {
+        "width": 97,
+        "height": 44,
+        "name": "Audition Candle Stub"
+      },
+      "panels": {
+        "dialog.pbr[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "fit": null,
+      "fitOk": true,
+      "pass": true
+    }
+  ]
+}

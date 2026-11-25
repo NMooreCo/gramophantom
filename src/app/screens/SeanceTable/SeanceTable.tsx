@@ -14,18 +14,23 @@ import { useLoad } from "../../lib/useLoad.js";
 import { parseRecordKey } from "../../audio/recordKey.js";
 import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
+import { buildStarter } from "../../audio/starter.js";
 import { MAX_PITCH, MIN_PITCH } from "../../audio/rollNotes.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
 import { useSynthDesk } from "./useSynthDesk.js";
 import { KeyboardPlay } from "./KeyboardPlay.js";
 import { MelodicRoll } from "./MelodicRoll.js";
 import { PatchBar } from "./PatchBar.js";
+import { auditionPhrase } from "../../audio/auditionPhrase.js";
+import { playAudition, stopAudition } from "../../engine/audition.js";
 import { MidiConnect } from "./MidiConnect.js";
 import { ProjectFileBar } from "./ProjectFileBar.js";
 import type { AcceptedImport } from "./ProjectFileBar.js";
 import { emptyScene, isEmptyScene } from "../../audio/sceneModel.js";
 import { clampTempo } from "../../lib/projectState.js";
 import { SynthPanel } from "./SynthPanel.js";
+
+const BOUNCE_HINT_ID = "st-bounce-song-hint";
 import { Lamp } from "./Lamp.js";
 import { SceneStrip } from "./SceneStrip.js";
 import { SAVE_FAILED_MESSAGE, useProject } from "./useProject.js";
@@ -211,6 +216,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         stop: () => songLive.current.table.stop(),
         seek: (seconds) => songLive.current.table.seek(seconds),
         setLoop: (on) => songLive.current.table.setLoop(on),
+        setDrumsOverride: (p, at) => songLive.current.table.setDrumsOverride(p, at),
+        setPartMutes: (m, at) => songLive.current.table.setPartMutes(m, at),
         getState: () => songLive.current.table.sceneTable.getState(),
         onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
       },
@@ -279,6 +286,23 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     l.setTempo(importedTempo.current);
     l.applyNow(l.scenes[0] ?? emptyScene("A"), 0);
   }, [importTick]);
+  // "Summon a starter": build from the live table, apply, then move focus to "Play song" once it is enabled.
+  const playSongRef = useRef<HTMLButtonElement | null>(null);
+  const [starterTick, setStarterTick] = useState(0);
+  const onSummonStarter = (): void => {
+    songPlayer.stopSong();
+    const starter = buildStarter({
+      recordKey,
+      tempo: clampTempo(state.tempo),
+      phrase: phrase.model.selection,
+      stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
+    });
+    scenes.applyStarter(starter);
+    setStarterTick((n) => n + 1);
+  };
+  useEffect(() => {
+    if (starterTick > 0) playSongRef.current?.focus();
+  }, [starterTick]);
   const hasContent = project.scenes.some((s) => s !== null && !isEmptyScene(s)) || project.song.length > 0;
   const projectName = `${record.artist} ${record.title}`;
   const projectForFile = useMemo(
@@ -658,6 +682,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           />
         </div>
         <div className="st-card st-synths-card" id="st-synths-card">
+          <h2 className="st-heading">Spirit synths</h2>
           <SynthPanel
             parts={parts}
             library={project.library}
@@ -715,10 +740,18 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               scenes={project.scenes}
               onLibraryChange={desk.onLibraryChange}
               announce={say}
+              onMutate={(params) => desk.onChangeParams(partIndex, params)}
+              onAudition={(patch) =>
+                playAudition(table, patch, auditionPhrase(recordKey), recordKey?.cents ?? 0, {
+                  tempo: clampTempo(state.tempo),
+                }).result
+              }
+              onStopAudition={stopAudition}
             />
           ) : null}
         </div>
         <div className="st-card st-dance-card" id="st-dance-card">
+          <h2 className="st-heading">The dance card</h2>
           <ProjectFileBar
             project={projectForFile}
             projectName={projectName}
@@ -736,6 +769,9 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             playerState={songState}
             beatPosition={table.beatPosition}
             onSongChange={project.setSong}
+            patchName={(id) => project.resolvePatch(id)?.name ?? null}
+            onSummonStarter={onSummonStarter}
+            playSongRef={playSongRef}
             onPlaySong={() => startSong()}
             onPlayFrom={(i) => startSong(i)}
             onStopSong={songPlayer.stopSong}
@@ -743,9 +779,22 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             announce={say}
             bounceSlot={
               canBounce ? (
-                <button type="button" className="dc-btn" onClick={() => setBouncing({ kind: "song" })}>
-                  Bounce song
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="dc-btn"
+                    disabled={project.song.length === 0}
+                    aria-describedby={project.song.length === 0 ? BOUNCE_HINT_ID : undefined}
+                    onClick={() => setBouncing({ kind: "song" })}
+                  >
+                    Bounce song
+                  </button>
+                  {project.song.length === 0 ? (
+                    <span className="dc-note" id={BOUNCE_HINT_ID}>
+                      Add a section to the dance card first.
+                    </span>
+                  ) : null}
+                </>
               ) : undefined
             }
           />

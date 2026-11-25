@@ -6,7 +6,8 @@ import { STEPS_PER_BAR, rollSteps } from "./rollNotes.js";
 import type { RollNote, SynthPart } from "./rollNotes.js";
 import { isEmptyScene, sceneLengthBars } from "./sceneModel.js";
 import type { Scene, SceneSlot } from "./sceneModel.js";
-import type { Song } from "./songTimeline.js";
+import { sectionBarPlan } from "./songTimeline.js";
+import type { Section, Song } from "./songTimeline.js";
 
 export interface StartedNote {
   partIndex: number;
@@ -65,15 +66,24 @@ function emptySchedule(): BounceSchedule {
 }
 
 /** Events of one Section starting at `startStep` on the song's step clock; `bars` bars long. */
-function sectionEvents(scene: Scene | null, bars: number, startStep: number, secs: number): ScheduledEvent[] {
+function sectionEvents(
+  scene: Scene | null,
+  bars: number,
+  startStep: number,
+  secs: number,
+  section?: Section,
+): ScheduledEvent[] {
   if (scene === null || isEmptyScene(scene)) return [];
   const out: ScheduledEvent[] = [];
   const total = bars * STEPS;
   const sceneLen = sceneLengthBars(scene) * STEPS;
   const sectionEnd = (startStep + total) * secs;
+  const withOverrides = section !== undefined && section.overrides !== undefined;
   for (let g = 0; g < total; g++) {
     const at = (startStep + g) * secs;
+    const plan = withOverrides ? sectionBarPlan(section, scene, Math.floor(g / STEPS)) : null;
     for (const { partIndex, note } of notesAtStep(scene.parts, g % sceneLen)) {
+      if (plan !== null && plan.mutedParts.has(partIndex)) continue;
       out.push({
         atSeconds: at,
         kind: "synth",
@@ -87,7 +97,9 @@ function sectionEvents(scene: Scene | null, bars: number, startStep: number, sec
     if (scene.phrase !== null && typeof pad === "number") {
       out.push({ atSeconds: at, kind: "pad", padIndex: pad - 1 });
     }
-    for (const voice of voicesAt(scene.pattern, g % STEPS)) {
+    const drums = plan === null ? scene.pattern : plan.drums;
+    if (drums === null) continue;
+    for (const voice of voicesAt(drums, g % STEPS)) {
       out.push({ atSeconds: at, kind: "drum", voice });
     }
   }
@@ -120,7 +132,7 @@ export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: nu
   let cursor = 0;
   song.forEach((section, sectionIndex) => {
     sections.push({ atSeconds: cursor * secs, sectionIndex, sceneIndex: section.sceneIndex });
-    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs));
+    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section));
     cursor += section.bars * STEPS;
   });
   events.sort((a, b) => a.atSeconds - b.atSeconds);

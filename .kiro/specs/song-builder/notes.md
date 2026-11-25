@@ -71,3 +71,61 @@ Scope: files added or modified since 0583299 (138 files committed, plus 33 modif
 - `npm run build`: exit 0 (index JS 449.12 kB, table chunk 358.33 kB, SignalsmithStretch 99.17 kB, waveform 53.33 kB, CSS 79.17 kB).
 - `npm run check:bundle` (after build): ok.
 - `npm run check:licenses`: ok, only the owner-accepted sharp exceptions.
+
+## Task 24.4: browser checks with a starter
+
+`npm run check:browser` ran against localhost:5173 (no server started or stopped). Before each run `git status --short --untracked-files=all -- .kiro/specs/shop-redesign/checks` was empty. Each run rewrote 13 tracked files there (12 screenshots and `results.json`) and created no new files; `git restore` put them back and the status was empty again.
+
+**First run:** 16 starter checks failed, all old song-builder checks passed.
+
+- `starter:patch-browser-factory-audition-focus-return` at 1280x800 and 768x1024: after Close, focus was on the whole table, not on "Patch browser". App bug: `PatchBar.closeBrowser` focused the button while the modal dialog was still open, so the page behind it was inert and the focus call did nothing. Fix in `src/app/screens/SeanceTable/PatchBrowser.tsx`: Close and Escape now call `dialog.close()` before `onClose()`.
+- `starter:controls-44px` at 1280x800 and 768x1024: three synth controls measured 24x24. They are the Mutation amount radios (Small, Medium, Wild). Each sits inside a `.pb-radio` label of at least 44 x 44 px, which is the actual touch target. Script fix: for a native radio or checkbox inside a label, the check now measures the label.
+- 360x780, every check from `starter:summon-announcement` on: the starter confirmation dialog ("Replace your scenes and song?") blocked every click. At 360 px Scene A was already a snapshot holding the preselected phrase (tab text "Scene A", not "Scene A empty"), so the app asked before replacing it, as Requirement 19.12 says it should. At the two wider sizes Scene A was still empty when the starter was pressed, so no dialog appeared. Script fix: if the dialog opens, the check presses Replace and records `starterConfirmAsked`. Open for the owner: whether the snapshot of the preselected phrase should count as content (it makes a first-time phone visitor see the confirmation).
+
+`npm test` (203 files, 2075 passed, 1 todo) and `npm run typecheck` (exit 0) passed after the app fix.
+
+**Second run:** all 114 checks passed, including all 71 song-builder checks (8 old checks at each size, 15 starter checks at 1280x800 and 768x1024 and 16 at 360x780, plus no-other-host). No request to another host was blocked.
+
+- Announcement at all three sizes: "Starter summoned: 4 scenes, 20 bars".
+- Saved version at all three sizes: "Upright bass – Cellar Floor co 1" (Patch list 19 to 20). The base name "Cellar Floor copy" was cut to keep the name at 32 characters, as Requirement 20.9 says.
+- Patch browser: 20 rows, 20 Audition buttons, 18 marked Factory, focus back on "Patch browser" after Close.
+- Controls under 44 x 44 px: none (258 synth controls and 50 dance-card controls measured).
+- Melodic roll box: `overflow-x: auto`, inside its panel (right edge 336 against 352 at 360 px; 1480 px of content in a 312 px box). Patch select at 360 px: right edge 319 inside the part's 336. Document scroll width equals client width at every size.
+- The confirmation dialog appeared only at 360x780.
+
+## Task 24.5: screenshot script
+
+Dev_Server reachable at http://localhost:5173. `git status --short --untracked-files=all -- .kiro/specs/shop-redesign/checks` was empty before and after both runs.
+
+Script fixes in `scripts/look-v2-shots.ts`: (a) the starter step now waits up to 3 s for the "Replace" button of `.dc-dialog` and presses it, instead of checking after 400 ms; (b) `measureSource` measures the wrapping `label` for a radio or checkbox (the 24x24 Mutation radios sit in a 44x44 label), as in `scripts/check-browser.ts`. No app change was needed.
+
+`npx tsx scripts/look-v2-shots.ts --only song-builder-starter`: ALL PASS. `--only song-builder`: ALL PASS.
+
+| Run | Shots | Overflow (scrollWidth = clientWidth) | Smallest control | Result |
+| --- | --- | --- | --- | --- |
+| song-builder-starter | synths, dance, browser at 1280x800, 768x1024, 360x780 | none | 97x44 (Audition), 105x44 (Duplicate, Play song) | 9 of 9 pass; at 360 the Patch select and Melodic_Roll fit |
+| song-builder | synths, dance, bounce at the same sizes | none | 105x44 (Duplicate, Play song), 270x44 (Not now) | 9 of 9 pass |
+
+Paths (all in `.kiro/specs/song-builder/checks/`): `song-builder-starter-{synths,dance,browser}-{1280x800,768x1024,360x780}.png`, `song-builder-starter-summary.json` and `.md`, `song-builder-{synths,dance,bounce}-<w>x<h>.png`, `song-builder-summary.json` and `.md`.
+
+What the starter shots show:
+- 1280x800 synths: "Spirit synths" heading, one Upright bass part (Cellar Floor), Melodic roll with the Patch bar below. Scene tabs read Intro, Verse (selected), Chorus, Break, then Scene E to H "empty". A transport bar overlaps the lower part of the full-page capture (sticky bar). Nothing is clipped.
+- 1280x800 dance: "The dance card" with 6 numbered sections (Intro, Verse, Chorus, Break, Verse, Chorus); Section 2's options row open (Drums, Mute part 1 Cellar Floor, Fill on last bar).
+- 1280x800 browser: Patch browser dialog grouped by engine (Upright bass heading shown), every row marked Factory with Audition and Duplicate.
+- 360x780: same content stacked, tabs Pads / Drum roll / Synths / Dance card. The Melodic roll scrolls sideways inside its card, the Patch select fits, the Mutation radios sit in 44 px labels. The dance card shows 6 sections, with section 2's options open. The browser dialog fits the width. In the full-page captures the sticky mini transport sits mid-page, which is a capture artifact. The first (empty-state) heading rows are not clipped.
+
+## Final verification (task 24.6)
+
+- `git rev-parse --short HEAD`: `19865e0` (the tasks 12-19 commit, whose parent is `37e870b`). The expected `37e870b` is the earlier commit; HEAD moved on. Not a failure of the guard rails, noted for the owner.
+- `git status --short -- src/rights tests/rights`: empty.
+- `git diff --stat -- src/rights tests/rights`: empty.
+- `git status --short --untracked-files=all -- .kiro/specs/shop-redesign/checks`: empty.
+- P10, P12, P13, P20, P21, P22 test files, `fileName.ts`, `exportSheet.ts`, `runExport.ts`, `ExportSheet.tsx`, `ConfirmUs.tsx`, `seance.test.tsx`: none in `git status`.
+- wrangler.toml/json/jsonc outside node_modules: none.
+- `npm test`: 203 files passed, 2075 tests passed, 1 todo, 0 failed.
+- `npm run typecheck`: green (app, worker, cli, spike configs).
+- `npm run build`: ok. Client entry `index-BgrKnvpj.js` 470.96 kB (gzip 147.49 kB), `table-S6Q_BVLD.js` 358.55 kB (gzip 86.05 kB), `SignalsmithStretch-DjTVxuJv.js` 99.17 kB (gzip 44.38 kB), `waveform-B44tqKFm.js` 53.33 kB (gzip 15.47 kB), CSS 83.57 kB (gzip 14.72 kB), Worker bundle 842.73 kB (gzip 199.84 kB).
+- `npm run check:bundle`: ok. Tone and the stretcher load only on demand.
+- `npm run check:licenses`: ok, apart from the two accepted sharp LGPL dev-tooling exceptions.
+- Scan of files changed since `37e870b` (110 files): no `: any`, `as any`, `<any>` or `any[]` in code (hits were prose in requirements.md, tasks.md and one test comment); no colour literals outside tokens.css; no slurs found (the only match for the word is a comment in `tests/app/generators.ts` saying none are held).
+- No commit, no deploy, no `--remote`, no `npm install` and no dev-server start was run.

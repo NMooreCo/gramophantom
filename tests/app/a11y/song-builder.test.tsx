@@ -16,6 +16,7 @@ import type { RecordKey } from "../../../src/app/audio/recordKey.js";
 import type { SynthPart } from "../../../src/app/audio/rollNotes.js";
 import { emptyScene, SCENE_SLOTS } from "../../../src/app/audio/sceneModel.js";
 import type { SceneSlot } from "../../../src/app/audio/sceneModel.js";
+import type { Song } from "../../../src/app/audio/songTimeline.js";
 import type { BounceResult } from "../../../src/app/engine/bounce.js";
 import type { SongPlayerState } from "../../../src/app/engine/songPlayer.js";
 import { BounceDialog } from "../../../src/app/screens/SeanceTable/BounceDialog.js";
@@ -29,6 +30,8 @@ import type { MelodicRollProps } from "../../../src/app/screens/SeanceTable/Melo
 import { MidiConnect } from "../../../src/app/screens/SeanceTable/MidiConnect.js";
 import type { MidiConnectProps } from "../../../src/app/screens/SeanceTable/MidiConnect.js";
 import { PadStepRow } from "../../../src/app/screens/SeanceTable/PadStepRow.js";
+import { PatchBrowser } from "../../../src/app/screens/SeanceTable/PatchBrowser.js";
+import type { PatchBrowserProps } from "../../../src/app/screens/SeanceTable/PatchBrowser.js";
 import { PatchBar } from "../../../src/app/screens/SeanceTable/PatchBar.js";
 import type { PatchBarProps } from "../../../src/app/screens/SeanceTable/PatchBar.js";
 import { ProjectFileBar } from "../../../src/app/screens/SeanceTable/ProjectFileBar.js";
@@ -184,6 +187,39 @@ describe("song-builder accessibility scan", () => {
     }
   });
 
+  it("DanceCard Section options: open with drums on, drums off (Fill disabled), and a muted part", () => {
+    const idle: SongPlayerState = { playing: false, sectionIndex: 0, barInSection: 0, loopSection: null, override: null };
+    const withParts: SceneSlot[] = [
+      { ...emptyScene("Intro"), parts: [part("a"), part("b")] },
+      ...Array.from({ length: SCENE_SLOTS - 1 }, () => null),
+    ];
+    const base: DanceCardProps = {
+      song: [{ sceneIndex: 0, bars: 4 }],
+      slots: withParts,
+      selectedScene: 0,
+      playerState: idle,
+      onSongChange: noop,
+      onPlaySong: noop,
+      onPlayFrom: noop,
+      onStopSong: noop,
+      onLoopSection: noop,
+      announce: noop,
+      patchName: (id) => (id === "a" ? "Parlour organ" : null),
+    };
+    const songs: Song[] = [
+      base.song,
+      [{ sceneIndex: 0, bars: 4, overrides: { drumsOff: true, fill: 9 } }],
+      [{ sceneIndex: 0, bars: 4, overrides: { mutedParts: [1], fill: 9 } }],
+    ];
+    for (const song of songs) {
+      const m = mount(DanceCard, { ...base, song });
+      click(button(m.tree(), "Options for section 1, Intro"));
+      const out = markup(m.tree());
+      expect(out).toContain("Fill on last bar");
+      expect(scanMarkup(out), JSON.stringify(song)).toEqual([]);
+    }
+  });
+
   it("PatchBar: a user patch, a factory preset, and an open replace question", () => {
     const preset = FACTORY_PRESETS[0]!;
     const user = (id: string, name: string): LibraryEntry => ({
@@ -209,6 +245,39 @@ describe("song-builder accessibility scan", () => {
     click(button(m.tree(), "Save patch"));
     const asking = markup(m.tree());
     expect(asking).toContain("Replace Mine?");
+    expect(scanMarkup(asking)).toEqual([]);
+  });
+
+  it("PatchBrowser: factory and user rows, a rename field, and a delete question", () => {
+    const preset = FACTORY_PRESETS[0]!;
+    const entry = (id: string, name: string): LibraryEntry => ({
+      id,
+      factory: false,
+      patch: { name, engine: preset.patch.engine, schemaVersion: 1, params: { ...preset.patch.params } },
+    });
+    const base: PatchBrowserProps = {
+      userEntries: [entry("user-1", "Mine"), entry("user-2", "Other")],
+      currentId: "user-1",
+      scenes: [{ name: "Scene A", parts: [{ patchId: "user-2" }] }],
+      onLibraryChange: noop,
+      onAudition: () => ({ ok: true }),
+      onStopAudition: noop,
+      onClose: noop,
+      announce: noop,
+    };
+    const closed = markup(createElement(PatchBrowser, base));
+    expect(closed).toContain("<dialog");
+    expect(scanMarkup(closed)).toEqual([]);
+
+    const m = mount(PatchBrowser, base);
+    click(button(m.tree(), "Rename Mine"));
+    const renaming = markup(m.tree());
+    expect(renaming).toContain("Rename to this");
+    expect(scanMarkup(renaming)).toEqual([]);
+    click(button(m.tree(), "Cancel"));
+    click(button(m.tree(), "Delete Other"));
+    const asking = markup(m.tree());
+    expect(asking).toContain("Delete anyway");
     expect(scanMarkup(asking)).toEqual([]);
   });
 

@@ -10,7 +10,14 @@ import type { Pattern } from "../../audio/grid.js";
 import type { PadStepRow } from "../../audio/padStepRow.js";
 import { DEFAULT_SESSION_TEMPO } from "../../audio/tempo.js";
 import * as room from "../../engine/room.js";
-import type { PadResult, PhraseRequest, PhraseResult, TableEngine, TableState } from "../../engine/tableCore.js";
+import type {
+  LiveSynthPartConfig,
+  PadResult,
+  PhraseRequest,
+  PhraseResult,
+  TableEngine,
+  TableState,
+} from "../../engine/tableCore.js";
 import type { RecordKey } from "../../audio/recordKey.js";
 import type { Patch } from "../../audio/patchSchema.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
@@ -50,6 +57,10 @@ export interface UseTable {
   unlockTrack(kind: string): Promise<void>;
   setMix(mix: Mix): void;
   setPattern(pattern: Pattern): void;
+  /** Song player: drums for the Section over the Scene's pattern; null uses the Scene's own. */
+  setDrumsOverride(pattern: Pattern | null, at?: number): void;
+  /** Song player: part indexes silenced by the Section, on top of each part's own mute. */
+  setPartMutes(mutes: ReadonlySet<number>, at?: number): void;
   /** Sets the engine's Pad_Step_Row. */
   setPadSteps(row: PadStepRow): void;
   playPad(index: number): PadResult;
@@ -71,6 +82,8 @@ export interface UseTable {
   /** Plays a live note on a part (the part's index as a string). Answers engine-unavailable until the engine exists. */
   playSynthNote(partId: string, note: number, velocity: number, time?: number): NoteResult;
   releaseSynthNote(partId: string, note: number, time?: number): void;
+  /** Creates, updates or removes (null) one live synth part, for the audition. Does nothing until the engine exists. */
+  setSynthPart(partId: string, config: LiveSynthPartConfig | null): void;
   releaseAllSynth(): void;
   /** The engine slice a Scene applier needs. Stable; every call does nothing until the engine exists. */
   sceneTable: SceneTable;
@@ -196,6 +209,8 @@ export function useTable(input: UseTableInput): UseTable {
       unlockTrack: (kind: string) => engineRef.current?.unlockTrack(kind) ?? Promise.resolve(),
       setMix: (mix: Mix) => engineRef.current?.setMix(mix),
       setPattern: (p: Pattern) => engineRef.current?.setPattern(p),
+      setDrumsOverride: (p: Pattern | null, at?: number) => engineRef.current?.setDrumsOverride(p, at),
+      setPartMutes: (mutes: ReadonlySet<number>, at?: number) => engineRef.current?.setPartMutes(mutes, at),
       setPadSteps: (row: PadStepRow) => engineRef.current?.setPadSteps(row),
       playPad: (index: number): PadResult => engineRef.current?.playPad(index) ?? { ok: false, reason: "unavailable" },
       position: (): number => engineRef.current?.position() ?? 0,
@@ -216,6 +231,8 @@ export function useTable(input: UseTableInput): UseTable {
         },
       releaseSynthNote: (partId: string, note: number, time?: number) =>
         engineRef.current?.releaseSynthNote(partId, note, time),
+      setSynthPart: (partId: string, config: LiveSynthPartConfig | null) =>
+        engineRef.current?.setSynthPart(partId, config),
       releaseAllSynth: () => engineRef.current?.releaseAllSynth(),
     }),
     [],

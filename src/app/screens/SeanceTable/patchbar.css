@@ -87,6 +87,38 @@
   outline-offset: 2px;
 }
 
+.pb-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pb-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.pb-radio input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.pb-radio input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
 .pb-note,
 .pb-status {
   margin: 0;

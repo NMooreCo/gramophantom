@@ -10,7 +10,7 @@ import type { Patch } from "./patchSchema.js";
 import { SCENE_SLOTS, validateScene } from "./sceneModel.js";
 import type { Scene } from "./sceneModel.js";
 import { MAX_SECTIONS, MAX_TOTAL_BARS, isValidSectionLength } from "./songTimeline.js";
-import type { Song } from "./songTimeline.js";
+import type { SectionOverrides, Song } from "./songTimeline.js";
 
 export const PROJECT_FORMAT = "gramophantom-project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -77,6 +77,46 @@ function bad(what: string): ProjectResult {
   return refuse("field-out-of-range", `That project file has a problem with ${what}.`);
 }
 
+const MAX_FILL_SEED = 4294967295;
+const MAX_MUTABLE_PARTS = 4;
+
+/**
+ * Check a Section's `overrides`. Returns null when refused (wrong type or range, duplicate part,
+ * unknown key). Otherwise returns the normalised overrides, or undefined when nothing is set:
+ * an empty object or an empty `mutedParts` is accepted and dropped, matching setSectionOverrides.
+ * `mutedParts` is sorted ascending.
+ */
+function parseOverrides(raw: unknown): SectionOverrides | undefined | null {
+  if (!isRecord(raw)) return null;
+  for (const k of Object.keys(raw)) {
+    if (k !== "drumsOff" && k !== "mutedParts" && k !== "fill") return null;
+  }
+  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number } = {};
+  const drumsOff = raw["drumsOff"];
+  if (drumsOff !== undefined) {
+    if (drumsOff !== true) return null;
+    out.drumsOff = true;
+  }
+  const muted = raw["mutedParts"];
+  if (muted !== undefined) {
+    if (!Array.isArray(muted)) return null;
+    const seen = new Set<number>();
+    for (const p of muted as unknown[]) {
+      if (typeof p !== "number" || !Number.isInteger(p) || p < 0 || p >= MAX_MUTABLE_PARTS || seen.has(p)) {
+        return null;
+      }
+      seen.add(p);
+    }
+    if (seen.size > 0) out.mutedParts = [...seen].sort((a, b) => a - b);
+  }
+  const fill = raw["fill"];
+  if (fill !== undefined) {
+    if (typeof fill !== "number" || !Number.isInteger(fill) || fill < 0 || fill > MAX_FILL_SEED) return null;
+    out.fill = fill;
+  }
+  return Object.keys(out).length === 0 ? undefined : out;
+}
+
 /** Check an unknown value as a Project. Returns a clean copy. Never throws. */
 export function validateProject(value: unknown, expectedRecordId?: string): ProjectResult {
   try {
@@ -140,7 +180,7 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
     // Song.
     const rawSong = value["song"];
     if (!Array.isArray(rawSong) || rawSong.length > MAX_SECTIONS) return bad("the song");
-    const song: { sceneIndex: number; bars: number }[] = [];
+    const song: { sceneIndex: number; bars: number; overrides?: SectionOverrides }[] = [];
     let total = 0;
     for (const s of rawSong as unknown[]) {
       if (!isRecord(s)) return bad("a song section");
@@ -157,7 +197,14 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
         return bad("a song section");
       }
       total += bars;
-      song.push({ sceneIndex, bars });
+      if (s["overrides"] === undefined) {
+        song.push({ sceneIndex, bars });
+        continue;
+      }
+      const ov = parseOverrides(s["overrides"]);
+      if (ov === null) return bad("a song section's overrides");
+      if (ov === undefined) song.push({ sceneIndex, bars });
+      else song.push({ sceneIndex, bars, overrides: ov });
     }
     if (total > MAX_TOTAL_BARS) return bad("the song length");
 
@@ -197,7 +244,11 @@ export function parseProjectText(text: string, expectedRecordId?: string): Proje
 }
 
 export function serializeProject(project: ProjectFile): string {
-  return JSON.stringify(project);
+  // `overrides` is written only on Sections that have it (undefined is omitted by JSON.stringify).
+  const song = project.song.map((s) =>
+    s.overrides === undefined ? { sceneIndex: s.sceneIndex, bars: s.bars } : s,
+  );
+  return JSON.stringify({ ...project, song });
 }
 
 /** The embedded patches as an id → Patch map, for patchLibrary.resolvePatch. */

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Program: arrange a song</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Big+Shoulders+Display:wght@600;800&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0B09}
+.lamp{background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(226,190,118,.14),rgba(226,190,118,0) 70%)}
+.bakelite{background:radial-gradient(circle at 30% 20%,#33271F,#1A1410 70%)}
+.roll{background-color:#E9DABC;background-image:repeating-linear-gradient(0deg,rgba(90,60,30,.06) 0 1px,rgba(0,0,0,0) 1px 6px)}
+.cap{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#C9B999}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #5A4A3A;background:transparent;color:#E9DCC2;font:15px 'Atkinson Hyperlegible',sans-serif;cursor:pointer}
+.chip-on{border-color:#E2BE76;background:rgba(226,190,118,.16);color:#F3D9A2}
+</style>
+</helmet>
+<div style="min-height: 100%; background: #0E0B09; color: #F2E6CF; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; padding-bottom: 40px">
+
+<!-- Header and modes -->
+<div style="max-width: 1376px; margin: 0 auto; padding: 22px 32px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<h1 style="margin: 0; font-family: 'Bodoni Moda', serif; font-weight: 500; font-style: italic; font-size: 40px">Séance</h1>
+<span style="font-size: 17px; color: #E9DCC2">Down Home Blues · Ethel Waters with the Ebony Four · 1925</span>
+<div role="tablist" aria-label="Mode" style="margin-left: auto; display: flex; padding: 4px; border-radius: 24px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25">
+<button role="tab" aria-selected="false" style="height: 40px; padding: 0 20px; border-radius: 20px; border: 0; background: transparent; color: #C9B999; font: 600 15px 'Atkinson Hyperlegible', sans-serif">Listen</button>
+<button role="tab" aria-selected="false" style="height: 40px; padding: 0 20px; border-radius: 20px; border: 0; background: transparent; color: #C9B999; font: 600 15px 'Atkinson Hyperlegible', sans-serif">Play</button>
+<button role="tab" aria-selected="true" style="height: 40px; padding: 0 20px; border-radius: 20px; border: 0; background: #3A2F25; color: #F2E6CF; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Arrange</button>
+</div>
+</div>
+
+<!-- Transport -->
+<div style="max-width: 1376px; margin: 14px auto 0; padding: 0 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 18px; border-radius: 20px; background: linear-gradient(180deg,#221A14,#17120E); box-shadow: 0 0 0 1px #4A3D30">
+<button aria-label="Play the song" style="width: 56px; height: 56px; border-radius: 50%; border: 0; background: #E2BE76; color: #1A120C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 22 22"><path d="M6 4v14l12-7z" fill="currentColor"></path></svg></button>
+<span style="font: 500 22px 'IBM Plex Mono', monospace; color: #F3D9A2">Bar 23 / 40</span>
+<span class="cap">Tempo</span><span style="font: 500 22px 'IBM Plex Mono', monospace; color: #F3D9A2">90</span>
+<span class="cap">Key</span><span style="font: 500 18px 'IBM Plex Mono', monospace; color: #F3D9A2">C minor −18c</span>
+<div style="display: flex; align-items: center; gap: 8px; margin-left: 8px">
+<span class="cap">Form</span>
+<button class="chip chip-on">12-bar blues</button>
+<button class="chip">32-bar AABA</button>
+<button class="chip">Verse and chorus</button>
+</div>
+<button style="margin-left: auto; height: 46px; padding: 0 20px; border-radius: 23px; border: 1px solid #E2BE76; background: rgba(226,190,118,.12); color: #F3D9A2; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Bounce song</button>
+</div>
+</div>
+
+<!-- The Program -->
+<div class="lamp" style="max-width: 1376px; margin: 18px auto 0; padding: 18px 32px 0; box-sizing: border-box">
+<div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px">
+<h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; font-size: 32px">The Program</h2>
+<span style="font-size: 15px; color: #C9B999">Each column is a section, each row a spirit. Light a cell to bring it in. Click a column to edit it below.</span>
+<button class="chip" style="margin-left: auto">Summon a starter</button>
+<button class="chip">Add section</button>
+</div>
+
+<div style="border-radius: 18px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25; overflow: hidden">
+<!-- section header row -->
+<div style="display: flex; border-bottom: 1px solid #2E251E">
+<div style="flex: 0 0 200px; padding: 10px 14px; box-sizing: border-box" class="cap">Section</div>
+<div style="flex: 1; display: flex; position: relative">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="6">
+<div style="flex: {{s.bars}} 1 0; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-left: 1px solid #2E251E; background: {{s.headBg}}; box-shadow: {{s.headRing}}">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 20px; color: {{s.nameColor}}">{{s.name}}</span>
+<span style="font: 500 12px 'IBM Plex Mono', monospace; color: #BBA98A">{{s.bars}} bars · {{s.scene}}</span>
+</div>
+<div style="font: 500 12px 'IBM Plex Mono', monospace; color: #D8CAB0; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.chords}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<!-- track rows -->
+<sc-for list="{{tracks}}" as="t" hint-placeholder-count="10">
+<div style="display: flex; border-bottom: 1px solid #221B15; min-height: 40px">
+<div style="flex: 0 0 200px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{t.color}}; box-shadow: 0 0 10px {{t.color}}"></span>
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 18px">{{t.name}}</span>
+<span style="margin-left: auto; font-size: 12px; color: #A8977C">{{t.kind}}</span>
+</div>
+<div style="flex: 1; display: flex">
+<sc-for list="{{t.cells}}" as="c" hint-placeholder-count="6">
+<button aria-pressed="{{c.on}}" aria-label="{{t.name}} in {{c.section}}" style="flex: {{c.bars}} 1 0; min-width: 0; margin: 4px 3px; border-radius: 8px; border: 1px solid {{c.edge}}; background: {{c.bg}}; box-shadow: {{c.glow}}; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; gap: 2px; overflow: hidden">
+<sc-for list="{{c.wave}}" as="w" hint-placeholder-count="20">
+<span style="flex: 1 1 0; max-width: 4px; height: {{w.h}}px; border-radius: 1px; background: {{t.color}}; opacity: {{c.waveOp}}"></span>
+</sc-for>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+
+<!-- transitions row -->
+<div style="display: flex; min-height: 44px; background: #120E0B">
+<div style="flex: 0 0 200px; padding: 0 14px; box-sizing: border-box; display: flex; align-items: center" class="cap">Transitions</div>
+<div style="flex: 1; display: flex">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="6">
+<div style="flex: {{s.bars}} 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; border-left: 1px solid #221B15">
+<span style="display: {{s.trShow}}; height: 28px; line-height: 28px; padding: 0 10px; border-radius: 14px; border: 1px dashed #8A7350; color: #F3D9A2; font: 600 12px 'Atkinson Hyperlegible', sans-serif; white-space: nowrap">{{s.transition}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<div aria-hidden="true" style="position: relative; height: 0"></div>
+</div>
+
+<!-- Section editor: pad banks -->
+<div style="max-width: 1376px; margin: 22px auto 0; padding: 0 32px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; box-sizing: border-box">
+
+<section style="border-radius: 20px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25; padding: 18px 20px">
+<div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap">
+<h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; font-size: 30px">Pad banks</h2>
+<span style="font-size: 15px; color: #C9B999">Chorus · Scene C · 4 banks of 16</span>
+</div>
+<div role="tablist" aria-label="Pad bank" style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap">
+<sc-for list="{{banks}}" as="b" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{b.sel}}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid {{b.edge}}; background: {{b.bg}}; color: #F2E6CF; display: flex; align-items: center; gap: 8px; font: 15px 'Atkinson Hyperlegible', sans-serif">
+<span style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 17px; color: {{b.color}}">{{b.letter}}</span>{{b.name}}</button>
+</sc-for>
+<button class="chip" style="height: 44px; border-radius: 12px">+ New bank</button>
+</div>
+
+<div style="margin-top: 16px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{pads}}" as="p" hint-placeholder-count="16">
+<button aria-label="Pad {{p.key}}: {{p.label}}" class="bakelite" style="height: 86px; border-radius: 14px; border: 0; box-shadow: {{p.shadow}}; padding: 7px 8px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; min-width: 0">
+<span style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 18px; color: {{p.keyColor}}">{{p.key}}</span>
+<span style="font-size: 11px; color: #BBA98A">{{p.mode}}</span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: center; gap: 1px; height: 18px">
+<sc-for list="{{p.mini}}" as="m" hint-placeholder-count="12">
+<span style="flex: 1 1 0; height: {{m.h}}%; border-radius: 1px; background: {{p.color}}; opacity: 0.85"></span>
+</sc-for>
+</span>
+<span style="font-size: 11px; color: #D8CAB0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.label}}</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #BBA98A">Keys: top row 1 to 8, home row A S D F J K L ;. Shift + key switches bank. Drag a selection from any lane onto a pad to fill it.</p>
+</section>
+
+<section style="border-radius: 20px; background: #15110E; box-shadow: 0 0 0 1px #3A2F25; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+<div>
+<div style="display: flex; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; font-size: 30px">Chop</h2>
+<span style="font-size: 15px; color: #C9B999">voice · 14.9 to 22.9 s</span>
+</div>
+<div role="img" aria-label="Voice phrase with 8 slices" style="position: relative; margin-top: 12px; height: 70px; border-radius: 12px; background: #0E0B09; box-shadow: 0 0 0 1px #3A2F25; display: flex; align-items: center; gap: 1px; padding: 0 8px; overflow: hidden">
+<sc-for list="{{chopWave}}" as="w" hint-placeholder-count="90">
+<span style="flex: 1 1 0; height: {{w.h}}%; border-radius: 1px; background: #9EF0E6; opacity: 0.8"></span>
+</sc-for>
+<sc-for list="{{slices}}" as="s" hint-placeholder-count="8">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: {{s.left}}%; width: 2px; background: #F3D9A2; box-shadow: 0 0 6px #E2BE76"></span>
+<span aria-hidden="true" style="position: absolute; top: 4px; left: calc({{s.left}}% + 5px); font: 500 11px 'IBM Plex Mono', monospace; color: #F3D9A2">{{s.n}}</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+<span class="cap" style="align-self: center">Slice by</span>
+<button class="chip">Equal 8</button>
+<button class="chip">Equal 16</button>
+<button class="chip chip-on">Transients</button>
+<button class="chip">Beats</button>
+<button class="chip">By hand</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+<button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #E2BE76; color: #1A120C; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Fill bank C from 1</button>
+<button class="chip" style="height: 44px; border-radius: 22px">Add as new bank</button>
+</div>
+</div>
+
+<div style="border-top: 1px solid #2E251E; padding-top: 14px">
+<div style="display: flex; align-items: baseline; gap: 10px">
+<span style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 22px; color: #DFFBF7">J</span>
+<span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 22px">"down home"</span>
+<span style="font-size: 13px; color: #BBA98A">voice · 18.42 to 19.10 s</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px">
+<sc-for list="{{knobs}}" as="k" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div role="slider" aria-label="{{k.name}}" aria-valuetext="{{k.value}}" tabindex="0" class="bakelite" style="width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 0 0 1px #5A4A3A, 0 4px 10px rgba(0,0,0,.5); position: relative">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 2px; height: 18px; margin-left: -1px; margin-top: -18px; background: #E2BE76; border-radius: 1px; transform-origin: 50% 100%; transform: rotate({{k.deg}}deg)"></span>
+</div>
+<span class="cap" style="font-size: 11px">{{k.name}}</span>
+<span style="font: 500 12px 'IBM Plex Mono', monospace; color: #F3D9A2">{{k.value}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px">
+<button class="chip chip-on">One-shot</button>
+<button class="chip">Hold</button>
+<button class="chip">Loop</button>
+<button class="chip">Reverse</button>
+<button class="chip">Choke group 1</button>
+</div>
+</div>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var seed = 41;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var secs = [
+      { name: 'Intro', bars: 4, scene: 'A', chords: 'Cm · Cm · Cm · Cm', transition: '' },
+      { name: 'Verse', bars: 8, scene: 'B', chords: 'Cm · Fm · Cm · Cm · Fm · Fm · Cm · Cm', transition: 'fill' },
+      { name: 'Chorus', bars: 8, scene: 'C', chords: 'G7 · Fm · Cm · G7 · Cm · Fm · Cm · G7', transition: 'riser', sel: true },
+      { name: 'Break', bars: 4, scene: 'D', chords: 'Cm · Cm · Cm · G7', transition: 'drop' },
+      { name: 'Verse', bars: 8, scene: 'B', chords: 'Cm · Fm · Cm · Cm · Fm · Fm · Cm · Cm', transition: 'tape stop' },
+      { name: 'Chorus', bars: 8, scene: 'C', chords: 'G7 · Fm · Cm · G7 · Cm · Fm · Cm · G7', transition: 'fill' }
+    ];
+    var sections = secs.map(function (s) {
+      return {
+        name: s.name, bars: s.bars, scene: 'Scene ' + s.scene, chords: s.chords,
+        transition: s.transition, trShow: s.transition ? 'inline-block' : 'none',
+        headBg: s.sel ? 'rgba(226,190,118,.12)' : 'transparent',
+        headRing: s.sel ? 'inset 0 -3px 0 #E2BE76' : 'none',
+        nameColor: s.sel ? '#F3D9A2' : '#F2E6CF'
+      };
+    });
+    var defs = [
+      ['voice', '#9EF0E6', 'spirit', [1, 1, 1, 0, 1, 1]],
+      ['band', '#F0B24A', 'spirit', [0, 1, 1, 0, 1, 1]],
+      ['cornet', '#F2876A', 'spirit', [0, 0, 1, 0, 0, 1]],
+      ['piano', '#B49CFF', 'spirit', [1, 1, 0, 0, 1, 0]],
+      ['original', '#D9C7A5', 'the record', [0, 0, 0, 1, 0, 0]],
+      ['drums', '#E2BE76', 'drum roll', [0.5, 1, 1, 0, 1, 1]],
+      ["Ethel's phrases", '#9EF0E6', 'pad bank A', [1, 0, 1, 0, 0, 1]],
+      ['band hits', '#F0B24A', 'pad bank B', [0, 1, 1, 0, 1, 1]],
+      ['upright bass', '#8FD9A8', 'synth', [0, 1, 1, 0, 1, 1]],
+      ['theremin', '#F49AC1', 'synth', [0, 0, 1, 0, 0, 1]]
+    ];
+    var tracks = defs.map(function (d) {
+      return {
+        name: d[0], color: d[1], kind: d[2],
+        cells: secs.map(function (s, i) {
+          var on = d[3][i];
+          var wave = [];
+          var n = Math.max(6, s.bars * 3);
+          for (var j = 0; j < n; j++) wave.push({ h: on ? Math.round(6 + (on === 1 ? 20 : 10) * rnd()) : 2 });
+          return {
+            section: s.name, bars: s.bars, on: on ? 'true' : 'false', wave: wave,
+            waveOp: on ? 0.9 : 0.15,
+            bg: on ? 'rgba(242,230,207,.06)' : 'transparent',
+            edge: on ? '#4A3D30' : '#221B15',
+            glow: on && s.sel ? '0 0 0 1px ' + d[1] + ', 0 0 14px rgba(226,190,118,.18)' : 'none'
+          };
+        })
+      };
+    });
+    var bankDefs = [['A', "Ethel's phrases", '#9EF0E6'], ['B', 'Band hits', '#F0B24A'], ['C', 'Cornet licks', '#F2876A', true], ['D', 'Piano chords', '#B49CFF']];
+    var banks = bankDefs.map(function (b) {
+      return { letter: b[0], name: b[1], color: b[2], sel: b[3] ? 'true' : 'false', bg: b[3] ? 'rgba(242,135,106,.12)' : 'transparent', edge: b[3] ? '#F2876A' : '#5A4A3A' };
+    });
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', 'A', 'S', 'D', 'F', 'J', 'K', 'L', ';'];
+    var labels = ['lick 1', 'lick 2', 'turn', 'growl', 'fall', 'stab', 'shake', 'run', 'high C', 'bend', 'tail', 'lick 3', '"down home"', 'answer', 'call', 'breath'];
+    var modes = ['one-shot', 'one-shot', 'hold', 'one-shot', 'one-shot', 'one-shot', 'loop', 'one-shot', 'one-shot', 'hold', 'one-shot', 'one-shot', 'one-shot', 'one-shot', 'loop', 'one-shot'];
+    var pads = keys.map(function (k, i) {
+      var mini = [];
+      for (var j = 0; j < 12; j++) mini.push({ h: Math.round(15 + 80 * rnd()) });
+      var lit = i === 12;
+      var col = i === 12 ? '#9EF0E6' : '#F2876A';
+      return {
+        key: k, label: labels[i], mode: modes[i], mini: mini, color: col,
+        keyColor: lit ? '#DFFBF7' : '#E2BE76',
+        shadow: lit ? '0 0 0 2px #9EF0E6, 0 0 22px rgba(158,240,230,.45)' : '0 0 0 1px #4A3D30, 0 5px 12px rgba(0,0,0,.45)'
+      };
+    });
+    var chopWave = [];
+    for (var i = 0; i < 90; i++) chopWave.push({ h: Math.round((Math.sin(i / 3.1) > -0.4 ? 25 + 65 * rnd() : 6)) });
+    var cuts = [0, 11, 23, 36, 48, 59, 71, 84];
+    var slices = cuts.map(function (c, i) { return { left: 1 + c, n: i + 1 }; });
+    var kn = [['Pitch', '+3 st', 40], ['Gain', '−2 dB', -20], ['Start', '18.42 s', -60], ['End', '19.10 s', 30], ['Attack', '4 ms', -110], ['Release', '120 ms', -40], ['Filter', '6.2 kHz', 70], ['Warble', '15 %', -80]];
+    var knobs = kn.map(function (k) { return { name: k[0], value: k[1], deg: k[2] }; });
+    return { sections: sections, tracks: tracks, banks: banks, pads: pads, chopWave: chopWave, slices: slices, knobs: knobs };
+  }
+}
+</script>
+</body>
+</html>

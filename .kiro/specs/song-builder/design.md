@@ -465,6 +465,101 @@ Per owner instruction, delivered in this sequence (each step shippable and teste
 
 Any new colour/texture need is added to `src/app/styles/tokens.css` first (Requirement 15.2); this design introduces no new named token beyond what's already defined (Sampler/engine accents reuse existing `--glow-instrument-*` and the `--glow-fallback-*` set via `glowToken`). `deskTab` extends from `"pads" | "roll"` to `"pads" | "roll" | "synths" | "dance"`, four tabs below 768 px (Requirement 13.3), with Synths and Dance_Card shown as side-by-side panels at ≥768 px (Requirement 13.2). The Melodic_Roll scrolls inside its own container at 360 px with ≥44×44 px cells (13.4); reduced motion replaces the pending-Scene pulse, Section-highlight slide, record light pulse and roll-playhead glow with a ≤300 ms fade or no movement (14.7).
 
+## Song builder additions (Requirements 18–22)
+
+All additions follow the existing split: pure logic in `src/app/audio/`, Web Audio only in `src/app/engine/`, UI in `src/app/screens/SeanceTable/`. No new runtime dependency, no rights code, no token outside `tokens.css` (a new token is added there first).
+
+### Shared: seeded PRNG
+
+`src/app/audio/prng.ts` (pure) exports `mulberry32(seed: number): () => number`, a copy of the generator in `synthVoices.ts` (which stays as it is, so no engine file changes). Every new pure function takes its Seed as an argument. None reads a clock or `Math.random`. The UI makes Seeds from counters or from hashes of the inputs (`hashSeed(...parts): number` in the same file, FNV-1a over a string).
+
+### R18 Headings and empty states
+
+- Touch points: `SeanceTable.tsx` (the two headings, in the same `h3` style class as "Pads" and "Drum roll"), `SynthPanel.tsx` (empty-state line), `DanceCard.tsx` (empty-state line, "Bounce song" disabled with `aria-describedby` pointing at a visible hint element), `SceneStrip.tsx`.
+- `sceneLabel(scene, letter)` in `src/app/lib/sceneLabel.ts` (pure) returns `{ text, accessibleName }`: "Scene A" and "Scene A" for a default name, and `<name>` and "Scene B, <name>" for a renamed one. `SceneStrip` and `DanceCard` both use it, so the tab no longer prints "A / A". The stored name is unchanged.
+- No engine change.
+
+### R19 Starter arrangement
+
+- Pure: `src/app/audio/starter.ts`.
+
+```ts
+export interface StarterInput {
+  recordKey: RecordKey | null;
+  tempo: number;                       // 60..180
+  phrase: PhraseSelection | null;
+  stems: readonly { kind: StemKind; greyed: boolean }[];
+}
+export interface Starter {
+  scenes: readonly Scene[];            // 4: Intro, Verse, Chorus, Break (slots A to D)
+  song: Song;                          // 6 Sections, 20 Bars
+  patches: readonly Patch[];           // the Factory_Presets the parts use
+  noKey: boolean;
+}
+export function buildStarter(input: StarterInput): Starter;
+```
+
+`buildStarter` computes `seed = hashSeed(key text, tempo, phrase start and end, stem kinds and greyed flags)`, then uses `mulberry32(seed)` for every choice (bass engine by seed parity, melody engine, which scale degrees). Drum patterns are fixed tables by Scene (Intro is a subset of Verse, Chorus a superset). Bass notes come from the Record_Key scale in MIDI 28 to 55 through `scaleRows`/`snapToScale`, the melody in 60 to 84. With no key, notes come from a fixed C major pitch set and Snap_Mode is chromatic. The lead Lane is the first of voice, band, reference that exists and is not greyed. No phrase means no Pad_Step_Row content and no Sampler.
+- UI: `DanceCard.tsx` shows "Summon a starter" in the empty state and in a new "More" menu (`DanceCardMenu` inside the same file). `SeanceTable.tsx` owns the handler.
+- Undo: today the single Undo slot holds `{ sceneIndex, before }`. It becomes a tagged union `{ kind: "scene", sceneIndex, before } | { kind: "project", scenes, song }` in the same React state. Building a starter first writes `{ kind: "project", scenes, song }` of the current state, then applies the starter. A confirm dialog is shown first when any Scene or Section has content, and nothing changes until "Replace". A newer destructive action overwrites the slot, as before. Undo of the `project` kind restores all Scenes and the Song in one state update.
+- Announce: the Live_Region line is "Starter summoned: <scenes> scenes, <bars> bars", with ", no key known, chromatic notes" appended for `noKey`. Both numbers are computed from the result. Focus moves to "Play song". No audio context is created.
+
+### R20 Many synth versions
+
+- Pure: `src/app/audio/mutatePatch.ts`.
+
+```ts
+export type MutationAmount = "small" | "medium" | "wild";
+export function mutatePatch(patch: Patch, seed: number, amount: MutationAmount): Patch;
+export function versionName(engine: EngineKind, baseName: string, existing: readonly string[]): string;
+```
+
+`mutatePatch` walks `RANGES[patch.engine]` in key order, draws one `mulberry32` value per setting (so adding no setting shifts others), and moves each by `(r * 2 - 1) * fraction * (max - min)` with `fraction` 0.10 (small) or 0.30 (medium), or draws uniformly in `[min, max]` (wild). It rounds integer settings, clamps to the range, never touches `tuneToRecord`, and handles `startSec`/`endSec` as a pair: the fraction applies to the current span, and the pair is repaired to a gap of at least 0.010 (or left alone when the base gap is under 0.010). Because it clamps and rounds from valid inputs, the result passes `validatePatch`.
+- `versionName` strips a leading `<Engine name> – ` and a trailing ` <n>` from the base, finds the smallest unused `n`, and cuts the base (not the suffix) to fit 32 characters.
+- `src/app/audio/auditionPhrase.ts` (pure): `auditionPhrase(key: RecordKey | null): { note: number; startStep: number; steps: number; velocity: number }[]`, 8 notes from the scale at octave 4 (C major with no key).
+- `patchLibrary.ts` gains `renamePatch(library, id, name)` (refuses a clash within the Engine_Kind) beside the existing save, duplicate and delete.
+- UI: `PatchBar.tsx` gets "Mutate", the Mutation_Amount radio group, "Save as new version" and "Patch browser". New `PatchBrowser.tsx` (a labelled dialog) lists the library grouped by Engine_Kind. "Audition" calls a new `engine/audition.ts` function, `playAudition(table, patch, notes, keyCents)`, that schedules the phrase on the existing voices through the Table_API (`playSynthNote`/`releaseSynthNote`) and stops the previous audition first. The mutation Seed is a counter in `PatchBar` state started from `hashSeed(patch.name, patch.engine)`.
+
+### R21 Section variety
+
+- `songTimeline.ts` gains the override type and per-Bar plan:
+
+```ts
+export interface SectionOverrides {
+  drumsOff?: true;
+  mutedParts?: readonly number[];   // 0..3, unique, sorted
+  fill?: number;                    // Seed 0..4294967295; present means "fill on last bar"
+}
+export interface Section { sceneIndex: number; bars: number; overrides?: SectionOverrides }
+export function setSectionOverrides(song: Song, index: number, o: SectionOverrides): Song; // drops an all-default object
+export function sectionBarPlan(section: Section, scene: Scene, bar: number): { drums: DrumPattern | null; mutedParts: ReadonlySet<number> };
+```
+
+`sectionBarPlan` returns `null` drums when `drumsOff`, `makeFill(scene.drums, fill)` on the last Bar when `fill` is set, and the Scene's Drum_Roll otherwise. `addSection`, `moveSection`, `resizeSection` and `removeSection` keep a Section's `overrides` by spreading the Section.
+- Pure: `src/app/audio/drumFill.ts` exports `makeFill(pattern: DrumPattern, seed: number): DrumPattern`. It keeps the kick on Step 0 of the pattern if present, draws snare and tom-like hits from `mulberry32(seed)` in Steps 8 to 15, and always sets one hit in Steps 12 to 15. It uses only the voices of `grid.ts`.
+- Engine: `songPlayer.ts` reads `sectionBarPlan` at the Section's first Bar (through `onNextBoundary`, where it applies the Scene) and again at the last Bar's boundary for the fill. It sends the result through new Table_API calls `setDrumsOverride(pattern | null)` and `setPartMutes(set)` in `tableCore.ts`, and clears them at the next Section. A live Scene override skips the overrides for that Section.
+- `bounceSchedule.ts`: `scheduleSong` calls `sectionBarPlan` for each Bar to choose drum Steps and which Synth_Parts to schedule. A Section without `overrides` takes the old path, so its events are identical.
+- `projectSchema.ts`: `validateSection` accepts an optional `overrides` (`drumsOff` literal `true`, `mutedParts` unique integers 0 to 3, `fill` an integer 0 to 4294967295) and refuses any wrong type or range. `schemaVersion` stays 1, and old files pass because the field is optional. `serializeProject` writes `overrides` only when present.
+- UI: `DanceCard.tsx` gets a per-Section "Options for section n, X" disclosure with the three controls. Edits are plain state edits and are not in the Scene Undo.
+
+### R22 Browser checks with a starter
+
+- `scripts/check-browser.ts` gets a `starter` block: a fresh browser context (empty storage), pre-starter checks, press "Summon a starter", then the Section, Mutate and Patch_Browser checks, at each Viewport_Size, into `.kiro/specs/song-builder/checks/`. `scripts/look-v2-shots.ts` loads the same starter and saves the four shots per size.
+- Phone fix: in `SeanceTable.css` (and the roll's stylesheet) the Melodic_Roll gets a scroll box (`overflow-x: auto; max-width: 100%`, row labels outside the scrolling part) and the Patch select gets `max-width: 100%; min-width: 0` inside a flex or grid cell that can shrink. A stylesheet test reads these rules.
+- The shop-redesign checks and their output are not edited. The scripts restore any file they overwrite, as in the earlier runs.
+
+### Correctness properties for Requirements 18–22
+
+| # | Title | Statement | Validates |
+|---|---|---|---|
+| P45 | Starter arrangement is deterministic, in key, within limits | For any record input (key or none, tempo 60–180, phrase or none, any stem subset with some greyed), `buildStarter` returns the same result on a second call; its Song is 6 Sections and 20 Bars with every Section's Scene present and non-empty; every Roll_Note lies on the Record_Key's scale (or the part is chromatic with the fixed C major set when there is no key); no Lane appears that the record lacks and no greyed Lane is unmuted or used as a source; the Pad_Step_Row is empty and no Sampler part exists without a phrase; the audio length is under 600 s; and every part, note and Patch passes its validator. | 19.4, 19.7, 19.8, 19.9, 19.10, 19.11 |
+| P46 | Patch mutation is valid, deterministic and bounded | For any valid Patch, Seed and Mutation_Amount, `mutatePatch` passes `validatePatch`; returns the same result on a second call; keeps integer settings whole; leaves `tuneToRecord`, `name`, `engine` and `schemaVersion` unchanged; keeps `endSec - startSec` at least 0.010 when the base had it; changes each setting (other than `startSec`/`endSec`) by at most 10 percent (small) or 30 percent (medium) of its range; and stays inside the range for wild. `versionName` always returns at most 32 characters, ends in ` <n>`, and is not in `existing`. | 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.18 |
+| P47 | Drum fill is 16 known steps and leaves earlier bars alone | For any Drum_Roll and Seed, `makeFill` returns exactly 16 Steps with only known voices, at least one hit in Steps 12–15, and the same result on a second call; and for any Scene, Section length and fill Seed, `sectionBarPlan` gives the Scene's Drum_Roll unchanged for every Bar before the last and `makeFill`'s result for the last. | 21.5, 21.6, 21.8, 21.16 |
+| P48 | Section overrides round-trip and old files still load | For any valid Project whose Sections hold any valid `overrides`, `validateProject(JSON.parse(serializeProject(p)))` is deep-equal to `p`; the same Project with every `overrides` field removed is valid; and the validator never throws for any JSON value. | 21.11, 21.12, 21.16 |
+| P49 | Bounce schedule honours Section overrides | For any Song with overrides, the drum events of each Bar in `scheduleSong` equal those of `sectionBarPlan`, no event comes from a part that the Section mutes, no drum event appears in a drums-off Section, and a Song with its `overrides` fields removed gives the same events as the same Song scheduled by the pre-override rules. | 21.10, 21.14, 21.16 |
+
+Property reflection: the audition phrase and `sceneLabel` are small total functions covered by unit tests. The override toggles, the Undo of a starter, the menu and the Patch_Browser are UI behaviour and use component tests.
+
 ## Guard rails
 
 | Rule | How this design respects it |

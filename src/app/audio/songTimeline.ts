@@ -1,8 +1,22 @@
 // Pure Song arrangement logic for the Dance_Card. No I/O, no clock, no DOM.
 
+import { makeFill } from "./drumFill";
+import type { Pattern } from "./grid";
+import type { Scene } from "./sceneModel";
+
+/** Per-Section changes on top of the Scene. Every field is optional; absent means default. */
+export interface SectionOverrides {
+  readonly drumsOff?: true;
+  /** Part indexes 0..3, unique, sorted ascending. */
+  readonly mutedParts?: readonly number[];
+  /** Fill seed, 0..4294967295. The last Bar plays makeFill(scene.pattern, fill). */
+  readonly fill?: number;
+}
+
 export interface Section {
   readonly sceneIndex: number;
   readonly bars: number;
+  readonly overrides?: SectionOverrides;
 }
 
 export type Song = readonly Section[];
@@ -50,6 +64,50 @@ export function addSection(song: Song, sceneIndex: number, bars: number): SongRe
   return { ok: true, song: [...song, { sceneIndex, bars }] };
 }
 
+function normalizeOverrides(o: SectionOverrides): SectionOverrides | undefined {
+  const out: { drumsOff?: true; mutedParts?: number[]; fill?: number } = {};
+  if (o.drumsOff === true) out.drumsOff = true;
+  if (o.mutedParts !== undefined && o.mutedParts.length > 0) {
+    out.mutedParts = [...new Set(o.mutedParts)].sort((a, b) => a - b);
+  }
+  if (typeof o.fill === "number") out.fill = o.fill;
+  return Object.keys(out).length === 0 ? undefined : out;
+}
+
+/**
+ * Sets a Section's overrides. An all-default object removes them. Keeps
+ * `mutedParts` unique and sorted. Out-of-range index returns the song unchanged.
+ */
+export function setSectionOverrides(song: Song, index: number, overrides: SectionOverrides): Song {
+  const current = Number.isInteger(index) ? song[index] : undefined;
+  if (current === undefined) return song;
+  const next = normalizeOverrides(overrides);
+  const { overrides: _old, ...rest } = current;
+  const section: Section = next === undefined ? rest : { ...rest, overrides: next };
+  return song.map((s, i) => (i === index ? section : s));
+}
+
+export interface SectionBarPlan {
+  /** The drum pattern for this Bar, or null when drums are off. */
+  readonly drums: Pattern | null;
+  /** Part indexes silenced in this Section (only those the Scene has). */
+  readonly mutedParts: ReadonlySet<number>;
+}
+
+/** The drums and muted parts for one Bar (0-based within the Section). */
+export function sectionBarPlan(section: Section, scene: Scene, bar: number): SectionBarPlan {
+  const o = section.overrides;
+  const muted = new Set<number>();
+  for (const p of o?.mutedParts ?? []) {
+    if (Number.isInteger(p) && p >= 0 && p < scene.parts.length) muted.add(p);
+  }
+  if (o?.drumsOff === true) return { drums: null, mutedParts: muted };
+  if (o?.fill !== undefined && bar === section.bars - 1) {
+    return { drums: makeFill(scene.pattern, o.fill), mutedParts: muted };
+  }
+  return { drums: scene.pattern, mutedParts: muted };
+}
+
 /** Out-of-range index returns the song unchanged. */
 export function removeSection(song: Song, index: number): Song {
   if (!Number.isInteger(index) || index < 0 || index >= song.length) return song;
@@ -77,7 +135,7 @@ export function resizeSection(song: Song, index: number, bars: number): SongResu
   }
   return {
     ok: true,
-    song: song.map((s, i) => (i === index ? { sceneIndex: s.sceneIndex, bars } : s)),
+    song: song.map((s, i) => (i === index ? { ...s, bars } : s)),
   };
 }
 

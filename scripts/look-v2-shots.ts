@@ -7,6 +7,12 @@
 //   npx tsx scripts/look-v2-shots.ts --only song-builder
 //                                               only the song-builder shots (Synths + Melodic_Roll, Dance_Card,
 //                                               Bounce dialog) at three sizes on columbia-14093-d-down-home-blues
+//   npx tsx scripts/look-v2-shots.ts --only song-builder-starter
+//                                               the same record with "Summon a starter" pressed: Scene B with the
+//                                               Synths panel, Patch bar and Melodic_Roll, the Dance_Card with
+//                                               Section 2's options open, and the Patch_Browser, at three sizes;
+//                                               writes song-builder-starter-<shot>-<size>.png and
+//                                               song-builder-starter-summary.json and .md
 //
 // Default mode writes .kiro/specs/shop-redesign/checks/look-v2-<screen>-<size>.png and nothing else.
 // "--only song-builder" writes only .kiro/specs/song-builder/checks/ (song-builder-<shot>-<size>.png,
@@ -97,7 +103,9 @@ function measureSource(root: string, panels: readonly string[]): string {
     void ${JSON.stringify(root)};
     let smallest = null;
     for (const el of els) {
-      const r = el.getBoundingClientRect();
+      // A native radio or checkbox is pressed through the label that wraps it, so the label is its touch target.
+      const wrap = el.tagName === "INPUT" && (el.type === "radio" || el.type === "checkbox") ? el.closest("label") : null;
+      const r = (wrap || el).getBoundingClientRect();
       const size = Math.min(r.width, r.height);
       if (smallest === null || size < Math.min(smallest.width, smallest.height)) {
         const name = (el.getAttribute("aria-label") || el.textContent || el.id || el.tagName).trim().slice(0, 40);
@@ -219,13 +227,169 @@ async function songBuilderRun(): Promise<void> {
   if (!allPass) process.exitCode = 1;
 }
 
+// ── song-builder run with a starter loaded (task 24.3) ───────────────────────
+// Per Viewport_Size, in a fresh context on the Check_Record: press "Summon a starter", then shoot
+// (1) Scene B with the Scene_Strip, the Synths panel, its Patch bar and the Melodic_Roll,
+// (2) the Dance_Card with Section 2's options open, (3) the open Patch_Browser.
+// Output: song-builder-starter-<shot>-<w>x<h>.png plus song-builder-starter-summary.json and .md in the
+// song-builder checks folder. Nothing in the shop-redesign folder is created or written.
+
+interface FitMeasure {
+  selectFits: boolean | null;
+  rollFits: boolean | null;
+  rollScrolls: boolean | null;
+}
+interface StarterResult extends SbResult {
+  fit: FitMeasure | null;
+  fitOk: boolean;
+}
+
+/** Page-side check that the Patch select stays inside its part and the Melodic_Roll scrolls inside its card. */
+const FIT_SOURCE = `(() => {
+  const select = document.querySelector(".sp-part select");
+  const part = select ? select.closest(".sp-part") : null;
+  const scroll = document.querySelector(".mr-scroll");
+  const card = document.querySelector(".mr");
+  const selectFits = select && part ? select.getBoundingClientRect().right <= part.getBoundingClientRect().right + 0.5 : null;
+  const rollFits = scroll && card ? scroll.getBoundingClientRect().width <= card.getBoundingClientRect().width + 0.5 : null;
+  const ox = scroll ? getComputedStyle(scroll).overflowX : "";
+  const rollScrolls = scroll ? ox === "auto" || ox === "scroll" : null;
+  return { selectFits, rollFits, rollScrolls };
+})()`;
+
+async function songBuilderStarterRun(): Promise<void> {
+  mkdirSync(SB_DIR, { recursive: true });
+  const results: StarterResult[] = [];
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    for (const size of SIZES) {
+      const viewport = `${size.width}x${size.height}`;
+      const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+      // Only the Dev_Server origin is reachable.
+      await context.route("**/*", (route) => (route.request().url().startsWith(ORIGIN) ? route.continue() : route.abort()));
+      const page = await context.newPage();
+      await page.goto("about:blank");
+      await page.goto(`${ORIGIN}/#/record/${encodeURIComponent(SB_RECORD)}/seance`, { waitUntil: "load", timeout: 30_000 });
+      try {
+        await page.waitForSelector(".pad", { timeout: 20_000 });
+      } catch {
+        console.log(`MISS  seance@${viewport}: .pad not found`);
+      }
+      await sleep(2500);
+
+      const openTab = async (id: string): Promise<void> => {
+        const tab = page.locator(`#st-tab-${id}`);
+        if (await tab.isVisible()) {
+          await tab.click();
+          await sleep(400);
+        }
+      };
+      const record = async (shot: string, panels: readonly string[], fullPage: boolean, checkFit: boolean): Promise<void> => {
+        const name = `song-builder-starter-${shot}-${viewport}.png`;
+        const file = join(SB_DIR, name);
+        await page.screenshot({ path: file, fullPage });
+        const m = (await page.evaluate(measureSource("body", panels))) as Measure;
+        const noOverflow = m.scrollWidth <= m.clientWidth;
+        const controlsBigEnough = m.smallest === null || (m.smallest.width >= MIN_CONTROL && m.smallest.height >= MIN_CONTROL);
+        const panelsVisible = panels.every((p) => m.panels[p] === true);
+        let fit: FitMeasure | null = null;
+        let fitOk = true;
+        if (checkFit) {
+          fit = (await page.evaluate(FIT_SOURCE)) as FitMeasure;
+          // Required at phone width (criterion 5); recorded at the other sizes.
+          if (size.width === 360) fitOk = fit.selectFits === true && fit.rollFits === true && fit.rollScrolls === true;
+        }
+        const pass = noOverflow && controlsBigEnough && panelsVisible && fitOk;
+        results.push({ shot, viewport, file: name, ...m, noOverflow, controlsBigEnough, panelsVisible, fit, fitOk, pass });
+        console.log(`${pass ? "PASS" : "FAIL"}  starter-${shot}@${viewport}  ${file}`);
+      };
+
+      // Summon a starter from the Dance card (replace any saved project when asked).
+      await openTab("dance");
+      await page.locator("[data-dc-starter]").first().click();
+      const dialog = page.locator(".dc-dialog");
+      const replace = dialog.getByRole("button", { name: "Replace" }).first();
+      try {
+        // Wait for the confirm dialog to open; when Scene A holds nothing, no dialog opens and this times out.
+        await replace.waitFor({ state: "visible", timeout: 3000 });
+        await replace.click();
+      } catch {
+        // No dialog: the starter was summoned directly.
+      }
+      await sleep(1000);
+
+      // 1. Scene B (it has a bass part), Synths panel, Patch bar, Melodic_Roll.
+      await page.getByRole("tab", { name: /^Scene B/ }).first().click();
+      await sleep(500);
+      await openTab("synths");
+      await sleep(400);
+      await record("synths", [".ss", ".sp", ".pb", ".mr"], true, true);
+
+      // 2. Dance card with Section 2's options open.
+      await openTab("dance");
+      const options = page.getByRole("button", { name: /^Options for section 2/ }).first();
+      await options.click();
+      await sleep(500);
+      if ((await options.getAttribute("aria-expanded")) !== "true") console.log(`MISS  options@${viewport}: not expanded`);
+      await record("dance", [".dc"], true, false);
+
+      // 3. Patch_Browser.
+      await openTab("synths");
+      await page.getByRole("button", { name: "Patch browser" }).first().click();
+      try {
+        await page.waitForSelector("dialog.pbr[open]", { timeout: 10_000 });
+      } catch {
+        console.log(`MISS  browser@${viewport}: dialog.pbr not open`);
+      }
+      await sleep(600);
+      await record("browser", ["dialog.pbr[open]"], false, false);
+      await page.locator("dialog.pbr[open]").getByRole("button", { name: "Close" }).first().click();
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const allPass = results.length > 0 && results.every((r) => r.pass);
+  writeFileSync(
+    join(SB_DIR, "song-builder-starter-summary.json"),
+    `${JSON.stringify({ record: SB_RECORD, minControl: MIN_CONTROL, pass: allPass, results }, null, 2)}\n`,
+  );
+  const rows = results.map((r) => {
+    const small = r.smallest === null ? "none" : `${r.smallest.width}x${r.smallest.height} (${r.smallest.name})`;
+    const panels = Object.entries(r.panels).map(([k, v]) => `${k}:${v ? "yes" : "no"}`).join(" ");
+    const fit = r.fit === null ? "n/a" : `select ${String(r.fit.selectFits)}, roll ${String(r.fit.rollFits)}, scrolls ${String(r.fit.rollScrolls)}`;
+    return `| ${r.shot} | ${r.viewport} | ${r.scrollWidth} / ${r.clientWidth} | ${small} | ${panels} | ${fit} | ${r.pass ? "pass" : "FAIL"} |`;
+  });
+  writeFileSync(
+    join(SB_DIR, "song-builder-starter-summary.md"),
+    [
+      "# Song builder look checks, starter loaded",
+      "",
+      `Record: ${SB_RECORD}, after "Summon a starter". Pass means: no horizontal page overflow (scrollWidth <= clientWidth), every visible control in the named panels at least ${MIN_CONTROL} x ${MIN_CONTROL} px, the named panels visible, and at 360 px wide the Patch select inside its part and the Melodic_Roll scroll box (overflow-x auto) no wider than its card.`,
+      "",
+      "| Shot | Viewport | scrollWidth / clientWidth | Smallest control | Panels visible | Fit | Result |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      ...rows,
+      "",
+      `Overall: ${allPass ? "pass" : "FAIL"}`,
+      "",
+    ].join("\n"),
+  );
+  console.log(allPass ? "ALL PASS" : "SOME FAIL");
+  if (!allPass) process.exitCode = 1;
+}
+
 if (process.argv.includes("--only")) {
   const which = process.argv[process.argv.indexOf("--only") + 1];
-  if (which !== "song-builder") {
-    console.error('Unknown --only value. Supported: --only song-builder');
+  if (which === "song-builder-starter") {
+    await songBuilderStarterRun();
+  } else if (which === "song-builder") {
+    await songBuilderRun();
+  } else {
+    console.error("Unknown --only value. Supported: --only song-builder, --only song-builder-starter");
     process.exit(2);
   }
-  await songBuilderRun();
   process.exit(process.exitCode ?? 0);
 }
 

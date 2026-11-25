@@ -16,6 +16,8 @@
 
 .sp-bar,
 .sp-row {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -29,6 +31,9 @@
 
 .sp-part {
   --sp-accent: var(--line);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -59,6 +64,8 @@
 }
 
 .sp-field {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -76,6 +83,16 @@
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: var(--text-body);
+}
+
+/* A select can carry a long option text; it fills its field and shrinks with it, so the Patch
+   select never runs past the panel at 360 px. */
+select.sp-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .sp-btn {

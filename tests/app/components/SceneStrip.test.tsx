@@ -52,7 +52,9 @@ describe("SceneStrip", () => {
     const m = mount(SceneStrip, baseProps({ selected: 2 }));
     const t = tabs(m.tree());
     expect(t).toHaveLength(8);
-    expect(t.map((e) => textOf(e.props.children)[0]).join("")).toBe("ABCDEFGH");
+    expect(t.map((e) => e.props["aria-label"]).join("|")).toBe(
+      "Scene A, Intro|Scene B|Scene C|Scene D|Scene E|Scene F|Scene G|Scene H",
+    );
     expect(t.map((e) => e.props["aria-selected"])).toEqual([false, false, true, false, false, false, false, false]);
     expect(t.map((e) => e.props["tabIndex"])).toEqual([-1, -1, 0, -1, -1, -1, -1, -1]);
   });
@@ -153,7 +155,7 @@ describe("SceneStrip", () => {
     expect(onDuplicateInto).not.toHaveBeenCalled();
 
     click(button(m.tree(), "Duplicate"));
-    click(button(m.tree(), "Scene C, Take 2"));
+    click(button(m.tree(), "Duplicate over Scene C, Take 2"));
     expect(onDuplicateInto).toHaveBeenCalledExactlyOnceWith(2);
     expect(asking()).toBe(false);
   });

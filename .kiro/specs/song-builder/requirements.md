@@ -82,6 +82,14 @@ Property tests of this spec are numbered from P35 (P34 is the highest in `tests/
 - **Viewport_Sizes**: 1280 x 800, 768 x 1024 and 360 x 780 CSS pixels.
 - **Dev_Server**: The cf dev server on `localhost:5173`.
 - **Check_Record**: `columbia-14093-d-down-home-blues`, the record used for the browser checks.
+- **Starter_Arrangement**: A complete short Song of 4 Scenes (A "Intro", B "Verse", C "Chorus", D "Break") and 6 Sections (20 Bars) that the App builds for the open record from the record's own material.
+- **Mutation_Amount**: The size of a patch mutation, one of `small`, `medium` or `wild`.
+- **Patch_Version**: A Patch saved from a mutation, named automatically from its Engine_Kind and its base Patch.
+- **Patch_Browser**: The list of every Patch of the Patch_Library, grouped by Engine_Kind, with Factory_Presets marked and an audition control for each Patch.
+- **Section_Override**: Settings that apply to one Section only: drums on or off, a mute for each Synth_Part, and a Drum_Fill on the Section's last Bar.
+- **Drum_Fill**: One Bar of 16 Steps of drum hits, generated from a seed and a Scene's Drum_Roll, that replaces the Drum_Roll on a Section's last Bar.
+- **Seed**: A whole number that makes a pseudo-random choice repeatable: the same inputs and the same Seed always give the same result.
+- **Bounce_Limit**: The longest audio a Bounce accepts, 600 seconds (Requirement 11, criterion 9).
 
 ## Requirements
 
@@ -401,6 +409,116 @@ Property tests of this spec are numbered from P35 (P34 is the highest in `tests/
 8. IF any single browser check cannot run or fails, THEN THE task notes SHALL name that check and the failing measurement, and the task SHALL stay open.
 9. THE browser checks SHALL make no request to any host other than the Dev_Server's origin.
 
+### Requirement 18: Panel headings and empty states
+
+**User Story:** As a first-time producer, I want each panel to say what it is and what to do first, so that I am never looking at a blank box.
+
+#### Acceptance Criteria
+
+1. THE Seance_Table SHALL show the heading "Spirit synths" above the synth area and the heading "The dance card" above the song area, each as a heading element in `--font-display` italic, in the same style as the existing "Pads" and "Drum roll" headings.
+2. WHILE the selected Scene has no Synth_Part, THE synth area SHALL show the line "Add a part to play a spirit as an instrument." and SHALL remove the line WHEN the Scene has one Synth_Part.
+3. WHILE the Song has no Section, THE Dance_Card SHALL show the line "Add a section: pick a scene and how many bars." and SHALL remove the line WHEN the Song has one Section.
+4. WHILE a Scene's name equals its Scene_Letter (the default), THE Scene_Strip SHALL show the tab as "Scene A" to "Scene H", and WHEN the user renames the Scene, THE Scene_Strip SHALL show the new name.
+5. THE Scene_Strip SHALL give each tab one accessible name that contains the Scene_Letter exactly once: "Scene B" for a default name, and "Scene B, <name>" for a renamed Scene, so that a screen reader never reads "B, B".
+6. THE Dance_Card SHALL label each Section's Scene with the same text as the Scene_Strip tab, and SHALL keep the control names of Requirement 10, criterion 17.
+7. WHILE the Song has no Section, THE Dance_Card SHALL show "Bounce song" disabled and SHALL give it the accessible description "Add a section to the dance card first.", which SHALL also be present as visible text next to the control, and SHALL remove both WHEN the Song has one Section.
+8. A disabled control of the song builder (Bounce song, Undo take, and any other that this requirement or Requirements 19 to 21 disable) SHALL keep its accessible name unchanged while disabled.
+9. THE headings, empty-state lines and tab text SHALL use only tokens from `src/app/styles/tokens.css`, SHALL be reachable by a screen reader in reading order, and SHALL pass `tests/app/a11y/scan.ts`.
+10. A component test SHALL check the two headings and their `--font-display` italic style rule, both empty-state lines, the tab text and accessible names for a default and a renamed Scene (including a name of `<b>x</b>`), and the disabled "Bounce song" with its name and description.
+
+### Requirement 19: Starter arrangement
+
+**User Story:** As a first-time producer, I want one button that builds a whole short song from the record in front of me, so that I hear a full piece at once and learn the table by changing it.
+
+#### Acceptance Criteria
+
+1. THE Dance_Card SHALL show a "Summon a starter" button in its empty state (Requirement 18, criterion 3) and SHALL show "Summon a starter" as an item of a "More" menu of the Dance_Card actions at all times, where the "More" button reports `aria-haspopup` and `aria-expanded`, the menu opens and closes from the keyboard (Enter and Space open, arrow keys move, Escape closes and returns focus to "More"), and every control is at least 44 x 44 px.
+2. WHEN the user starts a starter and confirms where Requirement 19, criterion 12 asks, THE App SHALL set Scenes A to D and the Song to the Starter_Arrangement of the open record and SHALL select Scene A.
+3. THE Starter_Arrangement SHALL have these Scenes, named as quoted:
+   1. Scene A "Intro": a Pad_Step_Row that plays the Pads of the Phrase_Selection on at least 2 Steps, and a Drum_Roll with the fewest hits of the three drum Scenes.
+   2. Scene B "Verse": the band Lane unmuted, a Drum_Roll with kick, snare and hat hits, and one Synth_Part that plays a bass line (Requirement 19, criterion 5).
+   3. Scene C "Chorus": everything in Scene B, plus one Synth_Part that plays a melody on the Theremin or the Music box, and a Drum_Roll that holds every hit of Scene B's Drum_Roll and more.
+   4. Scene D "Break": every stem Lane muted and the Reference_Lane unmuted (the original record only), an empty Drum_Roll, an empty Pad_Step_Row and no Synth_Part.
+4. THE Starter_Arrangement SHALL have the Song: Intro for 2 Bars, Verse for 4, Chorus for 4, Break for 2, Verse for 4, Chorus for 4, which is 6 Sections and 20 Bars.
+5. THE bass line SHALL use the Upright bass or the Sampler, chosen by the Seed (the Upright bass WHEN the Seed is even or WHEN there is no Phrase_Selection, the Sampler otherwise), SHALL use a Factory_Preset of that Engine_Kind, and SHALL lie in MIDI notes 28 to 55.
+6. THE melody SHALL use the Theremin or the Music box, chosen by the Seed, SHALL use a Factory_Preset of that Engine_Kind, and SHALL lie in MIDI notes 60 to 84.
+7. WHERE a Record_Key exists, THE Starter_Arrangement SHALL set every Synth_Part to scale Snap_Mode and every Roll_Note SHALL lie on a note of the Record_Key's scale. WHERE no Record_Key exists, THE Starter_Arrangement SHALL set every Synth_Part to chromatic Snap_Mode, SHALL build its notes from the fixed pitch set of C major as chromatic notes, the same on every run, and the announcement of criterion 13 SHALL say that no key was known.
+8. THE Starter_Arrangement SHALL use a Lane only WHERE the record has that Lane, SHALL leave a Greyed_Lane greyed, and SHALL take the source of the Pad_Step_Row and of any Sampler part from the first Lane the record has among voice, band and the Reference_Lane, in that order. WHILE the Phrase_Selection is missing, THE Starter_Arrangement SHALL leave the Pad_Step_Row empty and SHALL not use the Sampler.
+9. THE Starter_Arrangement SHALL be a pure function of the record's Record_Key (or none), the Session_Tempo, the Phrase_Selection (or none) and the list of available stems with their kinds, so that the same inputs always give the same Scenes and Song, and THE Seed SHALL be computed from those inputs and not from a clock or from `Math.random`.
+10. EVERY Section of the Starter_Arrangement SHALL refer to a Scene that exists and is not empty, THE Song SHALL have at most 64 Sections and 256 Bars, and THE audio length of the Song at the Session_Tempo SHALL be less than the Bounce_Limit for every Session_Tempo from 60 to 180 BPM.
+11. EVERY Synth_Part, Roll_Note, Patch and Scene of the Starter_Arrangement SHALL satisfy the validators of Requirements 2, 6, 7 and 10 (at most 4 parts, 1 to 4 Bars, notes inside the roll, velocity 1 to 127, a valid `Patch`).
+12. IF any Scene or Section holds content WHEN the user starts a starter, THEN THE App SHALL ask "Replace your scenes and dance card with a starter?" in a named dialog with "Replace" and "Cancel", and SHALL change nothing until the user presses "Replace". WHEN no Scene or Section holds content, THE App SHALL not ask.
+13. WHEN a starter is built, THE App SHALL announce in the Live_Region "Starter summoned: <s> scenes, <b> bars", with `<s>` the number of Scenes built and `<b>` the Song's total in Bars computed from the Song (for the Starter_Arrangement above, "Starter summoned: 4 scenes, 20 bars"), and SHALL announce the same line with ", no key known, chromatic notes" appended WHEN there is no Record_Key.
+14. WHEN a starter is built, THE App SHALL keep the earlier Scenes and Song as the single-level Undo of Requirement 2, criterion 11, SHALL replace any earlier Undo (criterion 12 of that requirement), and WHEN the user presses "Undo", THE App SHALL restore every Scene and the Song exactly as they were and SHALL announce it.
+15. WHEN a starter is built, THE App SHALL start no playback and create no audio context, SHALL leave the Patch_Library unchanged (the Project embeds copies of the Factory_Presets it uses), and SHALL move focus to the "Play song" button.
+16. THE Audio_Modules SHALL provide the starter as a pure function in `src/app/audio/starter.ts` and a property test SHALL check, over generated records (with and without a Record_Key, with and without a Phrase_Selection, with any subset of voice, band and instrument stems, some greyed, and any Session_Tempo from 60 to 180), that criteria 4, 7, 8, 9, 10 and 11 hold.
+17. THE starter controls and dialog SHALL use only tokens from `src/app/styles/tokens.css`, SHALL pass `tests/app/a11y/scan.ts`, and THE copy SHALL be dry and warm and say nothing about the people on the record.
+
+### Requirement 20: Many synth versions, quickly
+
+**User Story:** As a producer, I want to make new versions of a sound with one press and hear every saved sound at once, so that I find a patch by ear instead of by menus.
+
+#### Acceptance Criteria
+
+1. THE Patch bar SHALL show a "Mutate" button, a "Save as new version" button and a labelled choice of Mutation_Amount with the options "Small", "Medium" and "Wild" (Small by default), each at least 44 x 44 px and operable from the keyboard.
+2. WHEN the user presses "Mutate", THE App SHALL replace the settings of the selected Synth_Part's working Patch with a mutation of its current settings under the chosen Mutation_Amount, SHALL show the new values in the synth controls, and SHALL announce "Mutated, <amount>". WHEN the working Patch is a Factory_Preset, THE App SHALL treat the mutation as an edit under Requirement 7, criterion 4 and SHALL leave the Factory_Preset unchanged.
+3. THE App SHALL give each press of "Mutate" a Seed from a counter that starts from a value computed from the Patch's name and engine and counts up by 1 per press, so that the pure mutation function never reads a clock or `Math.random`.
+4. THE mutation SHALL nudge each numeric setting of the Patch by a seeded amount and keep it inside its range in `RANGES`, where for every setting except `startSec` and `endSec` the change is at most 10 percent of the range's width for Small, at most 30 percent for Medium, and any value inside the range for Wild.
+5. THE mutation SHALL keep an integer setting a whole number, SHALL never change `tuneToRecord`, and SHALL return a Patch with the same `name`, `engine` and `schemaVersion` and the same set of settings.
+6. THE mutation SHALL nudge `startSec` and `endSec` by at most 10 percent (Small), 30 percent (Medium) or the whole span (Wild) of the Patch's current span `endSec - startSec`, and SHALL keep `endSec - startSec` at least 0.010 WHEN the base Patch's span is at least 0.010, and SHALL leave both unchanged WHEN it is not.
+7. THE mutation SHALL be a pure function in `src/app/audio/mutatePatch.ts` of the Patch, the Seed and the Mutation_Amount, with the same three inputs always giving the same result, and the result SHALL always pass `validatePatch`.
+8. WHEN the user presses "Save as new version", THE App SHALL save the working settings as a new Patch named `<Engine name> – <base name> <n>`, where the Engine name is "Sampler", "Theremin", "Music box", "Parlour organ", "Ether pad" or "Upright bass", the base name is the Patch's name with any leading `<Engine name> – ` and any trailing ` <whole number>` removed, and `<n>` is the smallest whole number from 1 up that makes the name unused among the Patches of that Engine_Kind (for example "Theremin – Ether 3").
+9. WHEN the name of criterion 8 is longer than 32 characters, THE App SHALL cut the base name, and SHALL keep the ` <n>` suffix whole, so that the name is at most 32 characters and still unique, and the name SHALL be rendered as text and never as markup.
+10. WHEN a version is saved, THE App SHALL select it for the Synth_Part, SHALL announce "Saved <name>", and SHALL use the same save path and the same failure message as "Save patch" (Requirement 7, criterion 3 and Requirement 12, criterion 3).
+11. THE Patch bar SHALL show a "Patch browser" button that opens the Patch_Browser as a named panel with a "Close" control, reachable and closable from the keyboard, with focus returned to the button on close.
+12. THE Patch_Browser SHALL list every Patch of the Patch_Library under a heading for each Engine_Kind that names the engine in text, with the Factory_Presets first and each marked with the text "Factory", and SHALL show each Patch's name as text and never as markup.
+13. THE Patch_Browser SHALL show on each row the buttons "Audition", "Rename", "Duplicate" and "Delete", each named with the Patch's name (for example "Audition Ether"), each at least 44 x 44 px, WHERE "Rename" and "Delete" are not offered for a Factory_Preset and "Duplicate" is.
+14. WHEN the user presses "Audition", THE App SHALL play a short phrase of 8 notes through the existing synth voices and the master chain, in the scale of the Record_Key (with the key's cents offset WHERE "tune to the record" is on) or, WHEN no Record_Key exists, in C major at C4, with the same notes every time for the same key, and SHALL stop any earlier audition first. THE audition SHALL create an audio context only after this press, and SHALL change neither the Project nor any Synth_Part.
+15. IF the Patch is a Sampler Patch and there is no Phrase_Selection, THEN THE Patch_Browser SHALL play nothing and SHALL show "Pick a phrase first".
+16. WHEN the user presses "Rename", "Duplicate" or "Delete" in the Patch_Browser, THE App SHALL use the pure functions of `patchLibrary.ts` and the rules of Requirement 7 (names of 1 to 32 characters, ` copy` naming, the usage warning and the confirmation before deleting a Patch that a Scene uses), and a rename to a name that another Patch of the same Engine_Kind uses SHALL be refused with a message and keep the old name. THE App SHALL announce each result.
+17. THE Audio_Modules SHALL provide the audition phrase as a pure function (`src/app/audio/auditionPhrase.ts`) of the Record_Key or none.
+18. A property test SHALL check, for every valid Patch, Seed and Mutation_Amount, that the result passes `validatePatch`, is the same on a second call, keeps integer settings whole, never changes `tuneToRecord`, keeps the Sampler's minimum gap, changes each setting by at most the fraction of criterion 4 for Small and Medium, and stays inside the range for Wild.
+19. THE Patch bar and the Patch_Browser SHALL use only tokens from `src/app/styles/tokens.css`, SHALL pass `tests/app/a11y/scan.ts`, and SHALL fit inside the panel at 360 px wide with no sideways scroll of the document.
+
+### Requirement 21: Section variety
+
+**User Story:** As a producer, I want to change a single section without making a new scene, so that a verse can drop its drums or end on a fill while the scene stays the same.
+
+#### Acceptance Criteria
+
+1. THE Dance_Card SHALL show on each Section a button "Options for section <n>, <Scene label>" that reports `aria-expanded` and opens that Section's Section_Override controls, each named with the Section's position and Scene label, at least 44 x 44 px and operable from the keyboard.
+2. THE Section_Override controls SHALL be: a "Drums" toggle (on by default), a "Mute part <k>, <patch name>" toggle for each Synth_Part the Section's Scene has (off by default), and a "Fill on last bar" toggle (off by default), each reporting its pressed state.
+3. WHEN "Drums" is off for a Section, THE Seance_Table SHALL play no drum hit during that Section and SHALL show "Fill on last bar" disabled, with its name unchanged and with the accessible description "Turn drums on to add a fill.", and the Pad_Step_Row and the Synth_Parts SHALL play as before.
+4. WHEN "Mute part <k>" is on for a Section, THE Seance_Table SHALL play no note of that Synth_Part during that Section, and a Synth_Part SHALL play in a Section only WHEN it is unmuted in its Scene and not muted by the Section_Override. THE override SHALL not change the Synth_Part's own mute in the Scene.
+5. WHEN "Fill on last bar" is on for a Section, THE Seance_Table SHALL play a Drum_Fill in place of the Drum_Roll on the Section's last Bar only, and every earlier Bar of the Section SHALL play the Scene's Drum_Roll unchanged. WHEN the Section is 1 Bar long, THE Drum_Fill SHALL be that whole Bar.
+6. THE Drum_Fill SHALL be a pure function (`src/app/audio/drumFill.ts`) of the Scene's Drum_Roll and a Seed, SHALL always have exactly 16 Steps, SHALL use only the known drum voices of the Drum_Roll, SHALL hold at least one hit in Steps 12 to 15, and SHALL give the same result for the same Drum_Roll and Seed.
+7. WHEN the user turns "Fill on last bar" on, THE App SHALL store with the Section a Seed (a whole number from 0 to 4294967295) computed from the Section's position and the Scene's index, so that the fill stays the same when the Section is saved, loaded or moved.
+8. THE pure functions of `drumFill.ts` and `songTimeline.ts` SHALL also provide the drum Steps and the part mutes of a Section for each of its Bars, and the song player and the bounce schedule SHALL both take them from those functions.
+9. WHILE the Song plays, THE song player SHALL apply a Section's overrides at the Section's first Bar, through the same boundary call that applies the Section's Scene (`onNextBoundary`), SHALL start the Drum_Fill at the first Step of the Section's last Bar, and SHALL clear every override at the next Section's first Bar. WHILE a live Scene override of Requirement 10, criterion 16 is active for a Section, THE song player SHALL not apply that Section's overrides.
+10. THE bounce schedule (`bounceSchedule.ts`, `scheduleSong`) SHALL apply the same overrides, so that for every Bar of every Section the drum and synth events of the Bounce equal the events that criterion 8 gives, and WHEN a Section has no overrides, THE schedule SHALL give exactly the events it gave before this requirement.
+11. THE Project schema SHALL allow each Section an optional field `overrides` holding `drumsOff` (boolean), `mutedParts` (a list of whole numbers from 0 to 3, each at most once) and `fill` (a whole number from 0 to 4294967295, the Seed, or absent for no fill), with `schemaVersion` staying 1. THE validator SHALL accept every Project file saved before this requirement (no `overrides`), SHALL refuse a Section whose `overrides` holds a field of the wrong type or outside its range, and SHALL never throw.
+12. THE App SHALL save a Section whose overrides are all at their defaults with no `overrides` field, and SHALL keep a Section's overrides when the Section is moved or resized, and SHALL ignore a muted-part index that the Scene has no Synth_Part for.
+13. WHEN the user changes an override, THE App SHALL announce it, for example "Section 2, B: drums off", "Section 2, B: part 1 muted" or "Section 2, B: fill on last bar on", and SHALL treat the change as an ordinary edit that the Scene Undo does not cover.
+14. A Section without overrides SHALL play exactly as before this requirement, and a test SHALL check that its drum steps, part mutes and bounce events equal those of a Song whose Sections hold no `overrides` field.
+15. THE override controls SHALL use only tokens from `src/app/styles/tokens.css`, the dance card's brass and paper style of the design language, SHALL pass `tests/app/a11y/scan.ts`, and SHALL fit at 360 px wide with no sideways scroll of the document.
+16. A property test SHALL check Drum_Fill (exactly 16 Steps, known voices only, determinism, and the Steps before the fill Bar unchanged), a property test SHALL check that a Project with any valid overrides round-trips through `serializeProject` and `validateProject`, and a property test SHALL check that the bounce schedule's drum and synth events agree with the per-Bar functions of criterion 8 for every Song with overrides.
+
+### Requirement 22: Browser checks and screenshots with a starter
+
+**User Story:** As the shop owner, I want the new desk checked in a real browser with a starter loaded, so that I see what a first-time visitor sees and that it fits a phone.
+
+#### Acceptance Criteria
+
+1. THE browser checks (`scripts/check-browser.ts`) SHALL open the Check_Record on the Dev_Server at each of the Viewport_Sizes with an empty saved Project, and SHALL check, before a starter: the headings "Spirit synths" and "The dance card", both empty-state lines, the Scene tab text "Scene A" to "Scene H", and "Bounce song" disabled with its description.
+2. THE browser checks SHALL then press "Summon a starter" and check: the announcement "Starter summoned: 4 scenes, 20 bars" is in the Live_Region (or the Check_Record's no-key form), the Dance_Card shows 6 Sections, Scene tabs A to D show as filled, and "Bounce song" is enabled.
+3. THE browser checks SHALL, with the starter loaded, check that: the Section options of Section 2 open and "Drums" and "Fill on last bar" can be turned on and off; "Mutate" changes at least one synth control and "Save as new version" adds a Patch named with the pattern of Requirement 20, criterion 8; the Patch_Browser opens, lists a "Factory" marked Patch and an "Audition" button for each row, and closes with focus returned.
+4. THE browser checks SHALL apply the pass rules of Requirement 17: the document's scroll width equals its client width, every control in the song-builder panels is at least 44 x 44 px, and the Synths panel, the Melodic_Roll, the Dance_Card and the Patch_Browser are visible.
+5. THE Synths panel's Patch select SHALL fit inside its panel at 360 px wide (its right edge not beyond the panel's right edge), and THE Melodic_Roll SHALL scroll sideways inside its own box (`overflow-x: auto`, the box no wider than its panel), so that the document does not scroll sideways.
+6. A stylesheet test SHALL check the rules that criterion 5 depends on, and a component test SHALL check that the Melodic_Roll's scroll box is separate from its row labels where the markup allows it.
+7. THE screenshot script (`scripts/look-v2-shots.ts`) SHALL, with the starter loaded on the Check_Record, save a screenshot at 1280 x 800, 768 x 1024 and 360 x 780 of: the Scene_Strip with the Synths panel and its Patch bar, the Melodic_Roll, the Dance_Card with one Section's options open, and the Patch_Browser, with the measurements and pass or fail, into `.kiro/specs/song-builder/checks/`.
+8. THE browser checks and the screenshot script SHALL leave the shop-redesign checks and their output files unchanged, restoring any file they overwrite as the earlier runs did, and SHALL make no request to any host other than the Dev_Server's origin.
+9. IF the Dev_Server is not reachable on `localhost:5173`, THEN THE task notes SHALL state that the checks did not run and why, no server SHALL be started, and the task SHALL stay open. IF a single check fails, THEN THE task notes SHALL name it and the failing measurement and the task SHALL stay open (as Requirement 17, criteria 7 and 8).
+
 ## Assumptions and open questions
 
 Every item below was decided without the owner, who is away. Each is open for the owner to change on review.
@@ -427,3 +545,10 @@ Every item below was decided without the owner, who is away. Each is open for th
 20. **Keyboard map.** Two letter rows as a piano, with `A S D F J K L ;` left to the Pads. Because the Pad_Keys occupy the home row, the piano rows are Z-row and Q-row only.
 21. **Scope.** The brief is large for about a week of tasks. If the schedule slips, the suggested order of cutting is: the Sampler's start/loop points and glide, then the Parlour organ and Ether pad engines, then Project file import, then the Bounce of a single Scene. The Bounce of the whole Song and the scenes themselves are the core and should not be cut.
 22. **Property numbers.** The design and tasks phases assign the numbers from P35.
+23. **Starter does not play.** The brief asks for a full piece "in one click". The Sound rule says nothing plays until the user acts, and the browser needs a press to start audio. Requirement 19 therefore builds the starter on one press, moves focus to "Play song" and starts no audio. If the owner wants the starter to play at once, criterion 15 changes.
+24. **The Break and Bounce.** The Break uses the Reference_Lane (the original), and Requirement 11, criterion 4 says a Bounce never uses it. A bounced Break therefore has no record audio. Requirement 19 keeps the Break as the owner specified, and the Bounce is left as it is.
+25. **Bass and melody engine choice.** "Upright bass or Sampler" and "Theremin or Music box" are chosen by the Seed, so the choice is repeatable and no random call is made.
+26. **Mutation of start and end points.** The static range of `startSec` and `endSec` is 0 to 3600, far wider than any source. Requirement 20 scales their nudge by the Patch's current span, not by the range, and leaves a Patch with a span under 10 ms unchanged.
+27. **Mutated names.** The base name strips a leading engine prefix and a trailing number, so repeated versions of "Ether" stay "Theremin – Ether 1", "… 2", "… 3" and do not grow. A user's own name that ends in a number loses that number in the base name.
+28. **Extra pure file.** Requirement 20 adds `src/app/audio/auditionPhrase.ts` to the three pure files the owner named, so the audition phrase is testable without Web Audio.
+29. **Property numbers.** Requirements 18 to 22 use P45 to P49 (see the design).

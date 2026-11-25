@@ -147,6 +147,33 @@ export function deletePatch(userEntries: readonly LibraryEntry[], id: string): D
   return { ok: true, entries: user.filter((e) => e.id !== id) };
 }
 
+export type RenameResult =
+  | { ok: true; entries: LibraryEntry[] }
+  | { ok: false; reason: "bad-name" | "factory" | "not-found" }
+  | { ok: false; reason: "clash"; existingId: string };
+
+/**
+ * Rename a user Patch (R20.16). The name is 1 to 32 characters; a name already used by another
+ * Patch of the same Engine_Kind (user or Factory_Preset) is a clash. A Factory_Preset is never renamed.
+ */
+export function renamePatch(userEntries: readonly LibraryEntry[], id: string, name: string): RenameResult {
+  if (FACTORY_PRESETS.some((f) => f.id === id)) return { ok: false, reason: "factory" };
+  const user = userOnly(userEntries);
+  const target = user.find((e) => e.id === id);
+  if (target === undefined) return { ok: false, reason: "not-found" };
+  const length = Array.from(name).length;
+  if (typeof name !== "string" || length < 1 || length > PATCH_NAME_MAX) return { ok: false, reason: "bad-name" };
+  const engine = target.patch.engine;
+  const preset = FACTORY_PRESETS.find((f) => f.patch.engine === engine && f.patch.name === name);
+  if (preset !== undefined) return { ok: false, reason: "clash", existingId: preset.id };
+  const other = user.find((e) => e.id !== id && e.patch.engine === engine && e.patch.name === name);
+  if (other !== undefined) return { ok: false, reason: "clash", existingId: other.id };
+  return {
+    ok: true,
+    entries: user.map((e) => (e.id === id ? { id: e.id, patch: { ...clonePatch(e.patch), name }, factory: false } : e)),
+  };
+}
+
 function renamed(base: string, n: number): string {
   const suffix = ` ${n}`;
   return Array.from(base).slice(0, PATCH_NAME_MAX - suffix.length).join("") + suffix;

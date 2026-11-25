@@ -1,10 +1,10 @@
 {
   "origin": "http://localhost:5173",
   "record": "columbia-14093-d-down-home-blues",
-  "at": "2026-11-25T03:17:59.127Z",
+  "at": "2026-11-25T04:26:51.522Z",
   "summary": {
-    "total": 25,
-    "passed": 25,
+    "total": 71,
+    "passed": 71,
     "failed": 0,
     "notRun": 0
   },
@@ -130,6 +130,236 @@
       "status": "passed"
     },
     {
+      "id": "song-builder:starter:before-headings-and-empty-lines@1280x800",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-scene-tabs-a-to-h@1280x800",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-bounce-song-disabled-with-description@1280x800",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-announcement@1280x800",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-six-sections@1280x800",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-scene-tabs-a-to-d-filled@1280x800",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-bounce-song-enabled@1280x800",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:section-2-options-drums-and-fill-toggle@1280x800",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:mutate-changes-a-control@1280x800",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:save-as-new-version-name-pattern@1280x800",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:patch-browser-factory-audition-focus-return@1280x800",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:panels-visible@1280x800",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:controls-44px@1280x800",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:no-sideways-scroll@1280x800",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:roll-scrolls-inside-its-box@1280x800",
+      "requirement": "22.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-headings-and-empty-lines@768x1024",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-scene-tabs-a-to-h@768x1024",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-bounce-song-disabled-with-description@768x1024",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-announcement@768x1024",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-six-sections@768x1024",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-scene-tabs-a-to-d-filled@768x1024",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-bounce-song-enabled@768x1024",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:section-2-options-drums-and-fill-toggle@768x1024",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:mutate-changes-a-control@768x1024",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:save-as-new-version-name-pattern@768x1024",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:patch-browser-factory-audition-focus-return@768x1024",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:panels-visible@768x1024",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:controls-44px@768x1024",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:no-sideways-scroll@768x1024",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:roll-scrolls-inside-its-box@768x1024",
+      "requirement": "22.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-headings-and-empty-lines@360x780",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-scene-tabs-a-to-h@360x780",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:before-bounce-song-disabled-with-description@360x780",
+      "requirement": "22.1",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-announcement@360x780",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-six-sections@360x780",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-scene-tabs-a-to-d-filled@360x780",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:summon-bounce-song-enabled@360x780",
+      "requirement": "22.2",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:section-2-options-drums-and-fill-toggle@360x780",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:mutate-changes-a-control@360x780",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:save-as-new-version-name-pattern@360x780",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:patch-browser-factory-audition-focus-return@360x780",
+      "requirement": "22.3",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:panels-visible@360x780",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:controls-44px@360x780",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:no-sideways-scroll@360x780",
+      "requirement": "22.4",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:roll-scrolls-inside-its-box@360x780",
+      "requirement": "22.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:starter:patch-select-inside-its-panel@360x780",
+      "requirement": "22.5",
+      "status": "passed"
+    },
+    {
       "id": "song-builder:no-other-host",
       "requirement": "17.9",
       "status": "passed"
@@ -232,7 +462,7 @@
           "ICRD",
           "ICMT"
         ],
-        "peakDbfs": -1.6228475458701073
+        "peakDbfs": -1.6228487940202054
       },
       "scroll": {
         "sw": 768,
@@ -288,6 +518,253 @@
       "scroll": {
         "sw": 360,
         "cw": 360
+      }
+    },
+    "starter@1280x800": {
+      "headings": [
+        "Drum roll",
+        "Spirit synths",
+        "The dance card"
+      ],
+      "sceneTabTextBefore": [
+        "Scene Aempty",
+        "Scene Bempty",
+        "Scene Cempty",
+        "Scene Dempty",
+        "Scene Eempty",
+        "Scene Fempty",
+        "Scene Gempty",
+        "Scene Hempty"
+      ],
+      "bounceBefore": {
+        "enabled": false,
+        "describedBy": "st-bounce-song-hint",
+        "hint": "Add a section to the dance card first."
+      },
+      "starterConfirmAsked": false,
+      "announcement": [
+        "Starter summoned: 4 scenes, 20 bars"
+      ],
+      "sceneTabsEmptyAtoD": [
+        "false",
+        "false",
+        "false",
+        "false"
+      ],
+      "sectionOptions": {
+        "drums": "true",
+        "fill": "false"
+      },
+      "mutate": {
+        "before": "[\"upright-bass-cellar-floor\",\"80\",\"2\",\"false\",\"false\",null,\"70\",\"900\",\"700\",\"true\"]",
+        "after": "[\"user-1\",\"80\",\"2\",\"false\",\"false\",null,\"79.65543374884874\",\"846.14325535018\",\"584.4748865161091\",\"true\"]"
+      },
+      "version": {
+        "optionsBefore": 19,
+        "optionsAfter": 20,
+        "chosen": "Upright bass – Cellar Floor co 1"
+      },
+      "patchBrowser": {
+        "rows": 20,
+        "withAudition": 20,
+        "factoryMarks": 18,
+        "visible": true
+      },
+      "patchBrowserControls": {
+        "measured": 45,
+        "small": []
+      },
+      "patchBrowserClosed": {
+        "closed": true,
+        "focus": "Patch browser"
+      },
+      "controls": {
+        "synths": {
+          "measured": 258,
+          "small": []
+        },
+        "dance": {
+          "measured": 50,
+          "small": []
+        }
+      },
+      "scroll": {
+        "sw": 1280,
+        "cw": 1280
+      },
+      "rollBox": {
+        "overflowX": "auto",
+        "right": 1224,
+        "panelRight": 1248,
+        "sw": 1480,
+        "cw": 1168,
+        "vw": 1280
+      }
+    },
+    "starter@768x1024": {
+      "headings": [
+        "Drum roll",
+        "Spirit synths",
+        "The dance card"
+      ],
+      "sceneTabTextBefore": [
+        "Scene Aempty",
+        "Scene Bempty",
+        "Scene Cempty",
+        "Scene Dempty",
+        "Scene Eempty",
+        "Scene Fempty",
+        "Scene Gempty",
+        "Scene Hempty"
+      ],
+      "bounceBefore": {
+        "enabled": false,
+        "describedBy": "st-bounce-song-hint",
+        "hint": "Add a section to the dance card first."
+      },
+      "starterConfirmAsked": false,
+      "announcement": [
+        "Starter summoned: 4 scenes, 20 bars"
+      ],
+      "sceneTabsEmptyAtoD": [
+        "false",
+        "false",
+        "false",
+        "false"
+      ],
+      "sectionOptions": {
+        "drums": "true",
+        "fill": "false"
+      },
+      "mutate": {
+        "before": "[\"upright-bass-cellar-floor\",\"80\",\"2\",\"false\",\"false\",null,\"70\",\"900\",\"700\",\"true\"]",
+        "after": "[\"user-1\",\"80\",\"2\",\"false\",\"false\",null,\"79.65543374884874\",\"846.14325535018\",\"584.4748865161091\",\"true\"]"
+      },
+      "version": {
+        "optionsBefore": 19,
+        "optionsAfter": 20,
+        "chosen": "Upright bass – Cellar Floor co 1"
+      },
+      "patchBrowser": {
+        "rows": 20,
+        "withAudition": 20,
+        "factoryMarks": 18,
+        "visible": true
+      },
+      "patchBrowserControls": {
+        "measured": 45,
+        "small": []
+      },
+      "patchBrowserClosed": {
+        "closed": true,
+        "focus": "Patch browser"
+      },
+      "controls": {
+        "synths": {
+          "measured": 258,
+          "small": []
+        },
+        "dance": {
+          "measured": 50,
+          "small": []
+        }
+      },
+      "scroll": {
+        "sw": 768,
+        "cw": 768
+      },
+      "rollBox": {
+        "overflowX": "auto",
+        "right": 712,
+        "panelRight": 736,
+        "sw": 1480,
+        "cw": 656,
+        "vw": 768
+      }
+    },
+    "starter@360x780": {
+      "headings": [
+        "Drum roll",
+        "Spirit synths",
+        "The dance card"
+      ],
+      "sceneTabTextBefore": [
+        "Scene A",
+        "Scene Bempty",
+        "Scene Cempty",
+        "Scene Dempty",
+        "Scene Eempty",
+        "Scene Fempty",
+        "Scene Gempty",
+        "Scene Hempty"
+      ],
+      "bounceBefore": {
+        "enabled": false,
+        "describedBy": "st-bounce-song-hint",
+        "hint": "Add a section to the dance card first."
+      },
+      "starterConfirmAsked": true,
+      "announcement": [
+        "Starter summoned: 4 scenes, 20 bars"
+      ],
+      "sceneTabsEmptyAtoD": [
+        "false",
+        "false",
+        "false",
+        "false"
+      ],
+      "sectionOptions": {
+        "drums": "true",
+        "fill": "false"
+      },
+      "mutate": {
+        "before": "[\"upright-bass-cellar-floor\",\"80\",\"2\",\"false\",\"false\",null,\"70\",\"900\",\"700\",\"true\"]",
+        "after": "[\"user-1\",\"80\",\"2\",\"false\",\"false\",null,\"79.65543374884874\",\"846.14325535018\",\"584.4748865161091\",\"true\"]"
+      },
+      "version": {
+        "optionsBefore": 19,
+        "optionsAfter": 20,
+        "chosen": "Upright bass – Cellar Floor co 1"
+      },
+      "patchBrowser": {
+        "rows": 20,
+        "withAudition": 20,
+        "factoryMarks": 18,
+        "visible": true
+      },
+      "patchBrowserControls": {
+        "measured": 45,
+        "small": []
+      },
+      "patchBrowserClosed": {
+        "closed": true,
+        "focus": "Patch browser"
+      },
+      "controls": {
+        "synths": {
+          "measured": 258,
+          "small": []
+        },
+        "dance": {
+          "measured": 50,
+          "small": []
+        }
+      },
+      "scroll": {
+        "sw": 360,
+        "cw": 360
+      },
+      "rollBox": {
+        "overflowX": "auto",
+        "right": 336,
+        "panelRight": 352,
+        "sw": 1480,
+        "cw": 312,
+        "vw": 360
+      },
+      "patchSelect": {
+        "selectRight": 319,
+        "partRight": 336
       }
     }
   }

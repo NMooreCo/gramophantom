@@ -181,3 +181,42 @@ describe("scheduleSong", () => {
     expect(scheduleSong([{ sceneIndex: 0, bars: 1 }], slots, -5)).toEqual({ events: [], sections: [], totalSeconds: 0 });
   });
 });
+
+describe("scheduleSong section overrides (Requirement 21)", () => {
+  const scene: Scene = {
+    ...withKick(emptyScene("A"), [0, 8]),
+    parts: [part(1, [note(0)]), part(1, [note(4, 1, 72)])],
+  };
+  const kickTimes = (s: { events: ScheduledEvent[] }) => times(s.events, "drum");
+
+  it("gives the same events for no overrides field as before", () => {
+    const plain: Song = [{ sceneIndex: 0, bars: 3 }];
+    const explicit: Song = [{ sceneIndex: 0, bars: 3, overrides: undefined }];
+    expect(scheduleSong(explicit, [scene], TEMPO)).toEqual(scheduleSong(plain, [scene], TEMPO));
+  });
+
+  it("removes drum events when drums are off", () => {
+    const s = scheduleSong([{ sceneIndex: 0, bars: 2, overrides: { drumsOff: true } }], [scene], TEMPO);
+    expect(kickTimes(s)).toEqual([]);
+    expect(times(s.events, "synth")).toHaveLength(4);
+  });
+
+  it("removes a muted part's synth events and keeps the other part", () => {
+    const s = scheduleSong([{ sceneIndex: 0, bars: 2, overrides: { mutedParts: [0, 3] } }], [scene], TEMPO);
+    const parts = s.events.flatMap((e) => (e.kind === "synth" ? [e.partIndex] : []));
+    expect(parts).toEqual([1, 1]);
+    expect(kickTimes(s)).toEqual([0, 8 * STEP, BAR, BAR + 8 * STEP]);
+  });
+
+  it("plays the fill in the last bar only", () => {
+    const s = scheduleSong([{ sceneIndex: 0, bars: 2, overrides: { fill: 12345 } }], [scene], TEMPO);
+    const drums = s.events.filter((e) => e.kind === "drum");
+    const first = drums.filter((e) => e.atSeconds < BAR).map((e) => e.atSeconds);
+    expect(first).toEqual([0, 8 * STEP]);
+    const last = drums.filter((e) => e.atSeconds >= BAR);
+    expect(last.length).toBeGreaterThan(0);
+    // The fill keeps Steps 0 to 7 of the pattern and replaces Step 8 (the kick there) with snare and clap hits.
+    expect(last.some((e) => e.kind === "drum" && e.voice === "kick" && e.atSeconds === BAR + 8 * STEP)).toBe(false);
+    expect(last.some((e) => e.atSeconds >= BAR + 12 * STEP)).toBe(true);
+  });
+});

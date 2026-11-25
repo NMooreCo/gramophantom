@@ -14,9 +14,20 @@ import {
 } from "../../audio/patchLibrary.js";
 import type { LibraryEntry, SaveResult, UsageScene } from "../../audio/patchLibrary.js";
 import { PATCH_NAME_MAX, exportPatchFile, validatePatchFile } from "../../audio/patchSchema.js";
-import type { PatchFileRefusal } from "../../audio/patchSchema.js";
+import type { Patch, PatchFileRefusal } from "../../audio/patchSchema.js";
+import { mutatePatch, versionName } from "../../audio/mutatePatch.js";
+import type { MutationAmount } from "../../audio/mutatePatch.js";
+import { hashSeed } from "../../audio/prng.js";
 import { downloadJson } from "../../lib/downloadJson.js";
+import { PatchBrowser } from "./PatchBrowser.js";
+import type { AuditionOutcome } from "./PatchBrowser.js";
 import "./patchbar.css";
+
+const AMOUNTS: ReadonlyArray<{ value: MutationAmount; label: string }> = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "wild", label: "Wild" },
+];
 
 export const PATCH_FILE_NAME = "gramophantom-patches.json";
 
@@ -41,6 +52,11 @@ export interface PatchBarProps {
   download?: (fileName: string, value: unknown) => void;
   /** Reads a chosen file's text; defaults to File.text(). */
   readFile?: (file: File) => Promise<string>;
+  /** Puts new settings on the Synth_Part, the way the setting controls do. Offers "Mutate" when given. */
+  onMutate?: (params: Record<string, number>) => void;
+  /** Plays the audition phrase. Offers "Patch browser" when given. */
+  onAudition?: (patch: Patch) => AuditionOutcome;
+  onStopAudition?: () => void;
 }
 
 type Asking = { kind: "replace"; existingId: string } | { kind: "delete" } | null;
@@ -57,8 +73,16 @@ export function PatchBar({
   announce,
   download = (fileName, value) => downloadJson(fileName, value),
   readFile = (file) => file.text(),
+  onMutate,
+  onAudition,
+  onStopAudition = () => undefined,
 }: PatchBarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const browserBtnRef = useRef<HTMLButtonElement>(null);
+  const seedRef = useRef<number | null>(null);
+  const [amount, setAmount] = useState<MutationAmount>("small");
+  const [browsing, setBrowsing] = useState(false);
+  const amountName = useId();
   const fileId = useId();
   const [name, setName] = useState(entry.patch.name);
   const [asking, setAsking] = useState<Asking>(null);
@@ -134,6 +158,37 @@ export function PatchBar({
 
   const onDuplicate = (): void => {
     finish(duplicatePatch(userEntries, entry.id), `Duplicated ${entry.patch.name}.`);
+  };
+
+  // The Seed is a counter: it starts from the Patch's name and engine and counts up.
+  const onMutateClick = (): void => {
+    if (onMutate === undefined) return;
+    const seed = seedRef.current ?? hashSeed(entry.patch.name, entry.patch.engine);
+    seedRef.current = (seed + 1) >>> 0;
+    onMutate(mutatePatch(entry.patch, seed, amount).params);
+    say(`Mutated, ${amount}`);
+  };
+
+  const onSaveVersion = (): void => {
+    const existing = libraryOf(userEntries)
+      .filter((e) => e.patch.engine === entry.patch.engine)
+      .map((e) => e.patch.name);
+    const versionLabel = versionName(entry.patch.engine, entry.patch.name, existing);
+    const version: Patch = { ...entry.patch, params: { ...entry.patch.params }, name: versionLabel };
+    const result = savePatch(userEntries, version);
+    if (!result.ok) {
+      say("That patch could not be saved.");
+      return;
+    }
+    setAsking(null);
+    say(`Saved ${versionLabel}`);
+    onLibraryChange(result.entries, result.id);
+  };
+
+  const closeBrowser = (): void => {
+    onStopAudition();
+    setBrowsing(false);
+    browserBtnRef.current?.focus();
   };
 
   const used = usageOf(entry.id, scenes);
@@ -265,6 +320,54 @@ export function PatchBar({
           }}
         />
       </div>
+
+      {onMutate !== undefined || onAudition !== undefined ? (
+        <div className="pb-row">
+          {onMutate !== undefined ? (
+            <>
+              <button type="button" className="pb-btn" onClick={onMutateClick}>
+                Mutate
+              </button>
+              <fieldset className="pb-amounts">
+                <legend className="pb-label">Mutation amount</legend>
+                {AMOUNTS.map((a) => (
+                  <label key={a.value} className="pb-radio">
+                    <input
+                      type="radio"
+                      name={amountName}
+                      value={a.value}
+                      checked={amount === a.value}
+                      onChange={() => setAmount(a.value)}
+                    />
+                    <span>{a.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <button type="button" className="pb-btn" onClick={onSaveVersion}>
+                Save as new version
+              </button>
+            </>
+          ) : null}
+          {onAudition !== undefined ? (
+            <button ref={browserBtnRef} type="button" className="pb-btn" onClick={() => setBrowsing(true)}>
+              Patch browser
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {browsing && onAudition !== undefined ? (
+        <PatchBrowser
+          userEntries={userEntries}
+          currentId={entry.id}
+          scenes={scenes}
+          onLibraryChange={onLibraryChange}
+          onAudition={onAudition}
+          onStopAudition={onStopAudition}
+          onClose={closeBrowser}
+          announce={announce}
+        />
+      ) : null}
 
       {entry.factory ? (
         <p className="pb-note" id={`${noteId}-factory`}>

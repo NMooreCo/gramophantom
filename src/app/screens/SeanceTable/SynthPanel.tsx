@@ -156,6 +156,7 @@ export function SynthPanel({
           A scene holds 4 parts
         </p>
       ) : null}
+      {parts.length === 0 ? <p className="sp-note">Add a part to play a spirit as an instrument.</p> : null}
       {recordKey === null ? <p className="sp-note">No key known for this record</p> : null}
 
       {part ? (

@@ -18,6 +18,9 @@ import { emptyPadStepRow } from "../../audio/padStepRow.js";
 import type { PadStepRow } from "../../audio/padStepRow.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
 import type { Patch } from "../../audio/patchSchema.js";
+import type { Starter } from "../../audio/starter.js";
+import { totalBars } from "../../audio/songTimeline.js";
+import type { Song } from "../../audio/songTimeline.js";
 import { say } from "../../components/Announcer.js";
 import { createSceneApplier } from "../../engine/sceneApplier.js";
 import type { SceneApplier } from "../../engine/sceneApplier.js";
@@ -31,11 +34,10 @@ const EMPTY_ROW: PadStepRow = emptyPadStepRow();
 const EMPTY_PARTS: readonly SynthPart[] = [];
 
 export type UndoKind = "clear" | "duplicate" | "delete";
-interface UndoSlot {
-  index: number;
-  before: SceneSlot;
-  kind: UndoKind;
-}
+/** The one Undo slot: a single Scene as it was, or every Scene and the Song as they were before a starter. */
+type UndoSlot =
+  | { kind: "scene"; sceneIndex: number; before: SceneSlot; action: UndoKind }
+  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song };
 
 const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
 const titleOf = (i: number, slot: SceneSlot): string =>
@@ -93,6 +95,11 @@ export interface UseScenes {
   onClear(): void;
   onDelete(): void;
   onUndo(): void;
+  /**
+   * Replaces Scenes A to D and the Song with the starter, keeping the earlier Scenes and Song as the one Undo,
+   * selects Scene A and announces it. Starts no audio.
+   */
+  applyStarter(starter: Starter): void;
   /** The selected Scene's Pad_Step_Row. */
   padSteps: PadStepRow;
   /** Writes the row into the selected Scene and the engine. */
@@ -107,7 +114,9 @@ export function useScenes(input: UseScenesInput): UseScenes {
   const { table, phrase, project, laneKinds, withheldKinds } = input;
   const songOverrideRef = useRef(input.songOverride);
   songOverrideRef.current = input.songOverride;
-  const { scenes, setScenes, selectedScene, setSelectedScene, resolvePatch } = project;
+  const { scenes, setScenes, selectedScene, setSelectedScene, resolvePatch, song, setSong } = project;
+  const songRef = useRef(song);
+  songRef.current = song;
 
   const scenesRef = useRef(scenes);
   scenesRef.current = scenes;
@@ -316,7 +325,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     }
     const before = slotAt(index);
     writeSlot(index, duplicateScene(cur));
-    setUndo({ index, before, kind: "duplicate" });
+    setUndo({ kind: "scene", sceneIndex: index, before, action: "duplicate" });
     say(`Scene ${letterOf(from)} copied over scene ${letterOf(index)}. Undo is available.`);
   };
 
@@ -336,7 +345,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     if (cur === null) return;
     const cleared = clearScene(cur);
     writeSlot(i, cleared);
-    setUndo({ index: i, before: cur, kind: "clear" });
+    setUndo({ kind: "scene", sceneIndex: i, before: cur, action: "clear" });
     applyScene(cleared, i);
     say(`Scene ${titleOf(i, cur)} cleared. Undo is available.`);
   };
@@ -359,7 +368,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     }
     const next = slotAt(other) as Scene;
     writeSlot(i, null);
-    setUndo({ index: i, before: cur, kind: "delete" });
+    setUndo({ kind: "scene", sceneIndex: i, before: cur, action: "delete" });
     selectedRef.current = other;
     setSelectedScene(other);
     applyScene(next, other);
@@ -368,11 +377,46 @@ export function useScenes(input: UseScenesInput): UseScenes {
 
   const onUndo = (): void => {
     if (undo === null) return;
-    const { index, before, kind } = undo;
     setUndo(null);
+    if (undo.kind === "project") {
+      setScenes([...undo.scenes]);
+      setSong([...undo.song]);
+      const i = selectedRef.current;
+      const restored = undo.scenes[i] ?? null;
+      applyScene(restored ?? emptyScene(letterOf(i)), i);
+      say("Undid the starter. Your scenes and song are back.");
+      return;
+    }
+    const { sceneIndex: index, before, action } = undo;
     writeSlot(index, before);
     if (index === selectedRef.current && before !== null) applyScene(before, index);
-    say(`Undid ${kind} of scene ${letterOf(index)}.`);
+    say(`Undid ${action} of scene ${letterOf(index)}.`);
+  };
+
+  const applyStarter = (starter: Starter): void => {
+    // The earlier Scenes and Song become the one Undo, replacing any earlier one.
+    setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current] });
+    const next: SceneSlot[] = [...scenesRef.current];
+    while (next.length < SCENE_SLOTS) next.push(null);
+    starter.scenes.forEach((scene, i) => {
+      next[i] = scene;
+    });
+    setScenes(next);
+    setSong([...starter.song]);
+    const first = starter.scenes[0] ?? emptyScene(letterOf(0));
+    if (tableRef.current.state.playing) {
+      selectedRef.current = 0;
+      setSelectedScene(0);
+      applyScene(first, 0);
+    } else {
+      applyNow(first, 0);
+    }
+    const bars = totalBars(starter.song);
+    say(
+      `Starter summoned: ${starter.scenes.length} scenes, ${bars} bars${
+        starter.noKey ? ", no key known, chromatic notes" : ""
+      }`,
+    );
   };
 
   return {
@@ -381,7 +425,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     selected: selectedScene,
     pending,
     canUndo: undo !== null,
-    undoLabel: undo?.kind ?? "",
+    undoLabel: undo === null ? "" : undo.kind === "project" ? "starter" : undo.action,
     onSelect,
     onDuplicate,
     onDuplicateInto,
@@ -389,6 +433,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     onClear,
     onDelete,
     onUndo,
+    applyStarter,
     padSteps: selectedPadSteps,
     setPadSteps,
     parts: selectedParts,

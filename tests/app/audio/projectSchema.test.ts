@@ -136,4 +136,54 @@ describe("projectSchema", () => {
     const p = project();
     expect(embeddedMap(p)).toEqual({ mine: p.patches[0]!.patch });
   });
+
+  describe("section overrides (Requirement 21)", () => {
+    const withOverrides = (overrides: unknown) => ({ ...json(project()), song: [{ sceneIndex: 0, bars: 4, overrides }] });
+
+    it("loads a file saved before overrides existed", () => {
+      const old = JSON.stringify({
+        format: PROJECT_FORMAT,
+        schemaVersion: 1,
+        recordId: "rec-1",
+        tempo: 100,
+        scenes: project().scenes,
+        song: [{ sceneIndex: 0, bars: 4 }],
+        patches: project().patches,
+      });
+      const r = parseProjectText(old, "rec-1");
+      expect(r.ok).toBe(true);
+      if (r.ok) expect("overrides" in r.project.song[0]!).toBe(false);
+    });
+
+    it("round-trips valid overrides and refuses nothing for the range edges", () => {
+      const p = project();
+      p.song = [{ sceneIndex: 0, bars: 4, overrides: { drumsOff: true, mutedParts: [0, 3], fill: 4294967295 } }];
+      expect(parseProjectText(serializeProject(p), "rec-1")).toEqual({ ok: true, project: p });
+      expect(reason(withOverrides({ fill: 0 }))).toBe("ok");
+    });
+
+    it("refuses a wrong type, index 4, a duplicate index and fill 2^32", () => {
+      const message = "That project file has a problem with a song section's overrides.";
+      for (const bad of [
+        { drumsOff: "yes" },
+        { mutedParts: "0" },
+        { mutedParts: [4] },
+        { mutedParts: [1, 1] },
+        { fill: 4294967296 },
+      ]) {
+        const r = validateProject(withOverrides(bad));
+        expect(r.ok).toBe(false);
+        if (!r.ok) {
+          expect(r.reason).toBe("field-out-of-range");
+          expect(r.message).toBe(message);
+        }
+      }
+    });
+
+    it("writes no overrides field for a Section at its defaults", () => {
+      const p = project();
+      p.song = [{ sceneIndex: 0, bars: 4 }];
+      expect(serializeProject(p)).not.toContain("overrides");
+    });
+  });
 });

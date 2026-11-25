@@ -1,0 +1,169 @@
+/* The Patch_Browser dialog. Tokens only. Controls are at least 44 x 44 px; fits at 360 px. */
+
+.pbr {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - var(--space-2)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--space-4));
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.pbr::backdrop {
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.pbr-body {
+  min-width: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pbr-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+}
+
+.pbr-group {
+  min-width: 0;
+}
+
+.pbr-heading {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.pbr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pbr-row {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+}
+
+.pbr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.pbr-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--parchment);
+}
+
+.pbr-marker {
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.pbr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.pbr-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.pbr-btn:hover {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.pbr-btn:focus-visible,
+.pbr-input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.pbr-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+}
+
+.pbr-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pbr-label {
+  color: var(--parchment-2);
+}
+
+.pbr-input {
+  flex: 1 1 128px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+}
+
+.pbr-note,
+.pbr-status {
+  margin: 0;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+.pbr-footer {
+  display: flex;
+  justify-content: flex-end;
+}

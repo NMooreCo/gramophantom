@@ -282,7 +282,7 @@ import type { EngineKind } from "../../src/app/audio/synthParams/types.js";
 import type { Patch } from "../../src/app/audio/patchSchema.js";
 import type { RollNote, SynthPart } from "../../src/app/audio/rollNotes.js";
 import type { Scene } from "../../src/app/audio/sceneModel.js";
-import type { Song } from "../../src/app/audio/songTimeline.js";
+import type { SectionOverrides, Song } from "../../src/app/audio/songTimeline.js";
 import type { ProjectFile } from "../../src/app/audio/projectSchema.js";
 
 const FACTORY_IDS: readonly string[] = FACTORY_PRESETS.map((f) => f.id);
@@ -356,9 +356,36 @@ export const patch = (engine?: EngineKind): fc.Arbitrary<Patch> =>
     });
   });
 
+/**
+ * Normalised Section overrides only: at least one field set, `mutedParts` unique, sorted and
+ * non-empty, `fill` an integer 0..4294967295. Matches what projectSchema and setSectionOverrides keep.
+ */
+export const overrides = (): fc.Arbitrary<SectionOverrides> =>
+  fc
+    .record(
+      {
+        drumsOff: fc.constant(true as const),
+        mutedParts: fc
+          .uniqueArray(fc.integer({ min: 0, max: 3 }), { minLength: 1, maxLength: 4 })
+          .map((a) => [...a].sort((x, y) => x - y)),
+        fill: fc.integer({ min: 0, max: 4294967295 }),
+      },
+      { requiredKeys: [] },
+    )
+    .filter((o) => Object.keys(o).length > 0);
+
+// Keys with no overrides are left out, not set to undefined, so a JSON round trip is exact.
+// 8 Sections of up to 32 Bars stay inside 64 Sections and 256 Bars.
 export const song = (): fc.Arbitrary<Song> =>
   fc.array(
-    fc.record({ sceneIndex: fc.integer({ min: 0, max: 7 }), bars: fc.integer({ min: 1, max: 32 }) }),
+    fc.record(
+      {
+        sceneIndex: fc.integer({ min: 0, max: 7 }),
+        bars: fc.integer({ min: 1, max: 32 }),
+        overrides: overrides(),
+      },
+      { requiredKeys: ["sceneIndex", "bars"] },
+    ),
     { maxLength: 8 },
   );
 
@@ -376,3 +403,34 @@ export const projectFile = (): fc.Arbitrary<ProjectFile> =>
       patches: fc.constant(embedded),
     });
   });
+
+// ---------------------------------------------------------------------------
+// song-builder (task 21.3): the input of `buildStarter`.
+// Key or none, tempo 60..180, phrase or none, any subset of stems with some greyed.
+// One branch in four lists every stem greyed, so the "original greyed, no live stem" case is hit often.
+// ---------------------------------------------------------------------------
+import type { StarterInput } from "../../src/app/audio/starter.js";
+
+const STARTER_KINDS = ["voice", "band", "original", "instrument-piano", "instrument-cornet", "instrument-tuba"] as const;
+
+export const starterInput = (): fc.Arbitrary<StarterInput> => {
+  const stemList = fc.oneof(
+    { arbitrary: fc.uniqueArray(fc.record({ kind: fc.constantFrom(...STARTER_KINDS), greyed: fc.boolean() }), {
+      selector: (s) => s.kind,
+      maxLength: STARTER_KINDS.length,
+    }), weight: 3 },
+    { arbitrary: fc.uniqueArray(fc.constantFrom(...STARTER_KINDS), { maxLength: STARTER_KINDS.length }).map((kinds) =>
+      kinds.map((kind) => ({ kind: kind as string, greyed: true })),
+    ), weight: 1 },
+  );
+  return fc.record({
+    recordKey: fc.option(recordKey(), { nil: null }),
+    tempo: sessionTempo,
+    phrase: fc.option(phrase, { nil: null }),
+    stems: stemList,
+  });
+};
+
+// song-builder (task 22.3): the Mutation_Amount of `mutatePatch`.
+export const mutationAmount = (): fc.Arbitrary<"small" | "medium" | "wild"> =>
+  fc.constantFrom("small" as const, "medium" as const, "wild" as const);

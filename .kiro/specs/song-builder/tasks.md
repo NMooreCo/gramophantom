@@ -33,6 +33,7 @@ Standing constraints for every task:
 - Test files live under `tests/`, mirroring `src/`. Property tests are named `P<N>-<slug>.property.test.ts` under `tests/app/`, run at least 100 cases (`fc.assert(..., { numRuns: 100 })`), carry the P-ID in the file comment and the test title, and keep any failing seed as a regression example. Shared generators go in `tests/app/generators.ts`.
 - Engine code under `src/app/engine/` is tested only through functions that take their dependencies as arguments (a stand-in context or a fake table), as `tests/app/engine/pad-render.test.ts` does.
 - Pure files under `src/app/audio/` import nothing from `src/rights/`, `src/catalog/`, `src/worker/` or `src/app/engine/`, and do no I/O, DOM access, clock read or Web Audio call.
+- Pure files added by tasks 20 to 23 use no `Math.random` and no clock: every random choice takes a Seed through `mulberry32` in `src/app/audio/prng.ts`. Each of tasks 20 to 24 ends with `npm test` and `npm run typecheck` green.
 - Every colour, size, space step, radius, shadow and duration comes from `src/app/styles/tokens.css`. A new token is added there first.
 
 ## Tasks
@@ -560,10 +561,172 @@ Standing constraints for every task:
     - From PowerShell: `git status --short -- src/rights tests/rights` and `git diff --stat -- src/rights tests/rights` must print nothing (R16.1). `git status --short` must show no change to the P10, P12, P13, P20, P21 or P22 test files, `src/app/lib/fileName.ts` or the Export_Sheet offer rules. Confirm no Wrangler config file exists, no commit was made and no deploy or `--remote` command was run. Then run `npm test`, `npm run typecheck`, `npm run build`, `npm run check:bundle` and `npm run check:licenses` and confirm all are green. If any command fails, record it in `notes.md` and leave the task open. Ensure all tests pass, ask the user if questions arise
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.9_
 
+- [x] 20. Panel headings, empty states and scene labels (Requirement 18)
+  - [x] 20.1 Implement `src/app/lib/sceneLabel.ts`
+    - Pure function `sceneLabel(name, letter): { text, accessibleName }`: a name equal to its Scene_Letter (the default) gives text "Scene A" and accessible name "Scene A"; a renamed Scene gives the name as text and "Scene B, <name>" as accessible name. No markup, no `any`
+    - _Requirements: 18.4, 18.5, 18.6_
+
+  - [x] 20.2 Add the headings, empty states and the Bounce hint
+    - In `src/app/screens/SeanceTable/SeanceTable.tsx` add the headings "Spirit synths" and "The dance card" in the same heading class as "Pads" and "Drum roll" (`--font-display` italic, from the existing stylesheet rule)
+    - In `SynthPanel.tsx` show "Add a part to play a spirit as an instrument." while the Scene has no part. In `DanceCard.tsx` show "Add a section: pick a scene and how many bars." while the Song has no Section, and make "Bounce song" disabled while it has none, with `aria-describedby` pointing at a visible hint "Add a section to the dance card first."
+    - In `SceneStrip.tsx` and `DanceCard.tsx` use `sceneLabel` for the tab text, the Section's Scene label and the accessible names, so a tab no longer reads "A / A". Only existing tokens; no colour literal
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9_
+
+  - [x] 20.3 Write the tests for Requirement 18
+    - Create `tests/app/lib/sceneLabel.test.ts` (default, renamed, a name of `<b>x</b>` as text) and `tests/app/components/panel-headings.test.tsx` (both headings, the stylesheet rule for `--font-display` italic, both empty-state lines and their removal, tab text "Scene A" to "Scene H", one letter in each accessible name, "Bounce song" disabled with its name and description, scanner passes)
+    - Update only the assertions of `tests/app/components/SceneStrip.test.tsx` and the DanceCard tests that expect the old tab text or names. Change nothing else in them
+    - _Requirements: 18.4, 18.5, 18.7, 18.8, 18.10_
+
+  - [x] 20.4 Add `sceneLabel.ts` to the purity test and verify
+    - In `tests/app/audio/purity.test.ts` add `src/app/lib/sceneLabel.ts` to the `files` list. Run `npm test` and `npm run typecheck` and confirm both are green
+    - _Requirements: 18.9_
+
+- [x] 21. Starter arrangement (Requirement 19)
+  - [x] 21.1 Implement `src/app/audio/prng.ts`
+    - Pure: `mulberry32(seed): () => number` (the same generator as `synthVoices.ts`, copied, with `synthVoices.ts` left as it is) and `hashSeed(...parts: (string | number)[]): number` (FNV-1a over the joined text, a whole number from 0 to 4294967295). Add `tests/app/audio/prng.test.ts`: the same seed gives the same sequence, values lie in [0, 1), and `hashSeed` is stable for the same parts
+    - _Requirements: 19.9, 20.3, 21.7_
+
+  - [x] 21.2 Implement `src/app/audio/starter.ts`
+    - `StarterInput`, `Starter` and `buildStarter(input)` as the design specifies: four Scenes named Intro, Verse, Chorus and Break, the 6-Section Song (2, 4, 4, 2, 4, 4 Bars), the Factory_Presets used, and `noKey`. The seed comes from `hashSeed` over the inputs. Bass in MIDI 28 to 55 (Upright bass on an even seed or no phrase, otherwise Sampler), melody in MIDI 60 to 84 (Theremin or Music box by seed), notes on the Record_Key's scale or the fixed C major set with chromatic Snap_Mode when there is no key. Lead Lane is the first of voice, band, reference that exists and is not greyed. No phrase means an empty Pad_Step_Row and no Sampler. No Lane the record lacks is used and a greyed Lane stays greyed
+    - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.16_
+
+  - [x] 21.3 Write property test P45
+    - Add a `starterInput()` generator to `tests/app/generators.ts` (key or none, tempo 60 to 180, phrase or none, any stem subset with some greyed)
+    - **Property 45: Starter arrangement is deterministic, in key, within limits** in `tests/app/P45-starter-arrangement.property.test.ts`: for any input, `buildStarter` is equal on a second call; the Song is 6 Sections and 20 Bars with every Scene present and non-empty; every Roll_Note is on the key's scale (or the part is chromatic with the fixed set when there is no key); no missing Lane is used and no greyed Lane is unmuted or used as a source; there is no Pad_Step_Row content and no Sampler part without a phrase; the length is under 600 s; every part, note and Patch passes its validator
+    - **Validates: Requirements 19.4, 19.7, 19.8, 19.9, 19.10, 19.11**
+
+  - [x] 21.4 Write the starter unit tests
+    - Create `tests/app/audio/starter.test.ts` with a fixed input shaped like the Check_Record: Scene names and order, the Section lengths, drum hit counts rising from Intro to Verse to Chorus with a Chorus superset of the Verse, the Break (stems muted, original on, no drums, no part), bass and melody ranges, a no-key input (chromatic, `noKey` true), a no-voice input falling back to band then reference, and a greyed lane left greyed
+    - _Requirements: 19.3, 19.4, 19.5, 19.6, 19.7, 19.8_
+
+  - [x] 21.5 Add "Summon a starter", the More menu, the confirm dialog and the project Undo
+    - In `src/app/screens/SeanceTable/DanceCard.tsx` add the "Summon a starter" button to the empty state and a "More" menu (`aria-haspopup`, `aria-expanded`, Enter and Space open, arrows move, Escape closes and returns focus) with the same item. Add `StarterConfirm.tsx` (a named dialog with "Replace" and "Cancel") shown only when a Scene or Section has content
+    - In `SeanceTable.tsx` and `useProject.ts` widen the single Undo slot to `{ kind: "scene", sceneIndex, before } | { kind: "project", scenes, song }`. Building a starter stores the earlier Scenes and Song in the slot (replacing any earlier Undo), applies `buildStarter`, selects Scene A, embeds the Factory_Presets used, announces "Starter summoned: <s> scenes, <b> bars" (with ", no key known, chromatic notes" when `noKey`), starts no audio and moves focus to "Play song". "Undo" restores every Scene and the Song
+    - _Requirements: 19.1, 19.2, 19.12, 19.13, 19.14, 19.15, 19.17_
+
+  - [x] 21.6 Write the starter wiring tests
+    - Create `tests/app/components/starter-wiring.test.tsx`: the button in the empty state and in the More menu (keyboard open and close), no confirm on an empty project, confirm when any Scene or Section has content and nothing changes until "Replace", Cancel changes nothing, the announcement with real numbers ("Starter summoned: 4 scenes, 20 bars") and the no-key form, Undo restores Scenes and Song, a newer destructive action replaces the Undo, no audio context is created, focus moves to "Play song", and the scanner passes
+    - _Requirements: 19.1, 19.12, 19.13, 19.14, 19.15, 19.17_
+
+  - [x] 21.7 Add `prng.ts` and `starter.ts` to the purity test and verify
+    - In `tests/app/audio/purity.test.ts` add `src/app/audio/prng.ts` and `src/app/audio/starter.ts` to the `files` list. Run `npm test` and `npm run typecheck` and confirm both are green
+    - _Requirements: 19.16_
+
+- [x] 22. Many synth versions (Requirement 20)
+  - [x] 22.1 Implement `src/app/audio/mutatePatch.ts`
+    - `MutationAmount`, `mutatePatch(patch, seed, amount)` and `versionName(engine, baseName, existing)` as the design specifies: one `mulberry32` draw per setting in `RANGES` key order, small 10 percent and medium 30 percent of the range, wild uniform in range, integer settings rounded, `tuneToRecord` never changed, `startSec` and `endSec` nudged by the current span and kept at least 0.010 apart (or left unchanged when the base span is under 0.010), the result checked to pass `validatePatch`. `versionName` strips a leading `<Engine name> – ` and trailing ` <n>`, takes the smallest unused `n`, and cuts the base so the suffix stays and the name is at most 32 characters
+    - _Requirements: 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9_
+
+  - [x] 22.2 Implement `auditionPhrase.ts` and `renamePatch`
+    - `src/app/audio/auditionPhrase.ts`: `auditionPhrase(key)` returns 8 notes from the key's scale at octave 4, or C major at C4 with no key, the same every call. In `src/app/audio/patchLibrary.ts` add `renamePatch(library, id, name)` (1 to 32 characters, refused on a clash within the Engine_Kind, never for a Factory_Preset). Leave the existing exports unchanged
+    - _Requirements: 20.14, 20.16, 20.17_
+
+  - [x] 22.3 Write property test P46
+    - Add a `mutationAmount()` generator to `tests/app/generators.ts`
+    - **Property 46: Patch mutation is valid, deterministic and bounded** in `tests/app/P46-patch-mutation.property.test.ts`: for any valid Patch, Seed and Mutation_Amount, `mutatePatch` passes `validatePatch`, equals itself on a second call, keeps integer settings whole, leaves `tuneToRecord`, `name`, `engine` and `schemaVersion` unchanged, keeps `endSec - startSec` at least 0.010 when the base had it, changes each other setting by at most 10 percent (small) or 30 percent (medium) of its range, and stays inside the range for wild; `versionName` returns at most 32 characters, ends in ` <n>` and is not in `existing`
+    - **Validates: Requirements 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.18**
+
+  - [x] 22.4 Write the unit tests for the patch pure functions
+    - Create `tests/app/audio/mutatePatch.test.ts` (a fixed Theremin patch and seed give a fixed result, `tuneToRecord` unchanged, the example "Theremin – Ether 3", a name already cut to 32 characters, a base that is already a version), `tests/app/audio/auditionPhrase.test.ts` (8 notes, all on the scale, C major with no key, repeatable) and add `renamePatch` cases to `tests/app/audio/patchLibrary.test.ts` (clash refused, Factory_Preset refused, 32-character limit)
+    - _Requirements: 20.8, 20.9, 20.14, 20.16, 20.17_
+
+  - [x] 22.5 Implement `src/app/engine/audition.ts`
+    - `playAudition(table, patch, notes, keyCents)` schedules the phrase through the Table_API (`playSynthNote`, `releaseSynthNote`), stops any earlier audition first, creates an audio context only when called, and returns a message "Pick a phrase first" for a Sampler Patch with no Phrase_Selection. It changes no Project state. Add `tests/app/engine/audition.test.ts` with a fake table: 8 notes in order, the earlier audition stops, nothing plays without a phrase for the Sampler, and no call happens before the press
+    - _Requirements: 20.14, 20.15_
+
+  - [x] 22.6 Build `PatchBrowser.tsx` and extend `PatchBar.tsx`
+    - In `src/app/screens/SeanceTable/PatchBar.tsx` add "Mutate", the Mutation_Amount radio group ("Small", "Medium", "Wild"), "Save as new version" and "Patch browser", all at least 44 x 44 px. The Seed is a counter that starts from `hashSeed(patch.name, patch.engine)` and counts up. Mutate edits the working settings (a Factory_Preset stays unchanged) and announces "Mutated, <amount>". Save uses the existing save path and failure message, selects the new Patch and announces "Saved <name>"
+    - Create `PatchBrowser.tsx` and its stylesheet: a labelled dialog with "Close" and focus return, Patches grouped by Engine_Kind with a named heading, Factory_Presets first and marked "Factory", names as text, and per row "Audition", "Rename", "Duplicate" and "Delete" named with the Patch (no Rename or Delete for a Factory_Preset), reusing `patchLibrary` and the Requirement 7 warnings. Wire both in `SeanceTable.tsx`. Only existing tokens; the panel fits at 360 px
+    - _Requirements: 20.1, 20.2, 20.3, 20.10, 20.11, 20.12, 20.13, 20.15, 20.16, 20.19_
+
+  - [x] 22.7 Write the component tests for the Patch bar and browser
+    - Create `tests/app/components/patch-versions.test.tsx` and `tests/app/components/PatchBrowser.test.tsx`: Mutate changes controls and announces, Small is the default, a Factory_Preset stays unchanged, Save as new version names the Patch and selects it, the browser groups and marks Factory, names such as `<b>x</b>` show as text, Audition calls the engine once and stops the earlier one, "Pick a phrase first" shows, Rename clash is refused, Delete of a used Patch asks first, focus returns on close. Add `PatchBrowser` to `tests/app/a11y/song-builder.test.tsx` and confirm the scanner passes
+    - _Requirements: 20.2, 20.8, 20.10, 20.11, 20.12, 20.13, 20.15, 20.16, 20.19_
+
+  - [x] 22.8 Add the new pure files to the purity test and verify
+    - In `tests/app/audio/purity.test.ts` add `src/app/audio/mutatePatch.ts` and `src/app/audio/auditionPhrase.ts` to the `files` list. Run `npm test` and `npm run typecheck` and confirm both are green
+    - _Requirements: 20.7, 20.17_
+
+- [x] 23. Section variety (Requirement 21)
+  - [x] 23.1 Implement `src/app/audio/drumFill.ts`
+    - `makeFill(pattern, seed)` returns a 16-Step Drum_Roll of the known voices, keeps the kick on Step 0 when the pattern has it, draws hits in Steps 8 to 15 from `mulberry32(seed)` and always sets at least one hit in Steps 12 to 15
+    - _Requirements: 21.6_
+
+  - [x] 23.2 Add overrides to `songTimeline.ts`
+    - In `src/app/audio/songTimeline.ts` add `SectionOverrides`, the optional `overrides` on `Section`, `setSectionOverrides(song, index, overrides)` (drops an object whose fields are all default, keeps `mutedParts` unique and sorted) and `sectionBarPlan(section, scene, bar)` returning the drum pattern (or none) and the muted-part set for that Bar, using `makeFill` on the last Bar. Make `addSection`, `moveSection`, `resizeSection` and `removeSection` keep a Section's `overrides`. Change no existing export's behavior for a Section without `overrides`
+    - _Requirements: 21.3, 21.4, 21.5, 21.7, 21.8, 21.12_
+
+  - [x] 23.3 Extend `projectSchema.ts`
+    - In `src/app/audio/projectSchema.ts` accept an optional `overrides` on each Section (`drumsOff` the literal `true`, `mutedParts` unique whole numbers 0 to 3, `fill` a whole number 0 to 4294967295), refuse a wrong type or range with a named reason, keep `schemaVersion` 1, accept every file without `overrides`, never throw, and write `overrides` in `serializeProject` only when present
+    - _Requirements: 21.11, 21.12_
+
+  - [x] 23.4 Apply overrides in `bounceSchedule.ts`
+    - In `src/app/audio/bounceSchedule.ts` make `scheduleSong` take each Bar's drum Steps and muted parts from `sectionBarPlan`. A Section without `overrides` takes the old path and gives the same events as before
+    - _Requirements: 21.8, 21.10, 21.14_
+
+  - [x] 23.5 Write property test P47
+    - Add an `overrides()` generator and let `song()` in `tests/app/generators.ts` produce Sections with and without it
+    - **Property 47: Drum fill is 16 known steps and leaves earlier bars alone** in `tests/app/P47-drum-fill.property.test.ts`: for any Drum_Roll and Seed, `makeFill` returns exactly 16 Steps with only known voices, a hit in Steps 12 to 15 and the same result on a second call; for any Scene, Section length and fill Seed, `sectionBarPlan` gives the Scene's Drum_Roll for every Bar before the last and `makeFill`'s result for the last
+    - **Validates: Requirements 21.5, 21.6, 21.8, 21.16**
+
+  - [x] 23.6 Write property test P48
+    - **Property 48: Section overrides round-trip and old files still load** in `tests/app/P48-section-overrides-round-trip.property.test.ts`: for any valid Project whose Sections hold any valid `overrides`, `validateProject(JSON.parse(serializeProject(p)))` is deep-equal to `p`; the same Project with every `overrides` field removed is valid; the validator never throws for any JSON value. Leave `tests/app/P43-project-round-trip.property.test.ts` unchanged
+    - **Validates: Requirements 21.11, 21.12, 21.16**
+
+  - [x] 23.7 Write property test P49
+    - **Property 49: Bounce schedule honours Section overrides** in `tests/app/P49-bounce-overrides.property.test.ts`: for any Song with overrides, the drum events of each Bar in `scheduleSong` equal those of `sectionBarPlan`, no event comes from a part the Section mutes, no drum event appears in a drums-off Section, and the same Song with its `overrides` fields removed gives the events the pre-override rules gave
+    - **Validates: Requirements 21.10, 21.14, 21.16**
+
+  - [x] 23.8 Write the unit tests for the override modules
+    - Create `tests/app/audio/drumFill.test.ts` (a fixed pattern and seed give a fixed fill, an empty pattern still fills), add override cases to `tests/app/audio/songTimeline.test.ts` (set, drop defaults, move and resize keep overrides, a muted index with no part is ignored, a 1-Bar Section is all fill) and to `tests/app/audio/projectSchema.test.ts` (a file saved before this requirement loads, each refusal: wrong type, index 4, duplicate index, fill 2^32), and add a no-override equality case to the `bounceSchedule` tests
+    - _Requirements: 21.5, 21.6, 21.11, 21.12, 21.14_
+
+  - [x] 23.9 Apply overrides in the song player
+    - In `src/app/engine/tableCore.ts` add `setDrumsOverride(pattern | null)` and `setPartMutes(set)` to the Table_API. In `src/app/engine/songPlayer.ts` read `sectionBarPlan` at the Section's first Bar through `onNextBoundary` (where the Scene is applied) and at the last Bar's boundary for the fill, send the result through those calls, clear them at the next Section, and skip them while a live Scene override is active for the Section. Add `tests/app/engine/songPlayer-overrides.test.ts` with a fake table: drums off, a part muted, the fill on the last Bar only, cleared at the next Section, skipped under a live override, and for a Song with overrides the per-Bar plan equals the one `scheduleSong` uses
+    - _Requirements: 21.3, 21.4, 21.5, 21.8, 21.9, 21.10_
+
+  - [x] 23.10 Build the Section options in `DanceCard.tsx`
+    - In `src/app/screens/SeanceTable/DanceCard.tsx` add on each Section "Options for section <n>, <Scene label>" (`aria-expanded`) with the toggles "Drums", "Mute part <k>, <patch name>" for each part the Scene has, and "Fill on last bar" (disabled with its name kept and the description "Turn drums on to add a fill." while drums are off). Each toggle reports its pressed state, is at least 44 x 44 px and announces its change ("Section 2, B: drums off"). Store a fill Seed from `hashSeed(position, sceneIndex)` when the fill is turned on. Wire through `SeanceTable.tsx` and `useProject.ts`. Overrides are not part of the Scene Undo. Only existing tokens
+    - _Requirements: 21.1, 21.2, 21.3, 21.7, 21.12, 21.13, 21.15_
+
+  - [x] 23.11 Write the component tests for Section options
+    - Create `tests/app/components/section-options.test.tsx`: the disclosure and its names, each toggle's pressed state, Fill disabled with its name and description while drums are off, the Seed is stored on turn-on and kept after a move, announcements, a Section without overrides renders and saves as before, a muted index with no part is ignored. Add the Section options to `tests/app/a11y/song-builder.test.tsx` and confirm the scanner passes
+    - _Requirements: 21.1, 21.2, 21.3, 21.7, 21.12, 21.13, 21.14, 21.15_
+
+  - [x] 23.12 Add the new pure files to the purity test and verify
+    - In `tests/app/audio/purity.test.ts` add `src/app/audio/drumFill.ts` to the `files` list (`songTimeline.ts`, `projectSchema.ts` and `bounceSchedule.ts` are already there). Run `npm test` and `npm run typecheck` and confirm both are green
+    - _Requirements: 21.6, 21.8_
+
+- [x] 24. Browser checks and screenshots with a starter (Requirement 22)
+  - [x] 24.1 Fix the phone-width layout
+    - In the stylesheets of `SynthPanel.tsx` and `MelodicRoll.tsx` (under `src/app/screens/SeanceTable/`) make the Patch select fit its panel at 360 px (`max-width: 100%`, `min-width: 0` in a cell that can shrink) and make the Melodic_Roll scroll inside its own box (`overflow-x: auto`, `max-width: 100%`, the row labels outside the scrolling part where the markup allows). Keep cells at least 44 x 44 px. Use only existing tokens. Add `tests/app/styles/phone-fit.test.ts` that reads the rules, and a component check that the scroll box is separate from the row labels
+    - _Requirements: 22.5, 22.6_
+
+  - [x] 24.2 Extend `scripts/check-browser.ts`
+    - Using the existing structure and `playwright-core`, add a `starter` block for `columbia-14093-d-down-home-blues` at each Viewport_Size on `http://localhost:5173` in a fresh browser context: before a starter check the two headings, both empty-state lines, the tab text "Scene A" to "Scene H" and "Bounce song" disabled with its description; press "Summon a starter" and check the announcement "Starter summoned: 4 scenes, 20 bars" (or the no-key form), 6 Sections, Scene tabs A to D filled and "Bounce song" enabled; open the options of Section 2 and turn "Drums" and "Fill on last bar" on and off; press "Mutate" and "Save as new version" and check the name pattern; open the Patch_Browser and check a "Factory" Patch, "Audition" on each row and focus return on close. Pass rules as Requirement 17: no sideways scroll of the document, every control in the song-builder panels at least 44 x 44 px, the panels visible, and at 360 px the Patch select inside its panel and the roll scrolling inside its own box. Make no request to any other host. Leave the shop-redesign checks unchanged. Write results to `.kiro/specs/song-builder/checks/`
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.8_
+
+  - [x] 24.3 Extend `scripts/look-v2-shots.ts`
+    - With a starter loaded on the Check_Record, save screenshots at 1280 x 800, 768 x 1024 and 360 x 780 of the Scene_Strip with the Synths panel and its Patch bar, the Melodic_Roll, the Dance_Card with one Section's options open, and the Patch_Browser, with the measurements and pass or fail, into `.kiro/specs/song-builder/checks/`. Leave the shop-redesign shots and output unchanged
+    - _Requirements: 22.7, 22.8_
+
+  - [x] 24.4 Run the browser checks
+    - Run `npm run check:browser` from PowerShell without starting a server. Restore any shop-redesign output file it overwrites, as the earlier runs did. If `localhost:5173` is not reachable, write to `.kiro/specs/song-builder/notes.md` that the checks did not run and why, and leave this task open. If a single check cannot run or fails, name that check and the failing measurement in `notes.md` and leave the task open
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.8, 22.9_
+
+  - [x] 24.5 Run the screenshot script
+    - Run `npx tsx scripts/look-v2-shots.ts` with the same rules as 24.4 for an unreachable Dev_Server, a failing check and shop-redesign files, and record the results in `.kiro/specs/song-builder/checks/`
+    - _Requirements: 22.7, 22.8, 22.9_
+
+  - [x] 24.6 Run the final verification
+    - Run `git status --short -- src/rights tests/rights` (it must print nothing), then `npm test` and `npm run typecheck`, and confirm both are green. Confirm no commit, no deploy and no `--remote` command was run. If any command fails, record it in `notes.md` and leave the task open. Ensure all tests pass, ask the user if questions arise
+    - _Requirements: 22.8, 22.9_
+
 ## Notes
 
 - No task carries the `*` optional marker: every test in the design is a required task, as in the shop-redesign plan.
-- Property numbers: P35 record key, P36 quantise, P37 scene duplicate and clear, P38 scale snap, P39 roll edits, P40 patch validator, P41 song timeline, P42 song position, P43 project round trip, P44 WAV round trip.
+- Property numbers: P35 record key, P36 quantise, P37 scene duplicate and clear, P38 scale snap, P39 roll edits, P40 patch validator, P41 song timeline, P42 song position, P43 project round trip, P44 WAV round trip, P45 starter arrangement, P46 patch mutation, P47 drum fill, P48 section overrides round trip, P49 bounce schedule honours overrides.
+- Tasks 20 to 24 (Requirements 18 to 22) were added after task 19. They keep the order 20, 21, 22, 23, 24 because they share `DanceCard.tsx`, `PatchBar.tsx`, `SeanceTable.tsx`, `generators.ts` and the purity test. Task 21.1 adds `prng.ts` and task 22.2 adds `auditionPhrase.ts`, two small pure files beyond the three named in the brief.
 - Scope cut order if the schedule slips (most expendable first): the Sampler's glide and its loop start and end points (R4.6, R4.7); then the Parlour organ and Ether pad engines (tasks 12.2, 12.3 and their voices and presets); then Project file import (tasks 15.1 to 15.4, keeping export and autosave); then the single-Scene bounce (the "Bounce scene" control only). Never cut Scenes, Summon, the whole-Song bounce or the provenance delivery.
 - Whatever is cut stays out of the code and is recorded in `.kiro/specs/song-builder/notes.md`, so the validators, the schema and the tests never reference a removed feature.
 - Decisions carried over from the design: no pad pre-render beyond the existing 250 ms debounce; offline drums use plain Web Audio, not Tone, so a bounce never rebinds Tone's global context; Chromatic off snaps at once and is not covered by the Scene Undo; the key string is sharps only with signed cents.
@@ -599,7 +762,20 @@ Standing constraints for every task:
     { "id": 20, "tasks": ["18.3"] },
     { "id": 21, "tasks": ["18.4"] },
     { "id": 22, "tasks": ["19.1"] },
-    { "id": 23, "tasks": ["19.2"] }
+    { "id": 23, "tasks": ["19.2"] },
+    { "id": 24, "tasks": ["20.1", "21.1"] },
+    { "id": 25, "tasks": ["20.2", "20.4", "21.2", "22.2"] },
+    { "id": 26, "tasks": ["20.3", "21.3", "21.4", "22.1", "23.1"] },
+    { "id": 27, "tasks": ["21.5", "22.3", "22.4", "22.5", "23.2"] },
+    { "id": 28, "tasks": ["21.6", "21.7", "23.3", "23.4", "23.9"] },
+    { "id": 29, "tasks": ["22.6", "23.5", "23.8"] },
+    { "id": 30, "tasks": ["22.7", "22.8", "23.6", "23.7"] },
+    { "id": 31, "tasks": ["23.10"] },
+    { "id": 32, "tasks": ["23.11", "23.12", "24.1"] },
+    { "id": 33, "tasks": ["24.2", "24.3"] },
+    { "id": 34, "tasks": ["24.4"] },
+    { "id": 35, "tasks": ["24.5"] },
+    { "id": 36, "tasks": ["24.6"] }
   ]
 }
 ```

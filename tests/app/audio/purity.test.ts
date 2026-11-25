@@ -21,6 +21,7 @@ const files = [
   "src/app/lib/whyFree.ts",
   "src/app/lib/colour.ts",
   "src/app/lib/announce.ts",
+  "src/app/lib/sceneLabel.ts",
 ];
 
 describe("purity of the pure shop modules", () => {

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { isEmptyScene, MAX_NAME, SCENE_LETTERS, SCENE_SLOTS } from "../../audio/sceneModel.js";
 import type { RenameRefusal, SceneSlot } from "../../audio/sceneModel.js";
+import { sceneLabel } from "../../lib/sceneLabel.js";
 import "./scenestrip.css";
 
 export type RenameOutcome = { ok: true } | { ok: false; reason: RenameRefusal };
@@ -110,7 +111,7 @@ export function SceneStrip(props: SceneStripProps) {
     const letter = SCENE_LETTERS[i] as string;
     const empty = isEmpty(i);
     const waiting = pending === i;
-    const name = nameOf(i);
+    const label = sceneLabel(nameOf(i) === "" ? letter : nameOf(i), letter);
     tabs.push(
       <button
         key={letter}
@@ -120,6 +121,7 @@ export function SceneStrip(props: SceneStripProps) {
         type="button"
         role="tab"
         id={`ss-tab-${letter}`}
+        aria-label={label.accessibleName}
         className="ss-tab"
         aria-selected={i === selected}
         tabIndex={i === selected ? 0 : -1}
@@ -128,8 +130,7 @@ export function SceneStrip(props: SceneStripProps) {
         onClick={() => props.onSelect(i)}
         onKeyDown={(e) => onKeyDown(e, i)}
       >
-        <span className="ss-letter">{letter}</span>
-        {name !== "" ? <span className="ss-name">{name}</span> : null}
+        <span className="ss-letter">{label.text}</span>
         {empty ? <span className="ss-mark">empty</span> : null}
         {waiting ? <span className="ss-wait">waiting for the bar</span> : null}
       </button>,
@@ -222,7 +223,7 @@ export function SceneStrip(props: SceneStripProps) {
                 type="button"
                 className="ss-btn"
                 onClick={() => pickTarget(i)}
-                aria-label={`Scene ${letter}${nameOf(i) !== "" ? `, ${nameOf(i)}` : ""}`}
+                aria-label={"Duplicate over " + sceneLabel(nameOf(i) === "" ? letter : nameOf(i), letter).accessibleName}
               >
                 {letter}
               </button>

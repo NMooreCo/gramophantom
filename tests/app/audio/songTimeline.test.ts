@@ -9,7 +9,11 @@ import {
   resizeSection,
   timelineOf,
   type Song,
+  sectionBarPlan,
+  setSectionOverrides,
 } from "../../../src/app/audio/songTimeline";
+import { makeFill } from "../../../src/app/audio/drumFill";
+import { emptyScene } from "../../../src/app/audio/sceneModel";
 
 const song: Song = [
   { sceneIndex: 0, bars: 4 },
@@ -125,5 +129,53 @@ describe("timelineOf and positionToSection", () => {
     expect(positionToSection(song, -0.1)).toBeNull();
     expect(positionToSection(song, Number.NaN)).toBeNull();
     expect(positionToSection([], 0)).toBeNull();
+  });
+});
+
+describe("section overrides (Requirement 21)", () => {
+  it("sets overrides, sorting and de-duplicating mutedParts", () => {
+    const next = setSectionOverrides(song, 1, { drumsOff: true, mutedParts: [2, 0, 2], fill: 5 });
+    expect(next[1]).toEqual({ sceneIndex: 1, bars: 8, overrides: { drumsOff: true, mutedParts: [0, 2], fill: 5 } });
+    expect(next[0]).toBe(song[0]);
+  });
+
+  it("drops overrides that are all at their defaults", () => {
+    const set = setSectionOverrides(song, 0, { fill: 0 });
+    expect(set[0]).toEqual({ sceneIndex: 0, bars: 4, overrides: { fill: 0 } });
+    const cleared = setSectionOverrides(set, 0, { mutedParts: [] });
+    expect(cleared[0]).toEqual({ sceneIndex: 0, bars: 4 });
+    expect("overrides" in cleared[0]!).toBe(false);
+  });
+
+  it("keeps overrides when a Section is moved or resized", () => {
+    const o = { drumsOff: true as const, mutedParts: [1] };
+    const withO = setSectionOverrides(song, 0, o);
+    expect(moveSection(withO, 0, 2)[2]?.overrides).toEqual(o);
+    const r = resizeSection(withO, 0, 6);
+    expect(r.ok && r.song[0]).toEqual({ sceneIndex: 0, bars: 6, overrides: o });
+  });
+
+  it("ignores a muted index the Scene has no part for", () => {
+    const scene = {
+      ...emptyScene("A"),
+      parts: [{ patchId: "p", volume: 80, mute: false, snapMode: "chromatic" as const, bars: 1 as const, notes: [] }],
+    };
+    const plan = sectionBarPlan({ sceneIndex: 0, bars: 2, overrides: { mutedParts: [0, 3] } }, scene, 0);
+    expect([...plan.mutedParts]).toEqual([0]);
+  });
+
+  it("plays a 1-Bar Section as all fill, and only the last Bar of a longer one", () => {
+    const scene = emptyScene("A");
+    const fill = makeFill(scene.pattern, 9);
+    expect(sectionBarPlan({ sceneIndex: 0, bars: 1, overrides: { fill: 9 } }, scene, 0).drums).toEqual(fill);
+    const long = { sceneIndex: 0, bars: 3, overrides: { fill: 9 } };
+    expect(sectionBarPlan(long, scene, 0).drums).toBe(scene.pattern);
+    expect(sectionBarPlan(long, scene, 1).drums).toBe(scene.pattern);
+    expect(sectionBarPlan(long, scene, 2).drums).toEqual(fill);
+  });
+
+  it("gives no drums when drums are off, even with a fill", () => {
+    const s = { sceneIndex: 0, bars: 1, overrides: { drumsOff: true as const, fill: 9 } };
+    expect(sectionBarPlan(s, emptyScene("A"), 0).drums).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import {
   editFactory,
   libraryOf,
   mergeImported,
+  renamePatch,
   resolvePatch,
   savePatch,
   usageOf,
@@ -115,5 +116,32 @@ describe("patch library", () => {
     const one = saved([], mk(name, 1000));
     const r = mergeImported(one, [mk(name, 2000)]);
     expect(r.entries[1]!.patch.name).toBe("y".repeat(30) + " 2");
+  });
+});
+
+describe("renamePatch", () => {
+  it("renames a user patch and leaves the rest alone", () => {
+    const two = saved(saved([], mk("One")), mk("Two"));
+    const r = renamePatch(two, two[0]!.id, "Uno");
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.entries.map((e) => e.patch.name)).toEqual(["Uno", "Two"]);
+  });
+  it("refuses a name another patch of the same engine already has", () => {
+    const two = saved(saved([], mk("One")), mk("Two"));
+    expect(renamePatch(two, two[0]!.id, "Two")).toEqual({ ok: false, reason: "clash", existingId: two[1]!.id });
+    expect(renamePatch(two, two[0]!.id, base.patch.name)).toEqual({
+      ok: false,
+      reason: "clash",
+      existingId: base.id,
+    });
+  });
+  it("refuses to rename a Factory_Preset", () => {
+    expect(renamePatch([], base.id, "Fresh")).toEqual({ ok: false, reason: "factory" });
+  });
+  it("accepts 32 characters and refuses 33 or none", () => {
+    const one = saved([], mk("One"));
+    expect(renamePatch(one, one[0]!.id, "z".repeat(32)).ok).toBe(true);
+    expect(renamePatch(one, one[0]!.id, "z".repeat(33))).toEqual({ ok: false, reason: "bad-name" });
+    expect(renamePatch(one, one[0]!.id, "")).toEqual({ ok: false, reason: "bad-name" });
   });
 });

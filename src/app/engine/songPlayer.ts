@@ -3,8 +3,10 @@
 // tempo is the table's tempo. The bookkeeping lives in the pure `advance` so it can be tested
 // without a table.
 
+import { emptyPattern } from "../audio/grid.js";
 import { emptyScene } from "../audio/sceneModel.js";
 import type { Scene, SceneSlot } from "../audio/sceneModel.js";
+import { sectionBarPlan } from "../audio/songTimeline.js";
 import type { Song } from "../audio/songTimeline.js";
 import type { TableEngine } from "./tableCore.js";
 
@@ -68,7 +70,10 @@ export function advance(
 export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
->;
+> &
+  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes">>;
+
+const NO_MUTES: ReadonlySet<number> = new Set();
 
 export interface SongPlayerOptions {
   table: SongTable;
@@ -112,6 +117,37 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     else applyNow(sceneAt(section.sceneIndex), section.sceneIndex, atTime);
   };
 
+  // True while the table holds a Section's drum or mute override that has not been cleared.
+  let overridesActive = false;
+
+  const clearOverrides = (atTime?: number): void => {
+    if (!overridesActive) return;
+    overridesActive = false;
+    table.setDrumsOverride?.(null, atTime);
+    table.setPartMutes?.(NO_MUTES, atTime);
+  };
+
+  /**
+   * Sends the plan for one Bar of a Section to the table. A Section without overrides clears whatever
+   * the previous Section left. Drums off goes out as an empty Pattern; a plan equal to the Scene's own
+   * pattern goes out as null. Skipped while a live Scene override owns the Section.
+   */
+  const applyPlan = (sectionIndex: number, bar: number, atTime?: number): void => {
+    if (state.override !== null) return;
+    const section = getSong()[sectionIndex];
+    if (section === undefined) return;
+    if (section.overrides === undefined) {
+      clearOverrides(atTime);
+      return;
+    }
+    const scene = sceneAt(section.sceneIndex);
+    const plan = sectionBarPlan(section, scene, bar);
+    const drums = plan.drums === null ? emptyPattern() : plan.drums === scene.pattern ? null : plan.drums;
+    overridesActive = true;
+    table.setDrumsOverride?.(drums, atTime);
+    table.setPartMutes?.(plan.mutedParts, atTime);
+  };
+
   const unhook = (): void => {
     unsubscribeBoundary?.();
     unsubscribeBoundary = null;
@@ -123,8 +159,17 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     set(result.state);
     if (result.action.type === "apply") {
       applySection(result.action.sectionIndex, atTime);
+      applyPlan(result.action.sectionIndex, 0, atTime);
+    } else if (result.action.type === "none") {
+      // The fill starts at the first Step of the Section's last Bar.
+      const s = result.state;
+      const section = getSong()[s.sectionIndex];
+      if (section?.overrides?.fill !== undefined && s.barInSection === section.bars - 1) {
+        applyPlan(s.sectionIndex, s.barInSection, atTime);
+      }
     } else if (result.action.type === "end") {
       unhook();
+      clearOverrides();
       table.stop();
       table.seek(0);
     }
@@ -151,6 +196,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
         loopSection: state.loopSection,
         override: null,
       });
+      applyPlan(fromSection, 0);
       unsubscribeBoundary = table.onNextBoundary(onBar);
       await table.play();
     },
@@ -159,6 +205,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       if (disposed) return;
       const wasPlaying = state.playing;
       unhook();
+      clearOverrides();
       set({ ...IDLE_SONG_STATE, loopSection: state.loopSection });
       if (wasPlaying) table.stop();
     },
@@ -172,6 +219,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       if (disposed || !state.playing) return;
       const slot = getScenes()[sceneIndex];
       applyNow(slot ?? emptyScene(""), sceneIndex);
+      clearOverrides();
       set({ ...state, override: sceneIndex });
     },
 
@@ -187,6 +235,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     dispose() {
       if (disposed) return;
       unhook();
+      clearOverrides();
       disposed = true;
       listeners.clear();
     },

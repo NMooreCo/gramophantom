@@ -153,6 +153,24 @@
   outline-offset: 2px;
 }
 
+.dc-options {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+}
+
+.dc-options .dc-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .dc-track {
   position: relative;
   flex: 1 0 100%;
@@ -198,4 +216,72 @@
   .dc-row[data-playing="true"] {
     animation: dc-fade var(--dur-fade) ease-out 1;
   }
+}
+
+/* The More menu and the starter confirmation. */
+
+.dc-more {
+  position: relative;
+  display: inline-block;
+}
+
+.dc-menu {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  min-width: 192px;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-2);
+}
+
+.dc-menu .dc-btn {
+  text-align: left;
+}
+
+.dc-btn-primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.dc-dialog {
+  box-sizing: border-box;
+  width: min(512px, calc(100vw - var(--space-4)));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+
+.dc-dialog::backdrop {
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.dc-dialog-body {
+  padding: var(--space-3);
+}
+
+.dc-dialog-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+}
+
+.dc-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }

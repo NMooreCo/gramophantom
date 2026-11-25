@@ -993,8 +993,375 @@ async function songBuilderAt(browser: Browser, size: { width: number; height: nu
   }
 }
 
+// ---------------------------------------------------------------------------
+// Check 5: the starter (song-builder task 24.2, requirement R22)
+
+const STARTER_ANNOUNCEMENT = /^Starter summoned: 4 scenes, 20 bars/;
+const SYNTH_EMPTY = "Add a part to play a spirit as an instrument.";
+const DANCE_EMPTY = "Add a section: pick a scene and how many bars.";
+const BOUNCE_HINT = "Add a section to the dance card first.";
+const MIN_TOUCH = 44;
+const PX_TOLERANCE = 0.5;
+const VERSION_NAME = /^.+ \u2013 .+ \d+$/;
+const CONTROLS = `button, select, input, textarea, a[href], [role='tab'], [role='checkbox']`;
+
+/** Page-side source: every visible control under `scope` that is smaller than 44 x 44 px, and how many were measured. */
+function smallControlsSource(scope: string): string {
+  return `(() => {
+    const seen = new Set();
+    const small = [];
+    let measured = 0;
+    for (const root of Array.from(document.querySelectorAll(${JSON.stringify(scope)}))) {
+      for (const el of Array.from(root.querySelectorAll(${JSON.stringify(CONTROLS)}))) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (el.tagName === "INPUT" && el.type === "hidden") continue;
+        if (el.closest(".visually-hidden, .sr-only, [hidden]")) continue;
+        const cs = getComputedStyle(el);
+        // A native radio or checkbox is pressed through the label that wraps it, so the label is its touch target.
+        const wrap = el.tagName === "INPUT" && (el.type === "radio" || el.type === "checkbox") ? el.closest("label") : null;
+        const r = (wrap || el).getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || cs.visibility === "hidden" || cs.display === "none") continue;
+        measured += 1;
+        if (r.width < ${MIN_TOUCH - PX_TOLERANCE} || r.height < ${MIN_TOUCH - PX_TOLERANCE}) {
+          const name = el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 30) || el.className;
+          small.push(name + " " + Math.round(r.width * 10) / 10 + "x" + Math.round(r.height * 10) / 10);
+        }
+      }
+    }
+    return { measured, small };
+  })()`;
+}
+
+/** Page-side source: is the first element matching `selector` on screen with a size? */
+function visibleSource(selector: string): string {
+  return `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+  })()`;
+}
+
+async function starterAt(browser: Browser, size: { width: number; height: number }, id: string): Promise<void> {
+  const at = `${size.width}x${size.height}`;
+  const cid = (name: string): string => `${SONG_PREFIX}starter:${name}@${at}`;
+  const run = async (name: string, req: string, fn: () => Promise<{ ok: boolean; reason?: string }>): Promise<void> =>
+    guarded(cid(name), req, fn);
+  const phone = size.width <= 720;
+
+  // A fresh context: nothing saved from an earlier run or size, so the Project starts empty.
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+  await guardOrigins(context, songBlocked);
+  const page = await context.newPage();
+  const sizeData: Record<string, unknown> = {};
+  songData[`starter@${at}`] = sizeData;
+
+  const openTab = async (name: "pads" | "roll" | "synths" | "dance"): Promise<void> => {
+    if (!phone) return;
+    await page.click(`#st-tab-${name}`, { timeout: 10_000 });
+    await sleep(200);
+  };
+  const bounceButton = page.getByRole("button", { name: "Bounce song", exact: true });
+  const textOf = (selector: string): Promise<string> =>
+    ev<string>(page, `(document.querySelector(${JSON.stringify(selector)}) || { innerText: "" }).innerText`);
+
+  try {
+    await page.goto(`${ORIGIN}/${hashFor("seance-table", id)}`, { waitUntil: "load", timeout: 30_000 });
+    await page.waitForSelector(".st-play:not([disabled])", { timeout: 60_000 });
+    await page.waitForSelector(".ss-tab", { timeout: 20_000 });
+    await sleep(500);
+
+    // ---- Before a starter -------------------------------------------------
+    await run("before-headings-and-empty-lines", "22.1", async () => {
+      await openTab("synths");
+      const synths = await textOf(".st-synths-card");
+      await openTab("dance");
+      const dance = await textOf(".st-dance-card");
+      const headings = await ev<string[]>(page, `Array.from(document.querySelectorAll("h2.st-heading")).map((h) => (h.textContent || "").trim())`);
+      sizeData["headings"] = headings;
+      const missing: string[] = [];
+      if (!headings.includes("Spirit synths")) missing.push(`heading "Spirit synths"`);
+      if (!headings.includes("The dance card")) missing.push(`heading "The dance card"`);
+      if (!synths.includes(SYNTH_EMPTY)) missing.push(`line "${SYNTH_EMPTY}"`);
+      if (!dance.includes(DANCE_EMPTY)) missing.push(`line "${DANCE_EMPTY}"`);
+      return missing.length === 0 ? { ok: true } : { ok: false, reason: `missing: ${missing.join("; ")}` };
+    });
+
+    await run("before-scene-tabs-a-to-h", "22.1", async () => {
+      const texts = await ev<string[]>(page, `Array.from(document.querySelectorAll("[role='tablist'][aria-label='Scenes'] [role='tab']")).map((t) => (t.textContent || "").trim())`);
+      sizeData["sceneTabTextBefore"] = texts;
+      const want = "ABCDEFGH".split("").map((l) => `Scene ${l}`);
+      const bad = want.filter((w, i) => !(texts[i] ?? "").includes(w));
+      return texts.length === 8 && bad.length === 0
+        ? { ok: true }
+        : { ok: false, reason: `scene tab text ${JSON.stringify(texts)}, expected ${JSON.stringify(want)}` };
+    });
+
+    await run("before-bounce-song-disabled-with-description", "22.1", async () => {
+      await openTab("dance");
+      if ((await bounceButton.count()) === 0) return { ok: false, reason: `no "Bounce song" button` };
+      const enabled = await bounceButton.isEnabled();
+      const describedBy = await bounceButton.getAttribute("aria-describedby");
+      const hint = describedBy === null ? "" : await ev<string>(page, `((document.getElementById(${JSON.stringify(describedBy)}) || {}).textContent || "").trim()`);
+      sizeData["bounceBefore"] = { enabled, describedBy, hint };
+      if (enabled) return { ok: false, reason: `"Bounce song" is enabled before a starter` };
+      return hint === BOUNCE_HINT ? { ok: true } : { ok: false, reason: `description is "${hint}", expected "${BOUNCE_HINT}"` };
+    });
+
+    // ---- Summon a starter -------------------------------------------------
+    await run("summon-announcement", "22.2", async () => {
+      await openTab("dance");
+      await page.evaluate(`(() => {
+        window.__ann = [];
+        for (const el of Array.from(document.querySelectorAll("[role='status'][aria-live='polite']"))) {
+          new MutationObserver(() => window.__ann.push((el.textContent || "").trim())).observe(el, { subtree: true, childList: true, characterData: true });
+        }
+        return true;
+      })()`);
+      await page.locator("[data-dc-starter]").click({ timeout: 10_000 });
+      // Scene A of a fresh Project is a snapshot of the table; if it already holds the preselected phrase,
+      // the app asks before a starter replaces it (Requirement 19.12). Answer Replace.
+      await sleep(300);
+      const confirm = page.locator("dialog.dc-dialog[open]");
+      const asked = (await confirm.count()) > 0;
+      sizeData["starterConfirmAsked"] = asked;
+      if (asked) await confirm.getByRole("button", { name: "Replace", exact: true }).click({ timeout: 10_000 });
+      await page.waitForFunction(`window.__ann.some((t) => t.startsWith("Starter summoned:"))`, undefined, { timeout: 10_000 });
+      const heard = await ev<string[]>(page, `window.__ann.filter((t) => t.startsWith("Starter summoned:"))`);
+      sizeData["announcement"] = heard;
+      return heard.some((t) => STARTER_ANNOUNCEMENT.test(t))
+        ? { ok: true }
+        : { ok: false, reason: `announcement ${JSON.stringify(heard)} does not start "Starter summoned: 4 scenes, 20 bars"` };
+    });
+
+    await run("summon-six-sections", "22.2", async () => {
+      await openTab("dance");
+      const rows = await ev<number>(page, `document.querySelectorAll(".dc-row").length`);
+      return rows === 6 ? { ok: true } : { ok: false, reason: `${rows} sections on the dance card, expected 6` };
+    });
+
+    await run("summon-scene-tabs-a-to-d-filled", "22.2", async () => {
+      const empties = await ev<Array<string | null>>(
+        page,
+        `["A","B","C","D"].map((l) => { const t = document.getElementById("ss-tab-" + l); return t ? t.getAttribute("data-empty") : "missing"; })`,
+      );
+      sizeData["sceneTabsEmptyAtoD"] = empties;
+      return empties.every((e) => e !== "true" && e !== "missing")
+        ? { ok: true }
+        : { ok: false, reason: `data-empty on scene tabs A to D: ${JSON.stringify(empties)}` };
+    });
+
+    await run("summon-bounce-song-enabled", "22.2", async () => {
+      await openTab("dance");
+      if ((await bounceButton.count()) === 0) return { ok: false, reason: `no "Bounce song" button` };
+      return (await bounceButton.isEnabled()) ? { ok: true } : { ok: false, reason: `"Bounce song" is still disabled after the starter` };
+    });
+
+    // ---- Section options --------------------------------------------------
+    await run("section-2-options-drums-and-fill-toggle", "22.3", async () => {
+      await openTab("dance");
+      const opener = page.locator(`button[aria-label^="Options for section 2,"]`);
+      await opener.click({ timeout: 10_000 });
+      await sleep(200);
+      const expanded = await opener.getAttribute("aria-expanded");
+      if (expanded !== "true") return { ok: false, reason: `Options of section 2 are not open (aria-expanded ${expanded})` };
+      const group = page.locator(`[role='group'][aria-label^='Section options,']`);
+      const drums = group.getByRole("button", { name: "Drums", exact: true });
+      const fill = group.getByRole("button", { name: "Fill on last bar", exact: true });
+      const state = async (b: typeof drums): Promise<string | null> => b.getAttribute("aria-pressed");
+      const flip = async (b: typeof drums, label: string): Promise<string | null> => {
+        const from = await state(b);
+        await b.click({ timeout: 10_000 });
+        await sleep(200);
+        const to = await state(b);
+        if (to === from) return `"${label}" did not change (aria-pressed ${from})`;
+        await b.click({ timeout: 10_000 });
+        await sleep(200);
+        const back = await state(b);
+        return back === from ? null : `"${label}" did not turn back (aria-pressed ${from}, then ${to}, then ${back})`;
+      };
+      const problems: string[] = [];
+      const drumsProblem = await flip(drums, "Drums");
+      if (drumsProblem !== null) problems.push(drumsProblem);
+      // Fill on last bar is available only while Drums is on.
+      if ((await state(drums)) !== "true") {
+        await drums.click({ timeout: 10_000 });
+        await sleep(200);
+      }
+      const fillProblem = await flip(fill, "Fill on last bar");
+      if (fillProblem !== null) problems.push(fillProblem);
+      sizeData["sectionOptions"] = { drums: await state(drums), fill: await state(fill) };
+      await opener.click({ timeout: 10_000 });
+      await sleep(200);
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    // ---- Mutate, Save as new version, Patch browser -----------------------
+    // Scene A has no parts after the starter; Scene B has a bass part. Choosing a tab while stopped applies at once.
+    const synthSnapshot = (): Promise<string> =>
+      ev<string>(
+        page,
+        `JSON.stringify(Array.from(document.querySelectorAll(".sp-row select, .sp-row input, .sp-row button")).map((el) => el.tagName === "BUTTON" ? el.getAttribute("aria-pressed") : el.value))`,
+      );
+
+    await run("mutate-changes-a-control", "22.3", async () => {
+      await page.locator("#ss-tab-B").click({ timeout: 10_000 });
+      await sleep(300);
+      await openTab("synths");
+      await page.waitForSelector(".sp-part", { timeout: 10_000 });
+      const before = await synthSnapshot();
+      let after = before;
+      for (let attempt = 0; attempt < 3 && after === before; attempt += 1) {
+        await page.getByRole("button", { name: "Mutate", exact: true }).click({ timeout: 10_000 });
+        await sleep(250);
+        after = await synthSnapshot();
+      }
+      sizeData["mutate"] = { before, after };
+      return after !== before ? { ok: true } : { ok: false, reason: "no synth control changed after pressing Mutate three times" };
+    });
+
+    await run("save-as-new-version-name-pattern", "22.3", async () => {
+      const selectSel = ".sp-part select.sp-input";
+      const optionCount = (): Promise<number> => ev<number>(page, `document.querySelector(${JSON.stringify(selectSel)}).options.length`);
+      const before = await optionCount();
+      await page.getByRole("button", { name: "Save as new version", exact: true }).click({ timeout: 10_000 });
+      await sleep(400);
+      const after = await optionCount();
+      const chosen = await ev<string>(page, `(() => { const s = document.querySelector(${JSON.stringify(selectSel)}); return s.options[s.selectedIndex].text; })()`);
+      sizeData["version"] = { optionsBefore: before, optionsAfter: after, chosen };
+      const problems: string[] = [];
+      if (after !== before + 1) problems.push(`Patch list went from ${before} to ${after}, expected one more`);
+      if (!VERSION_NAME.test(chosen)) problems.push(`name "${chosen}" does not match "<Engine name> \u2013 <name> <number>"`);
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    await run("patch-browser-factory-audition-focus-return", "22.3", async () => {
+      const open = page.getByRole("button", { name: "Patch browser", exact: true });
+      await open.click({ timeout: 10_000 });
+      await page.waitForSelector("dialog.pbr[open]", { timeout: 10_000 });
+      await sleep(200);
+      const facts = await ev<{ rows: number; withAudition: number; factoryMarks: number; visible: boolean }>(
+        page,
+        `(() => {
+          const d = document.querySelector("dialog.pbr");
+          const rows = Array.from(d.querySelectorAll(".pbr-row"));
+          const r = d.getBoundingClientRect();
+          return {
+            rows: rows.length,
+            withAudition: rows.filter((row) => Array.from(row.querySelectorAll("button")).some((b) => (b.textContent || "").trim() === "Audition" && (b.getAttribute("aria-label") || "").startsWith("Audition "))).length,
+            factoryMarks: Array.from(d.querySelectorAll(".pbr-marker")).filter((m) => (m.textContent || "").trim() === "Factory").length,
+            visible: r.width > 0 && r.height > 0,
+          };
+        })()`,
+      );
+      sizeData["patchBrowser"] = facts;
+      const problems: string[] = [];
+      if (!facts.visible) problems.push("the Patch browser is not visible");
+      if (facts.rows === 0) problems.push("no Patches listed");
+      if (facts.factoryMarks === 0) problems.push(`no Patch marked "Factory"`);
+      if (facts.withAudition !== facts.rows) problems.push(`${facts.withAudition} of ${facts.rows} rows have an "Audition" button`);
+      // Pass rules for the open dialog: every control 44 x 44 px, and no sideways scroll behind it.
+      const small = await ev<{ measured: number; small: string[] }>(page, smallControlsSource("dialog.pbr"));
+      sizeData["patchBrowserControls"] = small;
+      if (small.measured === 0) problems.push("no Patch browser controls were measured");
+      if (small.small.length > 0) problems.push(`Patch browser controls under 44 x 44 px: ${small.small.slice(0, 5).join(", ")}`);
+      await page.locator("dialog.pbr").getByRole("button", { name: "Close", exact: true }).click({ timeout: 10_000 });
+      await sleep(300);
+      const after = await ev<{ closed: boolean; focus: string }>(
+        page,
+        `({ closed: !document.querySelector("dialog.pbr[open]") && !document.querySelector("dialog.pbr"), focus: ((document.activeElement && document.activeElement.textContent) || "").trim() })`,
+      );
+      sizeData["patchBrowserClosed"] = after;
+      if (!after.closed) problems.push("the Patch browser did not close");
+      if (after.focus !== "Patch browser") problems.push(`focus is on "${after.focus}" after Close, expected "Patch browser"`);
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    // ---- Pass rules (Requirement 17) --------------------------------------
+    await run("panels-visible", "22.4", async () => {
+      const problems: string[] = [];
+      await openTab("synths");
+      for (const [name, sel] of [["Synths panel", ".st-synths-card .sp"], ["Melodic roll", ".st-synths-card .mr"]] as const) {
+        if (!(await ev<boolean>(page, visibleSource(sel)))) problems.push(`${name} is not visible`);
+      }
+      await openTab("dance");
+      if (!(await ev<boolean>(page, visibleSource(".st-dance-card .dc-row")))) problems.push("Dance card is not visible");
+      // The Patch_Browser was checked visible while it was open.
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    await run("controls-44px", "22.4", async () => {
+      const problems: string[] = [];
+      const results: Record<string, { measured: number; small: string[] }> = {};
+      for (const tab of ["synths", "dance"] as const) {
+        await openTab(tab);
+        const r = await ev<{ measured: number; small: string[] }>(page, smallControlsSource(tab === "synths" ? ".st-synths-card" : ".st-dance-card"));
+        results[tab] = r;
+        if (r.measured === 0) problems.push(`no ${tab} controls were measured`);
+        if (r.small.length > 0) problems.push(`${tab} controls under 44 x 44 px: ${r.small.slice(0, 5).join(", ")}`);
+      }
+      sizeData["controls"] = results;
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    await run("no-sideways-scroll", "22.4", async () => {
+      const m = await noSideScroll(page);
+      sizeData["scroll"] = m;
+      return m.sw === m.cw ? { ok: true } : { ok: false, reason: `scrollWidth ${m.sw} differs from clientWidth ${m.cw}` };
+    });
+
+    await run("roll-scrolls-inside-its-box", "22.5", async () => {
+      await openTab("synths");
+      const m = await ev<{ overflowX: string; right: number; panelRight: number; sw: number; cw: number; vw: number } | null>(
+        page,
+        `(() => {
+          const box = document.querySelector(".st-synths-card .mr-scroll");
+          const panel = document.querySelector(".st-synths-card");
+          if (!box || !panel) return null;
+          const b = box.getBoundingClientRect();
+          return { overflowX: getComputedStyle(box).overflowX, right: b.right, panelRight: panel.getBoundingClientRect().right, sw: box.scrollWidth, cw: box.clientWidth, vw: document.documentElement.clientWidth };
+        })()`,
+      );
+      sizeData["rollBox"] = m;
+      if (m === null) return { ok: false, reason: "no Melodic roll scroll box on the page" };
+      const problems: string[] = [];
+      if (m.overflowX !== "auto") problems.push(`overflow-x is "${m.overflowX}", expected "auto"`);
+      if (m.right > m.panelRight + PX_TOLERANCE) problems.push(`the roll box ends at ${m.right}, beyond its panel at ${m.panelRight}`);
+      if (size.width <= 360 && m.sw <= m.cw) problems.push(`the roll does not scroll inside its box (scrollWidth ${m.sw}, clientWidth ${m.cw})`);
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    if (size.width <= 360) {
+      await run("patch-select-inside-its-panel", "22.5", async () => {
+        await openTab("synths");
+        const m = await ev<{ selectRight: number; partRight: number } | null>(
+          page,
+          `(() => {
+            const sel = document.querySelector(".sp-part select.sp-input");
+            const part = document.querySelector(".sp-part");
+            if (!sel || !part) return null;
+            return { selectRight: sel.getBoundingClientRect().right, partRight: part.getBoundingClientRect().right };
+          })()`,
+        );
+        sizeData["patchSelect"] = m;
+        if (m === null) return { ok: false, reason: "no Patch select on the page" };
+        return m.selectRight <= m.partRight + PX_TOLERANCE
+          ? { ok: true }
+          : { ok: false, reason: `the Patch select ends at ${m.selectRight}, beyond its panel at ${m.partRight}` };
+      });
+    }
+  } catch (e) {
+    record(cid("section"), "22", "failed", `error: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    await context.close().catch(() => undefined);
+  }
+}
+
 async function songBuilderCheck(browser: Browser, id: string): Promise<void> {
   for (const size of SIZES) await songBuilderAt(browser, size, id);
+  for (const size of SIZES) await starterAt(browser, size, id);
   record(
     `${SONG_PREFIX}no-other-host`,
     "17.9",

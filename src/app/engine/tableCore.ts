@@ -237,6 +237,17 @@ export interface TableEngine {
   /** With `at` (audio-clock time) steps before `at` still read the old pattern. */
   setPattern(pattern: Pattern, at?: number): void;
   /**
+   * Song player: the drums a Section plays instead of the Scene's pattern, from `at`. `null` goes back
+   * to the Scene's pattern. "Drums off" is passed as an empty Pattern (no silent flag). It never
+   * changes `state.pattern`.
+   */
+  setDrumsOverride(pattern: Pattern | null, at?: number): void;
+  /**
+   * Song player: Scene part indexes the Section silences from `at`, on top of each part's own mute.
+   * They stop playing notes in the synth Sequence; an empty set silences nothing.
+   */
+  setPartMutes(mutes: ReadonlySet<number>, at?: number): void;
+  /**
    * Replaces the Pad_Step_Row. Cells hold pad numbers 1..8 (playPad takes the index, number - 1).
    * The Sequence reads it on every step. Steps play only with a Phrase_Selection and ready pads.
    */
@@ -428,6 +439,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   // What the Sequences read, by step time. `pattern` above is the latest value, for the state.
   const seqPattern = timedValue<Pattern>(pattern);
   const seqParts = timedValue<readonly ScenePart[]>([]);
+  const seqDrumsOverride = timedValue<Pattern | null>(null);
+  const seqPartMutes = timedValue<ReadonlySet<number>>(new Set());
   const seqPadRow = timedValue<PadStepRow>(emptyPadStepRow());
   let chain: MasterChain | null = null;
   let recordKey: RecordKey | null = null;
@@ -542,7 +555,10 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     // With a master chain the kit joins it, so drums pass the limiter and the master volume (`out`).
     kit = deps.createKit(
       chain !== null ? chain.input : native.destination,
-      (time) => seqPattern.get(time),
+      (time) => {
+        const base = seqPattern.get(time);
+        return seqDrumsOverride.get(time) ?? base;
+      },
       (s) => {
         step = s;
         emit();
@@ -555,7 +571,11 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       ) ?? null;
     synthSeq =
       deps.createSynthSequence?.(
-        (time) => seqParts.get(time),
+        (time) => {
+          const parts = seqParts.get(time);
+          const mutes = seqPartMutes.get(time);
+          return mutes.size === 0 ? parts : parts.map((p, i) => (mutes.has(i) && !p.mute ? { ...p, mute: true } : p));
+        },
         (i, pitch, velocity, time) => {
           engine.playSynthNote(String(i), pitch, velocity, time);
         },
@@ -1277,6 +1297,16 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       // A second setPhrase may be rendering; wait until the loop drains.
       while (rendering && !disposed) await new Promise<void>((resolve) => setTimeout(resolve, 0));
       return "ok";
+    },
+
+    setDrumsOverride(next, at) {
+      if (disposed) return;
+      seqDrumsOverride.set(next, at);
+    },
+
+    setPartMutes(mutes, at) {
+      if (disposed) return;
+      seqPartMutes.set(mutes, at);
     },
 
     setPattern(next, at) {
