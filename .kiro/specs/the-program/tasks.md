@@ -153,31 +153,31 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 7. Checkpoint - step 3 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Step 4: chords and forms
-  - [ ] 8.1 Implement `chords.ts`, `forms.ts` and the Section `chords` field
+- [x] 8. Step 4: chords and forms
+  - [x] 8.1 Implement `chords.ts`, `forms.ts` and the Section `chords` field
     - `chords.ts`: tables for major and natural minor, `V7`, `chordLabel`, `chordOffset`, `chordNotes`, `chordsOf`, `resizeChords`, `shiftNote` (scale steps in scale mode, semitones in chromatic, octave range rule), `heldUntilBarLine`. C major when no key.
     - `forms.ts`: `twelve-bar-blues`, `aaba-32`, `verse-chorus` as data and `buildForm` (contrast Section uses the next non-empty Scene).
     - `projectSchema.ts` validates `chords` (length equals bars, 8 values). `songTimeline.ts` resize fills with the last Chord, move and duplicate keep chords.
     - _Requirements: 16.1, 16.6, 16.7, 16.8, 16.9, 16.11, 17.6, 18.2, 18.3, 18.4, 18.5, 18.10, 18.11_
-  - [ ]* 8.2 Write property test for chord shifts
+  - [x]* 8.2 Write property test for chord shifts
     - **Property 57: Chord shifts keep notes on the scale**
     - **Validates: Requirements 17.2, 17.3, 17.4, 17.6, 17.9**
     - File `tests/app/P57-chord-shift.property.test.ts`. Also `tests/app/audio/chords.test.ts` for the name tables.
-  - [ ]* 8.3 Write property test for forms
+  - [x]* 8.3 Write property test for forms
     - **Property 58: Forms are in key and have the right length**
     - **Validates: Requirements 18.2, 18.3, 18.4, 18.5, 18.10, 18.11**
     - File `tests/app/P58-forms.property.test.ts`.
-  - [ ] 8.4 Synth parts follow the chords
+  - [x] 8.4 Synth parts follow the chords
     - `rollNotes.ts` `notesAtStep` gets optional `chordFor(counter)`; absent means no shift. `synthPlayer.ts` and `songPlayer.ts` call a new Table_API `setChords(chords | null, at)` at a Section's first Bar. Held notes end at the Bar line with a release of at least 10 ms. `bounceSchedule.ts` applies the same `shiftNote` to synth events. A part with no Chords plays exactly as before.
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.8, 17.10, 14.9_
-  - [ ] 8.5 Chord row, Form bar and follow toggle
+  - [x] 8.5 Chord row, Form bar and follow toggle
     - `ChordRow.tsx` above the grid (name and degree per Bar, select of 8 Chords, keys `1` to `7` and `Shift+7` for `V7`, names "Chord, section n, bar b: chord", 44 px, "No key known for this record, chords are in C"), `FormBar.tsx` (three buttons, last applied pressed, named dialog "Replace your dance card with this form?" with Replace, Add after, Cancel, no dialog on an empty Song, limits, single-level Undo, no playback), "Follow chords" toggle with `aria-pressed` in the Synth panel. The Melodic_Roll shows notes as written.
     - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.9, 16.10, 17.1, 17.7, 18.1, 18.6, 18.7, 18.8, 18.9, 28.11_
-  - [ ]* 8.6 Write unit and component tests for chords and forms
+  - [x]* 8.6 Write unit and component tests for chords and forms
     - Pre-spec part plays unchanged without Chords (`tests/app/audio/followChords.test.ts`), and component tests for `ChordRow`, `FormBar` and its dialog with the scanner.
     - _Requirements: 16.4, 17.10, 18.6, 18.7, 30.3_
 
-- [ ] 9. Checkpoint - step 4 complete
+- [x] 9. Checkpoint - step 4 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Step 5: transitions

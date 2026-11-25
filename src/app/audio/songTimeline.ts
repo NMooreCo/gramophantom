@@ -4,6 +4,7 @@ import { makeFill } from "./drumFill";
 import type { Pattern } from "./grid";
 import type { Scene } from "./sceneModel";
 import type { Chord } from "./chords";
+import { resizeChords } from "./chords";
 
 /** the-program R19: the boundary effects stored in `transition` (fill keeps its own field). */
 export type TransitionKind = "riser" | "drop" | "tape-stop";
@@ -150,7 +151,11 @@ export function resizeSection(song: Song, index: number, bars: number): SongResu
   }
   return {
     ok: true,
-    song: song.map((s, i) => (i === index ? { ...s, bars } : s)),
+    song: song.map((s, i) => {
+      if (i !== index) return s;
+      const chords = resizeChords(s.chords, bars);
+      return chords === undefined ? { ...s, bars } : { ...s, bars, chords };
+    }),
   };
 }
 

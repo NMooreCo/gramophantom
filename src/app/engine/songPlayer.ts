@@ -72,7 +72,7 @@ export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
 > &
-  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes">>;
+  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords">>;
 
 const NO_MUTES: ReadonlySet<number> = new Set();
 
@@ -129,6 +129,15 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     table.setSectionMutes?.(NO_SECTION_MUTES, atTime);
   };
 
+  /** The Section's Chords go to the synth Sequence with the same boundary time as its Scene (R14.9, R17). */
+  let chordsActive = false;
+  const applyChords = (sectionIndex: number | null, atTime?: number): void => {
+    const chords = sectionIndex === null ? undefined : getSong()[sectionIndex]?.chords;
+    if (chords === undefined && !chordsActive) return;
+    chordsActive = chords !== undefined;
+    table.setChords?.(chords ?? null, atTime);
+  };
+
   /**
    * Sends the plan for one Bar of a Section to the table. A Section without overrides clears whatever
    * the previous Section left. Drums off goes out as an empty Pattern; a plan equal to the Scene's own
@@ -138,6 +147,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     if (state.override !== null) return;
     const section = getSong()[sectionIndex];
     if (section === undefined) return;
+    if (bar === 0) applyChords(sectionIndex, atTime);
     if (section.overrides === undefined) {
       clearOverrides(atTime);
       return;
@@ -173,6 +183,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     } else if (result.action.type === "end") {
       unhook();
       clearOverrides();
+      applyChords(null);
       table.stop();
       table.seek(0);
     }
@@ -209,6 +220,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       const wasPlaying = state.playing;
       unhook();
       clearOverrides();
+      applyChords(null);
       set({ ...IDLE_SONG_STATE, loopSection: state.loopSection });
       if (wasPlaying) table.stop();
     },
@@ -223,6 +235,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       const slot = getScenes()[sceneIndex];
       applyNow(slot ?? emptyScene(""), sceneIndex);
       clearOverrides();
+      applyChords(null);
       set({ ...state, override: sceneIndex });
     },
 

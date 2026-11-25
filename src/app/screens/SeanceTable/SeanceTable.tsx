@@ -48,6 +48,10 @@ import type { Mode } from "./ModeBar.js";
 import { Program } from "./Program.js";
 import { SectionEditor, songRefusalText } from "./SectionEditor.js";
 import { StarterConfirm } from "./StarterConfirm.js";
+import { ChordCells, NO_KEY_NOTE } from "./ChordRow.js";
+import { FormBar } from "./FormBar.js";
+import { FORM_LABEL } from "../../audio/forms.js";
+import { chordLabel, setChord } from "../../audio/chords.js";
 import { tracksOf } from "../../audio/trackPlan.js";
 import type { ProgramContext } from "../../audio/trackPlan.js";
 import { trackGlow } from "../../lib/trackGlow.js";
@@ -250,6 +254,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         setDrumsOverride: (p, at) => songLive.current.table.setDrumsOverride(p, at),
         setPartMutes: (m, at) => songLive.current.table.setPartMutes(m, at),
         setSectionMutes: (m, at) => songLive.current.table.setSectionMutes(m, at),
+        setChords: (c, at) => songLive.current.table.setChords(c, at),
         getState: () => songLive.current.table.sceneTable.getState(),
         onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
       },
@@ -756,7 +761,38 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
 
       {hasStems && mode === "arrange" ? (
         <div className="st-arrange">
+          <FormBar
+            song={project.song}
+            scenes={project.scenes}
+            selectedScene={scenes.selected}
+            onApply={(next, firstNew, form) => {
+              scenes.keepSongUndo(`${FORM_LABEL[form]} form`);
+              project.setSong(next);
+              setSelectedSection(firstNew);
+            }}
+            announce={say}
+            canUndo={scenes.canUndo}
+            undoLabel={scenes.undoLabel}
+            onUndo={scenes.onUndo}
+          />
+          {recordKey === null ? <p className="st-quiet">{NO_KEY_NOTE}</p> : null}
           <Program
+            chordCell={(i) => {
+              const s = project.song[i];
+              if (s === undefined) return null;
+              return (
+                <ChordCells
+                  section={s}
+                  index={i}
+                  recordKey={recordKey}
+                  first={i === 0}
+                  onSet={(bar, chord) => {
+                    project.setSong(project.song.map((x, j) => (j === i ? { ...x, chords: setChord(x.chords, x.bars, bar, chord) } : x)));
+                    say(`Section ${i + 1}, bar ${bar + 1}: ${chordLabel(chord, recordKey).name}`);
+                  }}
+                />
+              );
+            }}
             song={project.song}
             ctx={programCtx}
             tracks={programTracks}

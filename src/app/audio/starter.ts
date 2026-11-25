@@ -118,7 +118,9 @@ function bassPart(patchId: string, rows: readonly number[], root: number, snap: 
     const idx = Math.min(rows.length - 1, rootIdx + off);
     notes.push({ pitch: rows[idx] as number, step: i * 4, length: 3, velocity: i % 4 === 0 ? 100 : 84 });
   }
-  return { patchId, volume: 80, mute: false, snapMode: snap, bars, notes };
+  // the-program R17.1: an Upright bass part follows the chords.
+  const part: SynthPart = { patchId, volume: 80, mute: false, snapMode: snap, bars, notes };
+  return patchId === PRESET_BASS_UPRIGHT ? { ...part, followChords: true } : part;
 }
 
 function melodyPart(patchId: string, rows: readonly number[], root: number, snap: SynthPart["snapMode"], rng: () => number): SynthPart {

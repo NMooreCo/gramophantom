@@ -19,6 +19,7 @@ import { resolvePadRef } from "../audio/padStepRow.js";
 import type { FilledPad, PadBank, PadMode } from "../audio/padBank.js";
 import { EMPTY_BOOK, hit as bookHit, padVoicePlan, release as bookRelease } from "../audio/padVoice.js";
 import type { PadVoicePlan, VoiceBook } from "../audio/padVoice.js";
+import type { Chord } from "../audio/chords.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
 import type { PadVoiceHandle } from "./padVoices.js";
 import { sliceSelection, validatePhrase } from "../audio/chop.js";
@@ -111,6 +112,7 @@ export interface TableDeps {
     getParts: (time?: number) => readonly ScenePart[],
     noteOn: (partIndex: number, pitch: number, velocity: number, time: number) => void,
     noteOff: (partIndex: number, pitch: number, time: number) => void,
+    getChords?: (time?: number) => { chords: readonly Chord[] | null; key: RecordKey | null },
   ): { reset(): void; resetAt(time: number): void; dispose(): void };
   /** Builds one live synth part voice set. Optional: absent in tests that do not need synths. */
   createSynthPart?(ctx: AudioContext, destination: AudioNode, deps: SynthPartDeps): LiveSynthPart;
@@ -246,6 +248,8 @@ export interface TableEngine {
    * Scene's mix. Kept apart from `state.mix`, so a Scene snapshot never takes them in.
    */
   setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
+  /** the-program R17: the playing Section's Chords from `at` (null: none, parts play as written). */
+  setChords(chords: readonly Chord[] | null, at?: number): void;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
   position(): number;
   /** Moves the playhead. While playing, every lane restarts there at once. */
@@ -493,6 +497,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const PAD_CACHE_MAX = 256;
   let sectionLaneMutes: ReadonlySet<string> = new Set();
   const seqBankMutes = timedValue<ReadonlySet<string>>(new Set());
+  const seqChords = timedValue<readonly Chord[] | null>(null);
   const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
   let analyser: AnalyserNode | null = null;
   let meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -616,6 +621,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
           engine.playSynthNote(String(i), pitch, velocity, time);
         },
         (i, pitch, time) => engine.releaseSynthNote(String(i), pitch, time),
+        (time) => ({ chords: seqChords.get(time), key: recordKey }),
       ) ?? null;
     for (const [id, cfg] of synthConfigs) buildSynthPart(id, cfg);
     return native;
@@ -1418,6 +1424,11 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     },
 
     bankVoiceCount: () => bankVoices.size,
+
+    setChords(chords, at) {
+      if (disposed) return;
+      seqChords.set(chords, at);
+    },
 
     setSectionMutes(mutes, at) {
       if (disposed) return;

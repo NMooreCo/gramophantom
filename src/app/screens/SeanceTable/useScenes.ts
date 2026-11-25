@@ -38,7 +38,7 @@ export type UndoKind = "clear" | "duplicate" | "delete";
 /** The one Undo slot: a single Scene as it was, or every Scene and the Song as they were before a starter. */
 type UndoSlot =
   | { kind: "scene"; sceneIndex: number; before: SceneSlot; action: UndoKind }
-  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined };
+  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined; label?: string };
 
 const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
 const titleOf = (i: number, slot: SceneSlot): string =>
@@ -96,6 +96,8 @@ export interface UseScenes {
   onClear(): void;
   onDelete(): void;
   onUndo(): void;
+  /** the-program R18.8: keeps the Scenes, Song and banks as they are now as the single Undo, labelled `label`. */
+  keepSongUndo(label: string): void;
   /**
    * Replaces Scenes A to D and the Song with the starter, keeping the earlier Scenes and Song as the one Undo,
    * selects Scene A and announces it. Starts no audio.
@@ -388,7 +390,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
       const i = selectedRef.current;
       const restored = undo.scenes[i] ?? null;
       applyScene(restored ?? emptyScene(letterOf(i)), i);
-      say("Undid the starter. Your scenes and song are back.");
+      say(undo.label === undefined ? "Undid the starter. Your scenes and song are back." : `Undid the ${undo.label}. Your song is back.`);
       return;
     }
     const { sceneIndex: index, before, action } = undo;
@@ -430,7 +432,9 @@ export function useScenes(input: UseScenesInput): UseScenes {
     selected: selectedScene,
     pending,
     canUndo: undo !== null,
-    undoLabel: undo === null ? "" : undo.kind === "project" ? "starter" : undo.action,
+    undoLabel: undo === null ? "" : undo.kind === "project" ? (undo.label ?? "starter") : undo.action,
+    keepSongUndo: (label: string) =>
+      setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current], banks: [...banksRef.current], label }),
     onSelect,
     onDuplicate,
     onDuplicateInto,

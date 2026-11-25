@@ -10,12 +10,16 @@ import { sectionBarPlan } from "./songTimeline.js";
 import type { Section, Song } from "./songTimeline.js";
 import { resolvePadRef } from "./padStepRow.js";
 import { sectionMutesOf } from "./trackPlan.js";
+import { followNote } from "./chords.js";
+import type { RecordKey } from "./recordKey.js";
 import type { PadBank } from "./padBank.js";
 
 /** What the schedule needs beyond the Song (the-program). Absent: song-builder behaviour. */
 export interface ScheduleContext {
   /** With banks, a pad cell plays only when it resolves to a filled Pad. */
   banks?: readonly PadBank[];
+  /** the-program R17.8: the Record_Key the Chords shift notes in. */
+  key?: RecordKey | null;
 }
 
 export interface StartedNote {
@@ -82,6 +86,7 @@ function sectionEvents(
   secs: number,
   section?: Section,
   banks?: readonly PadBank[],
+  key: RecordKey | null = null,
 ): ScheduledEvent[] {
   if (scene === null || isEmptyScene(scene)) return [];
   const out: ScheduledEvent[] = [];
@@ -95,13 +100,15 @@ function sectionEvents(
     const plan = withOverrides ? sectionBarPlan(section, scene, Math.floor(g / STEPS)) : null;
     for (const { partIndex, note } of notesAtStep(scene.parts, g % sceneLen)) {
       if (plan !== null && plan.mutedParts.has(partIndex)) continue;
+      // The same pure shift and Bar-line cut as the live Sequence (R17.8).
+      const played = followNote(scene.parts[partIndex] as SynthPart, note, g, section?.chords ?? null, key);
       out.push({
         atSeconds: at,
         kind: "synth",
         partIndex,
-        pitch: note.pitch,
+        pitch: played.pitch,
         velocity: note.velocity,
-        durationSeconds: Math.max(0, Math.min(note.length * secs, sectionEnd - at)),
+        durationSeconds: Math.max(0, Math.min(played.length * secs, sectionEnd - at)),
       });
     }
     const pad = scene.padSteps[g % STEPS] ?? null;
@@ -143,7 +150,7 @@ export function scheduleSong(song: Song, scenes: readonly SceneSlot[], tempo: nu
   let cursor = 0;
   song.forEach((section, sectionIndex) => {
     sections.push({ atSeconds: cursor * secs, sectionIndex, sceneIndex: section.sceneIndex });
-    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section, ctx.banks));
+    events.push(...sectionEvents(scenes[section.sceneIndex] ?? null, section.bars, cursor, secs, section, ctx.banks, ctx.key ?? null));
     cursor += section.bars * STEPS;
   });
   events.sort((a, b) => a.atSeconds - b.atSeconds);

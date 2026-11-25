@@ -67,9 +67,11 @@
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* Every row's columns share one width rule, so the header, chord, track and transition rows line up:
+   each column grows with its Bars and is at least one 48 px chord cell per Bar. */
 .pg-grid {
   position: relative;
-  min-width: calc(var(--program-label-w) + var(--cols) * var(--program-col-min));
+  min-width: calc(var(--program-label-w) + var(--total-bars) * var(--space-6));
 }
 .pg-row {
   display: flex;
@@ -121,7 +123,7 @@
 .pg-col {
   flex-shrink: 1;
   flex-basis: 0;
-  min-width: var(--program-col-min);
+  min-width: max(var(--program-col-min), calc(var(--bars) * var(--space-6)));
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
@@ -285,7 +287,7 @@
     flex-basis: calc(var(--program-label-w) * 0.6);
   }
   .pg-grid {
-    min-width: calc(var(--program-label-w) * 0.6 + var(--cols) * var(--program-col-min));
+    min-width: calc(var(--program-label-w) * 0.6 + var(--total-bars) * var(--space-6));
   }
   .pg-kind {
     display: none;
@@ -309,4 +311,54 @@
 .st-ready[data-mode="arrange"] .st-dance-card,
 .st-ready[data-mode="arrange"] #st-tab-dance {
   display: none;
+}
+/* The chord row and the form group. */
+.cr {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+}
+.cr-cell,
+.cr-select {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 2px 1px;
+  padding: 0 2px;
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--parchment-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.cr-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.cr-select {
+  background: var(--surface-2);
+  color: var(--parchment);
+}
+.cr-degree {
+  color: var(--parchment-dim);
+  font-size: 0.6875rem;
+}
+.cr-cell:focus-visible,
+.cr-select:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.fb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.pg-row-chords .pg-col {
+  min-width: max(var(--program-col-min), calc(var(--bars, 1) * 46px));
 }

@@ -129,7 +129,7 @@ function liveScene(slot: SceneSlot | undefined): Scene | null {
 
 function scheduleFor(input: BounceInput): BounceSchedule {
   const banks = input.banks ?? [];
-  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo, { banks });
+  if (input.target.kind === "song") return scheduleSong(input.song, input.scenes, input.tempo, { banks, key: input.key });
   const index = input.target.sceneIndex;
   const scene = liveScene(input.scenes[index]);
   if (scene === null) return { events: [], sections: [], totalSeconds: 0 };

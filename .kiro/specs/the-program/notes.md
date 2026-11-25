@@ -83,3 +83,13 @@ Copied from tasks.md. Each edit is logged below when it is made.
   - The Section_Editor holds Scene, length, Play from here, Loop section, Move up, Move down and Remove. The drums-off and part-mute overrides are the Program's drums and part cells. Fill is set from the transitions row (step 5).
   - Modes hide panels by `data-mode` in CSS, so the desk keeps its state across Mode changes; the Pad_Key listener is off in Listen.
   - The selected column header uses `aria-pressed` and the playing one `aria-current="step"`, so the two states do not share one attribute.
+
+## Checkpoint 9 (step 4, chords and forms)
+
+- `npm test`: 224 files, 2161 passed, 1 todo. typecheck, check:bundle and check:licenses are green.
+- Decisions:
+  - `followNote` (pure, `chords.ts`) is the one rule for pitch shift and the Bar-line cut. The live synth Sequence calls it with a new unwrapped Section step counter, and the bounce schedule calls it with the Section's step.
+  - The song player sends a Section's Chords with `setChords` at its first Bar.
+  - A part moved to an Upright bass Patch turns Follow chords on; the starter's Upright bass part has it on. Changing a part's Patch also resets Follow chords to that default.
+  - A Form keeps the earlier Scenes, Song and banks as the Scene Undo, labelled with the form, and shows its own Undo button (the Scene_Strip is hidden in Arrange).
+  - Program columns are at least one 48 px chord cell per Bar wide in every row, so all rows line up; the card scrolls sideways.

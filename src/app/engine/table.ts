@@ -38,7 +38,8 @@ function realDeps(): TableDeps {
     createStretchVoice: (ctx, channels, rate) => StretchVoice.create(ctx, channels, rate),
     createKit: (destination, getPattern, onStep) => createDrumKit(Tone, destination, getPattern, { onStep }),
     createPadSequence: (getRow, firePad) => createPadSequence(Tone, getRow, firePad),
-    createSynthSequence: (getParts, noteOn, noteOff) => createSynthSequence(Tone, { getParts, noteOn, noteOff }),
+    createSynthSequence: (getParts, noteOn, noteOff, getChords) =>
+      createSynthSequence(Tone, getChords === undefined ? { getParts, noteOn, noteOff } : { getParts, noteOn, noteOff, getChords }),
     renderSlices,
     createSynthPart,
     createMasterChain,

@@ -149,7 +149,7 @@ export function Program(props: ProgramProps) {
 
   const cols = (render: (i: number) => ReactNode) =>
     song.map((s, i) => (
-      <div key={i} className="pg-col" style={{ flexGrow: s.bars }} data-selected={i === selected ? "true" : undefined}>
+      <div key={i} className="pg-col" style={{ flexGrow: s.bars, ["--bars" as string]: String(s.bars) }} data-selected={i === selected ? "true" : undefined}>
         {render(i)}
       </div>
     ));
@@ -186,7 +186,7 @@ export function Program(props: ProgramProps) {
             userScrolled.current = Date.now();
           }}
         >
-          <div className="pg-grid" role="group" aria-label="The Program grid" style={{ ["--cols" as string]: String(song.length) }}>
+          <div className="pg-grid" role="group" aria-label="The Program grid" style={{ ["--cols" as string]: String(song.length), ["--total-bars" as string]: String(totalBars) }}>
             <div className="pg-row pg-row-head">
               <div className="pg-label knob-group-title">Section</div>
               <div className="pg-cols">

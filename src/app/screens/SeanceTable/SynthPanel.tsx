@@ -230,6 +230,18 @@ export function SynthPanel({
             >
               Chromatic
             </button>
+            <button
+              type="button"
+              className="sp-btn"
+              aria-pressed={part.followChords === true}
+              onClick={() => {
+                const on = part.followChords !== true;
+                onChangePart(index, { ...part, followChords: on });
+                announce(`Part ${index + 1} ${on ? "follows" : "no longer follows"} the chords`);
+              }}
+            >
+              Follow chords
+            </button>
             <button type="button" className="sp-btn" onClick={() => onRemovePart(index)}>
               Remove part
             </button>

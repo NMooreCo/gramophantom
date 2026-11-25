@@ -59,7 +59,14 @@ export function useSynthDesk({ scenes, project, hasKey, partIndex, setSelectedPa
     say(`Part ${index + 1} removed.`);
   };
   const onChangePart = (index: number, next: SynthPart): void => {
-    scenes.setParts(parts.map((p, i) => (i === index ? next : p)));
+    // the-program R17.1: a part that moves to an Upright bass Patch follows the chords unless the user set it.
+    const was = parts[index];
+    let part = next;
+    if (was !== undefined && was.patchId !== next.patchId && next.followChords === was.followChords) {
+      const bass = project.resolvePatch(next.patchId)?.engine === "upright-bass";
+      part = bass ? { ...next, followChords: true } : (({ followChords: _f, ...rest }) => rest)(next);
+    }
+    scenes.setParts(parts.map((p, i) => (i === index ? part : p)));
   };
   const onChangeParams = (index: number, params: Record<string, number>): void => {
     const part = parts[index];
