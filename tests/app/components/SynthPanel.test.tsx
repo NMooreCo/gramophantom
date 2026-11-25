@@ -68,7 +68,8 @@ describe("SynthPanel", () => {
       const t = tree({ parts: [part(preset.id)] });
       const [group] = findAll(t, (_tag, p) => p["aria-label"] === `${preset.patch.name} settings`);
       expect(group, preset.patch.name).toBeDefined();
-      const controls = Array.isArray(group!.props.children) ? group!.props.children.flat() : [];
+      // the-program R25.1: the controls are grouped into Knob groups; each setting has one control.
+      const controls = findAll(group!, (_tag, p) => typeof p["data-setting"] === "string");
       expect(controls, preset.patch.name).toHaveLength(Object.keys(RANGES[preset.patch.engine]).length);
     }
   });

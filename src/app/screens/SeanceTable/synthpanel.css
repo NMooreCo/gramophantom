@@ -124,3 +124,18 @@ select.sp-input {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
+/* the-program R25: the settings as grouped Knobs, wrapping on narrow screens. */
+.sp-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.sp-knobs > .knob-group {
+  flex: 1 1 auto;
+}
+.sp-setting {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}

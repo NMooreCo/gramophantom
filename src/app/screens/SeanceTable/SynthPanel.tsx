@@ -8,6 +8,9 @@ import type { Bars, SynthPart } from "../../audio/rollNotes.js";
 import type { LibraryEntry } from "../../audio/patchLibrary.js";
 import type { RecordKey } from "../../audio/recordKey.js";
 import { RANGES } from "../../audio/synthParams/ranges.js";
+import { isToggleRange, knobSpecFromRange } from "../../audio/knobScale.js";
+import { Knob, KnobGroup } from "../../components/Knob.js";
+import type { ReactNode } from "react";
 import type { EngineKind } from "../../audio/synthParams/types.js";
 import "./synthpanel.css";
 
@@ -33,6 +36,22 @@ const ENGINE_LABEL: Readonly<Record<EngineKind, string>> = {
   "ether-pad": "Ether pad",
   "upright-bass": "Upright bass",
 };
+
+/** the-program R25.1: the groups the Knobs are shown in. */
+const ENVELOPE = new Set(["attackMs", "decayMs", "sustainPct", "releaseMs", "glideMs", "portamentoMs"]);
+const FILTER = new Set(["cutoffHz", "resonanceDb", "sweepRateHz"]);
+export function settingGroups(keys: readonly string[]): { title: string; keys: string[] }[] {
+  const groups = [
+    { title: "Tone", keys: keys.filter((k) => !ENVELOPE.has(k) && !FILTER.has(k)) },
+    { title: "Envelope", keys: keys.filter((k) => ENVELOPE.has(k)) },
+    { title: "Filter", keys: keys.filter((k) => FILTER.has(k)) },
+  ];
+  return groups.filter((g) => g.keys.length > 0);
+}
+/** The Knob caption: the label without its unit, which the value text carries. */
+function knobCaption(key: string): string {
+  return paramLabel(key).replace(/\s*\([^)]*\)\s*$/, "");
+}
 
 // Engines reuse the existing glow tokens; each is paired with the engine's name in text.
 const ENGINE_GLOW: Readonly<Record<EngineKind, string>> = {
@@ -80,11 +99,6 @@ function paramLabel(key: string): string {
   return PARAM_LABEL[key] ?? key;
 }
 
-function stepFor(min: number, max: number, integer: boolean | undefined): number {
-  if (integer) return 1;
-  const span = max - min;
-  return span <= 10 ? 0.05 : span <= 100 ? 0.5 : 1;
-}
 
 const BARS: readonly Bars[] = [1, 2, 3, 4];
 
@@ -248,60 +262,52 @@ export function SynthPanel({
           </div>
 
           {entry && ranges ? (
-            <div className="sp-row" role="group" aria-label={`${entry.patch.name} settings`}>
-              {Object.entries(ranges).map(([key, range]) => {
-                const label = paramLabel(key);
-                const value = entry.patch.params[key] ?? range.min;
-                if (key === "source") {
-                  return (
-                    <label className="sp-field" key={key}>
-                      <span>{label}</span>
-                      <select
-                        className="sp-input"
-                        value={value}
-                        onChange={(e) => setParam(key, Number(e.currentTarget.value))}
-                      >
-                        <option value={0}>Phrase</option>
-                        {Array.from({ length: 8 }, (_, i) => (
-                          <option key={i + 1} value={i + 1}>{`Pad ${i + 1}`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                }
-                if (range.integer && range.min === 0 && range.max === 1) {
-                  return (
-                    <button
-                      type="button"
-                      className="sp-btn"
-                      key={key}
-                      aria-pressed={value === 1}
-                      onClick={() => setParam(key, value === 1 ? 0 : 1)}
-                    >
-                      {label}
-                    </button>
-                  );
-                }
-                return (
-                  <label className="sp-field" key={key}>
-                    <span>{label}</span>
-                    <input
-                      type="number"
-                      className="sp-input"
-                      min={range.min}
-                      max={range.max}
-                      step={stepFor(range.min, range.max, range.integer)}
-                      value={value}
-                      onChange={(e) => {
-                        const v = e.currentTarget.valueAsNumber;
-                        if (Number.isFinite(v)) setParam(key, Math.min(range.max, Math.max(range.min, v)));
-                      }}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          ) : null}
+            <div className="sp-row sp-knobs" role="group" aria-label={`${entry.patch.name} settings`}>
+              {settingGroups(Object.keys(ranges)).map((g) => (
+                <KnobGroup key={g.title} title={g.title}>
+                  {g.keys.map((key) => {
+                    const range = ranges[key] as { min: number; max: number; integer?: boolean };
+                    const label = paramLabel(key);
+                    const value = entry.patch.params[key] ?? range.min;
+                    let control: ReactNode;
+                    if (key === "source") {
+                      control = (
+                        <label className="sp-field">
+                          <span>{label}</span>
+                          <select className="sp-input" value={value} onChange={(e) => setParam(key, Number(e.currentTarget.value))}>
+                            <option value={0}>Phrase</option>
+                            {Array.from({ length: 8 }, (_, i) => (
+                              <option key={i + 1} value={i + 1}>{`Pad ${i + 1}`}</option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    } else if (isToggleRange(range)) {
+                      control = (
+                        <button type="button" className="sp-btn" aria-pressed={value === 1} onClick={() => setParam(key, value === 1 ? 0 : 1)}>
+                          {label}
+                        </button>
+                      );
+                    } else {
+                      control = (
+                        <Knob
+                          label={`Part ${index + 1} ${knobCaption(key).toLowerCase()}`}
+                          caption={knobCaption(key)}
+                          spec={knobSpecFromRange(key, range)}
+                          value={value}
+                          onChange={(v) => setParam(key, v)}
+                        />
+                      );
+                    }
+                    return (
+                      <div className="sp-setting" data-setting={key} key={key}>
+                        {control}
+                      </div>
+                    );
+                  })}
+                </KnobGroup>
+              ))}
+            </div>          ) : null}
         </div>
       ) : null}
     </section>

@@ -17,6 +17,7 @@ import { PATCH_NAME_MAX } from "../../audio/patchSchema.js";
 import { ENGINE_NAMES } from "../../audio/mutatePatch.js";
 import type { Patch } from "../../audio/patchSchema.js";
 import type { EngineKind } from "../../audio/synthParams/types.js";
+import { ENGINE_GLOW_TOKEN } from "../../lib/trackGlow.js";
 import "./patchbrowser.css";
 
 export type AuditionOutcome = { ok: true } | { ok: false; message: string };
@@ -181,10 +182,33 @@ export function PatchBrowser({
                   const name = entry.patch.name;
                   const used = usageOf(entry.id, scenes);
                   return (
-                    <li key={entry.id} className="pbr-row" data-factory={entry.factory}>
+                    <li
+                      key={entry.id}
+                      className="pbr-row"
+                      data-factory={entry.factory}
+                      data-current={entry.id === currentId ? "true" : undefined}
+                      style={{ ["--pbr-accent" as string]: `var(--${ENGINE_GLOW_TOKEN[entry.patch.engine] ?? "line-strong"})` }}
+                    >
                       <div className="pbr-line">
-                        <span className="pbr-name">{name}</span>
-                        {entry.factory ? <span className="pbr-marker">Factory</span> : null}
+                        <span className="pbr-dot" aria-hidden="true" />
+                        <button
+                          type="button"
+                          className="pbr-name"
+                          aria-pressed={entry.id === currentId}
+                          onClick={() => {
+                            // the-program R24.5: pressing the name selects the Patch for the part and closes.
+                            onLibraryChange([...userEntries], entry.id);
+                            announce(`Selected ${name}`);
+                            close();
+                          }}
+                        >
+                          {name}
+                        </button>
+                      </div>
+                      <div className="pbr-tags">
+                        <span className="pbr-marker">{entry.factory ? "Factory" : "Yours"}</span>
+                        <span className="pbr-engine">{ENGINE_NAMES[entry.patch.engine]}</span>
+                        {used.length > 0 ? <span className="pbr-marker">In use</span> : null}
                       </div>
                       <div className="pbr-actions">
                         <button type="button" className="pbr-btn" aria-label={`Audition ${name}`} onClick={() => audition(entry)}>

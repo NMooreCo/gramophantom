@@ -103,3 +103,16 @@ Copied from tasks.md. Each edit is logged below when it is made.
   - Drop: in the live table, mutes go out at the Section's first Bar and the plan of Bar 2 brings the Tracks back; the bounce silences the non-voice lanes and the schedule drops drum, pad and synth events in that Bar.
   - Parity is tested at the level of the shared pieces, not as a full live render against a full bounce. The song player schedules exactly the effects of `scheduleTransitions` at the same song times through the Bar callback (`songPlayer-transitions.test.ts`), and both paths build them with the same node builders. The rendered effects are checked for clicks, level and timing (`transitionNodes.test.ts`, `bounce-transitions.test.ts`). The full-render parity test in `bounce-parity.test.ts` was not extended with transitions.
   - A riser or tape stop in the first Bar of the Section a song starts from is not played live (no boundary callback has fired yet).
+
+### Task 12 edits to existing tests
+
+- `components/SynthPanel.test.tsx` "shows one control for every RANGES field": the settings are now grouped into Knob groups (R25.1), so the test counts the `data-setting` controls in the group instead of its direct children. The count it checks is unchanged.
+- `tests/app/a11y/scan.ts`: left unchanged. Tab state and slider names were already checked. A `slider-value` rule was tried and taken back out, because the scanner's own test plants value-less sliders to test the naming rules, and that test is not on the change list. The Knob and Chop panel tests check `aria-valuenow`, `aria-valuemin` and `aria-valuemax` directly instead.
+
+## Checkpoint 13 (step 6, polish)
+
+- `npm test`: 232 files, 2182 passed, 1 todo (the colour-literal and contrast tests are in it). typecheck, check:bundle and check:licenses are green.
+- Decisions:
+  - The roll opens on the C-based octave holding most of the part's notes (C2 for an empty bass, C4 otherwise). Selecting a part again drops the user's octave moves. "n notes above" and "n notes below" jump to the nearest such octave.
+  - Patch cards keep the row element (`li.pbr-row`, `data-factory`), so the song-builder browser tests keep their subject. Pressing a card's name selects the Patch through `onLibraryChange`, announces "Selected <name>" and closes.
+  - The plate's height is measured at run time and set as `scroll-padding-top` on the document, because the plate wraps to more rows at 768 and 360 px. `--transport-h` is the CSS fallback. Whether the plate covers content is checked in a real browser in task 16.

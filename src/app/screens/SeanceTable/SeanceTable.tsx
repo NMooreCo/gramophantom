@@ -16,6 +16,7 @@ import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
 import { buildStarter } from "../../audio/starter.js";
 import { MAX_PITCH, MIN_PITCH } from "../../audio/rollNotes.js";
+import { openWindow } from "../../audio/rollWindow.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
 import { useSynthDesk } from "./useSynthDesk.js";
 import { KeyboardPlay } from "./KeyboardPlay.js";
@@ -308,7 +309,9 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const partIndex = Math.min(Math.max(selectedPart, 0), Math.max(parts.length - 1, 0));
   const currentPart: SynthPart | undefined = parts[partIndex];
   const currentEntry = currentPart === undefined ? undefined : project.library.find((e) => e.id === currentPart.patchId);
-  const defaultOctave = 60 + (recordKey === null ? 0 : recordKey.tonic);
+  // the-program R23: the roll opens on the octave that holds the part's notes (C2 for an empty bass).
+  const currentIsBass = currentPart !== undefined && project.resolvePatch(currentPart.patchId)?.engine === "upright-bass";
+  const defaultOctave = currentPart === undefined ? 60 : openWindow(currentPart.notes, currentIsBass);
   const octaveBase = Math.min(Math.max(octaves[partIndex] ?? defaultOctave, MIN_PITCH), MAX_PITCH - 12);
   const desk = useSynthDesk({ scenes, project, hasKey: recordKey !== null, partIndex, setSelectedPart });
 
@@ -396,6 +399,23 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     say(`${m === "listen" ? "Listen" : m === "play" ? "Play" : "Arrange"} mode`);
   };
   const [selectedSection, setSelectedSection] = useState(0);
+  // the-program R26.1: keep the plate's measured height (it wraps on narrow screens) as the scroll padding.
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof ResizeObserver === "undefined") return undefined;
+    const plate = document.querySelector<HTMLElement>(".st-transport");
+    if (plate === null) return undefined;
+    const root = document.documentElement;
+    const set = (): void => {
+      root.style.scrollPaddingTop = `${Math.ceil(plate.getBoundingClientRect().height) + 8}px`;
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(plate);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("scroll-padding-top");
+    };
+  }, []);
   const [programMessage, setProgramMessage] = useState("");
   const [starterAsk, setStarterAsk] = useState(false);
 
@@ -1069,7 +1089,15 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             recordKey={recordKey}
             onAddPart={desk.onAddPart}
             onRemovePart={desk.onRemovePart}
-            onSelectPart={setSelectedPart}
+            onSelectPart={(i) => {
+              // R23.3: selecting a part again drops the user's octave moves and reopens on its notes.
+              setOctaves((o) => {
+                const next = { ...o };
+                delete next[i];
+                return next;
+              });
+              setSelectedPart(i);
+            }}
             onChangePart={desk.onChangePart}
             onChangeParams={desk.onChangeParams}
             announce={say}

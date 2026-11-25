@@ -722,3 +722,10 @@
     margin-left: 0;
   }
 }
+
+/* the-program R26: a control scrolled into view or focused by keyboard lies below the sticky plate.
+   The token is the plate's one-row height; the table also measures the plate and sets the real value. */
+html:has(.st-ready) {
+  scroll-padding-top: calc(var(--transport-h) + var(--space-1));
+  scroll-padding-bottom: calc(var(--miniplayer-h) + var(--space-1));
+}

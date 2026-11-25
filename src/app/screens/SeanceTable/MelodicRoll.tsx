@@ -7,6 +7,7 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { scaleRows } from "../../audio/scale.js";
+import { outsideWindow } from "../../audio/rollWindow.js";
 import { MAX_PITCH, MIN_PITCH, placeNote, removeNote, rollSteps, setVelocity } from "../../audio/rollNotes.js";
 import type { RollNote, SynthPart } from "../../audio/rollNotes.js";
 import type { RecordKey } from "../../audio/recordKey.js";
@@ -111,6 +112,15 @@ export function MelodicRoll({
     announce(`Octave ${delta > 0 ? "up" : "down"}, rows ${rangeText(next)}`);
   };
 
+  // the-program R23.4: notes outside the window, and a jump to the nearest such octave.
+  const outside = outsideWindow(part.notes, octaveBase);
+  const jump = (base: number): void => {
+    const delta = Math.round((base - octaveBase) / OCTAVE);
+    if (delta === 0) return;
+    onOctave(delta);
+    announce(`Rows ${rangeText(octaveBase + delta * OCTAVE)}`);
+  };
+
   const nudge = (delta: number): void => {
     if (!focusedNote || focusedPitch === undefined) return;
     onChange(setVelocity(part, focusedNote.step, focusedPitch, focusedNote.velocity + delta));
@@ -126,6 +136,16 @@ export function MelodicRoll({
         <button type="button" className="mr-btn" onClick={() => octave(1)} disabled={!canGoUp(octaveBase)}>
           Octave up
         </button>
+        {outside.above > 0 && outside.upTo !== null ? (
+          <button type="button" className="mr-btn" onClick={() => jump(outside.upTo as number)}>
+            {outside.above} {outside.above === 1 ? "note" : "notes"} above
+          </button>
+        ) : null}
+        {outside.below > 0 && outside.downTo !== null ? (
+          <button type="button" className="mr-btn" onClick={() => jump(outside.downTo as number)}>
+            {outside.below} {outside.below === 1 ? "note" : "notes"} below
+          </button>
+        ) : null}
       </div>
 
       <div className="mr-scroll" role="region" aria-label="Melodic roll scroll area" tabIndex={0}>

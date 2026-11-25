@@ -167,3 +167,60 @@
   display: flex;
   justify-content: flex-end;
 }
+/* the-program R24: each Patch is a card in a grid; one column at 360 px. */
+.pbr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min-w)), 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.pbr-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line-brass);
+  border-left: 4px solid var(--pbr-accent, var(--line-strong));
+}
+.pbr-row[data-current="true"] {
+  box-shadow: 0 0 0 2px var(--amber);
+}
+.pbr-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pbr-accent, var(--line-strong));
+}
+.pbr-name {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--parchment);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lead);
+  text-align: left;
+  cursor: pointer;
+}
+.pbr-name:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.pbr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+.pbr-btn {
+  min-height: 44px;
+  min-width: 44px;
+}

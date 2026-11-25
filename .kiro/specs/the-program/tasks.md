@@ -202,38 +202,38 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 11. Checkpoint - step 5 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 12. Step 6: polish
-  - [ ] 12.1 Roll window and Melodic_Roll
+- [x] 12. Step 6: polish
+  - [x] 12.1 Roll window and Melodic_Roll
     - `rollWindow.ts` `openWindow` (busiest octave, lower on tie, C2 for `upright-bass` and C4 otherwise when empty, inside 24 to 108). `MelodicRoll.tsx` opens on it when a part is selected or loaded, keeps the user's octave moves, shows "n notes above" and "n notes below" as 44 px buttons, announces the range.
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6_
-  - [ ] 12.2 Implement `knobScale.ts` and `Knob.tsx`
+  - [x] 12.2 Implement `knobScale.ts` and `Knob.tsx`
     - `knobScale.ts`: `knobSpecFromRange` (Hz and Ms log, others linear, 0 to 1 integers are toggles), value and position maps, key steps, `formatValue`, `parseTyped`. `Knob.tsx`: `role="slider"`, value attributes, `aria-valuetext` with unit, arrows, Page Up and Down, Home, End, vertical drag with Shift slowdown, `touch-action: none`, typed entry field (Enter commits, Escape restores, refusal names the range). Add tokens first: `--knob-disc`, `--knob-pointer`. Extend `tests/app/a11y/scan.ts` with rules only (slider name and value attributes, tab `aria-selected`, grid cell button `aria-pressed`).
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.10, 28.2, 28.4_
-  - [ ]* 12.3 Write property test for the roll window
+  - [x]* 12.3 Write property test for the roll window
     - **Property 60: The roll opens on the busiest octave**
     - **Validates: Requirements 23.1, 23.2, 23.5, 23.6**
     - File `tests/app/P60-roll-window.property.test.ts`.
-  - [ ]* 12.4 Write component test for the starter's bass line
+  - [x]* 12.4 Write component test for the starter's bass line
     - `tests/app/components/MelodicRoll.test.tsx`: the starter's Upright bass shows at least one punched cell on open.
     - _Requirements: 23.7_
-  - [ ]* 12.5 Write property test for the knob scale
+  - [x]* 12.5 Write property test for the knob scale
     - **Property 64: The knob scale**
     - **Validates: Requirements 25.3, 25.5, 25.6, 25.7**
     - File `tests/app/P64-knob-scale.property.test.ts`. Add a `knobSpec()` generator.
-  - [ ] 12.6 Use Knobs for synth and pad settings
+  - [x] 12.6 Use Knobs for synth and pad settings
     - `SynthPanel.tsx` and the pad settings in `PadBankPanel.tsx` use `Knob` grouped by name (Envelope, Filter, Tone), four to a row at 360 px, wrapping. The Knob writes the same Patch field the number field wrote, so validation and Factory_Preset edit-as-new rules are unchanged.
     - _Requirements: 3.11, 25.1, 25.8, 25.9, 25.11_
-  - [ ] 12.7 Patch cards
+  - [x] 12.7 Patch cards
     - `PatchBrowser.tsx` and `PatchBar.tsx`: cards in a grid under a heading per Engine_Kind, accent edge and dot, "Factory" or "Yours", "In use", buttons "Audition <name>", "Duplicate <name>", "Rename <name>", "Delete <name>" (not on Factory), 44 px targets, one column at 360 px, pressing the name selects, closes, returns focus and announces "Selected <name>". Add token `--card-min-w`. Behaviour of song-builder R20.11 to R20.16 unchanged.
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7_
-  - [ ] 12.8 Sticky transport
+  - [x] 12.8 Sticky transport
     - Add `--transport-h` (80 px) to `tokens.css` with its use in `scroll-padding-top: calc(var(--transport-h) + var(--space-1))` on the scrolling root and `padding-bottom: calc(var(--miniplayer-h) + var(--space-1))` on the table; the compact phone transport reads the same token. Transport works in all three Modes.
     - _Requirements: 26.1, 26.2, 26.7, 28.2_
-  - [ ]* 12.9 Write component tests for knobs and patch cards
+  - [x]* 12.9 Write component tests for knobs and patch cards
     - `tests/app/components/Knob.test.tsx` (role, names, value attributes, each key, typed entry and refusal) and `PatchCards.test.tsx` (text, names, 44 px, no Rename and Delete on Factory), both with the scanner.
     - _Requirements: 24.8, 25.12, 30.3_
 
-- [ ] 13. Checkpoint - step 6 complete
+- [x] 13. Checkpoint - step 6 complete
   - Run `npm run typecheck` and `npx vitest --run`, plus the existing colour-literal and contrast tests. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 14. Step 7: multitrack bounce
