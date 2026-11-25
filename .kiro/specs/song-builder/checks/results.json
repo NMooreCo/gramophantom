@@ -1,7 +1,7 @@
 {
   "origin": "http://localhost:5173",
   "record": "columbia-14093-d-down-home-blues",
-  "at": "2026-11-25T13:36:11.209Z",
+  "at": "2026-11-25T14:30:55.691Z",
   "summary": {
     "total": 77,
     "passed": 77,
@@ -502,7 +502,7 @@
     "360x780": {
       "sceneTabs": 8,
       "padStepCellsOn": [
-        "Bank A pad 9 (A), step 3, on"
+        "Bank A pad 9 (A), step 2, on"
       ],
       "synthPart": {
         "before": "sampler-candle-stub",
@@ -543,7 +543,7 @@
           "ICRD",
           "ICMT"
         ],
-        "peakDbfs": -1.9302612977395195
+        "peakDbfs": -1.634641830312073
       },
       "scroll": {
         "sw": 360,

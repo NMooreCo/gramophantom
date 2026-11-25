@@ -13,7 +13,8 @@ import { setHearIntent } from "../../lib/hearIntent.js";
 import { allPressed, listRecords, pressChip } from "../../lib/chips.js";
 import type { ChipPress, ChipRecord, ChipState, StemChip } from "../../lib/chips.js";
 import { classHeading, classYear, countdown, nextUnlockMs } from "../../lib/countdown.js";
-import { FEATURED_SIDE_IDS, pickFeatured } from "../../lib/featured.js";
+import { arrivalsPhase, FEATURED_SIDE_IDS, featuredPhase, pickFeatured } from "../../lib/featured.js";
+import type { DetailState, FeaturedPhase } from "../../lib/featured.js";
 import { FLOOR_HASH, recordHash, seanceHash } from "../../lib/route.js";
 import { prefetchRoute } from "../../lib/routeChunks.js";
 import { MAX_QUERY_UNITS, normalizeQuery } from "../../lib/search.js";
@@ -31,6 +32,12 @@ import "./shop.css";
 // from the Worker's /api routes. The featured record is a short curated list (lib/featured.ts).
 
 const ARRIVAL_YEAR = nextArrivalYear(new Date());
+/** steady-floor R1, R2: the quiet lines that hold a box until, or instead of, its data. */
+export const TONIGHT_WAITING = "Choosing tonight\u2019s record\u2026";
+export const TONIGHT_NONE = "No record is on the counter tonight.";
+export const SHELF_WAITING = "Counting the sealed records\u2026";
+export const SHELF_NONE = "No sealed records are waiting on this shelf yet.";
+export const SHELF_ERROR = "The shelf of arriving records is out of reach.";
 const SEARCH_DEBOUNCE_MS = 500;
 /** The launch catalogue is the records published in this year; they went free on January 1 of this year plus 101. */
 const LAUNCH_YEAR = 1925;
@@ -128,8 +135,21 @@ export interface FeaturedInfo {
   kinds: readonly string[];
 }
 
-/** Chooses tonight's record and reads its detail. The choice follows lib/featured.ts. */
-function useFeatured(entries: readonly Entry[], spirits: UseSpirits): FeaturedInfo | null {
+/**
+ * steady-floor R1.7: true once nothing more can arrive from the crates: the crate list failed, or it is ready and
+ * every crate's records are ready or failed.
+ */
+export function cratesSettled(crates: Load<CrateSummary[]>, byCrate: Readonly<Record<string, Load<ListItem[]>>>): boolean {
+  if (crates.state === "error") return true;
+  if (crates.state !== "ready") return false;
+  return crates.value.every((c) => {
+    const s = byCrate[c.crate]?.state;
+    return s === "ready" || s === "error";
+  });
+}
+
+/** Chooses tonight's record and reads its detail. The choice follows lib/featured.ts; the phase, featuredPhase. */
+function useFeatured(entries: readonly Entry[], spirits: UseSpirits, settled: boolean): { info: FeaturedInfo | null; phase: FeaturedPhase } {
   const { snapshot } = spirits;
   const kindsOf = useCallback(
     (id: string): readonly string[] | undefined => {
@@ -149,26 +169,36 @@ function useFeatured(entries: readonly Entry[], spirits: UseSpirits): FeaturedIn
 
   const id = choice.kind === "chosen" ? choice.id : null;
   const [detail, setDetail] = useState<RecordDetail | null>(null);
+  // Which id the request state belongs to, so a new choice starts as loading, not as the last one's result.
+  const [request, setRequest] = useState<{ id: string | null; state: DetailState }>({ id: null, state: "idle" });
   useEffect(() => {
     if (id === null) {
       setDetail(null);
+      setRequest({ id: null, state: "idle" });
       return undefined;
     }
+    setRequest({ id, state: "loading" });
     const controller = new AbortController();
     api.record(id, controller.signal).then(
       (d) => {
-        if (!controller.signal.aborted) setDetail(d);
+        if (controller.signal.aborted) return;
+        setDetail(d);
+        setRequest({ id, state: "ready" });
       },
       () => {
-        if (!controller.signal.aborted) setDetail(null);
+        if (controller.signal.aborted) return;
+        setDetail(null);
+        setRequest({ id, state: "error" });
       },
     );
     return () => controller.abort();
   }, [id]);
 
-  if (id === null || detail === null || detail.id !== id) return null;
+  const detailState: DetailState = id === null ? "idle" : request.id === id ? request.state : "loading";
+  const phase = featuredPhase(choice, settled, detailState === "ready" && (detail === null || detail.id !== id) ? "loading" : detailState);
+  if (id === null || detail === null || detail.id !== id || phase !== "ready") return { info: null, phase };
   const crate = entries.find((e) => e.item.id === id)?.crate ?? detail.sleeve.crate;
-  return {
+  const info: FeaturedInfo = {
     id,
     title: detail.title,
     performers: detail.sleeve.performers !== "" ? detail.sleeve.performers : detail.artist,
@@ -178,6 +208,7 @@ function useFeatured(entries: readonly Entry[], spirits: UseSpirits): FeaturedIn
     crate,
     kinds: spiritKinds(detail.stems),
   };
+  return { info, phase };
 }
 
 /** first-visit R1: unlock audio inside the click, leave a one-shot intent, then go. No stems: the record page says so. */
@@ -229,7 +260,7 @@ export function ShopFloor() {
       checkAll(listed);
     }
   };
-  const featured = useFeatured(entriesOf(crateList, byCrate), spirits);
+  const { info: featured, phase: featuredPhaseNow } = useFeatured(entriesOf(crateList, byCrate), spirits, cratesSettled(crates.result, byCrate));
 
   return (
     <ShopFloorView
@@ -243,6 +274,7 @@ export function ShopFloor() {
       crateRecords={byCrate}
       spirits={spirits}
       featured={featured}
+      featuredPhase={featuredPhaseNow}
       onText={setText}
       onChip={onChip}
       onRetryCrates={crates.load}
@@ -269,6 +301,8 @@ export interface ShopFloorViewProps {
   spirits?: UseSpirits;
   /** Tonight's record for the hero. Absent: the hero shows a bare record and no card. */
   featured?: FeaturedInfo | null;
+  /** steady-floor R1: where tonight's record stands. Absent: ready with a featured record, none without. */
+  featuredPhase?: FeaturedPhase;
   onText: (text: string) => void;
   onChip?: (press: ChipPress) => void;
   onRetryCrates: () => void;
@@ -487,6 +521,9 @@ export function ShopFloorView(props: ShopFloorViewProps) {
   const age = new Date().getUTCFullYear() - LAUNCH_YEAR;
   const freeSince = longDate(`${LAUNCH_YEAR + 101}-01-01`);
   const spiritsKnown = featured !== null && featured.kinds.length > 0;
+  // steady-floor: the hero and the arriving band hold their boxes from the first render (lib/featured.ts phases).
+  const phase: FeaturedPhase = featured !== null ? "ready" : (props.featuredPhase === "waiting" ? "waiting" : "none");
+  const arrivalsNow = arrivalsPhase(arrivals);
 
   return (
     <div className="shop">
@@ -501,11 +538,10 @@ export function ShopFloorView(props: ShopFloorViewProps) {
             <button type="button" className="nav-link nav-current" onClick={() => scrollToId("crates")}>
               The crates
             </button>
-            {sealed.length > 0 ? (
-              <button type="button" className="nav-link" onClick={() => scrollToId("arriving")}>
-                Arriving {monthDay(unlockDate)}
-              </button>
-            ) : null}
+            {/* steady-floor R2.2: always here, so the nav does not grow (and wrap) when the arrivals load. */}
+            <button type="button" className="nav-link" onClick={() => scrollToId("arriving")}>
+              Arriving {monthDay(unlockDate)}
+            </button>
             <button type="button" className="nav-link" onClick={() => scrollToId("why-free")}>
               Why it&rsquo;s free
             </button>
@@ -530,7 +566,7 @@ export function ShopFloorView(props: ShopFloorViewProps) {
 
       <main className="floor">
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy">
+          <div className="hero-copy" aria-busy={phase === "waiting" ? true : undefined}>
             <p className="kicker caps">
               Free since {freeSince} · {age} years old
             </p>
@@ -544,6 +580,17 @@ export function ShopFloorView(props: ShopFloorViewProps) {
               and play them from your keyboard. Every download carries the proof of why it&rsquo;s free.
             </p>
             <div className="hero-actions">
+              {/* steady-floor R1: until tonight's record is known, dim inert shapes hold the two brass controls' boxes. */}
+              {featured === null ? (
+                <>
+                  <span className={`btn btn-brass ${phase === "waiting" ? "btn-wait" : "btn-gone"}`} aria-hidden="true">
+                    Hear it built
+                  </span>
+                  <span className={`btn btn-brass ${phase === "waiting" ? "btn-wait" : "btn-gone"}`} aria-hidden="true">
+                    Summon tonight&rsquo;s spirits
+                  </span>
+                </>
+              ) : null}
               {featured !== null ? (
                 <button
                   type="button"
@@ -569,13 +616,27 @@ export function ShopFloorView(props: ShopFloorViewProps) {
                 Browse the crates
               </button>
             </div>
+            {featured === null ? (
+              <aside className="tonight tonight-quiet" aria-label="Tonight">
+                <div className="tonight-tag caps" aria-hidden="true">
+                  Tonight
+                </div>
+                <div className="tonight-body">
+                  <p className="tonight-title">{phase === "waiting" ? TONIGHT_WAITING : TONIGHT_NONE}</p>
+                  <p className="tonight-line" aria-hidden="true">
+                    {"\u00a0"}
+                  </p>
+                  <div className="badges" aria-hidden="true" />
+                </div>
+              </aside>
+            ) : null}
             {featured !== null ? (
               <aside className="tonight" aria-label="Tonight">
                 <div className="tonight-tag caps" aria-hidden="true">
                   Tonight
                 </div>
                 <div className="tonight-body">
-                  <h2 className="tonight-title">
+                  <h2 className="tonight-title" title={featured.title}>
                     <a href={recordHash(featured.id)} onPointerEnter={prefetchRecord} onFocus={prefetchRecord}>
                       {featured.title}
                     </a>
@@ -597,7 +658,9 @@ export function ShopFloorView(props: ShopFloorViewProps) {
                         </li>
                       ))}
                     </ul>
-                  ) : null}
+                  ) : (
+                    <div className="badges" aria-hidden="true" />
+                  )}
                 </div>
               </aside>
             ) : null}
@@ -605,29 +668,52 @@ export function ShopFloorView(props: ShopFloorViewProps) {
           <HeroRecord featured={featured} />
         </section>
 
-        {sealed.length > 0 && active === null ? (
-          <section className="arriving" id="arriving" aria-labelledby="arr-h">
+        {active === null ? (
+          <section className="arriving" id="arriving" aria-labelledby="arr-h" aria-busy={arrivalsNow === "waiting" ? true : undefined}>
             <div className="arriving-in">
               <div className="arriving-copy">
                 <h2 id="arr-h" className="band-title">
                   {classHeading(recordingClass)}
                 </h2>
                 <ArrivalCountdown targetMs={unlockAt} year={recordingClass} />
-                <p className="arriving-line">
-                  {sealed.length} sealed {sealed.length === 1 ? "record unseals itself" : "records unseal themselves"} on {longDate(unlockDate)}, the day{" "}
-                  {sealed.length === 1 ? "it turns" : "they turn"} free in the US. Nobody has to press a button.
-                </p>
+                {arrivalsNow === "ready" ? (
+                  <p className="arriving-line">
+                    {sealed.length} sealed {sealed.length === 1 ? "record unseals itself" : "records unseal themselves"} on {longDate(unlockDate)}, the day{" "}
+                    {sealed.length === 1 ? "it turns" : "they turn"} free in the US. Nobody has to press a button.
+                  </p>
+                ) : (
+                  <p className="arriving-line arriving-quiet">
+                    {arrivalsNow === "waiting" ? SHELF_WAITING : arrivalsNow === "none" ? SHELF_NONE : SHELF_ERROR}
+                  </p>
+                )}
               </div>
-              <ul className="sealed-grid">
-                {sealed.slice(0, SEALED_SHOWN).map((item) => (
-                  <SleeveCard key={item.id} entry={{ item, crate: keyByName.get(item.style) ?? "" }} kinds={undefined} />
-                ))}
-                {moreSealed > 0 ? (
-                  <li className="sealed-more">
-                    <p>and {moreSealed} more</p>
-                  </li>
-                ) : null}
-              </ul>
+              {arrivalsNow === "ready" ? (
+                <ul className="sealed-grid">
+                  {sealed.slice(0, SEALED_SHOWN).map((item) => (
+                    <SleeveCard key={item.id} entry={{ item, crate: keyByName.get(item.style) ?? "" }} kinds={undefined} />
+                  ))}
+                  {moreSealed > 0 ? (
+                    <li className="sealed-more">
+                      <p>and {moreSealed} more</p>
+                    </li>
+                  ) : null}
+                </ul>
+              ) : (
+                <ul className={`sealed-grid${arrivalsNow === "waiting" ? "" : " shelf-gone"}`} aria-hidden="true">
+                  {Array.from({ length: SEALED_SHOWN }, (_, i) => (
+                    <li key={i} className="card-item card-sealed card-wait">
+                      <div className="sleeve-wrap">
+                        <div className="sleeve sleeve-sealed">
+                          <div className="sleeve-paper" />
+                        </div>
+                      </div>
+                      <p className="card-title">{"\u00a0"}</p>
+                      <p className="card-meta">{"\u00a0"}</p>
+                    </li>
+                  ))}
+                  <li className="sealed-more" />
+                </ul>
+              )}
             </div>
           </section>
         ) : null}

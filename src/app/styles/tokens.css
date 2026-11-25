@@ -171,7 +171,7 @@
 
   /* Type: display serif, label caps, plain sans, mono numbers. Each stack ends in a generic family. */
   --font-display: "Bodoni Moda Variable", Didot, "Bodoni 72", Georgia, serif;
-  --font-label: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-label: "Big Shoulders Display", "Big Shoulders Fallback", "Arial Narrow", Impact, sans-serif;
   --font-plain: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --text-small: 0.875rem;

@@ -29,7 +29,12 @@ import type { Browser, BrowserContext, CDPSession, Page } from "playwright-core"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ASSETS = join(ROOT, ".cloudflare", "output", "v1", "workers", "default", "assets");
 const DEV_ORIGIN = "http://localhost:5173";
-export const FIRST_LOAD_DIR = join(ROOT, ".kiro", "specs", "first-load", "checks");
+/** Where results go: .kiro/specs/first-load/checks/, or the folder given with --out (steady-floor writes its own). */
+export const FIRST_LOAD_DIR = (() => {
+  const i = process.argv.indexOf("--out");
+  const out = i >= 0 ? process.argv[i + 1] : undefined;
+  return out !== undefined ? resolve(ROOT, out) : join(ROOT, ".kiro", "specs", "first-load", "checks");
+})();
 
 export const SIZES = [
   { width: 1280, height: 800 },
@@ -47,6 +52,10 @@ const IDLE_TIMEOUT_MS = 120_000;
 export const NEEDLE_LIMIT_MS = 50;
 /** After a prefetch, the click on a record card shows its title within this time (unthrottled; 124 ms at baseline). */
 export const CLICK_LIMIT_MS = 400;
+/** steady-floor R3: the shop floor's CLS must stay under this at both sizes, for the "after" label. */
+export const CLS_LIMIT = 0.05;
+/** Shifts at or below this value are listed as noise, not as findings. */
+export const SHIFT_FLOOR = 0.001;
 
 const argValue = (name: string): string | undefined => {
   const i = process.argv.indexOf(name);
@@ -190,7 +199,9 @@ const OBSERVERS = `(() => {
     new PerformanceObserver((list) => {
       for (const e of list.getEntries()) {
         if (e.hadRecentInput) continue;
-        fl.shifts.push({ t: e.startTime, v: e.value, nodes: (e.sources || []).map((s) => describe(s.node)).slice(0, 3) });
+        const box = (r) => (r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null);
+        const sources = (e.sources || []).map((s) => ({ node: describe(s.node) || (s.node ? s.node.nodeName.toLowerCase() : ""), from: box(s.previousRect), to: box(s.currentRect) }));
+        fl.shifts.push({ t: e.startTime, v: e.value, nodes: sources.map((s) => s.node).slice(0, 3), sources });
       }
     }).observe({ type: "layout-shift", buffered: true });
   } catch (e) {}
@@ -555,7 +566,7 @@ const ms = (n: number): string => (Number.isFinite(n) ? `${Math.round(n)} ms` : 
 function summary(all: Record<string, LabelResult>): string {
   const labels = ["baseline", "after", ...Object.keys(all).filter((l) => l !== "baseline" && l !== "after")].filter((l) => all[l] !== undefined);
   const lines: string[] = [
-    "# first-load: measurements",
+    "# first-load-check: measurements",
     "",
     `Built output served locally with gzip, API and audio from the Dev_Server. Network ${NETWORK.downloadThroughput * 8 / 1_000_000} Mbps down, ${NETWORK.uploadThroughput * 8 / 1000} kbps up, ${NETWORK.latency} ms RTT; CPU ${CPU_SLOWDOWN}x slower. Edge (headless). Medians of the runs.`,
     "",
@@ -585,6 +596,24 @@ function summary(all: Record<string, LabelResult>): string {
   rrow("Click to record title (after hover, unthrottled)", (r) => ms(r.clickToRecordMs));
   rrow("Needle drop, median of 5", (r) => ms(r.needleMedianMs));
   rrow("Needle drop, first of 5 (starts the audio context)", (r) => ms(r.needleDropsMs[0] ?? Number.NaN));
+  lines.push("", "## Layout shifts", "", "Every shift above 0.001 in the first run of each viewport: time after navigation, value, and each moved element with its box before and after (x, y, width, height).");
+  const boxText = (b: unknown): string => {
+    const r = b as { x: number; y: number; w: number; h: number } | null;
+    return r === null || r === undefined ? "none" : `${r.x},${r.y} ${r.w}x${r.h}`;
+  };
+  for (const l of labels) {
+    for (const s of SIZES) {
+      const run = all[l]?.loads[label(s)]?.runs[0];
+      if (run === undefined) continue;
+      const shifts = (run.shifts as { t: number; v: number; nodes?: string[]; sources?: { node: string; from: unknown; to: unknown }[] }[]).filter((x) => x.v > SHIFT_FLOOR);
+      lines.push("", `### ${l}, ${label(s)} (CLS ${run.cls})`, "");
+      if (shifts.length === 0) lines.push("- none above 0.001");
+      for (const x of shifts) {
+        const where = x.sources !== undefined ? x.sources.map((src) => `${src.node || "(text)"} ${boxText(src.from)} -> ${boxText(src.to)}`).join("; ") : (x.nodes ?? []).join(", ");
+        lines.push(`- ${Math.round(x.t)} ms, ${x.v.toFixed(4)}: ${where}`);
+      }
+    }
+  }
   for (const l of labels) {
     const r = all[l] as LabelResult;
     const failed = r.checks.filter((c) => c.status !== "passed");
@@ -635,6 +664,11 @@ async function main(): Promise<number> {
       for (let i = 0; i < RUNS; i++) {
         const run = await loadOnce(browser, origin, s, blocked, i === 0 ? `${LABEL}-shop-floor-${label(s)}.png` : null);
         console.log(`${LABEL} ${label(s)} run ${i + 1}: FCP ${run.fcpMs} ms, LCP ${run.lcpMs} ms (${run.lcpElement}), CLS ${run.cls}, JS ${run.jsBytes} B, all ${run.totalBytes} B${run.idleReached ? "" : " (idle not reached)"}; fonts ${run.fonts.map((f) => `${f.file.replace(/-[\w-]{8}\.woff2?$/, "")}@${f.startMs}`).join(" ")}`);
+        if (DRY) {
+          for (const x of run.shifts as { t: number; v: number; sources?: { node: string; from: unknown; to: unknown }[] }[]) {
+            if (x.v > SHIFT_FLOOR) console.log(`  shift ${Math.round(x.t)} ms ${x.v.toFixed(4)} ${JSON.stringify(x.sources)}`);
+          }
+        }
         runs.push(run);
       }
       const m = {
@@ -647,6 +681,16 @@ async function main(): Promise<number> {
       result.loads[label(s)] = { median: m, runs };
       const idle = runs.every((r) => r.idleReached);
       checks.push({ name: "the page went idle in every run", viewport: label(s), status: idle ? "passed" : "failed", detail: idle ? "yes" : "a run timed out" });
+      if (LABEL === "after") {
+        // steady-floor R3: every run, not only the median, stays under the limit.
+        const worst = Math.max(...runs.map((r) => r.cls));
+        checks.push({
+          name: `the shop floor's CLS is under ${CLS_LIMIT} in every run`,
+          viewport: label(s),
+          status: worst < CLS_LIMIT ? "passed" : "failed",
+          detail: `runs ${runs.map((r) => r.cls).join(", ")}; worst ${worst}`,
+        });
+      }
     }
     result.route = await routeChecks(browser, origin, blocked, checks);
   } catch (e) {

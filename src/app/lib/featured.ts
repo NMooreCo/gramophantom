@@ -25,6 +25,34 @@ export type FeaturedChoice =
  * Records are checked in order, so an unknown record before the first known voice record keeps the choice
  * at "checking" and the caller asks for that record's stems.
  */
+/**
+ * steady-floor R1: where the hero's featured record stands. `waiting` while anything that can still choose or
+ * describe it is loading; `ready` once its detail has loaded; `none` once everything has settled with nothing to show.
+ */
+export type FeaturedPhase = "waiting" | "ready" | "none";
+/** The featured record's detail request. */
+export type DetailState = "idle" | "loading" | "ready" | "error";
+
+/**
+ * A chosen record is ready with its detail, none when the detail failed, and waiting otherwise. A record still being
+ * checked is waiting. No choice is none only once the crates have settled, because a crate still loading may hold
+ * the curated record.
+ */
+export function featuredPhase(choice: FeaturedChoice, cratesSettled: boolean, detail: DetailState): FeaturedPhase {
+  if (choice.kind === "chosen") return detail === "ready" ? "ready" : detail === "error" ? "none" : "waiting";
+  if (choice.kind === "checking") return "waiting";
+  return cratesSettled ? "none" : "waiting";
+}
+
+/** steady-floor R2: where the arrivals stand. */
+export type ArrivalsPhase = "waiting" | "ready" | "none" | "error";
+
+export function arrivalsPhase(arrivals: { state: "idle" | "loading" | "ready" | "error"; value?: { records: readonly unknown[] } }): ArrivalsPhase {
+  if (arrivals.state === "error") return "error";
+  if (arrivals.state !== "ready") return "waiting";
+  return (arrivals.value?.records.length ?? 0) > 0 ? "ready" : "none";
+}
+
 export function pickFeatured(
   curated: readonly string[],
   floor: readonly FeaturedCandidate[],

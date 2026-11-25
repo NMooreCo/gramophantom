@@ -2,7 +2,7 @@
   "origin": "http://localhost:5173",
   "host": "columbia-14093-d-down-home-blues",
   "guest": "columbia-383-d-money-blues",
-  "at": "2026-11-25T13:39:55.202Z",
+  "at": "2026-11-25T14:31:47.313Z",
   "summary": {
     "total": 103,
     "passed": 103,
@@ -282,7 +282,7 @@
     {
       "id": "guest-hit-recorded-into-step-row@768x1024",
       "status": "passed",
-      "detail": "[\"Bank B pad 1 (1), step 2, on\",\"Bank B pad 1 (1), step 7, on\"]"
+      "detail": "[\"Bank B pad 1 (1), step 3, on\",\"Bank B pad 1 (1), step 7, on\"]"
     },
     {
       "id": "us-use-confirmation-first@768x1024",

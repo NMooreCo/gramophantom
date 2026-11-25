@@ -784,3 +784,63 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* ── steady-floor: boxes held from the first render, before (or instead of) their data. Tokens only; no animation. ──
+   The hero's brass controls, the Tonight card and the arriving band keep one box in every state, so nothing on the
+   floor moves when the featured record or the sealed records arrive. Line boxes are reserved in lh units. */
+.btn-wait {
+  opacity: 0.35;
+  pointer-events: none;
+  cursor: default;
+}
+.btn-gone {
+  visibility: hidden;
+  pointer-events: none;
+}
+.tonight-title {
+  min-height: 1lh;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The cut title clips anything outside its box, so the focus ring is drawn inside the link. */
+.tonight-title a:focus-visible {
+  outline-offset: -3px;
+}
+.tonight-line {
+  display: -webkit-box;
+  min-height: 2lh;
+  line-height: var(--line-body);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* One row of spirit badges: a badge is its small text at line-height 1.4 plus 2 px of padding above and below. */
+.tonight .badges {
+  flex-wrap: nowrap;
+  min-height: calc(var(--text-small) * 1.4 + 4px);
+  overflow: hidden;
+}
+.tonight-quiet .tonight-title,
+.arriving-quiet {
+  color: var(--parchment-dim);
+  font-style: italic;
+}
+.arriving-line {
+  min-height: 3lh;
+}
+.card-wait .sleeve-paper {
+  opacity: 0.35;
+}
+.card-wait .card-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.shelf-gone {
+  visibility: hidden;
+}

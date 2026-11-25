@@ -33,4 +33,34 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* steady-floor R3.3: a local fallback for Big Shoulders Display that takes the same space, so the label lettering
+   (the hero's kicker above all) does not reflow when the webfont replaces it. It fetches nothing: local() only.
+   Measured in Edge on the hero kicker at 360 and 1280 px wide. size-adjust is Big Shoulders' glyph advance over Arial
+   Narrow's (600 against the regular face, 800 against the bold one, letter-spacing removed). Chromium scales the
+   metric overrides by size-adjust, so each override is Big Shoulders' ascent (0.98 em) or descent (0.21 em) divided
+   by it. Without Arial Narrow on the system the faces do not load and the stack falls through as before. */
+@font-face {
+  font-family: "Big Shoulders Fallback";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 699;
+  src: local("Arial Narrow"), local("ArialNarrow");
+  size-adjust: 71.1%;
+  ascent-override: 137.8%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Big Shoulders Fallback";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 900;
+  src: local("Arial Narrow Bold"), local("ArialNarrow-Bold");
+  size-adjust: 81.9%;
+  ascent-override: 119.7%;
+  descent-override: 25.6%;
+  line-gap-override: 0%;
+}
+
 /* Stacks are held in --font-display, --font-label, --font-plain and --font-mono in tokens.css. */

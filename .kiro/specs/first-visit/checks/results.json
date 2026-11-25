@@ -28,13 +28,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "1600 ms from the click to the Stop control"
+      "detail": "2104 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "0% -> 1.381%"
+      "detail": "0% -> 1.393%"
     },
     {
       "name": "no sideways scroll",
@@ -82,13 +82,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "1510 ms from the click to the Stop control"
+      "detail": "1733 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "768x1024",
       "status": "passed",
-      "detail": "0% -> 1.377%"
+      "detail": "0% -> 1.405%"
     },
     {
       "name": "no sideways scroll",
@@ -130,13 +130,13 @@
       "name": "the song is playing within 20 s of the click",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "1568 ms from the click to the Stop control"
+      "detail": "1631 ms from the click to the Stop control"
     },
     {
       "name": "the playhead moves",
       "viewport": "360x780",
       "status": "passed",
-      "detail": "0% -> 1.408%"
+      "detail": "0% -> 1.393%"
     },
     {
       "name": "no sideways scroll",
@@ -286,7 +286,7 @@
       "name": "holding the carry at the bottom edge scrolls the pads into view",
       "viewport": "1280x800",
       "status": "passed",
-      "detail": "scrollY 1165, pad centre at 254 px"
+      "detail": "scrollY 1165, pad centre at 270 px"
     },
     {
       "name": "while the pointer is held every pad shows the dashed --glow-voice outline",
