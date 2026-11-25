@@ -13,6 +13,10 @@ import type { SceneSlot } from "../../audio/sceneModel";
 import type { Song } from "../../audio/songTimeline";
 import { clampTempo, embedUsed, initialProject, resolverFor, restore } from "../../lib/projectState";
 import type { Store } from "../../lib/store";
+import { say } from "../../components/Announcer.js";
+
+export const SAVE_FAILED_MESSAGE =
+  "Your work could not be saved in this browser; it is kept while this page is open.";
 
 export interface UseProjectOptions {
   recordId: string;
@@ -41,6 +45,11 @@ export interface UseProject {
   resolvePatch: (id: string) => Patch | null;
   /** The Project as it would be saved now, with embedded Patches. */
   currentProject: () => ProjectFile;
+  /**
+   * Replaces the whole Project (Scenes, Song, tempo, embedded Patches) with an accepted import and stores
+   * its merged Patch library. Call only after any confirmation. The first Scene becomes the selected one.
+   */
+  replaceProject: (result: { project: ProjectFile; library: readonly LibraryEntry[] }) => void;
 }
 
 interface Loaded {
@@ -88,6 +97,14 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
   const [libraryFailed, setLibraryFailed] = useState(false);
 
   const library = useMemo(() => libraryOf(userLibrary), [userLibrary]);
+
+  // A save failure is announced once, when it starts; the on-screen note is not a live region.
+  const saveFailed = projectFailed || libraryFailed;
+  const wasFailed = useRef(false);
+  useEffect(() => {
+    if (saveFailed && !wasFailed.current) say(SAVE_FAILED_MESSAGE);
+    wasFailed.current = saveFailed;
+  }, [saveFailed]);
 
   const latest = useRef({ scenes, song, tempo, library, userLibrary });
   latest.current = { scenes, song, tempo, library, userLibrary };
@@ -161,7 +178,21 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     [build, library],
   );
 
+  const replaceProject = useCallback(
+    (result: { project: ProjectFile; library: readonly LibraryEntry[] }): void => {
+      const p = result.project;
+      embedded.current = p.patches;
+      setScenes([...p.scenes]);
+      setSong([...p.song]);
+      setTempo(clampTempo(p.tempo));
+      setSelectedScene(0);
+      setUserLibrary([...result.library]);
+    },
+    [],
+  );
+
   return {
+    replaceProject,
     scenes,
     setScenes,
     song,
@@ -173,7 +204,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     library,
     userLibrary,
     setUserLibrary,
-    saveFailed: projectFailed || libraryFailed,
+    saveFailed,
     setAsideNotice: loaded.setAside,
     resolvePatch,
     currentProject: build,

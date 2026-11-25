@@ -355,6 +355,63 @@ describe("peak", () => {
   });
 });
 
+// The four built-in engines added in song-builder 12.x. The stand-in sums node outputs into
+// AudioParams, so music-box FM and the ether-pad LFO really render. Its filters pass through, so
+// the ether-pad low-pass and the bass pluck low-pass are not applied (the pad is then a plain sum
+// of naive saws); parity is still meaningful because live and bounce share the stand-in.
+const newPatches: Record<string, Patch> = {
+  "music-box": { name: "Test Music box", engine: "music-box", schemaVersion: 1, params: { fmRatio: 2, fmDepthPct: 10, decayMs: 500, tuneToRecord: 0 } },
+  "parlour-organ": {
+    name: "Test Organ", engine: "parlour-organ", schemaVersion: 1,
+    params: { drawbar1: 8, drawbar2: 6, drawbar3: 8, drawbar4: 4, drawbar5: 2, drawbar6: 1, drawbar7: 0, drawbar8: 0, drawbar9: 0, tuneToRecord: 0 },
+  },
+  "ether-pad": { name: "Test Pad", engine: "ether-pad", schemaVersion: 1, params: { detuneCents: 12, cutoffHz: 1200, sweepRateHz: 0.2, attackMs: 400, tuneToRecord: 0 } },
+  "upright-bass": { name: "Test Bass", engine: "upright-bass", schemaVersion: 1, params: { subLevelPct: 50, pluckCutoffHz: 1500, decayMs: 600, tuneToRecord: 0 } },
+};
+Object.assign(patches, newPatches);
+
+describe.each(Object.keys(newPatches))("%s engine", (engine) => {
+  // The pad has a 400 ms attack and a 0.8 s release, so it gets one long note that reaches sustain.
+  const notes =
+    engine === "ether-pad"
+      ? [{ pitch: 48, step: 0, length: 8, velocity: 127 }]
+      : [
+          { pitch: 48, step: 0, length: 4, velocity: 127 },
+          { pitch: 55, step: 8, length: 3, velocity: 127 },
+        ];
+  const scene: Scene = { ...emptyScene("E"), lanes: { voice: { mute: true, solo: false, locked: false } }, parts: [part(engine, notes)] };
+
+  it("live and bounce differ by less than -60 dBFS RMS after one gain fit, and the render is audible", async () => {
+    const live = await renderLive(scene);
+    const bounced = (await runBounce(scene)).raw;
+    expect(bounced.length).toBe(live.length);
+    expect(peakOf(live)).toBeGreaterThan(0.001);
+    expect(peakOf(bounced)).toBeGreaterThan(0.001);
+    expect(differenceDb(bounced, live)).toBeLessThan(-60);
+  });
+
+  it("no jump above 0.5 between neighbouring samples at any note start or stop", async () => {
+    const { raw } = await runBounce(scene);
+    for (const n of notes) {
+      const on = n.step * STEP;
+      const off = on + n.length * STEP;
+      expect(maxJump(raw, on - 0.01, on + 0.05)).toBeLessThan(0.5);
+      if (engine === "ether-pad") {
+        // The stand-in's low-pass passes through, so the pad is a sum of naive saws whose own
+        // wrap jumps reach 0.53 at sustain with velocity 127 (a real low-pass removes them).
+        // The 0.5 limit cannot be met here, so the stop is checked against the pad's own
+        // steady-state jump just before it: the release must add no jump of its own.
+        const steady = maxJump(raw, 0.5, off - 0.01);
+        expect(steady).toBeGreaterThan(0.1);
+        expect(maxJump(raw, off - 0.01, off + 0.15)).toBeLessThanOrEqual(steady + 1e-6);
+      } else {
+        expect(maxJump(raw, off - 0.01, off + 0.15)).toBeLessThan(0.5);
+      }
+    }
+    if (engine !== "ether-pad") expect(maxJump(raw, 0, BAR_SECONDS)).toBeLessThan(0.5);
+  });
+});
+
 describe("no clicks at Theremin note edges", () => {
   const notes = [
     { pitch: 57, step: 0, length: 4, velocity: 127 },

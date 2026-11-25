@@ -14,6 +14,15 @@ describe("factory presets", () => {
     expect(new Set(FACTORY_PRESETS.map((p) => p.patch.name)).size).toBe(FACTORY_PRESETS.length);
   });
 
+  it.each(["sampler", "theremin", "music-box", "parlour-organ", "ether-pad", "upright-bass"])(
+    "has at least 3 %s presets, all valid",
+    (engine) => {
+      const mine = FACTORY_PRESETS.filter((p) => p.patch.engine === engine);
+      expect(mine.length).toBeGreaterThanOrEqual(3);
+      for (const p of mine) expect(validatePatch(p.patch).ok).toBe(true);
+    },
+  );
+
   it.each(FACTORY_PRESETS.map((p) => [p.id, p] as const))("%s passes validatePatch unchanged", (_id, preset) => {
     const res = validatePatch(preset.patch);
     expect(res.ok).toBe(true);

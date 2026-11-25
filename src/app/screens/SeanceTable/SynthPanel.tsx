@@ -61,7 +61,7 @@ const PARAM_LABEL: Readonly<Record<string, string>> = {
   vibratoRateHz: "Vibrato rate (Hz)",
   vibratoDepthCents: "Vibrato depth (cents)",
   portamentoMs: "Portamento (ms)",
-  fmRatio: "FM ratio",
+  fmRatio: "FM ratio (× pitch)",
   fmDepthPct: "FM depth (%)",
   detuneCents: "Detune (cents)",
   sweepRateHz: "Sweep rate (Hz)",
@@ -69,9 +69,14 @@ const PARAM_LABEL: Readonly<Record<string, string>> = {
   pluckCutoffHz: "Pluck cutoff (Hz)",
 };
 
+const DRAWBAR_FOOTAGE: readonly string[] = ["16", "5⅓", "8", "4", "2⅔", "2", "1⅗", "1⅓", "1"];
+
 function paramLabel(key: string): string {
   const drawbar = /^drawbar(\d)$/.exec(key);
-  if (drawbar) return `Drawbar ${drawbar[1]}`;
+  if (drawbar) {
+    const n = Number(drawbar[1]);
+    return `Drawbar ${n} (${DRAWBAR_FOOTAGE[n - 1] ?? "?"}′)`;
+  }
   return PARAM_LABEL[key] ?? key;
 }
 

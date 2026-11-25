@@ -208,8 +208,8 @@ export function TransportBar({
         Loop
       </button>
 
-      {/* One element, two layouts: on wide screens the panel dissolves into the bar; at 720 px and
-          under it is the "More" popover under the bar. */}
+      {/* One element, two layouts: on wide screens the panel dissolves into the bar; below 768 px
+          it it is the "More" popover under the bar. */}
       <button
         type="button"
         className="st-more"

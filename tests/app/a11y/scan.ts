@@ -2,7 +2,7 @@
 // No dependency. It resolves aria-label, aria-labelledby (by id), <label for>, wrapped labels,
 // alt, title and text content, and reports the rules below.
 
-export type Rule = "nameless-control" | "toggle-state" | "nameless-dialog";
+export type Rule = "nameless-control" | "toggle-state" | "nameless-dialog" | "tab-state" | "checkable-state";
 
 export interface Violation {
   rule: Rule;
@@ -18,7 +18,9 @@ interface Node {
 }
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-const NAMED_ROLES = new Set(["slider", "checkbox", "switch", "button"]);
+const NAMED_ROLES = new Set(["slider", "checkbox", "switch", "button", "tab"]);
+// An ARIA checkable role (not a native input) must say whether it is checked.
+const CHECKABLE_ROLES = new Set(["checkbox", "switch", "menuitemcheckbox", "menuitemradio", "radio"]);
 
 function decode(s: string): string {
   return s
@@ -173,6 +175,12 @@ export function scanMarkup(html: string): Violation[] {
 
     if (isToggleLike(n) && !("aria-pressed" in n.attrs) && !("aria-checked" in n.attrs)) {
       out.push({ rule: "toggle-state", tag: n.tag, detail: snippet(n) });
+    }
+    if (role === "tab" && !("aria-selected" in n.attrs)) {
+      out.push({ rule: "tab-state", tag: n.tag, detail: snippet(n) });
+    }
+    if (n.tag !== "input" && role !== undefined && CHECKABLE_ROLES.has(role) && !("aria-checked" in n.attrs)) {
+      out.push({ rule: "checkable-state", tag: n.tag, detail: snippet(n) });
     }
     if ((n.tag === "dialog" || role === "dialog") && !hasName(root, n, false)) {
       out.push({ rule: "nameless-dialog", tag: n.tag, detail: snippet(n) });

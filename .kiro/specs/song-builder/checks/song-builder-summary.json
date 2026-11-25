@@ -1,0 +1,196 @@
+{
+  "record": "columbia-14093-d-down-home-blues",
+  "minControl": 44,
+  "pass": true,
+  "results": [
+    {
+      "shot": "synths",
+      "viewport": "1280x800",
+      "file": "song-builder-synths-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 154,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "1280x800",
+      "file": "song-builder-dance-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 16,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true,
+        ".dc-row": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "bounce",
+      "viewport": "1280x800",
+      "file": "song-builder-bounce-1280x800.png",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "controls": 2,
+      "smallest": {
+        "width": 273,
+        "height": 44,
+        "name": "Yes, I'll use these in the US"
+      },
+      "panels": {
+        "dialog.confirm-us[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "synths",
+      "viewport": "768x1024",
+      "file": "song-builder-synths-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 154,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "768x1024",
+      "file": "song-builder-dance-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 16,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true,
+        ".dc-row": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "bounce",
+      "viewport": "768x1024",
+      "file": "song-builder-bounce-768x1024.png",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "controls": 2,
+      "smallest": {
+        "width": 273,
+        "height": 44,
+        "name": "Yes, I'll use these in the US"
+      },
+      "panels": {
+        "dialog.confirm-us[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "synths",
+      "viewport": "360x780",
+      "file": "song-builder-synths-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 154,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Duplicate"
+      },
+      "panels": {
+        ".ss": true,
+        ".sp": true,
+        ".mr": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "dance",
+      "viewport": "360x780",
+      "file": "song-builder-dance-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 16,
+      "smallest": {
+        "width": 105,
+        "height": 44,
+        "name": "Play song"
+      },
+      "panels": {
+        ".dc": true,
+        ".dc-row": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    },
+    {
+      "shot": "bounce",
+      "viewport": "360x780",
+      "file": "song-builder-bounce-360x780.png",
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "controls": 2,
+      "smallest": {
+        "width": 270,
+        "height": 44,
+        "name": "Not now"
+      },
+      "panels": {
+        "dialog.confirm-us[open]": true
+      },
+      "noOverflow": true,
+      "controlsBigEnough": true,
+      "panelsVisible": true,
+      "pass": true
+    }
+  ]
+}

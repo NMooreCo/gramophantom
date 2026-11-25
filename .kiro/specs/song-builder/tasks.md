@@ -396,167 +396,167 @@ Standing constraints for every task:
 - [x] 11. Checkpoint - Core song builder works end to end
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 12. The other four engines and their Factory_Presets
-  - [ ] 12.1 Implement the Music box parameters
+- [x] 12. The other four engines and their Factory_Presets
+  - [x] 12.1 Implement the Music box parameters
     - `src/app/audio/synthParams/musicBox.ts`: FM ratio 0.5 to 8, FM depth 0 to 100 percent, decay 100 to 4000 ms
     - _Requirements: 5.1, 5.5, 5.9_
 
-  - [ ] 12.2 Implement the Parlour organ parameters
+  - [x] 12.2 Implement the Parlour organ parameters
     - `src/app/audio/synthParams/parlourOrgan.ts`: 9 drawbars of 0 to 8 each
     - _Requirements: 5.1, 5.6, 5.9_
 
-  - [ ] 12.3 Implement the Ether pad parameters
+  - [x] 12.3 Implement the Ether pad parameters
     - `src/app/audio/synthParams/etherPad.ts`: detune 0 to 50 cents, cutoff 100 to 8000 Hz, sweep rate 0.05 to 2 Hz, attack 3 to 4000 ms
     - _Requirements: 5.1, 5.7, 5.9_
 
-  - [ ] 12.4 Implement the Upright bass parameters
+  - [x] 12.4 Implement the Upright bass parameters
     - `src/app/audio/synthParams/uprightBass.ts`: sub level 0 to 100 percent, pluck cutoff 100 to 4000 Hz, decay 50 to 2000 ms
     - _Requirements: 5.1, 5.8, 5.9_
 
-  - [ ] 12.5 Register the four engines in `paramsFor`
+  - [x] 12.5 Register the four engines in `paramsFor`
     - In `src/app/audio/synthParams/index.ts` dispatch the four new Engine_Kinds so `paramsFor` no longer refuses any of the six
     - _Requirements: 5.9_
 
-  - [ ] 12.6 Add the Factory_Presets for the four engines
+  - [x] 12.6 Add the Factory_Presets for the four engines
     - In `src/app/audio/factoryPresets.ts` add at least 3 presets for each of Music box, Parlour organ, Ether pad and Upright bass, named in the Look v2 voice
     - _Requirements: 5.3, 15.8_
 
-  - [ ] 12.7 Build the voice nodes for the four engines
+  - [x] 12.7 Build the voice nodes for the four engines
     - In `src/app/engine/synthVoices.ts` add Music box (an FM oscillator pair), Parlour organ (9 additive oscillators), Ether pad (2 to 3 detuned saws through a low-pass filter with a slow LFO sweep) and Upright bass (a sub oscillator plus a plucked filtered noise burst), all from `VoiceParams` only, with no sample or fetch
     - _Requirements: 5.1, 5.2, 9.1_
 
-  - [ ] 12.8 Write the engine parameter tests
+  - [x] 12.8 Write the engine parameter tests
     - Create `tests/app/audio/synthParams-engines.test.ts`: for each of the four engines `paramsFor` returns only finite numbers for notes 24 to 108 and the ranges are refused rather than clamped. Extend `factoryPresets.test.ts` to check at least 3 presets per engine and every preset valid
     - _Requirements: 5.3, 5.10, 17.1_
 
-  - [ ] 12.9 Extend the `SynthPanel` for the new engines
+  - [x] 12.9 Extend the `SynthPanel` for the new engines
     - In `SynthPanel.tsx` add labels and units for every control of the four engines (the controls come from `RANGES`), each at least 44 x 44 px, and per-engine glow accents with a text label
     - _Requirements: 5.4, 5.5, 5.6, 5.7, 5.8, 7.2, 15.4_
 
-  - [ ] 12.10 Write the new voice tests
+  - [x] 12.10 Write the new voice tests
     - Extend `tests/app/engine/synthVoices.test.ts` and `bounce-parity.test.ts` to cover the four engines: no step change at note start or stop, no jump above 0.5 between neighbouring samples, and live and offline parity within the thresholds of task 10.12
     - _Requirements: 9.1, 9.8, 17.3_
 
-- [ ] 13. Web MIDI
-  - [ ] 13.1 Implement `engine/midi.ts`
+- [x] 13. Web MIDI
+  - [x] 13.1 Implement `engine/midi.ts`
     - Call `navigator.requestMIDIAccess({ sysex: false })` only from the "Connect MIDI" handler and never on mount. Surface note-on with velocity 1 to 127, note-off and device disconnect, and ignore every other message. Take the navigator as an argument for testing
     - _Requirements: 8.7, 8.9, 8.10_
 
-  - [ ] 13.2 Write the MIDI tests
+  - [x] 13.2 Write the MIDI tests
     - Create `tests/app/engine/midi.test.ts` with a fake navigator: no request before the handler runs, sysex is off, an unavailable or refused access reports "MIDI isn't available in this browser", other messages are ignored, and a disconnect releases held notes and reports "MIDI device disconnected"
     - _Requirements: 8.7, 8.8, 8.9, 8.10_
 
-  - [ ] 13.3 Build the `MidiConnect` component
+  - [x] 13.3 Build the `MidiConnect` component
     - `src/app/screens/SeanceTable/MidiConnect.tsx`: a "Connect MIDI" button that is disabled with the message when MIDI is unavailable, notes snapped by `snapToScale` in scale mode, and announcements
     - _Requirements: 8.7, 8.8, 8.9, 8.10, 14.6_
 
-  - [ ] 13.4 Write the `MidiConnect` component test
+  - [x] 13.4 Write the `MidiConnect` component test
     - Create `tests/app/components/MidiConnect.test.tsx`: disabled with the message when unavailable, notes snap in scale mode, and the scanner passes
     - _Requirements: 8.8, 8.9, 14.8_
 
-- [ ] 14. Patch file import and export
-  - [ ] 14.1 Add patch file functions to `patchSchema.ts`
+- [x] 14. Patch file import and export
+  - [x] 14.1 Add patch file functions to `patchSchema.ts`
     - In `src/app/audio/patchSchema.ts` add `exportPatchFile(patches)` (format `gramophantom-patches`, `schemaVersion` 1, no Factory_Presets) and `validatePatchFile(value)` that refuses the whole file for non-JSON, a non-object, the wrong format name, a `schemaVersion` other than 1, a size over 1 MB, or any Patch failing `validatePatch`
     - _Requirements: 7.8, 7.9, 7.10_
 
-  - [ ] 14.2 Add a small JSON download helper
+  - [x] 14.2 Add a small JSON download helper
     - Create `src/app/lib/downloadJson.ts` (a Blob and an anchor click) unless an existing helper in `src/app/lib/exportRun.ts` already fits, in which case reuse it unchanged
     - _Requirements: 7.8, 12.9_
 
-  - [ ] 14.3 Write the patch file tests
+  - [x] 14.3 Write the patch file tests
     - Create `tests/app/audio/patchFile.test.ts`: each refusal reason refuses the whole file and changes nothing, a good file adds its Patches with clashes renamed ` 2` and ` 3`, and export then import returns equivalent Patches
     - _Requirements: 7.8, 7.9, 7.10_
 
-  - [ ] 14.4 Add import and export to the `PatchBar`
+  - [x] 14.4 Add import and export to the `PatchBar`
     - In `PatchBar.tsx` (and the pass-through props of `SynthPanel.tsx`) add "Export patches" (downloads `gramophantom-patches.json`) and "Import patches", show a refusal in plain words and announce it
     - _Requirements: 7.8, 7.9, 14.6_
 
-  - [ ] 14.5 Extend the `PatchBar` component test
+  - [x] 14.5 Extend the `PatchBar` component test
     - Extend `tests/app/components/PatchBar.test.tsx`: export downloads the right name, a refused import shows the message and changes nothing, and the scanner passes
     - _Requirements: 7.8, 7.9, 14.8_
 
-- [ ] 15. Project file import and export
-  - [ ] 15.1 Implement `lib/projectFile.ts`
+- [x] 15. Project file import and export
+  - [x] 15.1 Implement `lib/projectFile.ts`
     - `src/app/lib/projectFile.ts`: `exportProjectFile(project, name)` using `exportFileName`-style cleaning for `<name>.gramophantom.json` (call the existing function, do not edit it), and `importProjectFile(text, openRecordId, hasContent)` that validates with `validateProject`, returns a refusal in plain words (naming both ids on a mismatch) or a result that needs confirmation when the open Project has any non-empty Scene, and merges embedded Patches without changing library Patches that exist
     - _Requirements: 12.7, 12.9, 12.10, 12.11, 12.12_
 
-  - [ ] 15.2 Write the project file tests
+  - [x] 15.2 Write the project file tests
     - Create `tests/app/lib/projectFile.test.ts`: a refused import throws nothing and returns nothing to apply, the open Project is kept, every refusal in R12.10 is covered, a non-empty open Project needs confirmation, and embedded Patch merging
     - _Requirements: 12.7, 12.10, 12.11, 12.12, 17.4_
 
-  - [ ] 15.3 Build the `ProjectFileBar` component
+  - [x] 15.3 Build the `ProjectFileBar` component
     - `src/app/screens/SeanceTable/ProjectFileBar.tsx`: "Export project" and "Import project" buttons, the confirm-to-replace dialog, refusal messages announced, and the "Export project still works" message after a failed autosave
     - _Requirements: 12.3, 12.9, 12.10, 12.12, 14.6_
 
-  - [ ] 15.4 Write the `ProjectFileBar` component test
+  - [x] 15.4 Write the `ProjectFileBar` component test
     - Create `tests/app/components/ProjectFileBar.test.tsx`: refused import changes nothing and is announced, replace asks first, a successful import loads the Project, and the scanner passes
     - _Requirements: 12.10, 12.11, 12.12, 14.8_
 
-- [ ] 16. Wiring, phone layout, motion and tokens
-  - [ ] 16.1 Wire MIDI, patch import and project files
+- [x] 16. Wiring, phone layout, motion and tokens
+  - [x] 16.1 Wire MIDI, patch import and project files
     - In `SeanceTable.tsx` mount `MidiConnect` and `ProjectFileBar`, pass patch import and export through `SynthPanel`, and load an imported Project through `useProject` only after confirmation, leaving the table whole if an import is refused
     - _Requirements: 7.8, 8.7, 12.9, 12.10, 12.11, 12.12_
 
-  - [ ] 16.2 Phone tabs and desk layout
+  - [x] 16.2 Phone tabs and desk layout
     - In `SeanceTable.tsx` and its stylesheet: at 768 px and wider show Synths and Dance card as desk panels with no clipping and no horizontal page scroll. Below 768 px extend `deskTab` to four tabs (Pads, Drum roll, Synths, Dance card) with the selected tab reported. Keep the Transport_Bar sticky, and leave at least 8 px above the Mini_Player after the last control
     - _Requirements: 13.1, 13.2, 13.3, 13.5, 13.6_
 
-  - [ ] 16.3 Melodic_Roll scroll and motion
+  - [x] 16.3 Melodic_Roll scroll and motion
     - In `MelodicRoll.css`: scroll inside its own container at 360 px with cells of at least 44 x 44 px so the document's scroll width equals its client width, and under `prefers-reduced-motion: reduce` replace the playhead glow with a fade of at most 300 ms or none while the playhead still shows its position
     - _Requirements: 13.4, 14.7, 15.5_
 
-  - [ ] 16.4 Reduced motion for the other new components
+  - [x] 16.4 Reduced motion for the other new components
     - In the stylesheets of `SceneStrip`, `PadStepRow` and `DanceCard`: under `prefers-reduced-motion: reduce` turn the pending-Scene pulse, the record light pulse and the Section highlight slide into a fade of at most 300 ms or no movement. Use only the existing duration tokens
     - _Requirements: 14.7, 15.5_
 
-  - [ ] 16.5 Update the design language file
+  - [x] 16.5 Update the design language file
     - In `.kiro/steering/design-language.md` name the new motifs (scene strip, dance card, melodic roll, spirit synth panel) using existing tokens only. If any new colour or texture was needed, add its token to `src/app/styles/tokens.css` first with its contrast pairs
     - _Requirements: 15.1, 15.2, 15.4, 15.7_
 
-  - [ ] 16.6 Run the token, colour and contrast tests
+  - [x] 16.6 Run the token, colour and contrast tests
     - Run `npx vitest --run tests/app` and fix any new colour literal, spacing, duration or contrast failure in the new stylesheets by using a token. Confirm no font or asset is loaded from outside the App's origin
     - _Requirements: 15.1, 15.2, 15.3, 15.5_
 
 - [ ] 17. Purity sweep and accessibility tests
-  - [ ] 17.1 Sweep the purity test list
+  - [x] 17.1 Sweep the purity test list
     - In `tests/app/audio/purity.test.ts` add every pure file created after task 2.22 (`bounceSchedule`, the four new `synthParams/*` files, `factoryPresets`, `patchLibrary`, and `src/app/lib/keyboardNotes.ts`) and confirm it passes
     - _Requirements: 9.6_
 
-  - [ ] 17.2 Write the combined accessibility scan test
+  - [x] 17.2 Write the combined accessibility scan test
     - Create `tests/app/a11y/song-builder.test.tsx` that renders `SceneStrip`, `PadStepRow`, `SynthPanel`, `MelodicRoll`, `DanceCard` and `BounceDialog` and runs `tests/app/a11y/scan.ts` on each (no control without a name, no toggle, tab or checkable cell without a state, no dialog without a name). If a rule is needed, add it to the scanner without removing any. Add no axe dependency
     - _Requirements: 14.1, 14.8_
 
-  - [ ] 17.3 Write the announcements test
+  - [x] 17.3 Write the announcements test
     - Create `tests/app/components/announcements.test.tsx`: a Scene change, recording on and off, a Take undone, a Section moved, Bounce start, 25 percent milestones, end or failure, a refused import and a save failure are each announced once, within 1 second, in the Live_Region
     - _Requirements: 14.6_
 
-  - [ ] 17.4 Write the layout tab test
+  - [x] 17.4 Write the layout tab test
     - Create `tests/app/components/desk-tabs.test.tsx`: below 768 px the desk shows four tabs with the selected one reported, and at 768 px and wider the Synths and Dance card panels are shown together
     - _Requirements: 13.2, 13.3_
 
-- [ ] 18. Browser checks
-  - [ ] 18.1 Extend `scripts/check-browser.ts`
+- [x] 18. Browser checks
+  - [x] 18.1 Extend `scripts/check-browser.ts`
     - Using the existing structure and `playwright-core`, make `columbia-14093-d-down-home-blues` at each Viewport_Size on `http://localhost:5173` check: the Scene_Strip shows 8 tabs; selecting Scene B and adding a Synth_Part with a Factory_Preset works; a note is placed on the Melodic_Roll by keyboard; a hit of Pad 1 while recording lands on a Step of the Pad_Step_Row; a Song of 3 Sections plays and highlights each Section in turn; a Bounce of Scene A runs, reaches 100 percent and delivers a WAV whose header says 48000 Hz and 24 bits, with peak at or below -1 dBFS and `ICMT` present; the document's scroll width equals its client width. Make no request to any other host. Write results to `.kiro/specs/song-builder/checks/`
     - _Requirements: 17.5, 17.9_
 
-  - [ ] 18.2 Extend `scripts/look-v2-shots.ts`
+  - [x] 18.2 Extend `scripts/look-v2-shots.ts`
     - Save a screenshot of the Scene_Strip with the Synths panel, the Melodic_Roll, the Dance_Card and the Bounce dialog at each Viewport_Size into `.kiro/specs/song-builder/checks/`, with the measurements and pass or fail
     - _Requirements: 17.6, 17.9_
 
-  - [ ] 18.3 Run the browser checks
+  - [x] 18.3 Run the browser checks
     - Run `npm run check:browser` from PowerShell without starting a server. If `localhost:5173` is not reachable, write to `.kiro/specs/song-builder/notes.md` that the checks did not run and why, and leave this task open. If a single check cannot run or fails, name that check and the failing measurement in `notes.md` and leave the task open
     - _Requirements: 17.5, 17.7, 17.8_
 
-  - [ ] 18.4 Run the screenshot script
+  - [x] 18.4 Run the screenshot script
     - Run `npx tsx scripts/look-v2-shots.ts` with the same rules as 18.3 for an unreachable Dev_Server or a failing check, and record the results in `.kiro/specs/song-builder/checks/`
     - _Requirements: 17.6, 17.7, 17.8_
 
-- [ ] 19. Final guard rails
-  - [ ] 19.1 Review the added and changed files
+- [x] 19. Final guard rails
+  - [x] 19.1 Review the added and changed files
     - List the files this spec added or changed with `git status` and `git diff --stat`. Search them for slurs, artist photos, label logos and colour literals outside `src/app/styles/tokens.css`, and for `any`. Fix each finding or record it in `notes.md`
     - _Requirements: 16.7, 16.8_
 
-  - [ ] 19.2 Run the full verification
+  - [x] 19.2 Run the full verification
     - From PowerShell: `git status --short -- src/rights tests/rights` and `git diff --stat -- src/rights tests/rights` must print nothing (R16.1). `git status --short` must show no change to the P10, P12, P13, P20, P21 or P22 test files, `src/app/lib/fileName.ts` or the Export_Sheet offer rules. Confirm no Wrangler config file exists, no commit was made and no deploy or `--remote` command was run. Then run `npm test`, `npm run typecheck`, `npm run build`, `npm run check:bundle` and `npm run check:licenses` and confirm all are green. If any command fails, record it in `notes.md` and leave the task open. Ensure all tests pass, ask the user if questions arise
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.9_
 

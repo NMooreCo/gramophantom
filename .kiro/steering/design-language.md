@@ -64,6 +64,12 @@ Named sizes only: `--text-small`, `--text-body`, `--text-lead`, `--text-h3`, `--
 - **Lanes:** each stem is a glowing lane in its glow colour, the chosen phrase highlighted in `--glow-voice` and one shared playhead across all lanes. A stem that did not come through is a greyed, hatched lane with a dashed edge that says it "didn't come through cleanly". The app never shows the owner's review notes.
 - **Bakelite pads:** `--tx-bakelite` keys, with the key letter in brass and a mini waveform. A hit lights the key's edge in `--glow-voice`.
 - **The roll:** the drum steps are a player-piano roll. Cream `--roll-paper`, an active step is a punched hole (`--roll-hole`), steps are grouped in beats of four with a stronger rule between beats, and the playing column is `--roll-playhead`.
+- **The scene strip:** a row of scene tabs (A, B, C…) above the table, drawn as brass-edged tabs: `--surface-1` and `--surface-2` grounds, `--line-brass` and `--line-control` edges, `--parchment` lettering, `--amber` with `--amber-wash` for the chosen scene and `--amber-halo` on hover or while armed. Scene names are plain text. A missing or deleted scene reads in `--oxblood-text`.
+- **The pad-step row:** a strip of punched steps on the cream roll, under the pads. It uses the roll tokens: `--roll-paper` with `--tx-roll` and `--shadow-roll`, `--roll-ink` lettering, `--roll-hole` for a punched step, `--roll-hole-lit` and `--roll-hole-off` for a lit and an empty hole, `--roll-rule`, `--roll-rule-soft` and `--roll-rule-beat` between steps and beats, and `--roll-playhead` for the playing column. Step numbers use `--roll-number`.
+- **The melodic roll:** a pitched player-piano roll for a spirit synth's notes. Same cream paper and punched holes as the drum roll (`--roll-paper`, `--roll-ink`, `--roll-hole`, `--roll-hole-lit`, `--roll-hole-off`, `--roll-rule*`, `--roll-playhead`), with row and step numbers in `--roll-number` (`--roll-number-now` for the playing step) in `--font-mono`. Focus is a dark ink outline on the cream.
+- **The spirit synth panel:** a bakelite and brass panel on `--surface-1`, with `--surface-2` wells, `--line-strong` and `--line-control` edges, `--parchment` labels, `--amber` for the active control and `--amber-ink` on brass. Each part carries its engine's accent as a left edge and a dot (`--sp-accent`, set from a glow token) and always the engine's name in text. Accents: Sampler `--glow-voice`, Theremin `--glow-instrument-piano`, Music box `--glow-instrument-guitar`, Parlour organ `--glow-band`, Ether pad `--glow-fallback-0`, Upright bass `--glow-instrument-bass-saxophone`. A part with no engine takes `--line`. The patch bar sits on the same panel: `--surface-1`, `--line-brass`, `--line-control`, with errors in `--oxblood-text`.
+- **The dance card:** the song's running order, a paper-like card of numbered sections on `--surface-1`, `--surface-2` and `--surface-3`, with `--line-brass` rules and `--parchment` text. The playing section is lit in `--amber` with `--amber-halo`; a section whose scene was deleted shows a dashed `--withheld-edge` and the words "empty scene". Controls name the section and scene.
+- **Keyboard play, MIDI connect, project file bar and bounce dialog:** all use the same bakelite and brass controls. Keys use `--tx-bakelite` and light their edge in `--glow-voice` on a hit. Buttons use `--surface-2`, `--line-control`, `--parchment`; primary actions use `--amber` with `--amber-ink`. The dialog sits on `--surface-2` with `--line-strong` over `--ink`. Failures and warnings read in `--oxblood-text`.
 
 ## Motion
 
@@ -88,7 +94,7 @@ Dry and warm, a little eerie about the room, never about the people on the recor
 
 ## Names in the interface
 
-Shop floor, crates, turntable, Summon the spirits, séance table, pads, drum roll, "Spirits waiting", and "Leave an offering" for export.
+Shop floor, crates, turntable, Summon the spirits, séance table, pads, drum roll, "Spirits waiting", and "Leave an offering" for export. For the song builder: scenes and the scene strip, spirit synths, the melodic roll, the dance card, "Loop section", and "Bounce song".
 
 ## Accessibility
 

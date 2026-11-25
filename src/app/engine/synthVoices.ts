@@ -17,6 +17,34 @@ export const RELEASE_ALL_S = 0.1;
 /** Sources are stopped no later than this after releaseAll. */
 export const RETIRE_S = 0.5;
 
+/** Ether pad: the LFO moves the cutoff by this fraction of it, either side. */
+export const PAD_SWEEP_FRACTION = 0.5;
+/** Upright bass pluck: burst length (s), noise level against the body gain, and PRNG seed. */
+export const PLUCK_BURST_S = 0.03;
+export const PLUCK_NOISE_LEVEL = 0.5;
+const NOISE_SEED = 0x9e3779b9;
+
+const ENGINES: ReadonlySet<string> = new Set([
+  "sampler",
+  "theremin",
+  "music-box",
+  "parlour-organ",
+  "ether-pad",
+  "upright-bass",
+]);
+
+/** mulberry32: a small seeded PRNG, so live and offline noise match. */
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export type NoteRefusal = "no-phrase" | "engine-unavailable";
 export type NoteResult = { ok: true } | { ok: false; reason: NoteRefusal };
 
@@ -93,6 +121,7 @@ export function createSynthPart(ctx: BaseAudioContext, destination: AudioNode, d
   const voices = new Map<number, Voice>(); // insertion order = age
   let nextId = 1;
   let disposed = false;
+  const noiseCache = new Map<number, AudioBuffer>();
 
   function applyEnvelope(g: AudioParam, time: number, params: VoiceParams, peak: number): void {
     const attack = Math.max(MIN_ATTACK_S, params.times.attack);
@@ -217,6 +246,165 @@ export function createSynthPart(ctx: BaseAudioContext, destination: AudioNode, d
     return voice;
   }
 
+  function finishOnEnd(voice: Voice, src: AudioScheduledSourceNode): void {
+    src.onended = () => {
+      if (voices.get(voice.id) === voice) dropVoice(voice);
+      else retire(voice);
+    };
+  }
+
+  /** Stop a self-ending voice (sustain 0) once its decay has run out. */
+  function stopAfterDecay(voice: Voice, params: VoiceParams, time: number): void {
+    if (!(params.times.decay > 0) || params.times.sustain > 0) return;
+    const attack = Math.max(MIN_ATTACK_S, params.times.attack);
+    const stopAt = time + attack + params.times.decay + 0.02;
+    for (const s of voice.sources) {
+      try {
+        s.stop(stopAt);
+      } catch {
+        // already stopped
+      }
+    }
+  }
+
+  function newOsc(type: OscillatorType, freq: number, time: number, voice: Voice): OscillatorNode {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.start(time);
+    voice.sources.push(osc);
+    voice.nodes.push(osc);
+    return osc;
+  }
+
+  function emptyVoice(note: number, gain: GainNode, params: VoiceParams): Voice {
+    return {
+      id: nextId++,
+      note,
+      gain,
+      nodes: [gain],
+      sources: [],
+      glideTo: () => {},
+      releaseSec: params.times.release,
+      released: false,
+    };
+  }
+
+  function noiseBuffer(): AudioBuffer {
+    const key = ctx.sampleRate;
+    const cached = noiseCache.get(key);
+    if (cached) return cached;
+    const length = Math.max(1, Math.round(ctx.sampleRate * PLUCK_BURST_S));
+    const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    const rand = seededRandom(NOISE_SEED);
+    for (let i = 0; i < length; i++) {
+      // Linear fade so the burst has no click at its end.
+      data[i] = (rand() * 2 - 1) * (1 - i / length);
+    }
+    noiseCache.set(key, buf);
+    return buf;
+  }
+
+  function buildMusicBox(params: VoiceParams, velocity: number, time: number, note: number): Voice {
+    const gain = ctx.createGain();
+    gain.connect(out);
+    const voice = emptyVoice(note, gain, params);
+    const carrier = newOsc("sine", params.freqs[0] ?? 440, time, voice);
+    const modulator = newOsc("sine", params.freqs[1] ?? 440, time, voice);
+    const fm = ctx.createGain();
+    fm.gain.value = params.gains[1] ?? 0; // Hz of frequency deviation
+    modulator.connect(fm);
+    fm.connect(carrier.frequency);
+    carrier.connect(gain);
+    voice.nodes.push(fm);
+    applyEnvelope(gain.gain, time, params, (params.gains[0] ?? 1) * (velocity / 127));
+    stopAfterDecay(voice, params, time);
+    finishOnEnd(voice, carrier);
+    return voice;
+  }
+
+  function buildOrgan(params: VoiceParams, velocity: number, time: number, note: number): Voice {
+    const gain = ctx.createGain();
+    gain.connect(out);
+    const voice = emptyVoice(note, gain, params);
+    let first: OscillatorNode | null = null;
+    params.freqs.forEach((f, i) => {
+      const osc = newOsc("sine", f, time, voice);
+      const g = ctx.createGain();
+      g.gain.value = params.gains[i] ?? 0;
+      osc.connect(g);
+      g.connect(gain);
+      voice.nodes.push(g);
+      first ??= osc;
+    });
+    applyEnvelope(gain.gain, time, params, velocity / 127);
+    if (first) finishOnEnd(voice, first);
+    return voice;
+  }
+
+  function buildEtherPad(params: VoiceParams, velocity: number, time: number, note: number): Voice {
+    const x = params.extra;
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = x["cutoffHz"] ?? 18000;
+    filter.connect(gain);
+    gain.connect(out);
+    const voice = emptyVoice(note, gain, params);
+    voice.nodes.push(filter);
+    let first: OscillatorNode | null = null;
+    params.freqs.forEach((f, i) => {
+      const osc = newOsc("sawtooth", f, time, voice);
+      const g = ctx.createGain();
+      g.gain.value = params.gains[i] ?? 0;
+      osc.connect(g);
+      g.connect(filter);
+      voice.nodes.push(g);
+      first ??= osc;
+    });
+    // Slow sweep of the cutoff: depth is a fixed fraction of the cutoff.
+    addLfo(filter.frequency, x["sweepRateHz"] ?? 0, (x["cutoffHz"] ?? 0) * PAD_SWEEP_FRACTION, time, voice);
+    applyEnvelope(gain.gain, time, params, velocity / 127);
+    if (first) finishOnEnd(voice, first);
+    return voice;
+  }
+
+  function buildUprightBass(params: VoiceParams, velocity: number, time: number, note: number): Voice {
+    const x = params.extra;
+    const gain = ctx.createGain();
+    gain.connect(out);
+    const voice = emptyVoice(note, gain, params);
+    const body = newOsc("sine", params.freqs[0] ?? 55, time, voice);
+    const sub = newOsc("sine", params.freqs[1] ?? 27.5, time, voice);
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.value = params.gains[0] ?? 1;
+    const subGain = ctx.createGain();
+    subGain.gain.value = params.gains[1] ?? 0;
+    body.connect(bodyGain);
+    sub.connect(subGain);
+    bodyGain.connect(gain);
+    subGain.connect(gain);
+    // The pluck: a short seeded noise burst through a low-pass filter.
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer();
+    const pluck = ctx.createBiquadFilter();
+    pluck.type = "lowpass";
+    pluck.frequency.value = x["pluckCutoffHz"] ?? 2000;
+    const pluckGain = ctx.createGain();
+    pluckGain.gain.value = (params.gains[0] ?? 1) * PLUCK_NOISE_LEVEL;
+    noise.connect(pluck);
+    pluck.connect(pluckGain);
+    pluckGain.connect(gain);
+    noise.start(time);
+    voice.sources.push(noise);
+    voice.nodes.push(bodyGain, subGain, noise, pluck, pluckGain);
+    applyEnvelope(gain.gain, time, params, velocity / 127);
+    stopAfterDecay(voice, params, time);
+    finishOnEnd(voice, body);
+    return voice;
+  }
+
   function noteOn(note: number, velocity: number, time: number): NoteResult {
     if (disposed) return { ok: false, reason: "engine-unavailable" };
     const patch = deps.getPatch();
@@ -228,12 +416,12 @@ export function createSynthPart(ctx: BaseAudioContext, destination: AudioNode, d
       if (e instanceof EngineNotBuiltError) return { ok: false, reason: "engine-unavailable" };
       throw e;
     }
-    if (patch.engine !== "sampler" && patch.engine !== "theremin") {
-      return { ok: false, reason: "engine-unavailable" };
-    }
+    const engine = patch.engine;
+    if (!ENGINES.has(engine)) return { ok: false, reason: "engine-unavailable" };
 
     // Monophonic legato: a glide time on a held voice slides it to the new pitch.
-    const glide = patch.engine === "sampler" ? (params.extra["glideSec"] ?? 0) : (params.extra["portamentoSec"] ?? 0);
+    const glide =
+      engine === "sampler" ? (params.extra["glideSec"] ?? 0) : engine === "theremin" ? (params.extra["portamentoSec"] ?? 0) : 0;
     if (glide > 0) {
       for (const v of voices.values()) {
         if (!v.released) {
@@ -244,7 +432,26 @@ export function createSynthPart(ctx: BaseAudioContext, destination: AudioNode, d
       }
     }
 
-    const built = patch.engine === "sampler" ? buildSampler(params, velocity, time, note) : buildTheremin(params, velocity, time, note);
+    let built: Voice | "no-phrase";
+    switch (engine) {
+      case "sampler":
+        built = buildSampler(params, velocity, time, note);
+        break;
+      case "theremin":
+        built = buildTheremin(params, velocity, time, note);
+        break;
+      case "music-box":
+        built = buildMusicBox(params, velocity, time, note);
+        break;
+      case "parlour-organ":
+        built = buildOrgan(params, velocity, time, note);
+        break;
+      case "ether-pad":
+        built = buildEtherPad(params, velocity, time, note);
+        break;
+      default:
+        built = buildUprightBass(params, velocity, time, note);
+    }
     if (built === "no-phrase") return { ok: false, reason: "no-phrase" };
 
     voices.set(built.id, built);

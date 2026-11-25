@@ -12,11 +12,11 @@
 //     Dev_Server is not reachable.
 //   - It uses the Dev_Server's existing catalog only.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import type { Browser, BrowserContext, Page } from "playwright-core";
+import type { Browser, BrowserContext, Download, Page } from "playwright-core";
 
 const ORIGIN = "http://localhost:5173";
 const PAD_RECORD = "columbia-14093-d-down-home-blues";
@@ -49,9 +49,13 @@ interface CheckResult {
   reason?: string;
 }
 
+const SONG_OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "song-builder", "checks");
+
 const checks: CheckResult[] = [];
 const blocked: string[] = [];
+const songBlocked: string[] = [];
 const data: Record<string, unknown> = {};
+const songData: Record<string, unknown> = {};
 
 function record(id: string, requirement: string, status: Status, reason?: string): void {
   checks.push(reason === undefined ? { id, requirement, status } : { id, requirement, status, reason });
@@ -68,20 +72,43 @@ async function guarded(id: string, requirement: string, run: () => Promise<{ ok:
   }
 }
 
+function summarize(list: CheckResult[]): { total: number; passed: number; failed: number; notRun: number } {
+  const failed = list.filter((c) => c.status === "failed").length;
+  const notRun = list.filter((c) => c.status === "not-run").length;
+  return { total: list.length, passed: list.length - failed - notRun, failed, notRun };
+}
+
+/** Checks whose id starts with this prefix belong to the song-builder spec and go to its own results file. */
+const SONG_PREFIX = "song-builder:";
+
 function writeResults(extra: Record<string, unknown>): void {
   mkdirSync(OUT_DIR, { recursive: true });
-  const failed = checks.filter((c) => c.status === "failed").length;
-  const notRun = checks.filter((c) => c.status === "not-run").length;
+  const shopChecks = checks.filter((c) => !c.id.startsWith(SONG_PREFIX));
   const body = {
     origin: ORIGIN,
     at: new Date().toISOString(),
-    summary: { total: checks.length, passed: checks.length - failed - notRun, failed, notRun },
-    checks,
+    summary: summarize(shopChecks),
+    checks: shopChecks,
     blockedRequests: blocked,
     ...extra,
     data,
   };
   writeFileSync(join(OUT_DIR, "results.json"), `${JSON.stringify(body, null, 2)}\n`, "utf8");
+
+  const songChecks = checks.filter((c) => c.id.startsWith(SONG_PREFIX));
+  if (songChecks.length > 0) {
+    mkdirSync(SONG_OUT_DIR, { recursive: true });
+    const songBody = {
+      origin: ORIGIN,
+      record: PAD_RECORD,
+      at: new Date().toISOString(),
+      summary: summarize(songChecks),
+      checks: songChecks,
+      blockedRequests: songBlocked,
+      data: songData,
+    };
+    writeFileSync(join(SONG_OUT_DIR, "results.json"), `${JSON.stringify(songBody, null, 2)}\n`, "utf8");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -679,8 +706,317 @@ async function greyedCheck(context: BrowserContext): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Check 4: song builder (song-builder task 18.1, requirements R17.5 and R17.9)
+
+const WAV_RATE = 48_000;
+const WAV_BITS = 24;
+const PEAK_LIMIT_DBFS = -1;
+
+interface WavInfo {
+  riff: boolean;
+  formatTag: number | null;
+  channels: number | null;
+  sampleRate: number | null;
+  bitsPerSample: number | null;
+  dataBytes: number;
+  infoIds: string[];
+  peakDbfs: number | null;
+}
+
+/** A small pure WAV reader: the fmt chunk, the LIST/INFO sub-chunk ids, and the peak of the data chunk. */
+function readWav(buf: Buffer): WavInfo {
+  const info: WavInfo = {
+    riff: buf.length >= 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WAVE",
+    formatTag: null,
+    channels: null,
+    sampleRate: null,
+    bitsPerSample: null,
+    dataBytes: 0,
+    infoIds: [],
+    peakDbfs: null,
+  };
+  if (!info.riff) return info;
+  let dataStart = -1;
+  let offset = 12;
+  while (offset + 8 <= buf.length) {
+    const id = buf.toString("ascii", offset, offset + 4);
+    const size = buf.readUInt32LE(offset + 4);
+    const body = offset + 8;
+    const len = Math.min(size, buf.length - body);
+    if (id === "fmt " && len >= 16) {
+      info.formatTag = buf.readUInt16LE(body);
+      info.channels = buf.readUInt16LE(body + 2);
+      info.sampleRate = buf.readUInt32LE(body + 4);
+      info.bitsPerSample = buf.readUInt16LE(body + 14);
+    } else if (id === "data") {
+      dataStart = body;
+      info.dataBytes = len;
+    } else if (id === "LIST" && len >= 4 && buf.toString("ascii", body, body + 4) === "INFO") {
+      let p = body + 4;
+      while (p + 8 <= body + len) {
+        info.infoIds.push(buf.toString("ascii", p, p + 4));
+        const sub = buf.readUInt32LE(p + 4);
+        p += 8 + sub + (sub & 1);
+      }
+    }
+    offset = body + size + (size & 1);
+  }
+  const bits = info.bitsPerSample;
+  if (dataStart >= 0 && bits !== null && (bits === 16 || bits === 24 || bits === 32) && info.formatTag !== 3) {
+    const bytes = bits / 8;
+    const full = 2 ** (bits - 1);
+    let peak = 0;
+    for (let p = dataStart; p + bytes <= dataStart + info.dataBytes; p += bytes) {
+      const v = Math.abs(buf.readIntLE(p, bytes));
+      if (v > peak) peak = v;
+    }
+    info.peakDbfs = peak === 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(peak / full);
+  }
+  return info;
+}
+
+/** Aborts every request that is not to the Dev_Server's origin and lists it in `sink`. */
+async function guardOrigins(context: BrowserContext, sink: string[]): Promise<void> {
+  await context.route("**/*", async (route) => {
+    const url = route.request().url();
+    if (url.startsWith(`${ORIGIN}/`) || url === ORIGIN || /^(data|blob|about):/.test(url)) await route.continue();
+    else {
+      sink.push(url);
+      await route.abort("blockedbyclient");
+    }
+  });
+}
+
+async function noSideScroll(page: Page): Promise<{ sw: number; cw: number }> {
+  return ev<{ sw: number; cw: number }>(
+    page,
+    "({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })",
+  );
+}
+
+async function songBuilderAt(browser: Browser, size: { width: number; height: number }, id: string): Promise<void> {
+  const at = `${size.width}x${size.height}`;
+  const cid = (name: string): string => `${SONG_PREFIX}${name}@${at}`;
+  const run = async (name: string, req: string, fn: () => Promise<{ ok: boolean; reason?: string }>): Promise<void> =>
+    guarded(cid(name), req, fn);
+
+  // A fresh context per size: a saved Project from the last size must not carry over.
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, acceptDownloads: true });
+  await guardOrigins(context, songBlocked);
+  const page = await context.newPage();
+  const downloads: Download[] = [];
+  page.on("download", (d) => downloads.push(d));
+  const sizeData: Record<string, unknown> = {};
+  songData[at] = sizeData;
+  const phone = size.width <= 720;
+
+  try {
+    await page.goto(`${ORIGIN}/${hashFor("seance-table", id)}`, { waitUntil: "load", timeout: 30_000 });
+    await page.waitForSelector(".st-play:not([disabled])", { timeout: 60_000 });
+    await page.waitForSelector(".ss-tab", { timeout: 20_000 });
+    await sleep(500);
+    // On phones the drum roll and the Pad_Step_Row sit behind the Pads / Drum roll switch.
+    if (phone) {
+      await page.click("#st-tab-roll");
+      await sleep(200);
+    }
+
+    await run("scene-strip-8-tabs", "17.5", async () => {
+      const n = await ev<number>(page, `document.querySelectorAll("[role='tablist'][aria-label='Scenes'] [role='tab']").length`);
+      sizeData["sceneTabs"] = n;
+      return n === 8 ? { ok: true } : { ok: false, reason: `${n} scene tabs, expected 8` };
+    });
+
+    // Scene A needs sound for the bounce: punch one drum step, then record a pad hit into the Pad_Step_Row.
+    await run("scene-a-drum-step", "17.5", async () => {
+      await page.locator(".sg-cell").first().click({ timeout: 10_000 });
+      await sleep(200);
+      return { ok: true };
+    });
+
+    await run("pad-1-hit-lands-on-step", "17.5", async () => {
+      await page.waitForFunction(
+        `document.querySelectorAll(".pad").length === 8 && Array.from(document.querySelectorAll(".pad")).every((b) => b.getAttribute("data-state") === "ready")`,
+        undefined,
+        { timeout: 40_000 },
+      );
+      await page.locator(".st-play").click({ timeout: 10_000 });
+      await sleep(400);
+      await page.locator(".psr-record").click({ timeout: 10_000 });
+      const armed = await ev<string | null>(page, `document.querySelector(".psr-record").getAttribute("aria-pressed")`);
+      if (armed !== "true") return { ok: false, reason: `Record is not armed (aria-pressed ${armed})` };
+      await page.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()");
+      await page.keyboard.press(PAD_KEYS[0]);
+      await sleep(500);
+      await page.locator(".st-play").click({ timeout: 10_000 });
+      await sleep(400);
+      const labels = await ev<string[]>(
+        page,
+        `Array.from(document.querySelectorAll(".psr-cell[data-on='true']")).map((el) => el.getAttribute("aria-label") || "")`,
+      );
+      sizeData["padStepCellsOn"] = labels;
+      const hit = labels.some((l) => l.startsWith(`Pad 1 (${PAD_KEYS[0]})`));
+      return hit ? { ok: true } : { ok: false, reason: `no step shows Pad 1 after the hit: ${JSON.stringify(labels)}` };
+    });
+
+    await run("scene-b-synth-part-factory-preset", "17.5", async () => {
+      await page.locator("#ss-tab-B").click({ timeout: 10_000 });
+      await sleep(300);
+      const sel = await ev<string | null>(page, `document.querySelector("#ss-tab-B").getAttribute("aria-selected")`);
+      if (sel !== "true") return { ok: false, reason: `Scene B is not selected (aria-selected ${sel})` };
+      // On phones the synth parts and the Melodic_Roll sit behind the Synths tab.
+      if (phone) {
+        await page.click("#st-tab-synths");
+        await sleep(200);
+      }
+      await page.getByRole("button", { name: "Add part", exact: true }).click({ timeout: 10_000 });
+      await page.waitForSelector(".sp-part", { timeout: 10_000 });
+      const before = await ev<string>(page, `document.querySelector(".sp-part select.sp-input").value`);
+      // Choose the next Factory_Preset in the Patch list: an option whose text ends "(factory)" other than the current one.
+      const target = await ev<{ value: string; text: string } | null>(
+        page,
+        `(() => {
+          const opts = Array.from(document.querySelector(".sp-part select.sp-input").options);
+          const o = opts.find((x) => x.text.endsWith("(factory)") && x.value !== ${JSON.stringify(before)});
+          return o ? { value: o.value, text: o.text } : null;
+        })()`,
+      );
+      if (target === null) return { ok: false, reason: "no second Factory_Preset in the Patch list" };
+      await page.locator(".sp-part select.sp-input").first().selectOption(target.value);
+      await sleep(300);
+      const after = await ev<string>(page, `document.querySelector(".sp-part select.sp-input").value`);
+      const parts = await ev<number>(page, `document.querySelectorAll(".sp-bar .sp-btn[aria-pressed]").length`);
+      sizeData["synthPart"] = { before, chose: target, after, partButtons: parts };
+      if (after !== target.value) return { ok: false, reason: `Patch is ${after}, expected ${target.value}` };
+      return parts >= 1 ? { ok: true } : { ok: false, reason: "no part button after Add part" };
+    });
+
+    await run("melodic-roll-note-by-keyboard", "17.5", async () => {
+      const cell = page.locator(".mr-cell").first();
+      await cell.focus({ timeout: 10_000 });
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await sleep(300);
+      const on = await ev<string[]>(
+        page,
+        `Array.from(document.querySelectorAll(".mr-cell[data-on='true']")).map((el) => el.getAttribute("aria-label") || "")`,
+      );
+      sizeData["melodicNotes"] = on;
+      return on.length === 1 ? { ok: true } : { ok: false, reason: `${on.length} notes on the roll after Enter, expected 1` };
+    });
+
+    // A Song of three Sections: A, B, A.
+    await run("song-three-sections-play-in-turn", "17.5", async () => {
+      // On phones the Dance_Card sits behind the Dance card tab.
+      if (phone) {
+        await page.click("#st-tab-dance");
+        await sleep(200);
+      }
+      const dc = page.locator(".dc-bar");
+      for (const tab of ["#ss-tab-A", "#ss-tab-B", "#ss-tab-A"]) {
+        await page.locator(tab).click({ timeout: 10_000 });
+        await sleep(200);
+        await dc.getByRole("button", { name: "Add section", exact: true }).click({ timeout: 10_000 });
+        await sleep(200);
+      }
+      const rows = await ev<number>(page, `document.querySelectorAll(".dc-row").length`);
+      if (rows !== 3) return { ok: false, reason: `${rows} sections on the Dance_Card, expected 3` };
+      await dc.getByRole("button", { name: "Play song", exact: true }).click({ timeout: 10_000 });
+      const seen: number[] = [];
+      const deadline = Date.now() + 90_000;
+      while (Date.now() < deadline && seen.length < 3) {
+        const i = await ev<number>(
+          page,
+          `Array.from(document.querySelectorAll(".dc-row")).findIndex((r) => r.getAttribute("data-playing") === "true" && r.getAttribute("aria-current") === "true")`,
+        );
+        if (i >= 0 && seen[seen.length - 1] !== i) seen.push(i);
+        await sleep(60);
+      }
+      sizeData["songSectionsLit"] = seen;
+      const stop = dc.getByRole("button", { name: "Stop", exact: true });
+      if (await stop.isEnabled()) await stop.click({ timeout: 10_000 });
+      await sleep(400);
+      return seen.length === 3 && seen[0] === 0 && seen[1] === 1 && seen[2] === 2
+        ? { ok: true }
+        : { ok: false, reason: `sections lit in order: ${JSON.stringify(seen)}, expected [0,1,2]` };
+    });
+
+    await run("bounce-scene-a-wav", "17.5", async () => {
+      await page.locator("#ss-tab-A").click({ timeout: 10_000 });
+      await sleep(300);
+      downloads.length = 0;
+      await page.getByRole("button", { name: "Bounce scene", exact: true }).click({ timeout: 10_000 });
+      await page.locator(".confirm-us__yes").click({ timeout: 10_000 });
+      // The progress bar is only on screen while rendering, so watch it from inside the page.
+      await page.evaluate(`(() => {
+        window.__bmax = 0;
+        const read = () => {
+          const p = document.querySelector("progress.bounce-dialog__bar");
+          if (p && p.value > window.__bmax) window.__bmax = p.value;
+        };
+        new MutationObserver(read).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["value"] });
+        read();
+        return true;
+      })()`);
+      await page.waitForSelector("[class*='bounce-dialog__status--']", { timeout: 180_000 });
+      await sleep(800);
+      const phaseClass = await ev<string>(page, `document.querySelector("[class*='bounce-dialog__status--']").className`);
+      const maxPercent = await ev<number>(page, "window.__bmax");
+      const done = phaseClass.includes("bounce-dialog__status--done");
+      sizeData["bounce"] = { phaseClass, maxPercentSeen: maxPercent, downloads: downloads.map((d) => d.suggestedFilename()) };
+      if (!done) return { ok: false, reason: `the bounce ended in "${phaseClass}", not done` };
+      // Done follows the 100 percent step: the reducer sets 100 when the render finishes.
+      const wavDownload = downloads.find((d) => d.suggestedFilename().toLowerCase().endsWith(".wav"));
+      if (wavDownload === undefined) return { ok: false, reason: "no .wav download arrived" };
+      const path = await wavDownload.path();
+      const wav = readWav(readFileSync(path));
+      sizeData["wav"] = { file: wavDownload.suggestedFilename(), ...wav, peakDbfs: Number.isFinite(wav.peakDbfs) ? wav.peakDbfs : String(wav.peakDbfs) };
+      const problems: string[] = [];
+      if (!wav.riff) problems.push("not a RIFF/WAVE file");
+      if (wav.sampleRate !== WAV_RATE) problems.push(`sample rate ${wav.sampleRate}, expected ${WAV_RATE}`);
+      if (wav.bitsPerSample !== WAV_BITS) problems.push(`${wav.bitsPerSample} bits, expected ${WAV_BITS}`);
+      if (wav.peakDbfs === null) problems.push("peak could not be measured");
+      else if (wav.peakDbfs > PEAK_LIMIT_DBFS) problems.push(`peak ${wav.peakDbfs.toFixed(2)} dBFS is above ${PEAK_LIMIT_DBFS}`);
+      if (!wav.infoIds.includes("ICMT")) problems.push(`no ICMT in LIST/INFO (found ${JSON.stringify(wav.infoIds)})`);
+      return problems.length === 0 ? { ok: true } : { ok: false, reason: problems.join("; ") };
+    });
+
+    await run("no-sideways-scroll", "17.9", async () => {
+      const m = await noSideScroll(page);
+      sizeData["scroll"] = m;
+      return m.sw === m.cw ? { ok: true } : { ok: false, reason: `scrollWidth ${m.sw} differs from clientWidth ${m.cw}` };
+    });
+  } catch (e) {
+    record(cid("section"), "17.5", "failed", `error: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    await context.close().catch(() => undefined);
+  }
+}
+
+async function songBuilderCheck(browser: Browser, id: string): Promise<void> {
+  for (const size of SIZES) await songBuilderAt(browser, size, id);
+  record(
+    `${SONG_PREFIX}no-other-host`,
+    "17.9",
+    songBlocked.length === 0 ? "passed" : "failed",
+    songBlocked.length === 0 ? undefined : `${songBlocked.length} request(s) to other hosts were blocked: ${songBlocked.slice(0, 3).join(", ")}`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+const USAGE = `Browser check. Drives the installed Edge against the running Dev_Server at ${ORIGIN}; it starts no server.
+
+  npx tsx scripts/check-browser.ts        (or: npm run check:browser)
+
+Writes .kiro/specs/shop-redesign/checks/results.json and .kiro/specs/song-builder/checks/results.json.
+Exit code: 0 all passed, 1 a check failed or could not run, 2 the Dev_Server is not reachable.`;
 
 async function main(): Promise<number> {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log(USAGE);
+    return 0;
+  }
   mkdirSync(OUT_DIR, { recursive: true });
 
   const unreachable = await reachable();
@@ -688,6 +1024,7 @@ async function main(): Promise<number> {
     const message = `The browser check did not run: the Dev_Server at ${ORIGIN} is not reachable (${unreachable}). Start it yourself; this script starts no server.`;
     console.error(message);
     record("dev-server-reachable", "11.9", "not-run", message);
+    record(`${SONG_PREFIX}dev-server-reachable`, "17.7", "not-run", message);
     writeResults({ reachable: false });
     return 2;
   }
@@ -696,19 +1033,13 @@ async function main(): Promise<number> {
   try {
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const context = await browser.newContext({ viewport: { width: SIZES[0].width, height: SIZES[0].height } });
-    await context.route("**/*", async (route) => {
-      const url = route.request().url();
-      if (url.startsWith(`${ORIGIN}/`) || url === ORIGIN || /^(data|blob|about):/.test(url)) await route.continue();
-      else {
-        blocked.push(url);
-        await route.abort("blockedbyclient");
-      }
-    });
+    await guardOrigins(context, blocked);
 
     const sections: Array<[string, () => Promise<void>]> = [
       ["screens", () => screensCheck(context, PAD_RECORD)],
       ["pads", () => padsCheck(context, PAD_RECORD)],
       ["greyed", () => greyedCheck(context)],
+      ["song-builder", () => songBuilderCheck(browser as Browser, PAD_RECORD)],
     ];
     for (const [name, run] of sections) {
       try {

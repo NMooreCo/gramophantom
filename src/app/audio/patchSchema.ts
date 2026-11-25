@@ -91,6 +91,94 @@ export function validatePatch(value: unknown): PatchResult {
   }
 }
 
+// ---- Patch file (R7.8 to R7.10) ----
+
+export const PATCH_FILE_FORMAT = "gramophantom-patches";
+export const PATCH_FILE_MAX_BYTES = 1_000_000;
+
+export interface PatchFile {
+  format: typeof PATCH_FILE_FORMAT;
+  schemaVersion: 1;
+  patches: Patch[];
+}
+
+export type PatchFileRefusal =
+  | "not-json"
+  | "not-object"
+  | "wrong-format"
+  | "bad-schema-version"
+  | "too-large"
+  | "bad-patch";
+
+export type PatchFileResult =
+  | { ok: true; patches: Patch[] }
+  | { ok: false; reason: PatchFileRefusal };
+
+/** The library without Factory_Presets is the caller's job; this only wraps the given Patches. */
+export function exportPatchFile(patches: readonly Patch[]): PatchFile {
+  return {
+    format: PATCH_FILE_FORMAT,
+    schemaVersion: 1,
+    patches: patches.map((p) => ({
+      name: p.name,
+      engine: p.engine,
+      params: { ...p.params },
+      schemaVersion: 1,
+    })),
+  };
+}
+
+function utf8Size(text: string): number {
+  let n = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c <= 0xdbff) {
+      n += 4;
+      i++;
+    } else n += 3;
+  }
+  return n;
+}
+
+/**
+ * Accepts the file's text (parsed here) or an already-parsed value.
+ * Refuses the whole file on any fault. Never throws.
+ */
+export function validatePatchFile(value: unknown): PatchFileResult {
+  try {
+    let data: unknown = value;
+    if (typeof value === "string") {
+      if (utf8Size(value) > PATCH_FILE_MAX_BYTES) return { ok: false, reason: "too-large" };
+      try {
+        data = JSON.parse(value) as unknown;
+      } catch {
+        return { ok: false, reason: "not-json" };
+      }
+    } else if (isRecord(value)) {
+      const text = JSON.stringify(value);
+      if (typeof text === "string" && utf8Size(text) > PATCH_FILE_MAX_BYTES) {
+        return { ok: false, reason: "too-large" };
+      }
+    }
+    if (!isRecord(data)) return { ok: false, reason: "not-object" };
+    if (data["format"] !== PATCH_FILE_FORMAT) return { ok: false, reason: "wrong-format" };
+    if (data["schemaVersion"] !== 1) return { ok: false, reason: "bad-schema-version" };
+    const list = data["patches"];
+    if (!Array.isArray(list)) return { ok: false, reason: "bad-patch" };
+    const patches: Patch[] = [];
+    for (const entry of list as unknown[]) {
+      const r = validatePatch(entry);
+      if (!r.ok) return { ok: false, reason: "bad-patch" };
+      patches.push(r.patch);
+    }
+    return { ok: true, patches };
+  } catch {
+    return { ok: false, reason: "not-object" };
+  }
+}
+
 /** `<name> copy`, cut to 32 characters (R7.4). */
 export function duplicatePatchName(name: string): string {
   return cutName(`${name} copy`, PATCH_NAME_MAX);

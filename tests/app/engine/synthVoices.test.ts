@@ -96,6 +96,11 @@ class FakeContext {
   createBiquadFilter(): FakeFilter {
     return new FakeFilter();
   }
+  readonly sampleRate = 48000;
+  createBuffer(_c: number, length: number): { length: number; getChannelData: () => Float32Array } {
+    const data = new Float32Array(length);
+    return { length, getChannelData: () => data };
+  }
 }
 
 const theremin: Patch = {
@@ -127,10 +132,34 @@ const sampler: Patch = {
 };
 
 const musicBox: Patch = {
-  name: "Unbuilt",
+  name: "Test Music box",
   engine: "music-box",
   schemaVersion: 1,
   params: { fmRatio: 2, fmDepthPct: 10, decayMs: 500, tuneToRecord: 0 },
+};
+
+const parlourOrgan: Patch = {
+  name: "Test Organ",
+  engine: "parlour-organ",
+  schemaVersion: 1,
+  params: {
+    drawbar1: 8, drawbar2: 6, drawbar3: 8, drawbar4: 4, drawbar5: 2,
+    drawbar6: 1, drawbar7: 0, drawbar8: 0, drawbar9: 0, tuneToRecord: 0,
+  },
+};
+
+const etherPad: Patch = {
+  name: "Test Pad",
+  engine: "ether-pad",
+  schemaVersion: 1,
+  params: { detuneCents: 12, cutoffHz: 1200, sweepRateHz: 0.2, attackMs: 400, tuneToRecord: 0 },
+};
+
+const uprightBass: Patch = {
+  name: "Test Bass",
+  engine: "upright-bass",
+  schemaVersion: 1,
+  params: { subLevelPct: 50, pluckCutoffHz: 1500, decayMs: 600, tuneToRecord: 0 },
 };
 
 function setup(patch: Patch | null, buffer: AudioBuffer | null = null) {
@@ -215,10 +244,16 @@ describe("synthVoices", () => {
     expect(part.activeCount()).toBe(0);
   });
 
-  it("an unbuilt engine, or no patch, says engine-unavailable", () => {
-    const a = setup(musicBox);
-    expect(a.part.noteOn(60, 100, 0)).toEqual({ ok: false, reason: "engine-unavailable" });
-    expect(a.ctx.sources).toHaveLength(0);
+  it("all six engines start a note; no patch, or an unknown engine, says engine-unavailable", () => {
+    const buf = { length: 44100, duration: 1 } as unknown as AudioBuffer;
+    for (const p of [sampler, theremin, musicBox, parlourOrgan, etherPad, uprightBass]) {
+      const a = setup(p, buf);
+      expect(a.part.noteOn(60, 100, 0)).toEqual({ ok: true });
+      expect(a.ctx.sources.length).toBeGreaterThan(0);
+    }
+    const bad = setup({ ...theremin, engine: "kazoo" } as unknown as Patch);
+    expect(bad.part.noteOn(60, 100, 0)).toEqual({ ok: false, reason: "engine-unavailable" });
+    expect(bad.ctx.sources).toHaveLength(0);
     const b = setup(null);
     expect(b.part.noteOn(60, 100, 0)).toEqual({ ok: false, reason: "engine-unavailable" });
   });
@@ -241,6 +276,50 @@ describe("synthVoices", () => {
     expect(part.noteOn(60, 100, 0)).toEqual({ ok: false, reason: "engine-unavailable" });
     vi.advanceTimersByTime(RETIRE_S * 1000 + 1);
     expect(out.disconnected).toBe(true);
+  });
+
+  it.each([
+    ["music-box", musicBox],
+    ["parlour-organ", parlourOrgan],
+    ["ether-pad", etherPad],
+    ["upright-bass", uprightBass],
+  ] as const)("%s: no step at note start or stop (gain starts at 0, release is a ramp, sources stop after it)", (_n, patch) => {
+    const { ctx, part } = setup(patch);
+    expect(part.noteOn(48, 127, 1)).toEqual({ ok: true });
+    const g = ctx.gains[1]!.gain; // the voice gain is the first node the voice builds after the output
+    expect(g.calls[0]).toEqual({ fn: "setValueAtTime", args: [0, 1] });
+    expect(g.calls[1]!.fn).toBe("linearRampToValueAtTime");
+    expect(g.calls[1]!.args[0]).toBeGreaterThan(0);
+    expect(g.calls[1]!.args[1]).toBeGreaterThanOrEqual(1 + 0.003 - 1e-12);
+
+    part.noteOff(48, 2);
+    const after = g.calls.slice(2);
+    expect(after.some((c) => c.fn === "setValueAtTime" && c.args[0] !== 0)).toBe(false);
+    const rel = after.filter((c) => c.fn === "linearRampToValueAtTime").pop()!;
+    expect(rel.args[0]).toBe(0);
+    expect(rel.args[1]).toBeGreaterThanOrEqual(2 + MIN_RELEASE_S - 1e-12);
+    expect(ctx.sources.length).toBeGreaterThan(0);
+    for (const s of ctx.sources) {
+      expect(s.started).toBe(1);
+      // A self-ending voice may also stop earlier, after its decay has reached 0; the last stop
+      // is the release's.
+      expect(Math.max(...s.stops)).toBeGreaterThan(rel.args[1]!);
+    }
+  });
+
+  it("music-box wires the modulator through a gain into the carrier frequency; ether-pad wires its LFO into the filter cutoff", () => {
+    const box = setup(musicBox);
+    box.part.noteOn(60, 100, 0);
+    const [carrier, modulator] = box.ctx.sources as [FakeSource, FakeSource];
+    expect(modulator.connected).toHaveLength(1);
+    expect((modulator.connected[0] as FakeGain).connected).toContain(carrier.frequency);
+
+    const pad = setup(etherPad);
+    pad.part.noteOn(60, 100, 0);
+    const lfo = pad.ctx.sources[pad.ctx.sources.length - 1]!;
+    const depth = lfo.connected[0] as FakeGain;
+    expect(depth.gain.value).toBeCloseTo(1200 * 0.5, 6);
+    expect(depth.connected[0]).toBeInstanceOf(FakeParam);
   });
 
   it("makes no network request", () => {

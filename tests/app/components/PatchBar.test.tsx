@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
 import { libraryOf } from "../../../src/app/audio/patchLibrary.js";
 import type { LibraryEntry } from "../../../src/app/audio/patchLibrary.js";
-import { PatchBar } from "../../../src/app/screens/SeanceTable/PatchBar.js";
+import { exportPatchFile } from "../../../src/app/audio/patchSchema.js";
+import {
+  PATCH_FILE_NAME,
+  PATCH_IMPORT_REFUSALS,
+  PatchBar,
+} from "../../../src/app/screens/SeanceTable/PatchBar.js";
 import type { PatchBarProps } from "../../../src/app/screens/SeanceTable/PatchBar.js";
 import { scanMarkup } from "../a11y/scan.js";
-import { button, click, findAll, mount } from "./hookHarness.js";
+import { button, click, findAll, mount, textOf } from "./hookHarness.js";
 
 const preset = FACTORY_PRESETS[0]!;
 const user = (id: string, name: string): LibraryEntry => ({
@@ -112,6 +117,72 @@ describe("PatchBar", () => {
     expect(button(m.tree(), "Save patch").props["disabled"]).toBe(true);
     typeName(m.tree(), "   ");
     expect(button(m.tree(), "Save patch").props["disabled"]).toBe(true);
+  });
+
+  describe("export and import", () => {
+    const IMPORT_LABEL = "Choose a patch file to import";
+    const choose = async (m: ReturnType<typeof mount>, text: string): Promise<void> => {
+      const [input] = findAll(m.tree(), (t, p) => t === "input" && p["aria-label"] === IMPORT_LABEL);
+      const file = new File([text], "patches.json", { type: "application/json" });
+      (input!.props["onChange"] as (e: unknown) => void)({ currentTarget: { files: [file], value: "x" } });
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    const status = (m: ReturnType<typeof mount>): string =>
+      textOf(findAll(m.tree(), (_t, p) => p["role"] === "status")[0]);
+
+    it("exports only the user's patches under the patch file name", () => {
+      const download = vi.fn();
+      const announce = vi.fn();
+      const m = mount(PatchBar, baseProps({ download, announce }));
+      click(button(m.tree(), "Export patches"));
+      expect(download).toHaveBeenCalledTimes(1);
+      const [fileName, value] = download.mock.calls[0]!;
+      expect(fileName).toBe(PATCH_FILE_NAME);
+      expect(fileName).toBe("gramophantom-patches.json");
+      const names = (value as { patches: { name: string }[] }).patches.map((p) => p.name);
+      expect(names).toEqual(["Mine"]);
+      expect(announce).toHaveBeenCalledWith(`Exported 1 patch to ${PATCH_FILE_NAME}.`);
+    });
+
+    it("refuses a file that is not JSON, says so, and changes nothing", async () => {
+      const onLibraryChange = vi.fn();
+      const announce = vi.fn();
+      const m = mount(PatchBar, baseProps({ onLibraryChange, announce }));
+      await choose(m, "not json at all");
+      expect(onLibraryChange).not.toHaveBeenCalled();
+      expect(status(m)).toBe(PATCH_IMPORT_REFUSALS["not-json"]);
+      expect(announce).toHaveBeenCalledWith(PATCH_IMPORT_REFUSALS["not-json"]);
+    });
+
+    it("refuses a JSON file of the wrong format", async () => {
+      const onLibraryChange = vi.fn();
+      const m = mount(PatchBar, baseProps({ onLibraryChange }));
+      await choose(m, JSON.stringify({ format: "something-else", schemaVersion: 1, patches: [] }));
+      expect(onLibraryChange).not.toHaveBeenCalled();
+      expect(status(m)).toBe(PATCH_IMPORT_REFUSALS["wrong-format"]);
+    });
+
+    it("says so when the file cannot be read", async () => {
+      const onLibraryChange = vi.fn();
+      const readFile = vi.fn().mockRejectedValue(new Error("nope"));
+      const m = mount(PatchBar, baseProps({ onLibraryChange, readFile }));
+      await choose(m, "{}");
+      expect(onLibraryChange).not.toHaveBeenCalled();
+      expect(status(m)).toBe(PATCH_IMPORT_REFUSALS.unreadable);
+    });
+
+    it("adds a good import and renames a clashing name with ' 2'", async () => {
+      const onLibraryChange = vi.fn();
+      const m = mount(PatchBar, baseProps({ onLibraryChange }));
+      const differing = FACTORY_PRESETS.find((p) => JSON.stringify(p.patch.params) !== JSON.stringify(preset.patch.params))!;
+      const other = { ...user("x", "Mine").patch, params: { ...differing.patch.params } };
+      await choose(m, JSON.stringify(exportPatchFile([other])));
+      expect(onLibraryChange).toHaveBeenCalledTimes(1);
+      const [entries, selectId] = onLibraryChange.mock.calls[0]!;
+      expect(selectId).toBe("user-1");
+      expect((entries as LibraryEntry[]).map((e) => e.patch.name)).toEqual(["Mine", "Mine 2"]);
+      expect(status(m)).toContain("Added 1 patch");
+    });
   });
 
   it("passes the accessibility scan for a user patch and a factory preset", () => {

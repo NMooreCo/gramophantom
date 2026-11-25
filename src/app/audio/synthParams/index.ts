@@ -3,8 +3,12 @@
 import type { Patch } from "../patchSchema.js";
 import { detune } from "./detune.js";
 import type { RecordKey } from "../recordKey.js";
+import { etherPadParams } from "./etherPad.js";
+import { musicBoxParams } from "./musicBox.js";
+import { parlourOrganParams } from "./parlourOrgan.js";
 import { samplerParams, samplerRoot } from "./sampler.js";
 import { thereminParams } from "./theremin.js";
+import { uprightBassParams } from "./uprightBass.js";
 import type { EngineKind, VoiceParams } from "./types.js";
 
 export type { EngineKind, VoiceParams } from "./types.js";
@@ -34,6 +38,18 @@ export function paramsFor(kind: EngineKind, patch: Patch, note: number, key: Rec
       break;
     case "theremin":
       voice = thereminParams(patch.params, note);
+      break;
+    case "music-box":
+      voice = musicBoxParams(patch.params, note);
+      break;
+    case "parlour-organ":
+      voice = parlourOrganParams(patch.params, note);
+      break;
+    case "ether-pad":
+      voice = etherPadParams(patch.params, note);
+      break;
+    case "upright-bass":
+      voice = uprightBassParams(patch.params, note);
       break;
     default:
       throw new EngineNotBuiltError(kind);

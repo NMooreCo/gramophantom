@@ -211,7 +211,7 @@
    status stacked, then S / M / L at 44 px and a short volume slider). Row two is a full-width
    waveform 56 px tall. The shared playhead column spans the full width, so the head sits above it.
    A greyed lane is one compact dashed row. */
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .lanes {
     --lanes-head-w: 0px;
     gap: 6px;

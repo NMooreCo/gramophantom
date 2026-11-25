@@ -1,0 +1,294 @@
+{
+  "origin": "http://localhost:5173",
+  "record": "columbia-14093-d-down-home-blues",
+  "at": "2026-11-25T03:17:59.127Z",
+  "summary": {
+    "total": 25,
+    "passed": 25,
+    "failed": 0,
+    "notRun": 0
+  },
+  "checks": [
+    {
+      "id": "song-builder:scene-strip-8-tabs@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-a-drum-step@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:pad-1-hit-lands-on-step@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-b-synth-part-factory-preset@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:melodic-roll-note-by-keyboard@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:song-three-sections-play-in-turn@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:bounce-scene-a-wav@1280x800",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:no-sideways-scroll@1280x800",
+      "requirement": "17.9",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-strip-8-tabs@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-a-drum-step@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:pad-1-hit-lands-on-step@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-b-synth-part-factory-preset@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:melodic-roll-note-by-keyboard@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:song-three-sections-play-in-turn@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:bounce-scene-a-wav@768x1024",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:no-sideways-scroll@768x1024",
+      "requirement": "17.9",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-strip-8-tabs@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-a-drum-step@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:pad-1-hit-lands-on-step@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:scene-b-synth-part-factory-preset@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:melodic-roll-note-by-keyboard@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:song-three-sections-play-in-turn@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:bounce-scene-a-wav@360x780",
+      "requirement": "17.5",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:no-sideways-scroll@360x780",
+      "requirement": "17.9",
+      "status": "passed"
+    },
+    {
+      "id": "song-builder:no-other-host",
+      "requirement": "17.9",
+      "status": "passed"
+    }
+  ],
+  "blockedRequests": [],
+  "data": {
+    "1280x800": {
+      "sceneTabs": 8,
+      "padStepCellsOn": [
+        "Pad 1 (A), step 2, on"
+      ],
+      "synthPart": {
+        "before": "sampler-candle-stub",
+        "chose": {
+          "value": "sampler-dust-on-the-needle",
+          "text": "Dust on the Needle (factory)"
+        },
+        "after": "sampler-dust-on-the-needle",
+        "partButtons": 1
+      },
+      "melodicNotes": [
+        "A#4, step 2, on, velocity 96"
+      ],
+      "songSectionsLit": [
+        0,
+        1,
+        2
+      ],
+      "bounce": {
+        "phaseClass": "bounce-dialog__status bounce-dialog__status--done",
+        "maxPercentSeen": 75,
+        "downloads": [
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance.txt"
+        ]
+      },
+      "wav": {
+        "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+        "riff": true,
+        "formatTag": 1,
+        "channels": 1,
+        "sampleRate": 48000,
+        "bitsPerSample": 24,
+        "dataBytes": 384000,
+        "infoIds": [
+          "INAM",
+          "IART",
+          "ICRD",
+          "ICMT"
+        ],
+        "peakDbfs": -1.6228487940202054
+      },
+      "scroll": {
+        "sw": 1280,
+        "cw": 1280
+      }
+    },
+    "768x1024": {
+      "sceneTabs": 8,
+      "padStepCellsOn": [
+        "Pad 1 (A), step 2, on"
+      ],
+      "synthPart": {
+        "before": "sampler-candle-stub",
+        "chose": {
+          "value": "sampler-dust-on-the-needle",
+          "text": "Dust on the Needle (factory)"
+        },
+        "after": "sampler-dust-on-the-needle",
+        "partButtons": 1
+      },
+      "melodicNotes": [
+        "A#4, step 2, on, velocity 96"
+      ],
+      "songSectionsLit": [
+        0,
+        1,
+        2
+      ],
+      "bounce": {
+        "phaseClass": "bounce-dialog__status bounce-dialog__status--done",
+        "maxPercentSeen": 75,
+        "downloads": [
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance.txt"
+        ]
+      },
+      "wav": {
+        "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+        "riff": true,
+        "formatTag": 1,
+        "channels": 1,
+        "sampleRate": 48000,
+        "bitsPerSample": 24,
+        "dataBytes": 384000,
+        "infoIds": [
+          "INAM",
+          "IART",
+          "ICRD",
+          "ICMT"
+        ],
+        "peakDbfs": -1.6228475458701073
+      },
+      "scroll": {
+        "sw": 768,
+        "cw": 768
+      }
+    },
+    "360x780": {
+      "sceneTabs": 8,
+      "padStepCellsOn": [
+        "Pad 1 (A), step 2, on"
+      ],
+      "synthPart": {
+        "before": "sampler-candle-stub",
+        "chose": {
+          "value": "sampler-dust-on-the-needle",
+          "text": "Dust on the Needle (factory)"
+        },
+        "after": "sampler-dust-on-the-needle",
+        "partButtons": 1
+      },
+      "melodicNotes": [
+        "A#4, step 2, on, velocity 96"
+      ],
+      "songSectionsLit": [
+        0,
+        1,
+        2
+      ],
+      "bounce": {
+        "phaseClass": "bounce-dialog__status bounce-dialog__status--done",
+        "maxPercentSeen": 75,
+        "downloads": [
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+          "Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance.txt"
+        ]
+      },
+      "wav": {
+        "file": "Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-a.wav",
+        "riff": true,
+        "formatTag": 1,
+        "channels": 1,
+        "sampleRate": 48000,
+        "bitsPerSample": 24,
+        "dataBytes": 384000,
+        "infoIds": [
+          "INAM",
+          "IART",
+          "ICRD",
+          "ICMT"
+        ],
+        "peakDbfs": -1.6228475458701073
+      },
+      "scroll": {
+        "sw": 360,
+        "cw": 360
+      }
+    }
+  }
+}

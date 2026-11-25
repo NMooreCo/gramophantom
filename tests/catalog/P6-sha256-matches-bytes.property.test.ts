@@ -63,5 +63,6 @@ describe("P6 - The stored SHA-256 matches the file bytes", () => {
       ),
       { numRuns: 100 },
     );
-  });
+    // 100 runs of real D1 and R2 work take about 5 s alone and longer under load, so the default 5 s is too tight.
+  }, 30_000);
 });

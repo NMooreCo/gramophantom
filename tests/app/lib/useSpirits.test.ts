@@ -35,7 +35,7 @@ describe("spirits store", () => {
     expect(store.getSnapshot().outstanding).toBe(true);
     expect(spiritsStatusText(store.getSnapshot(), true)).toBe("Checking the spirits, 0 of 10");
     expect(spiritsStatusText(store.getSnapshot(), false)).toBeNull();
-    await new Promise((r) => setTimeout(r, 30));
+    for (let i = 0; i < 500 && store.getSnapshot().outstanding; i += 1) await tick();
     expect(peak).toBe(4);
     expect(calls).toHaveLength(10);
     expect(store.getSnapshot().outstanding).toBe(false);

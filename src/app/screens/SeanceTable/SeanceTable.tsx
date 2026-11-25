@@ -20,10 +20,15 @@ import { useSynthDesk } from "./useSynthDesk.js";
 import { KeyboardPlay } from "./KeyboardPlay.js";
 import { MelodicRoll } from "./MelodicRoll.js";
 import { PatchBar } from "./PatchBar.js";
+import { MidiConnect } from "./MidiConnect.js";
+import { ProjectFileBar } from "./ProjectFileBar.js";
+import type { AcceptedImport } from "./ProjectFileBar.js";
+import { emptyScene, isEmptyScene } from "../../audio/sceneModel.js";
+import { clampTempo } from "../../lib/projectState.js";
 import { SynthPanel } from "./SynthPanel.js";
 import { Lamp } from "./Lamp.js";
 import { SceneStrip } from "./SceneStrip.js";
-import { useProject } from "./useProject.js";
+import { SAVE_FAILED_MESSAGE, useProject } from "./useProject.js";
 import { useScenes } from "./useScenes.js";
 import { Lanes } from "./Lanes.js";
 import { LaneSurface } from "./LaneSurface.js";
@@ -54,8 +59,7 @@ import "./seance.css";
 // This component holds no route logic, so the session stays mounted under the export overlay.
 
 export const NOT_ON_TABLE = "That record is not on the table.";
-export const SAVE_FAILED_MESSAGE =
-  "Your work could not be saved in this browser; it is kept while this page is open.";
+export { SAVE_FAILED_MESSAGE };
 export const SET_ASIDE_MESSAGE = "The saved work for this record could not be read, so the table started fresh.";
 export const NO_STEMS_MESSAGE = "This record\u2019s spirits haven\u2019t been separated yet.";
 
@@ -255,6 +259,42 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     primed.current = true;
     table.prime();
   };
+
+  // An accepted Project import replaces the Project; the effect then puts its first Scene and tempo on the table.
+  const [importTick, setImportTick] = useState(0);
+  const importedTempo = useRef(project.tempo);
+  const onImportProject = (result: AcceptedImport): void => {
+    songPlayer.stopSong();
+    importedTempo.current = clampTempo(result.project.tempo);
+    project.replaceProject(result);
+    setImportTick((n) => n + 1);
+  };
+  const appliedTick = useRef(0);
+  const importLive = useRef({ scenes: project.scenes, applyNow: scenes.applyNow, setTempo: table.setTempo });
+  importLive.current = { scenes: project.scenes, applyNow: scenes.applyNow, setTempo: table.setTempo };
+  useEffect(() => {
+    if (importTick === 0 || importTick === appliedTick.current) return;
+    appliedTick.current = importTick;
+    const l = importLive.current;
+    l.setTempo(importedTempo.current);
+    l.applyNow(l.scenes[0] ?? emptyScene("A"), 0);
+  }, [importTick]);
+  const hasContent = project.scenes.some((s) => s !== null && !isEmptyScene(s)) || project.song.length > 0;
+  const projectName = `${record.artist} ${record.title}`;
+  const projectForFile = useMemo(
+    () => ({ ...project.currentProject(), tempo: clampTempo(state.tempo) }),
+    // currentProject reads the latest state on every call; these are the values that change it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project.scenes, project.song, project.library, state.tempo],
+  );
+
+  // Held MIDI notes are let go when the table stops.
+  const releaseAllSynth = table.releaseAllSynth;
+  const wasPlayingMidi = useRef(false);
+  useEffect(() => {
+    if (wasPlayingMidi.current && !state.playing) releaseAllSynth();
+    wasPlayingMidi.current = state.playing;
+  }, [state.playing, releaseAllSynth]);
 
   // Announce playback start and stop (stop includes the end of the track).
   const wasPlaying = useRef(false);
@@ -481,7 +521,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         />
       ) : null}
       {project.saveFailed ? (
-        <p className="st-quiet" role="status">
+        <p className="st-quiet">
           {SAVE_FAILED_MESSAGE}
         </p>
       ) : null}
@@ -644,6 +684,15 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             />
           ) : null}
           {currentPart !== undefined ? (
+            <MidiConnect
+              recordKey={recordKey}
+              scaleMode={currentPart.snapMode === "scale"}
+              onNoteOn={(note, velocity) => table.playSynthNote(String(partIndex), note, velocity)}
+              onNoteOff={(note) => table.releaseSynthNote(String(partIndex), note)}
+              announce={say}
+            />
+          ) : null}
+          {currentPart !== undefined ? (
             <MelodicRoll
               part={currentPart}
               recordKey={recordKey}
@@ -670,6 +719,16 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           ) : null}
         </div>
         <div className="st-card st-dance-card" id="st-dance-card">
+          <ProjectFileBar
+            project={projectForFile}
+            projectName={projectName}
+            openRecordId={recordId ?? ""}
+            hasContent={hasContent}
+            userEntries={project.userLibrary}
+            saveFailed={project.saveFailed}
+            onImport={onImportProject}
+            announce={say}
+          />
           <LiveDanceCard
             song={project.song}
             slots={scenes.slots}

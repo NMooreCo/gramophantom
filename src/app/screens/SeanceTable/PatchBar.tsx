@@ -2,18 +2,34 @@
 // (Requirements 7.1, 7.3, 7.4, 7.5, 7.11). Presentational: the library lives with the caller.
 // A name clash or a delete of a used Patch asks inline; nothing changes until the user confirms.
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   deletePatch,
   duplicatePatch,
   editFactory,
   libraryOf,
+  mergeImported,
   savePatch,
   usageOf,
 } from "../../audio/patchLibrary.js";
 import type { LibraryEntry, SaveResult, UsageScene } from "../../audio/patchLibrary.js";
-import { PATCH_NAME_MAX } from "../../audio/patchSchema.js";
+import { PATCH_NAME_MAX, exportPatchFile, validatePatchFile } from "../../audio/patchSchema.js";
+import type { PatchFileRefusal } from "../../audio/patchSchema.js";
+import { downloadJson } from "../../lib/downloadJson.js";
 import "./patchbar.css";
+
+export const PATCH_FILE_NAME = "gramophantom-patches.json";
+
+/** Plain-words refusals for a patch file (Requirement 7.9). */
+export const PATCH_IMPORT_REFUSALS: Record<PatchFileRefusal | "unreadable", string> = {
+  "not-json": "That file is not a patch file. It is not JSON. Nothing was added.",
+  "not-object": "That file is not a patch file. It does not hold a patch list. Nothing was added.",
+  "wrong-format": "That file is not a Gramophantom patch file. Nothing was added.",
+  "bad-schema-version": "That patch file is from a different version this app cannot read. Nothing was added.",
+  "too-large": "That file is over 1 MB, which is too big for a patch file. Nothing was added.",
+  "bad-patch": "That file holds a patch with a bad name or a setting out of range, so none were added.",
+  unreadable: "That file could not be read. Nothing was added.",
+};
 
 export interface PatchBarProps {
   entry: LibraryEntry;
@@ -21,6 +37,10 @@ export interface PatchBarProps {
   scenes: ReadonlyArray<UsageScene | null>;
   onLibraryChange: (userEntries: LibraryEntry[], selectId: string) => void;
   announce: (message: string) => void;
+  /** Saves the patch file; defaults to a browser download. */
+  download?: (fileName: string, value: unknown) => void;
+  /** Reads a chosen file's text; defaults to File.text(). */
+  readFile?: (file: File) => Promise<string>;
 }
 
 type Asking = { kind: "replace"; existingId: string } | { kind: "delete" } | null;
@@ -29,7 +49,17 @@ function nameLength(name: string): number {
   return Array.from(name).length;
 }
 
-export function PatchBar({ entry, userEntries, scenes, onLibraryChange, announce }: PatchBarProps) {
+export function PatchBar({
+  entry,
+  userEntries,
+  scenes,
+  onLibraryChange,
+  announce,
+  download = (fileName, value) => downloadJson(fileName, value),
+  readFile = (file) => file.text(),
+}: PatchBarProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const fileId = useId();
   const [name, setName] = useState(entry.patch.name);
   const [asking, setAsking] = useState<Asking>(null);
   const [message, setMessage] = useState("");
@@ -129,6 +159,45 @@ export function PatchBar({ entry, userEntries, scenes, onLibraryChange, announce
     onLibraryChange(result.entries, libraryOf(result.entries)[0]?.id ?? "");
   };
 
+  const onExport = (): void => {
+    const patches = userEntries.filter((e) => !e.factory).map((e) => e.patch);
+    try {
+      download(PATCH_FILE_NAME, exportPatchFile(patches));
+    } catch {
+      say("The patch file could not be saved.");
+      return;
+    }
+    say(
+      patches.length === 0
+        ? `Exported an empty patch file, ${PATCH_FILE_NAME}. You have no patches of your own yet.`
+        : `Exported ${patches.length} ${patches.length === 1 ? "patch" : "patches"} to ${PATCH_FILE_NAME}.`,
+    );
+  };
+
+  const onFileChosen = async (input: HTMLInputElement): Promise<void> => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (file === undefined) return;
+    let text: string;
+    try {
+      text = await readFile(file);
+    } catch {
+      say(PATCH_IMPORT_REFUSALS.unreadable);
+      return;
+    }
+    const checked = validatePatchFile(text);
+    if (!checked.ok) {
+      say(PATCH_IMPORT_REFUSALS[checked.reason]);
+      return;
+    }
+    const merged = mergeImported(userEntries, checked.patches);
+    onLibraryChange(merged.entries, entry.id);
+    const parts = [`Added ${merged.added} ${merged.added === 1 ? "patch" : "patches"}`];
+    if (merged.renamed > 0) parts.push(`${merged.renamed} renamed because the name was taken`);
+    if (merged.skipped > 0) parts.push(`${merged.skipped} already in your library`);
+    say(`${parts.join(", ")}.`);
+  };
+
   const cancel = (): void => {
     setAsking(null);
     say("Nothing changed.");
@@ -174,6 +243,27 @@ export function PatchBar({ entry, userEntries, scenes, onLibraryChange, announce
         >
           Delete
         </button>
+      </div>
+
+      <div className="pb-row">
+        <button type="button" className="pb-btn" onClick={onExport}>
+          Export patches
+        </button>
+        <button type="button" className="pb-btn" onClick={() => fileRef.current?.click()}>
+          Import patches
+        </button>
+        <input
+          ref={fileRef}
+          id={fileId}
+          className="pb-file"
+          type="file"
+          accept="application/json,.json"
+          aria-label="Choose a patch file to import"
+          tabIndex={-1}
+          onChange={(e) => {
+            void onFileChosen(e.currentTarget);
+          }}
+        />
       </div>
 
       {entry.factory ? (

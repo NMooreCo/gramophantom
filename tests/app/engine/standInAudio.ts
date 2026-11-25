@@ -14,9 +14,12 @@
 //   DynamicsCompressorNode PASSES THROUGH. It does not compress. Parameters are stored and ignored.
 //   destination           sums its inputs
 //
-// What it does not model: audio-rate modulation of an AudioParam (connecting a node to a param
-// throws, so a patch with vibrato or warble fails loudly instead of rendering wrong), stereo,
-// block-size quantisation of automation (events are evaluated at the exact sample time).
+// Audio-rate modulation: connecting a node to an AudioParam sums that node's output into the
+// param's value per sample (param value or automation, plus the connected signals), as Web Audio does.
+// The oscillator reads frequency and detune this way, so FM and vibrato render. A filter that is
+// modulated this way still passes through.
+//
+// What it does not model: stereo, block-size quantisation of automation (events are evaluated at the exact sample time).
 
 export const STAND_IN_RATE = 48000;
 
@@ -39,6 +42,8 @@ function stateValue(s: State, t: number): number {
 export class StandInParam {
   private base: number;
   private events: AutoEvent[] = [];
+  /** Nodes connected to this param: their rendered output is summed into the value per sample. */
+  readonly inputs = new Set<{ render(): Float32Array }>();
 
   constructor(initial: number) {
     this.base = initial;
@@ -113,11 +118,12 @@ export class StandInParam {
   /** One value per sample, at time n / sampleRate. */
   values(length: number, sampleRate: number): Float32Array {
     const out = new Float32Array(length);
-    if (this.events.length === 0) {
-      out.fill(this.base);
-      return out;
+    if (this.events.length === 0) out.fill(this.base);
+    else for (let n = 0; n < length; n++) out[n] = this.at(n / sampleRate);
+    for (const input of this.inputs) {
+      const x = input.render();
+      for (let n = 0; n < length; n++) out[n] = (out[n] as number) + (x[n] as number);
     }
-    for (let n = 0; n < length; n++) out[n] = this.at(n / sampleRate);
     return out;
   }
 
@@ -149,12 +155,15 @@ export class StandInBuffer {
 abstract class StandInNode {
   private readonly inputs = new Set<StandInNode>();
   private readonly outputs = new Set<StandInNode>();
+  private readonly paramOutputs = new Set<StandInParam>();
   private cache: Float32Array | null = null;
   constructor(protected readonly ctx: StandInContext) {}
 
   connect<T>(dest: T): T {
     if (dest instanceof StandInParam) {
-      throw new Error("stand-in: audio-rate modulation of an AudioParam is not supported");
+      dest.inputs.add(this);
+      this.paramOutputs.add(dest);
+      return dest;
     }
     const d = dest as unknown as StandInNode;
     d.inputs.add(this);
@@ -164,6 +173,8 @@ abstract class StandInNode {
   disconnect(): void {
     for (const o of this.outputs) o.inputs.delete(this);
     this.outputs.clear();
+    for (const p of this.paramOutputs) p.inputs.delete(this);
+    this.paramOutputs.clear();
   }
 
   render(): Float32Array {

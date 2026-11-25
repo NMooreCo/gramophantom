@@ -52,6 +52,8 @@
 }
 
 .st-ready {
+  min-width: 0;
+  max-width: 100%;
   position: relative;
   z-index: 1;
   display: flex;
@@ -423,12 +425,19 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
+/* From 768 px the four panels are all shown: Pads and Drum roll side by side where there is room
+   (wrapping to full width when there is not), Synths and Dance card full width. Nothing is clipped. */
 .st-pads-card {
-  flex: 1 1 520px;
+  flex: 1 1 480px;
 }
 
 .st-grid-card {
-  flex: 1.5 1 640px;
+  flex: 1.5 1 560px;
+}
+
+.st-desk > .st-card {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .st-synths-card,
@@ -493,7 +502,7 @@
    The plate is one sticky row: Play / Stop, the BPM number with - and +, Loop and More. Tap tempo,
    volume and "Leave an offering" sit in the More panel, which opens under the plate. Targets stay 44 px. */
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .st-top {
     padding: var(--space-1) var(--space-2) 0;
   }
@@ -646,8 +655,18 @@
     box-shadow: 0 0 0 1px var(--line);
   }
 
+  /* Four tabs on one line each. If the labels do not fit, the tab list scrolls inside itself. */
+  .st-tabs {
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
   .st-tabs button {
-    flex: 1 1 0;
+    flex: 1 0 auto;
+    min-width: 44px;
+    padding: 0 var(--space-1);
+    white-space: nowrap;
     min-height: 44px;
     border: 0;
     border-radius: var(--pill);
@@ -691,6 +710,11 @@
 
   .st-heading {
     font-size: 1.5rem;
+  }
+
+  /* The last control clears the Mini_Player: the screen reserves --miniplayer-h plus 8 px when it shows. */
+  .st-desk {
+    padding-bottom: var(--space-1);
   }
 
   .st-pill {

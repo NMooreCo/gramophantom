@@ -85,7 +85,7 @@
 }
 
 /* Phones: still 4 x 2, with room for the key letter and a short waveform. */
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .pad-grid {
     gap: var(--space-1);
   }

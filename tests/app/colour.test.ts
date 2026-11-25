@@ -169,8 +169,21 @@ describe("Look v2 contrast", () => {
     ["--roll-number-now", "--roll-paper"],
     ["--amber-hi", "--ink"],
     ["--glow-voice-pale", "--surface-1"],
+    // lettering on a punched hole (melodic roll step number, pad-step key letter)
+    ["--roll-paper", "--roll-hole"],
+    ["--amber", "--roll-hole"],
   ])("%s on %s is 4.5:1", (fg, bg) => {
     expect(contrastRatio(value(fg), value(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+  it("the empty-hole edge (--roll-hole-off) reads against the roll paper (3:1)", () => {
+    const m = /rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)/.exec(value("--roll-hole-off"));
+    expect(m).not.toBeNull();
+    const a = Number(m![4]);
+    const paper = parseColour(value("--roll-paper"));
+    const under = [paper.r, paper.g, paper.b];
+    const blend = [1, 2, 3].map((i) => Math.round(Number(m![i]) * a + under[i - 1]! * (1 - a)));
+    const hex = `#${blend.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    expect(contrastRatio(hex, value("--roll-paper"))).toBeGreaterThanOrEqual(3);
   });
   it("the punched hole reads against the roll paper (3:1)", () => {
     expect(contrastRatio(value("--roll-hole"), value("--roll-paper"))).toBeGreaterThanOrEqual(3);

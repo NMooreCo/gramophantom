@@ -57,6 +57,15 @@ describe("a11y scan: each rule fires on planted markup", () => {
   it("a native checkbox needs no aria state", () => {
     expect(rules('<label><input type="checkbox"/> Voice</label>')).toEqual([]);
   });
+  it("tab without aria-selected, and nameless tab", () => {
+    expect(rules('<div role="tab">A</div>')).toEqual(["tab-state"]);
+    expect(rules('<div role="tab" aria-selected="false">A</div>')).toEqual([]);
+    expect(rules('<div role="tab" aria-selected="false"></div>')).toEqual(["nameless-control"]);
+  });
+  it("checkable cell without aria-checked", () => {
+    expect(rules('<button role="checkbox" aria-label="C4, step 1, off"></button>')).toEqual(["toggle-state", "checkable-state"]);
+    expect(rules('<button role="checkbox" aria-label="C4, step 1, off" aria-checked="false"></button>')).toEqual([]);
+  });
   it("nameless dialog", () => {
     expect(rules("<dialog open=\"\">Hello</dialog>")).toEqual(["nameless-dialog"]);
     expect(rules('<div role="dialog">Hello</div>')).toEqual(["nameless-dialog"]);

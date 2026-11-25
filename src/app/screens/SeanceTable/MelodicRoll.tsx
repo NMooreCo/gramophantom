@@ -128,7 +128,7 @@ export function MelodicRoll({
         </button>
       </div>
 
-      <div className="mr-scroll">
+      <div className="mr-scroll" role="region" aria-label="Melodic roll scroll area" tabIndex={0}>
         <div
           className="mr-grid"
           role="group"
