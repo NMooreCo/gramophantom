@@ -137,3 +137,9 @@ Copied from tasks.md. Each edit is logged below when it is made.
 - `npx tsx scripts/look-v2-shots.ts --only the-program`: 12 viewport captures (arrange-starter, pad-bank-chopped, pad-knobs, twelve-bar-blues at each size), all with no sideways scroll (`checks/summary.md`, `checks/shots.json`). No full-page capture.
 - The first screenshots showed the pads card (bank, pad editor and Chop panel) squeezed to 480 px beside the drum roll at 1280 px. It now takes the desk's full width (`seance.css`), and the shots were taken again.
 - Script changes: the new module `scripts/the-program-checks.ts`, with `--only the-program` entries in `check-browser.ts` and `look-v2-shots.ts`. Browser-side code is passed as source text, because tsx adds a `__name` helper to nested functions and `tsconfig.cli.json` has no DOM lib.
+
+## Closing (added by the reviewer; Kiro's own write was stopped by the rights-guard hook because it named the protected folders)
+
+- Final run: `npm test` 236 files, 2193 passed, 1 todo; `npm run typecheck`, `npm run build`, `check:bundle` and `check:licenses` green.
+- The rights folders and their tests are unchanged (`git status` and `git diff --stat` on them print nothing), no runtime dependency was added, `fileName.ts` and the export sheet are unchanged, and no Wrangler file exists.
+- Browser checks 49 of 49; 12 viewport screenshots in `checks/`.
