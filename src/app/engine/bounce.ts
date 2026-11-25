@@ -22,6 +22,7 @@ import type { RenderSlicesInput, Voice } from "./stretcher.js";
 import type { SynthPart, SynthPartDeps } from "./synthVoices.js";
 import { stretchOrBuffer } from "./voiceFallback.js";
 import type { PadBank } from "../audio/padBank.js";
+import type { GuestEntry } from "../audio/guestEntry.js";
 import { resolvePadRef } from "../audio/padStepRow.js";
 import { sectionMutesOf } from "../audio/trackPlan.js";
 import { scheduleTransitions } from "../audio/transitions.js";
@@ -84,6 +85,11 @@ export interface BounceInput {
   resolvePatch: (patchId: string) => Patch | null;
   /** Only the WAV stems the Export_Offer lists. Never the original, never a withheld stem. */
   stems: ReadonlyMap<string, AudioBuffer>;
+  /** guest-spirits R11: decoded guest spirits, keyed `<record id>\u0000<kind>`. Absent or missing: that Pad hit is silent. */
+  guestStems?: ReadonlyMap<string, AudioBuffer>;
+  /** guest-spirits R13: the Project's Guest_Entries and the records that render silence (names and skips guest Tracks). */
+  guests?: readonly GuestEntry[];
+  unavailableGuests?: ReadonlySet<string>;
   /** Stem kind -> lock rate, or null when the lane is not locked to a rate. */
   laneRates: ReadonlyMap<string, number | null>;
   credits: BounceCredits;
@@ -356,7 +362,19 @@ async function renderSamples(
 
   // Events. Bank pad slices, once per lane, times and rate. A locked lane renders at its rate, as live.
   const sliceCache = new Map<string, Promise<AudioBuffer | null>>();
-  const sliceFor = (lane: string, start: number, end: number, scene: Scene | null): Promise<AudioBuffer | null> => {
+  const sliceFor = (lane: string, start: number, end: number, scene: Scene | null, record?: string): Promise<AudioBuffer | null> => {
+    if (record !== undefined) {
+      // A borrowed spirit is cut at rate 1 and never follows the host lane lock.
+      const g = input.guestStems?.get(`${record}\u0000${lane}`);
+      if (g === undefined) return Promise.resolve(null);
+      const gKey = `g:${record}|${lane}|${start}|${end}`;
+      let gp = sliceCache.get(gKey);
+      if (gp === undefined) {
+        gp = Promise.resolve(cutSlice(ctx, g, start, end));
+        sliceCache.set(gKey, gp);
+      }
+      return gp;
+    }
     const stem = input.stems.get(lane);
     if (stem === undefined || lane === "original") return Promise.resolve(null);
     const wanted = input.laneRates.get(lane);
@@ -385,7 +403,7 @@ async function renderSamples(
     if (ev.kind !== "pad" || !wants(`bank:${ev.bankId}`)) continue;
     const pad = resolvePadRef(banks, { bank: ev.bankId, pad: ev.padIndex });
     if (pad === null) continue;
-    const slice = await sliceFor(pad.slice.lane, pad.slice.start, pad.slice.end, plans[sectionIndexAt(plans, ev.atSeconds)]?.scene ?? null);
+    const slice = await sliceFor(pad.slice.lane, pad.slice.start, pad.slice.end, plans[sectionIndexAt(plans, ev.atSeconds)]?.scene ?? null, pad.slice.record);
     if (slice === null) continue;
     // Sequenced hits play the slice once, exactly as the live Pad_Step_Row does.
     const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };

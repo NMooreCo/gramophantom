@@ -8,7 +8,7 @@ import { FACTORY_PRESETS } from "./factoryPresets.js";
 import { bankLetter, defaultPadSettings, emptyBank } from "./padBank.js";
 import type { Pad, PadBank } from "./padBank.js";
 import type { PadRef } from "./padStepRow.js";
-import type { EmbeddedPatch, ProjectFile, ProjectFileV1 } from "./projectSchema.js";
+import type { EmbeddedPatch, ProjectFile, ProjectFileV1, ProjectFileV2 } from "./projectSchema.js";
 import type { Scene, ScenePhrase, SceneV1 } from "./sceneModel.js";
 import type { SynthPart } from "./rollNotes.js";
 
@@ -37,7 +37,7 @@ function bankFor(phrase: ScenePhrase, id: string, name: string): PadBank {
   return { id, name, pads };
 }
 
-export function migrateV1(p: ProjectFileV1): ProjectFile {
+export function migrateV1(p: ProjectFileV1): ProjectFileV2 {
   const order: string[] = [];
   const phrases = new Map<string, ScenePhrase>();
   for (const s of p.scenes) {
@@ -86,7 +86,14 @@ export function migrateV1(p: ProjectFileV1): ProjectFile {
   };
 }
 
-/** Version 2 returns the same Project; version 1 migrates. */
-export function migrateProject(p: ProjectFileV1 | ProjectFile): ProjectFile {
-  return p.schemaVersion === 1 ? migrateV1(p) : p;
+/** Schema version 2 to 3 (guest-spirits R10.1): an empty guest list, every other field as it was. */
+export function migrateV2(p: ProjectFileV2): ProjectFile {
+  return { ...p, schemaVersion: 3, guests: [] };
+}
+
+/** Version 3 returns the same Project; version 2 and version 1 migrate. */
+export function migrateProject(p: ProjectFileV1 | ProjectFileV2 | ProjectFile): ProjectFile {
+  if (p.schemaVersion === 1) return migrateV2(migrateV1(p));
+  if (p.schemaVersion === 2) return migrateV2(p);
+  return p;
 }

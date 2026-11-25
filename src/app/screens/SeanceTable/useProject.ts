@@ -12,6 +12,8 @@ import type { ProjectFile } from "../../audio/projectSchema";
 import type { SceneSlot } from "../../audio/sceneModel";
 import type { Song } from "../../audio/songTimeline";
 import type { PadBank } from "../../audio/padBank";
+import { pruneUnusedGuests } from "../../audio/guestEntry";
+import type { GuestEntry } from "../../audio/guestEntry";
 import { clampTempo, embedUsed, initialProject, resolverFor, restore } from "../../lib/projectState";
 import type { Store } from "../../lib/store";
 import { say } from "../../components/Announcer.js";
@@ -35,6 +37,9 @@ export interface UseProject {
   /** the-program R5.5: the Project's Pad_Banks (always at least one). */
   banks: readonly PadBank[];
   setBanks: Dispatch<SetStateAction<readonly PadBank[]>>;
+  /** guest-spirits R9: the records the Project's Pads borrow from. */
+  guests: readonly GuestEntry[];
+  setGuests: Dispatch<SetStateAction<readonly GuestEntry[]>>;
   tempo: number;
   setTempo: Dispatch<SetStateAction<number>>;
   selectedScene: number;
@@ -60,6 +65,7 @@ interface Loaded {
   scenes: readonly SceneSlot[];
   song: Song;
   banks: readonly PadBank[];
+  guests: readonly GuestEntry[];
   tempo: number;
   userLibrary: readonly LibraryEntry[];
   setAside: boolean;
@@ -75,6 +81,7 @@ function load(recordId: string, store: Store, defaultTempo: number): Loaded {
       scenes: fresh.scenes,
       song: fresh.song,
       banks: fresh.banks,
+      guests: fresh.guests,
       tempo: fresh.tempo,
       userLibrary: savedLibrary,
       setAside,
@@ -86,6 +93,7 @@ function load(recordId: string, store: Store, defaultTempo: number): Loaded {
     scenes: r.project.scenes,
     song: r.project.song,
     banks: r.project.banks,
+    guests: r.project.guests,
     tempo: r.project.tempo,
     userLibrary: r.library,
     setAside,
@@ -98,6 +106,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
   const [scenes, setScenes] = useState<readonly SceneSlot[]>(loaded.scenes);
   const [song, setSong] = useState<Song>(loaded.song);
   const [banks, setBanks] = useState<readonly PadBank[]>(loaded.banks);
+  const [guests, setGuests] = useState<readonly GuestEntry[]>(loaded.guests);
   const [tempo, setTempo] = useState<number>(loaded.tempo);
   const [selectedScene, setSelectedScene] = useState<number>(0);
   const [userLibrary, setUserLibrary] = useState<readonly LibraryEntry[]>(loaded.userLibrary);
@@ -114,8 +123,8 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     wasFailed.current = saveFailed;
   }, [saveFailed]);
 
-  const latest = useRef({ scenes, song, banks, tempo, library, userLibrary });
-  latest.current = { scenes, song, banks, tempo, library, userLibrary };
+  const latest = useRef({ scenes, song, banks, guests, tempo, library, userLibrary });
+  latest.current = { scenes, song, banks, guests, tempo, library, userLibrary };
   const storeRef = useRef(store);
   storeRef.current = store;
 
@@ -134,6 +143,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
       scenes: [...l.scenes],
       song: [...l.song],
       patches: embedded.current,
+      guests: [...pruneUnusedGuests(l.guests, l.banks)],
     };
     const built = embedUsed(base, l.library);
     embedded.current = built.patches;
@@ -166,7 +176,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     dirty.current = true;
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = setTimeout(flush, debounceMs);
-  }, [scenes, song, banks, tempo, userLibrary, debounceMs, flush]);
+  }, [scenes, song, banks, guests, tempo, userLibrary, debounceMs, flush]);
 
   // Save at once when the table is left. State setters after unmount are harmless no-ops.
   useEffect(() => flush, [flush]);
@@ -194,6 +204,7 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
       setScenes([...p.scenes]);
       setSong([...p.song]);
       setBanks([...p.banks]);
+      setGuests([...p.guests]);
       setTempo(clampTempo(p.tempo));
       setSelectedScene(0);
       setUserLibrary([...result.library]);
@@ -209,6 +220,8 @@ export function useProject({ recordId, store, debounceMs = 500, defaultTempo = 9
     setSong,
     banks,
     setBanks,
+    guests,
+    setGuests,
     tempo,
     setTempo,
     selectedScene,

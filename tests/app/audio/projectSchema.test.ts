@@ -24,13 +24,14 @@ function project(): ProjectFile {
   };
   return {
     format: PROJECT_FORMAT,
-    schemaVersion: 2,
+    schemaVersion: 3,
     recordId: "rec-1",
     tempo: 100,
     banks: [emptyBank("b1", "Bank A")],
     scenes: [scene, null, null, null, null, null, null, null],
     song: [{ sceneIndex: 0, bars: 4 }],
     patches: [{ id: "mine", patch: structuredClone(FACTORY_PRESETS[0]!.patch) }],
+    guests: [],
   };
 }
 
@@ -54,8 +55,8 @@ describe("projectSchema", () => {
   });
 
   it("refuses a different schema version", () => {
-    // the-program: version 2 is current and version 1 migrates, so version 3 is refused.
-    expect(reason({ ...json(project()), schemaVersion: 3 })).toBe("bad-schema-version");
+    // the-program: version 3 is current and versions 1 and 2 migrate, so version 3 is refused.
+    expect(reason({ ...json(project()), schemaVersion: 4 })).toBe("bad-schema-version");
   });
 
   it("refuses a record id mismatch and the message names both ids", () => {

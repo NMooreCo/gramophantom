@@ -38,12 +38,19 @@ export interface ChopPanelProps {
   onAddBank(slices: readonly ChopSlice[], lane: string): void;
   onPreview(slice: ChopSlice, lane: string): void;
   message: string;
+  /** guest-spirits: a second panel in the picker needs its own ids and button words. */
+  idPrefix?: string;
+  fillLabel?: string;
+  newBankLabel?: string;
+  /** When set, the fill button is off and this text says why. */
+  fillOff?: string;
 }
 
 const fmt = (t: number): string => t.toFixed(2);
 
 export function ChopPanel(props: ChopPanelProps) {
   const { chop, lanes, banks, currentBank, fillFrom } = props;
+  const px = props.idPrefix ?? "cp";
   const s = chop.stretch;
   const markers = useRef<(HTMLDivElement | null)[]>([]);
   const laneLabel = (k: string): string => lanes.find((l) => l.kind === k)?.label ?? k;
@@ -88,9 +95,9 @@ export function ChopPanel(props: ChopPanelProps) {
   };
 
   return (
-    <section className="cp" aria-labelledby="cp-title">
+    <section className="cp" aria-labelledby={`${px}-title`}>
       <div className="pb-head">
-        <h2 className="st-heading" id="cp-title">
+        <h2 className="st-heading" id={`${px}-title`}>
           Chop
         </h2>
         <span className="st-sub">{s === null ? "no stretch" : `${laneLabel(s.lane)} · ${fmt(s.start)} to ${fmt(s.end)} s`}</span>
@@ -214,33 +221,33 @@ export function ChopPanel(props: ChopPanelProps) {
         <button
           type="button"
           className="pb-btn cp-primary"
-          aria-disabled={!usable || undefined}
-          aria-describedby={usable ? undefined : "cp-reason"}
+          aria-disabled={!usable || props.fillOff !== undefined || undefined}
+          aria-describedby={usable && props.fillOff === undefined ? undefined : `${px}-reason`}
           onClick={() => {
-            if (usable && s !== null) props.onFill(chop.slices, s.lane);
+            if (usable && props.fillOff === undefined && s !== null) props.onFill(chop.slices, s.lane);
           }}
         >
-          Fill bank {letter} from {fillFrom + 1}
+          {props.fillLabel ?? `Fill bank ${letter} from ${fillFrom + 1}`}
         </button>
         <button
           type="button"
           className="pb-btn"
           aria-disabled={!usable || banks.length >= MAX_BANKS || undefined}
-          aria-describedby={usable ? undefined : "cp-reason"}
+          aria-describedby={usable ? undefined : `${px}-reason`}
           onClick={() => {
             if (usable && s !== null) props.onAddBank(chop.slices, s.lane);
           }}
         >
-          Add as new bank
+          {props.newBankLabel ?? "Add as new bank"}
         </button>
         {usable && chop.slices.length > room ? (
           <span className="pe-hint">
             {chop.slices.length - room} of {chop.slices.length} slices will not fit from pad {fillFrom + 1}.
           </span>
         ) : null}
-        {reason !== null ? (
-          <span className="pe-hint" id="cp-reason">
-            {reason}
+        {reason !== null || props.fillOff !== undefined ? (
+          <span className="pe-hint" id={`${px}-reason`}>
+            {props.fillOff ?? reason}
           </span>
         ) : null}
       </div>

@@ -13,9 +13,9 @@ export interface PadEditorProps {
   bank: PadBank;
   bankIndex: number;
   index: number;
-  laneName(kind: string): string;
+  laneName(kind: string, record?: string): string;
   /** Seconds of a Lane, or 0 when it is not decoded. */
-  laneLength(kind: string): number;
+  laneLength(kind: string, record?: string): number;
   /** The current Lane selection (80 ms or longer), or null. */
   selection: LaneSelection | null;
   onSetting<K extends keyof PadSettings>(key: K, value: PadSettings[K]): void;
@@ -83,7 +83,7 @@ export function PadEditor(props: PadEditorProps) {
   }
 
   const s = pad.settings;
-  const len = Math.max(pad.slice.end, laneLength(pad.slice.lane));
+  const len = Math.max(pad.slice.end, laneLength(pad.slice.lane, pad.slice.record));
   const timeSpec = { name: "time", min: 0, max: Math.max(len, MIN_PAD_SLICE), unit: "s", scale: "linear" as const, integer: false };
   const knob = (k: PadNumberSetting) => (
     <Knob
@@ -130,7 +130,7 @@ export function PadEditor(props: PadEditorProps) {
           </form>
         )}
         <span className="pe-source">
-          {laneName(pad.slice.lane)} · {pad.slice.start.toFixed(2)} to {pad.slice.end.toFixed(2)} s
+          {laneName(pad.slice.lane, pad.slice.record)} · {pad.slice.start.toFixed(2)} to {pad.slice.end.toFixed(2)} s
         </span>
       </div>
       <div className="pe-groups">

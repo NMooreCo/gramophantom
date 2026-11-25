@@ -477,7 +477,7 @@ export const projectFileV1 = (): fc.Arbitrary<ProjectFileV1> =>
     });
   });
 
-/** A version 2 Project: banks, Pad_Ref cells into them, and the song-builder fields. */
+/** A version 3 Project (no guests): banks, Pad_Ref cells into them, and the song-builder fields. */
 export const projectFile = (): fc.Arbitrary<ProjectFile> =>
   fc.tuple(fc.array(patch(), { maxLength: 2 }), padBanks()).chain(([patches, banks]) => {
     const embedded = patches.map((p, i) => ({ id: `embedded-${i}`, patch: p }));
@@ -485,13 +485,14 @@ export const projectFile = (): fc.Arbitrary<ProjectFile> =>
     const bankIds = banks.map((b) => b.id);
     return fc.record({
       format: fc.constant("gramophantom-project" as const),
-      schemaVersion: fc.constant(2 as const),
+      schemaVersion: fc.constant(3 as const),
       recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
       tempo: sessionTempo,
       banks: fc.constant(banks),
       scenes: fc.array(fc.option(scene(ids, bankIds), { nil: null }), { minLength: 8, maxLength: 8 }),
       song: song(),
       patches: fc.constant(embedded),
+      guests: fc.constant([] as never[]),
     });
   });
 
@@ -525,3 +526,87 @@ export const starterInput = (): fc.Arbitrary<StarterInput> => {
 // song-builder (task 22.3): the Mutation_Amount of `mutatePatch`.
 export const mutationAmount = (): fc.Arbitrary<"small" | "medium" | "wild"> =>
   fc.constantFrom("small" as const, "medium" as const, "wild" as const);
+
+// ---------------------------------------------------------------------------
+// guest-spirits: guests, banks that borrow, Projects with guests, listings.
+// Ids are longer than 24 characters, so they never equal a generated host record id.
+// ---------------------------------------------------------------------------
+import type { GuestEntry } from "../../src/app/audio/guestEntry.js";
+import type { ListItem } from "../../src/app/api/index.js";
+import type { ProjectFileV2 } from "../../src/app/audio/projectSchema.js";
+
+export const GUEST_POOL = [
+  "borrowed-record-number-one-aaaaaaaa",
+  "borrowed-record-number-two-bbbbbbbb",
+  "borrowed-record-number-three-cccccc",
+  "borrowed-record-number-four-dddddddd",
+] as const;
+const GUEST_KINDS = ["voice", "band", "instrument-piano", "instrument-cornet"] as const;
+
+/** A Guest_Entry with the given id: plain-text title and artist, 1 to 3 distinct kinds. */
+export const guestEntry = (id: string): fc.Arbitrary<GuestEntry> =>
+  fc.record({
+    id: fc.constant(id),
+    title: fc.stringMatching(/^[A-Z][a-z]{2,10}( [A-Z][a-z]{2,10}){0,2}$/),
+    artist: fc.stringMatching(/^[A-Z][a-z]{2,10} [A-Z][a-z]{2,10}$/),
+    stems: fc.uniqueArray(fc.constantFrom(...GUEST_KINDS), { minLength: 1, maxLength: 3 }),
+  });
+
+/** A version 3 Project whose filled Pads borrow from 0 to 4 guests, with the guest list in first-use order. */
+export const guestProject = (): fc.Arbitrary<ProjectFile> =>
+  fc
+    .tuple(projectFile(), fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 1000 }))
+    .chain(([p, n, seed]) =>
+      fc.tuple(...Array.from({ length: n }, (_, i) => guestEntry(GUEST_POOL[i] as string))).map((entries) => {
+        let counter = seed;
+        const used: string[] = [];
+        const banks = p.banks.map((b) => ({
+          ...b,
+          pads: b.pads.map((pad) => {
+            if (pad === null || n === 0) return pad;
+            counter += 1;
+            const pick = counter % (n + 1); // 0 is the host
+            if (pick === 0) return pad;
+            const g = entries[pick - 1] as GuestEntry;
+            if (!used.includes(g.id)) used.push(g.id);
+            return { ...pad, slice: { ...pad.slice, lane: g.stems[0] as string, record: g.id } };
+          }),
+        }));
+        // Every borrowed kind must be in its entry's stems: the lane was set from stems[0].
+        const guests = used.map((id) => entries.find((e) => e.id === id) as GuestEntry);
+        return { ...p, banks, guests };
+      }),
+    );
+
+/** A version 2 Project: a version 3 one with no guests, as an older file holds it. */
+export const projectFileV2 = (): fc.Arbitrary<ProjectFileV2> =>
+  projectFile().map(({ guests: _g, ...rest }) => ({ ...rest, schemaVersion: 2 as const }));
+
+/** Crate listings that mix cleared and arriving records, with some records repeated across crates. */
+export const listItem = (): fc.Arbitrary<ListItem> =>
+  fc
+    .record({
+      id: fc.stringMatching(/^[a-z0-9]{1,12}$/),
+      artist: fc.stringMatching(/^[A-Z][a-z]{2,8}( [A-Z][a-z]{2,8})?$/),
+      title: fc.stringMatching(/^[A-Z][a-z]{2,8}( [A-Za-z]{2,8}){0,2}$/),
+      year: fc.integer({ min: 1900, max: 1930 }),
+      style: fc.constantFrom("blues", "hot jazz", "dance band", "old time", "stage"),
+      cleared: fc.boolean(),
+      note: fc.option(fc.constant("mild language"), { nil: undefined }),
+    })
+    .map(({ cleared, note, ...r }): ListItem => {
+      const item: ListItem = cleared
+        ? { ...r, status: "cleared" }
+        : { ...r, status: "arriving", freeOn: "2027-01-01" };
+      if (note !== undefined) item.contentNote = note;
+      return item;
+    });
+export const crateListings = (): fc.Arbitrary<{ crate: string; name: string; records: ListItem[] }[]> =>
+  fc.array(
+    fc.record({
+      crate: fc.constantFrom("blues", "hot-jazz", "dance-band", "old-time", "stage-and-parlor"),
+      name: fc.constantFrom("Blues", "Hot Jazz", "Dance Band", "Old Time", "Stage and Parlor"),
+      records: fc.array(listItem(), { maxLength: 8 }),
+    }),
+    { maxLength: 5 },
+  );

@@ -1,0 +1,60 @@
+# Guest spirits: implementation notes
+
+## Results
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | passed |
+| `npm test` | 251 files, 2279 tests passed, 1 todo (no assertion weakened) |
+| `npm run build` | passed; the picker is its own chunk (`GuestPicker-*.js`, about 7 kB) |
+| `npm run check:bundle` | passed; the guest chunk marker is outside the entry chunk |
+| `npm run check:licenses` | passed; no new dependency |
+| `npx tsx scripts/check-guest-scenario.ts` (Dev_Server, 1280x800, 768x1024, 360x780) | 103 of 103 checks passed |
+
+Screenshots and `guest-results.json` are in `checks/`. The rights gate module and its protected tests were not touched (git status shows no change there).
+
+Scenario at all three widths: on Down Home Blues, "Borrow from another record" opened by keyboard, searched, picked
+Fletcher Henderson's Money Blues (Hot Jazz) and its band, filled a new bank, played the pad from its key, recorded it
+into the step row, ran Bounce stems. The zip holds `Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b.wav`
+(peak above 0), no host WAV carries the guest, and `provenance.txt` names Down Home Blues first, Money Blues second,
+each with rule and transfer credit, with one closing sentence. The only guest audio request is the one for the chosen spirit.
+A saved v3 project whose guest is sealed (Paddlin' Madelin' Home, 1926) loads, shows "unavailable" on the pad and requests no audio.
+
+## Tests added
+
+- P71 picker offers only cleared records; P72 provenance names exactly the audible records; P73 migration lossless and total;
+  P74 unavailable guest renders silence (real `bounce()` on the stand-in renderer).
+- `tests/app/screens/guestBounce.test.ts`: reviewer case. A guest whose provenance fetch rejects is absent from the audio,
+  absent from the provenance and reported as silent, for Bounce song and Bounce stems. Also: records named in the provenance
+  equal records with audio across six failure modes; host failure ships nothing; host-only bounce unchanged; guest track naming and skipping.
+- `tests/worker/guest-listing.test.ts`: sealed, withheld, hidden, pending and serious records never listed as cleared; hidden and missing records share one refusal.
+- `tests/app/engine/guestCache.test.ts`, `tests/app/audio/guestEntry.test.ts`: cache contract, validation, fills, accessible names.
+
+## Existing tests updated (schema 2 to 3)
+
+`generators.ts` (`projectFile` is now version 3 with `guests: []`; added guest generators and `projectFileV2`),
+`P50-migration-lossless` (v1 now goes through `migrateV2`), `projectSchema.test`, `projectMigrate.test`, `projectFile.test`
+(the refused version is now 4), and the fixtures in `song-builder` a11y, `ProjectFileBar`, `announcements` and `section-options` tests.
+
+## Deviations from the spec
+
+- **Provenance before render.** `guestBounce.ts` re-checks each guest, fetches every provenance, loads audio, and builds the
+  file from the guests whose audio survived. Any guest that fails a step is silent and unnamed (reviewer note).
+- **Short title.** Not `shortName` (12 characters turns "Down Home Blues" into "Down H."). `guestShortTitle` keeps up to 24 characters at a word boundary.
+- **Chunk split.** Only the picker is lazy. `guestCache.ts`, `useGuests.ts` and the label code sit in the table chunk, which is itself lazy.
+- **Browser checks.** One new script, `scripts/check-guest-scenario.ts`, covers 9.1 to 9.3 instead of extending the 1455-line `check-browser.ts` and `look-v2-shots.ts`.
+- **Hot Jazz record.** The scenario uses `columbia-383-d-money-blues`; the design named an OKeh blues record.
+- **Requirement 13.** One Track per bank, named from the guest only when every filled pad shares one guest; mixed banks keep the bank's name.
+- **Optional tests not written:** P75 to P85 and the component tests of 7.19 (spirit listing, fill undo, voice-plan independence, live-engine silence while loading). Covered in part by the unit tests above.
+- **Requirement detailing and `tasks.md` statuses.** The per-requirement detailing pass was skipped, and task checkboxes in `tasks.md` were not updated.
+- Undo after a borrowed fill restores the banks; the unused guest entry drops at the next save (pruned by `pruneUnusedGuests`).
+- The Dev_Server log shows many "AudioContext was not allowed to start" messages from Tone before the first click. Not investigated; not caused by guest audio, which decodes on an offline context.
+
+## Open items
+
+- Regression run of the existing browser checks, written to `checks/regression/` (both scripts now take `GRAMOPHANTOM_CHECKS_DIR`, which redirects every output; earlier specs' folders are untouched):
+  - `check-browser.ts`: 82 passed, 32 failed (shop-redesign 23 of 43, song-builder 59 of 71).
+  - `look-v2-shots.ts`: 30 screenshots written, 9 `MISS` lines (`.pad not found`).
+  - The same runs on the committed code (this change stashed) gave the identical 32 failures and 9 misses, with no difference in names. So none comes from the schema change. The causes are stale checks from earlier specs: they look for the old eight-pad `.pad` component, which no screen mounts now; they expect one "Bounce song" button where the screen has two; and they expect a 20-bar starter where the starter is now 28 bars. Not fixed here: that means editing earlier specs' checks, or the UI, outside this feature.
+  - Because the old pad checks fail before they reach the Project, they do not exercise saving. Saving, reloading and loading a v3 file are covered by `check-guest-scenario.ts` and the unit and property tests; v2 and v1 files loading in a browser is covered only by those unit and property tests.
+- Guest key and tempo come from the first stem entry that lists them; a record whose stems disagree shows the first.

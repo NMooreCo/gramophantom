@@ -4,6 +4,9 @@ import type { ScheduledEvent } from "./bounceSchedule.js";
 import type { PadBank } from "./padBank.js";
 import { bankLetter } from "./padBank.js";
 import { resolvePadRef } from "./padStepRow.js";
+import { guestShortTitle } from "./guestEntry.js";
+import type { GuestEntry } from "./guestEntry.js";
+import { guestTrackName } from "./guestFileName.js";
 import type { TransitionEffect } from "./transitions.js";
 import type { TrackId } from "./trackPlan.js";
 
@@ -44,6 +47,27 @@ export interface BounceTrack {
   kind: string;
   /** The Track's name for the dialog and the INFO title. */
   name: string;
+  /** guest-spirits R13: the Guest_Record every filled Pad of this bank borrows from. Absent for a host or mixed bank. */
+  guest?: string;
+}
+
+/** The one record every filled Pad of a bank borrows from, or null (empty, host, or mixed bank). */
+export function bankGuest(bank: PadBank): string | null {
+  let rec: string | null = null;
+  for (const p of bank.pads) {
+    if (p === null) continue;
+    const r = p.slice.record;
+    if (r === undefined) return null;
+    if (rec === null) rec = r;
+    else if (rec !== r) return null;
+  }
+  return rec;
+}
+
+export interface GuestContext {
+  guests: readonly GuestEntry[];
+  /** Records whose pad hits render silence; their events own no sound (R13.6). */
+  unavailable?: ReadonlySet<string>;
 }
 
 /**
@@ -57,6 +81,7 @@ export function bounceTracksOf(
   allLanes: readonly string[],
   banks: readonly PadBank[],
   parts: number,
+  guestCtx?: GuestContext,
 ): { tracks: BounceTrack[]; skipped: BounceTrack[] } {
   const all: BounceTrack[] = [];
   for (const k of allLanes) {
@@ -65,14 +90,24 @@ export function bounceTracksOf(
     all.push({ id: `lane:${k}`, kind: `song-${k}`, name: short });
   }
   all.push({ id: "drums", kind: "song-drums", name: "drums" });
-  banks.forEach((b, i) => all.push({ id: `bank:${b.id}`, kind: `song-bank-${bankLetter(i).toLowerCase()}`, name: b.name }));
+  banks.forEach((b, i) => {
+    const rec = guestCtx === undefined ? null : bankGuest(b);
+    const entry = rec === null ? undefined : guestCtx?.guests.find((g) => g.id === rec);
+    const track: BounceTrack = { id: `bank:${b.id}`, kind: `song-bank-${bankLetter(i).toLowerCase()}`, name: b.name };
+    if (entry !== undefined) {
+      track.name = guestTrackName(i, guestShortTitle(entry.title));
+      track.guest = entry.id;
+    }
+    all.push(track);
+  });
   for (let i = 0; i < parts; i++) all.push({ id: `part:${i}`, kind: `song-part-${i + 1}`, name: `part ${i + 1}` });
   all.push({ id: "transitions", kind: "song-transitions", name: "transitions" });
   const owned = partitionEvents(
     events.filter((e) => {
       if (e.kind !== "pad") return true;
       const pad = resolvePadRef(banks, { bank: e.bankId, pad: e.padIndex });
-      return pad !== null && pad.slice.lane !== "original";
+      if (pad === null || pad.slice.lane === "original") return false;
+      return pad.slice.record === undefined || guestCtx?.unavailable?.has(pad.slice.record) !== true;
     }),
   );
   const sounds = (t: BounceTrack): boolean => {

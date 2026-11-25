@@ -37,7 +37,9 @@ const SIZES = [
 const SCREENS = ["shop-floor", "turntable", "seance-table", "export-sheet"] as const;
 type Screen = (typeof SCREENS)[number];
 
-const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "shop-redesign", "checks");
+// GRAMOPHANTOM_CHECKS_DIR redirects every output, so a regression run does not overwrite earlier specs' results.
+const REDIRECT = process.env.GRAMOPHANTOM_CHECKS_DIR;
+const OUT_DIR = REDIRECT ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "shop-redesign", "checks");
 
 // ---------------------------------------------------------------------------
 // Results
@@ -51,7 +53,7 @@ interface CheckResult {
   reason?: string;
 }
 
-const SONG_OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "song-builder", "checks");
+const SONG_OUT_DIR = REDIRECT === undefined ? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "song-builder", "checks") : join(REDIRECT, "song-builder");
 
 const checks: CheckResult[] = [];
 const blocked: string[] = [];

@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { sliceSelection } from "../../src/app/audio/chop.js";
 import { DEFAULT_PAD_SETTINGS, MAX_BANKS } from "../../src/app/audio/padBank.js";
 import { resolvePadRef } from "../../src/app/audio/padStepRow.js";
-import { migrateProject, migrateV1 } from "../../src/app/audio/projectMigrate.js";
+import { migrateProject, migrateV1, migrateV2 } from "../../src/app/audio/projectMigrate.js";
 import { serializeProject, validateProject } from "../../src/app/audio/projectSchema.js";
 import { projectFileV1 } from "./generators.js";
 
@@ -16,7 +16,7 @@ describe("P50 migration", () => {
     fc.assert(
       fc.property(projectFileV1(), (v1) => {
         const before = JSON.parse(JSON.stringify(v1)) as typeof v1;
-        const m = migrateV1(v1);
+        const m = migrateV2(migrateV1(v1));
         expect(v1).toEqual(before); // pure: the input is untouched
 
         // Valid, and the version 1 file text loads as the same migrated Project.
@@ -67,7 +67,7 @@ describe("P50 migration", () => {
 
         // Idempotent.
         expect(migrateProject(m)).toBe(m);
-        expect(migrateV1(v1)).toEqual(m);
+        expect(migrateV2(migrateV1(v1))).toEqual(m);
       }),
       RUNS,
     );

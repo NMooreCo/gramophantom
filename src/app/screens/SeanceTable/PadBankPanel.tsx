@@ -2,7 +2,9 @@
 // the pad editor. Presentational apart from the Pad_Key listener, which is on only while mounted
 // (so Listen mode, which shows no panel, plays nothing).
 import { useEffect, useRef, useState } from "react";
-import type { DragEvent, KeyboardEvent, ReactNode } from "react";
+import type { DragEvent, KeyboardEvent, ReactNode, RefObject } from "react";
+import { guestShortTitle } from "../../audio/guestEntry";
+import type { GuestEntry } from "../../audio/guestEntry";
 import { isTextEntry } from "../../audio/chop";
 import { PADS_PER_BANK, bankLetter } from "../../audio/padBank";
 import type { PadBank } from "../../audio/padBank";
@@ -53,12 +55,37 @@ export interface PadBankPanelProps {
   chop?: ReactNode;
   /** first-visit R5: a lane selection is being carried over the pads with a pointer. */
   carrying?: boolean;
+  /** guest-spirits R1: the Borrow_Button. Absent: no button. */
+  onBorrow?: (() => void) | undefined;
+  borrowRef?: RefObject<HTMLButtonElement | null> | undefined;
+  /** guest-spirits R5: the Project's guest of a Guest_Ref, and how its spirit stands. */
+  guestOf?: ((id: string) => GuestEntry | undefined) | undefined;
+  guestStatus?: ((id: string, kind: string) => GuestPadStatus) | undefined;
+  /** guest-spirits R7: the host's key and tempo text, and one line per borrowed record in the Current_Bank. */
+  hostHint?: string | undefined;
+  guestHints?: readonly string[] | undefined;
 }
 
-export function padName(bank: PadBank, i: number, laneName: (kind: string) => string): string {
+export type GuestPadStatus = "ok" | "loading" | "unavailable";
+
+export function padName(
+  bank: PadBank,
+  i: number,
+  laneName: (kind: string) => string,
+  guestOf?: (id: string) => GuestEntry | undefined,
+  guestStatus?: (id: string, kind: string) => GuestPadStatus,
+): string {
   const pad = bank.pads[i] ?? null;
   const key = padKeyLabel(i);
   if (pad === null) return `Pad ${i + 1} (${key}): empty`;
+  const rec = pad.slice.record;
+  if (rec !== undefined) {
+    const g = guestOf?.(rec);
+    const state = guestStatus?.(rec, pad.slice.lane) ?? "ok";
+    const from = g === undefined ? "a borrowed record" : `${g.title} by ${g.artist}`;
+    const tail = state === "unavailable" ? ", unavailable, silent" : state === "loading" ? ", loading" : "";
+    return `Pad ${i + 1} (${key}): ${pad.label}, ${laneName(pad.slice.lane)} of ${from}, ${pad.settings.mode}${tail}`;
+  }
   return `Pad ${i + 1} (${key}): ${pad.label}, ${laneName(pad.slice.lane)}, ${pad.settings.mode}`;
 }
 
@@ -83,6 +110,9 @@ export function PadBankPanel(props: PadBankPanelProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameError, setRenameError] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [artistPad, setArtistPad] = useState<number | null>(null);
+  const [artistOver, setArtistOver] = useState(false);
+  const [artistDismissed, setArtistDismissed] = useState<number | null>(null);
   const live = useRef(props);
   live.current = props;
 
@@ -173,9 +203,24 @@ export function PadBankPanel(props: PadBankPanelProps) {
   const accent = (kind: string | undefined): string | undefined =>
     kind === undefined ? undefined : `var(--${glowToken(kind)})`;
   const firstLane = bank.pads.find((p) => p !== null)?.slice.lane;
+  const guestAt = (i: number): GuestEntry | undefined => {
+    const r = bank.pads[i]?.slice.record;
+    return r === undefined ? undefined : props.guestOf?.(r);
+  };
+  const artistFor = artistPad !== null && artistDismissed !== artistPad ? guestAt(artistPad) : undefined;
 
   return (
-    <section className="pb" aria-labelledby="pb-title">
+    <section
+      className="pb"
+      aria-labelledby="pb-title"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setArtistDismissed(artistPad ?? -1);
+      }}
+      onPointerLeave={() => {
+        setArtistPad(null);
+        setArtistDismissed(null);
+      }}
+    >
       <div className="pb-head">
         <h2 className="st-heading" id="pb-title">
           Pad banks
@@ -210,6 +255,11 @@ export function PadBankPanel(props: PadBankPanelProps) {
         <button type="button" className="pb-btn pb-new" onClick={props.onAddBank}>
           + New bank
         </button>
+        {props.onBorrow !== undefined ? (
+          <button type="button" className="pb-btn pb-borrow" ref={props.borrowRef} onClick={props.onBorrow}>
+            Borrow from another record
+          </button>
+        ) : null}
       </div>
       <div className="pb-bank-actions">
         {renaming === bank.id ? (
@@ -284,7 +334,11 @@ export function PadBankPanel(props: PadBankPanelProps) {
                   data-pad-index={i}
                   data-empty={pad === null ? "true" : undefined}
                   data-editing={editing === i ? "true" : undefined}
-                  aria-label={padName(bank, i, laneName)}
+                  aria-label={padName(bank, i, laneName, props.guestOf, props.guestStatus)}
+                  data-guest={pad?.slice.record === undefined ? undefined : "true"}
+                  data-unavailable={pad?.slice.record !== undefined && props.guestStatus?.(pad.slice.record, pad.slice.lane) === "unavailable" ? "true" : undefined}
+                  onPointerEnter={() => setArtistPad(i)}
+                  onFocusCapture={() => setArtistPad(i)}
                   ref={(el) => {
                     pads.current[i] = el;
                   }}
@@ -323,10 +377,40 @@ export function PadBankPanel(props: PadBankPanelProps) {
                   <span className="pb-pad-label" aria-hidden="true">
                     {pad === null ? "empty" : pad.label}
                   </span>
+                  {pad?.slice.record !== undefined ? (
+                    <span className="pb-pad-guest" aria-hidden="true">
+                      {(() => {
+                        const g = props.guestOf?.(pad.slice.record);
+                        const st = props.guestStatus?.(pad.slice.record, pad.slice.lane) ?? "ok";
+                        if (st === "unavailable") return "unavailable";
+                        if (st === "loading") return "loading";
+                        return g === undefined ? "borrowed" : guestShortTitle(g.title);
+                      })()}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
+          {props.hostHint !== undefined || (props.guestHints?.length ?? 0) > 0 ? (
+            <div className="pb-hint" role="group" aria-label="Key and tempo to match">
+              {props.hostHint !== undefined ? <p className="pb-hint-line">{props.hostHint}</p> : null}
+              {props.guestHints?.map((h) => (
+                <p key={h} className="pb-hint-line">
+                  {h}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          <p
+            className="pb-artist"
+            id="pb-guest-artist"
+            data-visible={artistFor !== undefined || (artistOver && artistDismissed === null) ? "true" : undefined}
+            onPointerEnter={() => setArtistOver(true)}
+            onPointerLeave={() => setArtistOver(false)}
+          >
+            {artistFor !== undefined ? `${guestShortTitle(artistFor.title)} by ${artistFor.artist}` : "\u00a0"}
+          </p>
           <p className="pb-help">
             Keys: top row 1 to 8, home row A S D F J K L ;. Shift and 1 to 8 switches bank. Drag a selection from any lane onto a pad to fill it.
           </p>

@@ -48,6 +48,7 @@ export function initialProject(recordId: string, tempo: number): ProjectFile {
     scenes,
     song: [],
     patches: [],
+    guests: [],
   };
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
@@ -78,6 +78,16 @@ import { createSongPlayer } from "../../engine/songPlayer.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
 import { LiveDanceCard } from "./LiveDanceCard.js";
 import { BounceDialog } from "./BounceDialog.js";
+import { useGuests } from "./useGuests.js";
+import { guestHintLine, guestShortTitle, upsertGuestEntry, usedGuestIds, usedGuestKinds } from "../../audio/guestEntry.js";
+import { fillEmptyFrom, guestPadLabel } from "../../audio/guestFill.js";
+import { ribbonLabel } from "../../lib/seance.js";
+import type { GuestFillRequest } from "./guestPicker/GuestPicker.js";
+import type { GuestPadStatus } from "./PadBankPanel.js";
+
+// The picker and everything only it needs load as their own chunk, the first time they are wanted.
+const loadGuestPicker = () => import("./guestPicker/GuestPicker.js");
+const GuestPicker = lazy(() => loadGuestPicker().then((m) => ({ default: m.GuestPicker })));
 import { bounceOffered, createBounceRun, createStemBounceRun, realBounceRunDeps, realStemBounceRunDeps, targetLabel } from "./bounceRun.js";
 import type { BounceWhat } from "./bounceRun.js";
 import { createRecorder } from "../../engine/recorder.js";
@@ -229,6 +239,26 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     setScenes: project.setScenes,
     announce: say,
   });
+  // guest-spirits: the records the Project borrows from, their availability and their decoded audio.
+  const guestsRt = useGuests({ guests: project.guests, banks: project.banks, table, ready: status === "ready" });
+  const ensureGuests = guestsRt.ensureFor;
+  const [borrowing, setBorrowing] = useState(false);
+  const borrowRef = useRef<HTMLButtonElement | null>(null);
+  const playingNow = state.playing;
+  useEffect(() => {
+    // A borrowed spirit loads when its bank is on the table or the song is about to play it (R8.1).
+    ensureGuests(playingNow ? project.banks : [banksUi.currentBank]);
+  }, [ensureGuests, playingNow, project.banks, banksUi.currentBank, guestsRt.version]);
+  useEffect(() => {
+    if (project.guests.length > 0) void loadGuestPicker();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const guestOf = (id: string) => project.guests.find((g) => g.id === id);
+  const guestStatus = (id: string, kind: string): GuestPadStatus => {
+    const s = guestsRt.statusOf(id);
+    if (s === "unavailable") return "unavailable";
+    return s === "ok" && guestsRt.cache.get(id, kind) !== null ? "ok" : "loading";
+  };
   const laneKinds = useMemo(() => lanes.map((l) => l.kind), [lanes]);
   const withheldKinds = useMemo(() => lanes.filter((l) => l.type === "withheld").map((l) => l.kind), [lanes]);
   const songPlayerRef = useRef<SongPlayer | null>(null);
@@ -460,6 +490,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                 resolvePatch: l.project.resolvePatch,
                 laneRates,
                 banks: l.project.banks,
+                guests: l.project.guests,
               };
             },
             realBounceRunDeps(),
@@ -481,7 +512,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               const l = bounceLive.current;
               const laneRates = new Map<string, number | null>();
               for (const t of l.state.tracks) laneRates.set(t.kind, t.locked && t.lock !== null ? t.lock.rate : null);
-              return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks };
+              return { scenes: l.project.scenes, song: l.project.song, tempo: l.state.tempo, key: l.recordKey, resolvePatch: l.project.resolvePatch, laneRates, banks: l.project.banks, guests: l.project.guests };
             },
             realStemBounceRunDeps(),
           ),
@@ -775,14 +806,14 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     () =>
       currentBank.pads.map((p) => {
         if (p === null) return null;
-        const b = buffers.get(p.slice.lane);
+        const b = p.slice.record === undefined ? buffers.get(p.slice.lane) : (guestsRt.cache.get(p.slice.record, p.slice.lane) ?? undefined);
         if (b === undefined) return null;
         const from = Math.max(0, Math.floor(p.slice.start * b.sampleRate));
         const to = Math.max(from, Math.min(b.length, Math.ceil(p.slice.end * b.sampleRate)));
         return peaksOf(b.getChannelData(0).subarray(from, to), 12);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentBank, buffers.size],
+    [currentBank, buffers.size, guestsRt.version],
   );
   // ----- chop -----
   const chop = useChop({
@@ -810,13 +841,51 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     const id = banksUi.appendBank((newId) => fillBankFrom(emptyBank(newId, name), 0, slices, lane).bank, "new bank");
     if (id !== null) chopSay(`Added bank ${bankLetter(project.banks.length)}, ${name}, with ${Math.min(16, slices.length)} slices`);
   };
+  // guest-spirits R4: a borrowed stretch fills a new bank, or the empty pads from the chosen one.
+  const onBorrowFill = (req: GuestFillRequest): string | null => {
+    const g = { id: req.detail.id, title: req.detail.title, artist: req.detail.artist };
+    const spirit = ribbonLabel(req.kind) ?? req.kind;
+    const short = guestShortTitle(g.title);
+    let text: string;
+    if (req.mode === "new-bank") {
+      const made = fillBankFrom(emptyBank("b0", short), 0, req.slices, req.kind, { record: g.id, label: (i) => guestPadLabel(spirit, i + 1) });
+      const id = banksUi.appendBank(
+        (newId) => ({ ...fillBankFrom(emptyBank(newId, short), 0, req.slices, req.kind, { record: g.id, label: (i) => guestPadLabel(spirit, i + 1) }).bank }),
+        "borrowed bank",
+      );
+      if (id === null) return null;
+      text = `Borrowed the ${spirit} of ${short} into bank ${bankLetter(project.banks.length)} with ${made.written} slices` + (made.leftOut > 0 ? `. ${made.leftOut} did not fit.` : "");
+    } else {
+      const r = fillEmptyFrom(currentBank, req.first, req.slices, { record: g.id, kind: req.kind, spiritName: spirit });
+      if (r.written === 0) return null;
+      banksUi.replaceBank(r.bank, "borrowed fill");
+      text = `Borrowed the ${spirit} of ${short} into bank ${bankLetter(banksUi.current)} with ${r.written} slices` + (r.leftOut > 0 ? `. ${r.leftOut} did not fit.` : "");
+    }
+    project.setGuests((prev) => upsertGuestEntry(prev, g, req.kind));
+    guestsRt.remember(req.detail);
+    say(text);
+    return text;
+  };
+  const guestHints = useMemo(
+    () =>
+      usedGuestIds([currentBank]).map((id) => {
+        const g = project.guests.find((e) => e.id === id);
+        const d = guestsRt.detailOf(id);
+        const kind = usedGuestKinds([currentBank], id)[0];
+        const s = d?.stems?.find((x) => x.kind === kind);
+        return guestHintLine(guestShortTitle(g?.title ?? "A borrowed record"), s?.musicalKey, s?.tempoBpm);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentBank, project.guests, guestsRt.version],
+  );
   const onPadSetting = <K extends keyof PadSettings>(key: K, value: PadSettings[K]): void => {
     banksUi.replaceBank(setPadSetting(currentBank, editingPad, key, value), `change of pad ${editingPad + 1}`);
   };
   const onPadTimes = (start: number, end: number): string | null => {
     const pad = currentBank.pads[editingPad] ?? null;
     if (pad === null) return null;
-    const len = buffers.get(pad.slice.lane)?.duration ?? Number.POSITIVE_INFINITY;
+    const own = pad.slice.record === undefined ? buffers.get(pad.slice.lane) : guestsRt.cache.get(pad.slice.record, pad.slice.lane);
+    const len = own?.duration ?? Number.POSITIVE_INFINITY;
     if (!(end - start >= MIN_PAD_SLICE)) return "A pad slice must be at least 10 ms long.";
     if (start < 0 || end > len) return "That is outside the lane.";
     banksUi.replaceBank(setPad(currentBank, editingPad, { ...pad, slice: { ...pad.slice, start, end } }), `change of pad ${editingPad + 1}`);
@@ -961,11 +1030,29 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           announce={say}
         />
       ) : null}
+      {borrowing ? (
+        <Suspense fallback={null}>
+          <GuestPicker
+            hostId={recordId ?? ""}
+            guests={project.guests}
+            banks={project.banks}
+            currentBank={banksUi.current}
+            runtime={guestsRt}
+            onFill={onBorrowFill}
+            previewPad={table.previewPad}
+            onClose={() => {
+              setBorrowing(false);
+              setTimeout(() => borrowRef.current?.focus(), 0);
+            }}
+          />
+        </Suspense>
+      ) : null}
       {bouncing !== null && bounceRun !== null ? (
         <BounceDialog
           target={targetLabel(bouncing)}
           start={bounceRun.start}
           deliver={bounceRun.deliver}
+          report={bounceRun.report}
           onClose={closeBounce}
           announce={say}
         />
@@ -1200,6 +1287,12 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             onEdit={setEditingPad}
             onDropSlice={fillPad}
             carrying={carrying}
+            onBorrow={canBounce ? () => setBorrowing(true) : undefined}
+            borrowRef={borrowRef}
+            guestOf={guestOf}
+            guestStatus={guestStatus}
+            hostHint={guestHints.length > 0 ? `This record: ${musicalKey === undefined ? "key unknown" : `key ${musicalKey}`}, ${Math.round(state.tempo)} BPM` : undefined}
+            guestHints={guestHints}
             laneName={(k) => laneLabel(k) ?? k}
             message={banksUi.message}
             chop={
@@ -1224,8 +1317,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                 bank={currentBank}
                 bankIndex={banksUi.current}
                 index={editingPad}
-                laneName={(k) => laneLabel(k) ?? k}
-                laneLength={(k) => buffers.get(k)?.duration ?? 0}
+                laneName={(k, rec) => (rec === undefined ? (laneLabel(k) ?? k) : `${ribbonLabel(k) ?? k} of ${guestOf(rec)?.title ?? "a borrowed record"}`)}
+                laneLength={(k, rec) => (rec === undefined ? buffers.get(k)?.duration : guestsRt.cache.get(rec, k)?.duration) ?? 0}
                 selection={laneSelection}
                 onSetting={onPadSetting}
                 onSliceTimes={onPadTimes}

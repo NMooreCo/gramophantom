@@ -69,6 +69,8 @@ export interface UseTable {
   playPad(index: number): PadResult;
   /** the-program: the Project's banks, the bank pads and their preview. */
   setBanks(banks: readonly PadBank[]): void;
+  /** guest-spirits: where a borrowed Pad finds its decoded spirit. */
+  setGuestSource(get: ((record: string, kind: string) => AudioBuffer | null) | null): void;
   playPadRef(ref: PadRef): PadResult;
   padUp(ref: PadRef): void;
   previewPad(pad: FilledPad): PadResult;
@@ -227,6 +229,7 @@ export function useTable(input: UseTableInput): UseTable {
       setPadSteps: (row: PadStepRow) => engineRef.current?.setPadSteps(row),
       playPad: (index: number): PadResult => engineRef.current?.playPad(index) ?? { ok: false, reason: "unavailable" },
       setBanks: (banks: readonly PadBank[]) => engineRef.current?.setBanks(banks),
+      setGuestSource: (get: ((record: string, kind: string) => AudioBuffer | null) | null) => engineRef.current?.setGuestSource(get),
       playPadRef: (ref: PadRef): PadResult => engineRef.current?.playPadRef(ref) ?? { ok: false, reason: "unavailable" },
       padUp: (ref: PadRef) => engineRef.current?.padUp(ref),
       previewPad: (pad: FilledPad): PadResult => engineRef.current?.previewPad(pad) ?? { ok: false, reason: "unavailable" },

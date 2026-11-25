@@ -28,11 +28,11 @@ describe("version 1 fixtures (song-builder starter)", () => {
   const fileText = read("v1-starter-file.json");
   const v1Schedule = JSON.parse(read("v1-starter-schedule.json")) as BounceSchedule;
 
-  it("the file and the stored Project both load as version 2", () => {
+  it("the file and the stored Project both load as the current version", () => {
     const r = parseProjectText(fileText, "fixture-record");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.project.schemaVersion).toBe(2);
+    expect(r.project.schemaVersion).toBe(3);
     expect(r.project.banks.length).toBe(1);
     const projectObj = JSON.parse(read("v1-starter-project.json")) as unknown;
     const r2 = validateProject(projectObj, "fixture-record");
@@ -52,7 +52,7 @@ describe("version 1 fixtures (song-builder starter)", () => {
     expect(now.totalSeconds).toBeCloseTo(v1Schedule.totalSeconds, 9);
   });
 
-  it("the Store loads a stored version 1 Project and saves version 2", () => {
+  it("the Store loads a stored version 1 Project and saves the current version", () => {
     const mem = new Map<string, string>([["gramophantom.project.fixture-record", fileText]]);
     const store = createStore({
       getItem: (k) => mem.get(k) ?? null,
@@ -61,10 +61,10 @@ describe("version 1 fixtures (song-builder starter)", () => {
     });
     const loaded = store.loadProject("fixture-record");
     expect(loaded.setAside).toBe(false);
-    expect(loaded.project?.schemaVersion).toBe(2);
+    expect(loaded.project?.schemaVersion).toBe(3);
     if (loaded.project === null) return;
     expect(store.saveProject("fixture-record", loaded.project)).toBe("ok");
-    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(2);
+    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(3);
   });
 
   it("a stored Project that cannot be read is set aside", () => {
@@ -103,13 +103,14 @@ describe("the largest valid Project", () => {
     }));
     const p: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 2,
+      schemaVersion: 3,
       recordId: "columbia-14093-d-down-home-blues",
       tempo: 180,
       banks,
       scenes: Array.from({ length: 8 }, () => scene),
       song: song.map((s) => ({ ...s, chords: [...s.chords] })),
       patches: [],
+      guests: [],
     };
     const text = serializeProject(p);
     expect(validateProject(JSON.parse(text)).ok).toBe(true);

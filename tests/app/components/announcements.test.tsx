@@ -221,13 +221,14 @@ describe("Refused import", () => {
   it("is announced once by the Project file bar", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 2,
+      schemaVersion: 3,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
       scenes: Array.from({ length: 8 }, () => null),
       song: [],
       patches: [],
+      guests: [],
     };
     const m = mount(ProjectFileBar, {
       project,

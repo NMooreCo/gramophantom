@@ -15,10 +15,12 @@ import { MAX_BANKS, validatePadBank } from "./padBank.js";
 import type { PadBank } from "./padBank.js";
 import { isChord } from "./chords.js";
 import type { Chord } from "./chords.js";
-import { migrateV1 } from "./projectMigrate.js";
+import { migrateV1, migrateV2 } from "./projectMigrate.js";
+import { guestRefsResolve, usedGuestIds, validateGuests } from "./guestEntry.js";
+import type { GuestEntry } from "./guestEntry.js";
 
 export const PROJECT_FORMAT = "gramophantom-project";
-export const PROJECT_SCHEMA_VERSION = 2;
+export const PROJECT_SCHEMA_VERSION = 3;
 export const MAX_TRACK_MUTES = 128;
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const MIN_TEMPO = 60;
@@ -30,7 +32,8 @@ export interface EmbeddedPatch {
   patch: Patch;
 }
 
-export interface ProjectFile {
+/** A schema version 2 Project (the-program): banks, no guests. */
+export interface ProjectFileV2 {
   format: typeof PROJECT_FORMAT;
   schemaVersion: 2;
   recordId: string;
@@ -40,6 +43,13 @@ export interface ProjectFile {
   scenes: (Scene | null)[]; // exactly 8
   song: Song;
   patches: EmbeddedPatch[];
+}
+
+/** The current Project (version 3, guest-spirits): version 2 plus the records its Pads borrow from. */
+export interface ProjectFile extends Omit<ProjectFileV2, "schemaVersion"> {
+  schemaVersion: 3;
+  /** 0..8 Guest_Entries, each used by at least one Pad, in order of first use. */
+  guests: GuestEntry[];
 }
 
 /** A schema version 1 Project (song-builder): no banks, cells hold pad numbers 1..8. */
@@ -333,13 +343,21 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
     if (version === 1) {
       const v1 = validateProjectV1(value, expectedRecordId);
       if (!v1.ok) return v1;
-      return { ok: true, project: migrateV1(v1.project) };
+      return { ok: true, project: migrateV2(migrateV1(v1.project)) };
     }
-    if (version !== PROJECT_SCHEMA_VERSION) {
+    if (version !== 2 && version !== 3) {
       return refuse("bad-schema-version", "That project was saved by a version this table does not understand.");
     }
     const banks = validateBanks(value["banks"]);
     if (banks === null) return bad("the pad banks");
+    let guests: GuestEntry[] = [];
+    if (version === 3) {
+      const hostId = value["recordId"];
+      const g = validateGuests(value["guests"], typeof hostId === "string" ? hostId : undefined);
+      if (g === null) return bad("the guest records");
+      guests = g;
+    }
+    if (!guestRefsResolve(banks, guests)) return bad("a pad slice's borrowed record");
     const bankIds = new Set(banks.map((b) => b.id));
     const c = validateCommon(value, expectedRecordId, validateScene, 2, bankIds);
     if (isRefusal(c)) return c;
@@ -360,6 +378,7 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
         scenes: c.scenes,
         song: c.song,
         patches: c.patches,
+        guests,
       },
     };
   } catch {
@@ -417,7 +436,10 @@ export function serializeProject(project: ProjectFile): string {
     if (s.overrides !== undefined) out["overrides"] = s.overrides;
     return out;
   });
-  return JSON.stringify({ ...project, song });
+  // A Guest_Entry is written only when a Pad uses it, in order of first use.
+  const order = usedGuestIds(project.banks);
+  const guests = order.map((id) => project.guests.find((g) => g.id === id)).filter((g): g is GuestEntry => g !== undefined);
+  return JSON.stringify({ ...project, song, guests });
 }
 
 /** The embedded patches as an id → Patch map, for patchLibrary.resolvePatch. */

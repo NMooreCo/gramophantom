@@ -26,7 +26,10 @@ export async function stemBounce(input: BounceInput, deps: BounceDeps, hooks: Bo
   const effects = scheduleTransitions(input.song, input.tempo, { voiceLane: input.stems.has("voice") ? "voice" : null });
   const parts = input.scenes.reduce((n, s) => Math.max(n, s?.parts.length ?? 0), 0);
   const banks = input.banks ?? [];
-  const { tracks, skipped } = bounceTracksOf(planned.schedule.events, effects, planned.laneKinds, [...input.stems.keys()], banks, parts);
+  const { tracks, skipped } = bounceTracksOf(planned.schedule.events, effects, planned.laneKinds, [...input.stems.keys()], banks, parts, {
+    guests: input.guests ?? [],
+    ...(input.unavailableGuests === undefined ? {} : { unavailable: input.unavailableGuests }),
+  });
   if (tracks.length === 0) return { ok: false, reason: "empty", message: "There is nothing to bounce yet. Add sound to the song first." };
   const files: StemFile[] = [];
   hooks.onProgress(0);

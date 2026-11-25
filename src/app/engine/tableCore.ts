@@ -237,6 +237,8 @@ export interface TableEngine {
   playPad(index: number): PadResult;
   /** the-program R5: the Project's Pad_Banks, read by the Pad_Step_Row and the Pad_Keys. */
   setBanks(banks: readonly PadBank[]): void;
+  /** guest-spirits R6, R8: how the engine finds a borrowed spirit's decoded audio. Null drops the source and its cuts. */
+  setGuestSource(get: ((record: string, kind: string) => AudioBuffer | null) | null): void;
   /**
    * Starts the Pad a ref points at, now (R2.1, R2.9). "empty" for a missing bank or an empty Pad,
    * "rendering" while its slice is being cut for a locked lane. A hold or loop Pad sounds until padUp.
@@ -502,6 +504,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let voiceSeq = 0;
   const bankVoices = new Map<number, { handle: PadVoiceHandle; key: string; mode: PadMode }>();
   const padSliceCache = new Map<string, AudioBuffer>();
+  /** guest-spirits R8: where a borrowed Pad finds its decoded spirit; null while absent or unavailable. */
+  let guestSource: ((record: string, kind: string) => AudioBuffer | null) | null = null;
   const padSlicePending = new Set<string>();
   const PAD_CACHE_MAX = 256;
   let sectionLaneMutes: ReadonlySet<string> = new Set();
@@ -880,6 +884,17 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
 
   /** The slice at the lane's current rate: cut at once at rate 1, rendered (async) on a locked lane. */
   function sliceBuffer(c: AudioContext, pad: FilledPad): AudioBuffer | "rendering" | null {
+    if (pad.slice.record !== undefined) {
+      // guest-spirits R6: a borrowed Pad cuts from the guest's own buffer, never retimed to the host lock.
+      const src = guestSource?.(pad.slice.record, pad.slice.lane) ?? null;
+      if (src === null || typeof c.createBuffer !== "function") return null;
+      const gKey = `g:${pad.slice.record}|${pad.slice.lane}|${pad.slice.start}|${pad.slice.end}`;
+      const cached = padSliceCache.get(gKey);
+      if (cached !== undefined) return cached;
+      const cut = cutSlice(c, src, pad.slice.start, pad.slice.end);
+      remember(gKey, cut);
+      return cut;
+    }
     const r = byKind(pad.slice.lane);
     if (r === undefined || r.buffer === null || typeof c.createBuffer !== "function") return null;
     const rate = activeRate(r);
@@ -1408,6 +1423,11 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       mix = next;
       applyGains(false, at);
       emit();
+    },
+
+    setGuestSource(get) {
+      guestSource = get;
+      for (const k of [...padSliceCache.keys()]) if (k.startsWith("g:")) padSliceCache.delete(k);
     },
 
     setBanks(next) {

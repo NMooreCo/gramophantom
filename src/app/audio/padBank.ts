@@ -21,6 +21,8 @@ export interface PadSlice {
   lane: string;
   start: number;
   end: number;
+  /** guest-spirits: the id of a Guest_Entry whose record the Lane belongs to. Absent means the Host_Record. */
+  record?: string;
 }
 
 export interface FilledPad {
@@ -87,7 +89,10 @@ export function validatePadSlice(v: unknown): PadSlice | null {
   if (typeof start !== "number" || typeof end !== "number") return null;
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0) return null;
   if (end - start < MIN_PAD_SLICE - 1e-9 || end > MAX_PAD_TIME) return null;
-  return { lane, start, end };
+  const record = v["record"];
+  if (record === undefined) return { lane, start, end };
+  if (typeof record !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(record)) return null;
+  return { lane, start, end, record };
 }
 
 function inRange(v: unknown, r: NumRange): v is number {
@@ -306,6 +311,8 @@ export function fillFrom(
   first: number,
   slices: readonly { start: number; end: number }[],
   lane: string,
+  /** guest-spirits: the Guest_Ref and a label for each written Pad (index counts from the first slice). */
+  guest?: { record: string; label: (i: number) => string },
 ): FillResult {
   if (!validIndex(first)) return { bank, written: 0, leftOut: slices.length, replaced: 0 };
   let b = bank;
@@ -316,7 +323,8 @@ export function fillFrom(
     if (at >= PADS_PER_BANK) break;
     const s = slices[i] as { start: number; end: number };
     if (b.pads[at] !== null) replaced++;
-    b = setPadSlice(b, at, { lane, start: s.start, end: s.end });
+    const slice: PadSlice = guest === undefined ? { lane, start: s.start, end: s.end } : { lane, start: s.start, end: s.end, record: guest.record };
+    b = setPadSlice(b, at, slice, guest?.label(i));
     written++;
   }
   return { bank: b, written, leftOut: slices.length - written, replaced };

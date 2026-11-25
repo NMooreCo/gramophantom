@@ -347,3 +347,57 @@
   color: var(--amber-ink);
   font-weight: 700;
 }
+
+/* guest-spirits: the Borrow_Button, Guest_Label, artist line, hint and an unavailable Pad. */
+.pb-borrow {
+  border-color: var(--line-brass);
+  color: var(--amber-hi);
+}
+.pb-pad-guest {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--line-brass);
+  color: var(--amber-hi);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-pad[data-unavailable="true"] {
+  background: var(--withheld-ground);
+  box-shadow: 0 0 0 1px var(--withheld-edge);
+  border: 1px dashed var(--withheld-edge);
+}
+.pb-pad[data-unavailable="true"] .pb-pad-guest,
+.pb-pad[data-unavailable="true"] .pb-pad-label {
+  color: var(--withheld-text);
+}
+.pb-artist {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--parchment-2);
+  font-size: var(--text-small);
+  visibility: hidden;
+}
+.pb-artist[data-visible="true"] {
+  visibility: visible;
+}
+.pb-hint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+}
+.pb-hint-line {
+  margin: 0;
+  color: var(--parchment-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}

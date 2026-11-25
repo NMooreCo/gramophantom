@@ -19,6 +19,8 @@ export const FORBIDDEN_MARKERS: readonly string[] = [
 export const TONE_MARKERS: readonly string[] = ["Tonejs/Tone.js", "ToneAudioNode"];
 export const STRETCHER_MARKERS: readonly string[] = ["signalsmith-stretch"];
 export const TABLE_MARKERS: readonly string[] = ["__GRAMOPHANTOM_TABLE_CHUNK__"];
+/** guest-spirits R8.7: the Guest_Picker is its own lazy chunk, never part of the entry. */
+export const GUEST_MARKERS: readonly string[] = ["__GRAMOPHANTOM_GUEST_CHUNK__"];
 
 export interface Leak {
   file: string;
@@ -127,6 +129,9 @@ function main(): void {
   console.log(`Tone is in:      ${tone.join(", ") || "(no chunk)"}`);
   console.log(`Stretcher is in: ${stretcher.join(", ") || "(no chunk)"}`);
   console.log(`Table marker in: ${table.join(", ") || "(no chunk)"}`);
+  const guest = holders(GUEST_MARKERS);
+  console.log(`Guest marker in: ${guest.join(", ") || "(no chunk)"}`);
+  if (guest.length === 0) failures.push("no chunk holds the guest picker marker");
 
   if (tone.length === 0) failures.push("no chunk holds Tone: the markers may be stale, or Tone was dropped");
   if (stretcher.length === 0) failures.push("no chunk holds the stretcher: the markers may be stale");
@@ -155,7 +160,7 @@ function main(): void {
   const eager = new Set(entries.flatMap((entry) => eagerChunks(entry, files)));
   console.log(`Eager chunks (entry plus static imports): ${[...eager].join(", ")}`);
   for (const file of eager) {
-    for (const leak of findLeaks({ [file]: files[file] ?? "" }, [...TONE_MARKERS, ...STRETCHER_MARKERS, ...TABLE_MARKERS])) {
+    for (const leak of findLeaks({ [file]: files[file] ?? "" }, [...TONE_MARKERS, ...STRETCHER_MARKERS, ...TABLE_MARKERS, ...GUEST_MARKERS])) {
       failures.push(`eager chunk ${file} contains lazy-only marker "${leak.marker}"`);
     }
   }

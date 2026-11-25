@@ -4,7 +4,13 @@
 // Nothing here decides rights: `exportOffer` says whether a bounce is offered and which stems may be used.
 
 import { api } from "../../api/index.js";
-import type { StemInfo } from "../../api/index.js";
+import type { RecordDetail, StemInfo } from "../../api/index.js";
+import { guestShortTitle } from "../../audio/guestEntry.js";
+import type { GuestEntry } from "../../audio/guestEntry.js";
+import { silentHitsText } from "../../audio/guestProvenance.js";
+import { planBounce } from "../../engine/bounce.js";
+import { prepareGuests } from "./guestBounce.js";
+import type { GuestPrep } from "./guestBounce.js";
 import type { Patch } from "../../audio/patchSchema.js";
 import type { RecordKey } from "../../audio/recordKey.js";
 import { SCENE_LETTERS } from "../../audio/sceneModel.js";
@@ -66,6 +72,8 @@ export interface BounceProject {
   laneRates: ReadonlyMap<string, number | null>;
   /** the-program: the Project's Pad_Banks. */
   banks?: readonly PadBank[];
+  /** guest-spirits: the Project's Guest_Entries. */
+  guests?: readonly GuestEntry[];
 }
 
 export type BounceWhat = { kind: "song" } | { kind: "scene"; sceneIndex: number };
@@ -78,6 +86,54 @@ export interface BounceRunDeps {
   bounceDeps: BounceDeps;
   fetchProvenance: (id: string) => Promise<string>;
   save: (fileName: string, data: Blob) => void | Promise<void>;
+  /** guest-spirits R11.1: re-checks a guest record with the Worker before the bounce. Absent: every guest is unavailable. */
+  fetchRecord?: (id: string) => Promise<RecordDetail>;
+}
+
+function is404(e: unknown): boolean {
+  return (e as { status?: unknown } | null)?.status === 404;
+}
+
+/** Guests are prepared after the host stems load and before the render; null for a Project that borrows nothing. */
+async function guestsFor(
+  record: BounceRecord,
+  p: BounceProject,
+  input: BounceInput,
+  deps: BounceRunDeps,
+  signal: AbortSignal,
+  hostText?: string,
+): Promise<GuestPrep | { fail: BounceResult } | null> {
+  const guests = p.guests ?? [];
+  const banks = p.banks ?? [];
+  if (guests.length === 0 || banks.length === 0) return null;
+  const events = planBounce(input).schedule.events;
+  const r = await prepareGuests(
+    record.id ?? "",
+    guests,
+    banks,
+    events,
+    { fetchRecord: deps.fetchRecord, fetchProvenance: deps.fetchProvenance, fetchFile: deps.fetchFile, decode: deps.decode },
+    signal,
+    hostText,
+  );
+  if (r.ok) return r;
+  if (r.reason === "cancelled") return { fail: CANCELLED };
+  return { fail: is404(r.error) ? { ok: false, reason: "refused", message: NOT_ON_TABLE } : FAILED };
+}
+
+function withGuests(input: BounceInput, p: BounceProject, prep: GuestPrep): BounceInput {
+  return { ...input, guestStems: prep.guestStems, guests: p.guests ?? [], unavailableGuests: prep.unavailable };
+}
+
+/** "N pad hits from <short title> were silent because the record is not available", one line per record. */
+export function silentLines(prep: GuestPrep | null, guests: readonly GuestEntry[]): string[] {
+  if (prep === null) return [];
+  const out: string[] = [];
+  for (const [id, hits] of prep.silent) {
+    const g = guests.find((e) => e.id === id);
+    out.push(silentHitsText(hits, guestShortTitle(g?.title ?? "a borrowed record")) + ".");
+  }
+  return out;
 }
 
 /** The label a target carries in the dialog and the file name. */
@@ -109,6 +165,8 @@ const CANCELLED: BounceResult = { ok: false, reason: "cancelled", message: "Boun
 export interface BounceRun {
   start: (signal: AbortSignal, onProgress: (percent: number) => void) => Promise<BounceResult>;
   deliver: (wav: Uint8Array) => Promise<BounceOutcome>;
+  /** Lines the dialog shows once the file is saved: silenced guest pad hits. */
+  report?: () => readonly string[];
 }
 
 /** The two functions BounceDialog needs. `getProject` is read when the bounce starts. */
@@ -119,6 +177,7 @@ export function createBounceRun(
   deps: BounceRunDeps,
 ): BounceRun {
   const choices = bounceChoices(record);
+  let prep: GuestPrep | null = null;
 
   async function loadStems(signal: AbortSignal): Promise<Map<string, AudioBuffer>> {
     const loaded = await Promise.all(
@@ -134,7 +193,8 @@ export function createBounceRun(
         const stems = await loadStems(signal);
         if (signal.aborted) return CANCELLED;
         const p = getProject();
-        const input: BounceInput = {
+        prep = null;
+        let input: BounceInput = {
           target: what.kind === "song" ? { kind: "song" } : { kind: "scene", sceneIndex: what.sceneIndex },
           song: p.song,
           scenes: p.scenes,
@@ -146,6 +206,12 @@ export function createBounceRun(
           credits: creditsOf(record),
           ...(p.banks === undefined ? {} : { banks: p.banks }),
         };
+        const g = await guestsFor(record, p, input, deps, signal);
+        if (g !== null && "fail" in g) return g.fail;
+        if (g !== null) {
+          prep = g;
+          input = withGuests(input, p, g);
+        }
         return await deps.bounce(input, deps.bounceDeps, { onProgress, signal });
       } catch {
         return signal.aborted ? CANCELLED : FAILED;
@@ -156,10 +222,11 @@ export function createBounceRun(
         record: { id: record.id ?? "", artist: record.artist, title: record.title, year: record.year },
         target: fileTarget(what),
         wav: new Blob([wav as Uint8Array<ArrayBuffer>], { type: "audio/wav" }),
-        fetchProvenance: deps.fetchProvenance,
+        fetchProvenance: prep === null ? deps.fetchProvenance : (async () => (prep as GuestPrep).text),
         save: deps.save,
       });
     },
+    report: () => silentLines(prep, getProject().guests ?? []),
   };
 }
 
@@ -185,6 +252,7 @@ export function realBounceRunDeps(): BounceRunDeps {
     bounceDeps: realBounceDeps(),
     fetchProvenance: (id) => api.provenance(id),
     save: saveBlob,
+    fetchRecord: (id) => api.record(id),
   };
 }
 
@@ -207,9 +275,13 @@ export interface StemBounceRun extends BounceRun {
 export function createStemBounceRun(record: BounceRecord, getProject: () => BounceProject, deps: StemBounceRunDeps): StemBounceRun {
   const choices = bounceChoices(record);
   let provenance: string | null = null;
+  let prep: GuestPrep | null = null;
   let done: Extract<StemBounceResult, { ok: true }> | null = null;
   const parts = { artist: record.artist, title: record.title, year: String(record.year) };
-  const nameOf = (kind: string, ext: ".wav" | ".txt"): string => exportFileName({ ...parts, kind }, ext);
+  const nameOf = (kind: string, ext: ".wav" | ".txt", guest?: string): string => {
+    const g = guest === undefined ? undefined : prep?.names.get(guest);
+    return exportFileName({ ...(g === undefined ? parts : { artist: g.artist, title: g.title, year: g.year }), kind }, ext);
+  };
   // exportFileName takes .wav or .txt only (fileName.ts is not changed): the zip keeps its cleaned name.
   const zipName = (): string => nameOf("song-stems", ".wav").replace(/\.wav$/, ".zip");
 
@@ -226,7 +298,8 @@ export function createStemBounceRun(record: BounceRecord, getProject: () => Boun
         const loaded = await Promise.all(choices.map(async (c) => [c.kind, await deps.decode(await deps.fetchFile(c.url, signal))] as const));
         if (signal.aborted) return CANCELLED;
         const p = getProject();
-        const input: BounceInput = {
+        prep = null;
+        let input: BounceInput = {
           target: { kind: "song" },
           song: p.song,
           scenes: p.scenes,
@@ -238,6 +311,13 @@ export function createStemBounceRun(record: BounceRecord, getProject: () => Boun
           credits: creditsOf(record),
           ...(p.banks === undefined ? {} : { banks: p.banks }),
         };
+        const g = await guestsFor(record, p, input, deps, signal, provenance ?? undefined);
+        if (g !== null && "fail" in g) return g.fail;
+        if (g !== null) {
+          prep = g;
+          provenance = g.text;
+          input = withGuests(input, p, g);
+        }
         const r = await deps.stemBounce(input, deps.bounceDeps, { onProgress, signal });
         if (!r.ok) return { ok: false, reason: r.reason, message: r.message };
         done = r;
@@ -252,7 +332,7 @@ export function createStemBounceRun(record: BounceRecord, getProject: () => Boun
       const text = provenance;
       if (r === null || text === null) return { kind: "failed" };
       const provName = nameOf("provenance", ".txt");
-      const wavs = r.files.map((f) => ({ name: nameOf(f.track.kind, ".wav"), bytes: f.wav }));
+      const wavs = r.files.map((f) => ({ name: nameOf(f.track.kind, ".wav", f.track.guest), bytes: f.wav }));
       const total = wavs.reduce((n, w) => n + w.bytes.length, 0);
       try {
         if (total <= ZIP_SOFT_LIMIT) {
@@ -275,6 +355,7 @@ export function createStemBounceRun(record: BounceRecord, getProject: () => Boun
       const banks = getProject().banks ?? [];
       const lines = r.files.map((f) => `${f.track.name}: ${f.gainDb === 0 ? "no gain change" : `${f.gainDb.toFixed(1)} dB`}`);
       if (r.skipped.length > 0) lines.push(`Skipped as silent: ${r.skipped.map((t) => t.name).join(", ")}.`);
+      lines.push(...silentLines(prep, getProject().guests ?? []));
       for (const l of r.leftOut) {
         const i = banks.findIndex((b) => b.id === l.bankId);
         lines.push(`${l.hits} pad ${l.hits === 1 ? "hit" : "hits"} from the original left out of bank ${i >= 0 ? String.fromCharCode(65 + i) : "?"}.`);

@@ -38,7 +38,8 @@ const RECORDS = [
   { slug: "silver-threads", id: "columbia-405-d-silver-threads-among-the-gold" },
 ] as const;
 
-const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "shop-redesign", "checks");
+const REDIRECT = process.env.GRAMOPHANTOM_CHECKS_DIR; // regression runs write here instead of earlier specs' folders
+const OUT_DIR = REDIRECT ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "shop-redesign", "checks");
 const only = process.argv[2] ?? "";
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -65,7 +66,7 @@ for (const r of RECORDS) {
 // Output: .kiro/specs/song-builder/checks/song-builder-<shot>-<w>x<h>.png plus song-builder-summary.json
 // and song-builder-summary.md. Nothing in the shop-redesign folder is created or written in this mode.
 
-const SB_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "song-builder", "checks");
+const SB_DIR = REDIRECT === undefined ? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "song-builder", "checks") : join(REDIRECT, "song-builder");
 const SB_RECORD = "columbia-14093-d-down-home-blues";
 const CONTROLS = 'button, input:not([type="file"]), select, textarea, [role="tab"], [role="checkbox"], a[href]';
 const MIN_CONTROL = 44;

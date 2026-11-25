@@ -191,13 +191,14 @@ describe("Section options", () => {
 
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 2,
+      schemaVersion: 3,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
       scenes: Array.from({ length: SCENE_SLOTS }, () => null),
       song: added,
       patches: [],
+      guests: [],
     };
     expect(serializeProject(project)).not.toContain("overrides");
   });
