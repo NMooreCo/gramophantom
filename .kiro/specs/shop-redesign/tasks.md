@@ -283,7 +283,7 @@ Standing constraints for every task:
     - Extend `tests/app/audio/purity.test.ts` expectations only through the file lists already agreed in task 4.5
     - _Requirements: 4.12, 4.16, 4.18, 4.19, 5.14, 5.16, 6.1, 6.8, 8.11_
 
-- [ ] 11. Export sheet overlay and the remaining wiring
+- [x] 11. Export sheet overlay and the remaining wiring
   - [x] 11.1 Overlay routing and dialog
     - In `src/app/App.tsx` keep a ref `base` holding the last non-export route; when the route is `export`, render the base screen with the same React key (the Seance_Table if the sheet was opened from it and the id matches, else the Turntable for that id) and render `<ExportSheet>` over it. `parseHash` is unchanged. Closing sets the hash back to the base route
     - Create `src/app/lib/overlay.ts` with the `opener` record; closing returns focus to the opener, or to the screen's `<h1>` when it is gone
