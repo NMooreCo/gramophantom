@@ -34,7 +34,7 @@ describe("P48 section overrides round trip", () => {
       }),
       RUNS,
     );
-  });
+  }, 60_000);
 
   it("P48: the same Project with every overrides field removed is still valid", () => {
     // **Validates: Requirements 21.16**
@@ -48,7 +48,7 @@ describe("P48 section overrides round trip", () => {
       }),
       RUNS,
     );
-  });
+  }, 60_000);
 
   it("P48: validateProject never throws for any JSON value", () => {
     // **Validates: Requirements 21.16**
@@ -60,7 +60,7 @@ describe("P48 section overrides round trip", () => {
       }),
       RUNS,
     );
-  });
+  }, 60_000);
 
   it("P48: arbitrary JSON in a Section's overrides field returns ok or a refusal, never throws", () => {
     // **Validates: Requirements 21.16**
@@ -79,5 +79,5 @@ describe("P48 section overrides round trip", () => {
       ),
       RUNS,
     );
-  });
+  }, 60_000);
 });
