@@ -51,6 +51,8 @@ export interface PadBankPanelProps {
   editor?: ReactNode;
   /** The Chop_Panel, rendered beside the pads. */
   chop?: ReactNode;
+  /** first-visit R5: a lane selection is being carried over the pads with a pointer. */
+  carrying?: boolean;
 }
 
 export function padName(bank: PadBank, i: number, laneName: (kind: string) => string): string {
@@ -262,7 +264,7 @@ export function PadBankPanel(props: PadBankPanelProps) {
             className="pb-grid"
             role="group"
             aria-label={`Bank ${bankLetter(current)} pads`}
-            data-dragging={dragging ? "true" : undefined}
+            data-dragging={dragging || props.carrying === true ? "true" : undefined}
             style={{ ["--pad-glow" as string]: accent(firstLane) ?? "var(--glow-voice)" }}
             onDragEnter={(e) => {
               if (e.dataTransfer.types.includes(SLICE_DRAG_TYPE)) setDragging(true);
@@ -279,6 +281,7 @@ export function PadBankPanel(props: PadBankPanelProps) {
                   key={i}
                   type="button"
                   className="pb-pad"
+                  data-pad-index={i}
                   data-empty={pad === null ? "true" : undefined}
                   data-editing={editing === i ? "true" : undefined}
                   aria-label={padName(bank, i, laneName)}

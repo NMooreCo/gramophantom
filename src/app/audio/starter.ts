@@ -12,6 +12,7 @@ import { scaleRows } from "./scale.js";
 import { emptyScene } from "./sceneModel.js";
 import type { LaneSceneState, Scene, ScenePhrase } from "./sceneModel.js";
 import { addSection } from "./songTimeline.js";
+import { starterChords, starterFormOf } from "./starterChords.js";
 import type { Song } from "./songTimeline.js";
 import type { Bars, RollNote, SynthPart } from "./rollNotes.js";
 import type { PadStepRow } from "./padStepRow.js";
@@ -32,6 +33,8 @@ export interface StarterInput {
    * Absent or missing a kind: that Lane is sliced in 16 equal slices of the stretch.
    */
   lanes?: readonly StarterLane[];
+  /** first-visit R2: the record's crate key (lues, dance-band, ...). It picks the chord progression only. */
+  recordStyle?: string;
 }
 
 export interface Starter {
@@ -118,9 +121,8 @@ function bassPart(patchId: string, rows: readonly number[], root: number, snap: 
     const idx = Math.min(rows.length - 1, rootIdx + off);
     notes.push({ pitch: rows[idx] as number, step: i * 4, length: 3, velocity: i % 4 === 0 ? 100 : 84 });
   }
-  // the-program R17.1: an Upright bass part follows the chords.
-  const part: SynthPart = { patchId, volume: 80, mute: false, snapMode: snap, bars, notes };
-  return patchId === PRESET_BASS_UPRIGHT ? { ...part, followChords: true } : part;
+  // first-visit R2.12: every starter bass part follows the chords, Upright or Sampler.
+  return { patchId, volume: 80, mute: false, snapMode: snap, bars, notes, followChords: true };
 }
 
 function melodyPart(patchId: string, rows: readonly number[], root: number, snap: SynthPart["snapMode"], rng: () => number): SynthPart {
@@ -247,6 +249,8 @@ export function buildStarter(input: StarterInput): Starter {
     if (r.ok) song = r.song;
   }
 
+  const chordPlan = starterChords(song, starterFormOf(input.recordStyle));
+  song = song.map((s, i) => ({ ...s, chords: chordPlan[i] }));
   const patches = [bassId, melodyId].map(presetPatch);
   return { scenes: [introScene, verseScene, chorusScene, breakScene], song, patches, noKey, banks };
 }

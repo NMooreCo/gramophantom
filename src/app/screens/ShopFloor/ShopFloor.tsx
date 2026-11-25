@@ -7,7 +7,9 @@ import { RecordLabel } from "../../components/RecordLabel.js";
 import { RecordMark } from "../../components/RecordMark.js";
 import { Sleeve } from "../../components/Sleeve.js";
 import { SpiritBadge } from "../../components/SpiritBadge.js";
+import { unlockAudio } from "../../engine/audioUnlock.js";
 import { preview } from "../../engine/preview.js";
+import { setHearIntent } from "../../lib/hearIntent.js";
 import { allPressed, listRecords, pressChip } from "../../lib/chips.js";
 import type { ChipPress, ChipRecord, ChipState, StemChip } from "../../lib/chips.js";
 import { classHeading, classYear, countdown, nextUnlockMs } from "../../lib/countdown.js";
@@ -177,6 +179,26 @@ function useFeatured(entries: readonly Entry[], spirits: UseSpirits): FeaturedIn
   };
 }
 
+/** first-visit R1: unlock audio inside the click, leave a one-shot intent, then go. No stems: the record page says so. */
+export function hearItBuilt(
+  featured: Pick<FeaturedInfo, "id" | "kinds">,
+  deps: { unlock(): void; intent(id: string, kind: "play" | "no-stems"): void; go(hash: string): void } = {
+    unlock: unlockAudio,
+    intent: setHearIntent,
+    go: (hash) => {
+      window.location.hash = hash;
+    },
+  },
+): void {
+  deps.unlock();
+  if (featured.kinds.length === 0) {
+    deps.intent(featured.id, "no-stems");
+    deps.go(recordHash(featured.id));
+    return;
+  }
+  deps.intent(featured.id, "play");
+  deps.go(seanceHash(featured.id));
+}
 export function ShopFloor() {
   const crates = useLoad((signal) => api.crates(signal), true);
   const arrivals = useLoad((signal) => api.arrivals(ARRIVAL_YEAR, signal), true);
@@ -517,6 +539,11 @@ export function ShopFloorView(props: ShopFloorViewProps) {
               and play them from your keyboard. Every download carries the proof of why it&rsquo;s free.
             </p>
             <div className="hero-actions">
+              {featured !== null ? (
+                <button type="button" className="btn btn-brass" onClick={() => hearItBuilt(featured)}>
+                  Hear it built
+                </button>
+              ) : null}
               {featured !== null ? (
                 <a className="btn btn-brass" href={spiritsKnown ? seanceHash(featured.id) : recordHash(featured.id)}>
                   Summon tonight&rsquo;s spirits

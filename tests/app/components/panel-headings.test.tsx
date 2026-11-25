@@ -173,7 +173,7 @@ describe("scene tabs", () => {
 });
 
 describe("Bounce song", () => {
-  const bounceButton = (markup: string): string => /<button[^>]*>Bounce song<\/button>/.exec(markup)?.[0] ?? "";
+  const bounceButton = (markup: string): string => /<button[^>]*data-bounce-song[^>]*>Bounce song<\/button>/.exec(markup)?.[0] ?? "";
 
   it("is disabled with its name and a visible description while the Song is empty", () => {
     const button = bounceButton(page);

@@ -1,0 +1,140 @@
+/* The Seance_Guide (first-visit R3). Tokens only. */
+.sg {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-2);
+  background: var(--tx-lamp), var(--surface-1);
+  color: var(--parchment);
+  animation: sg-in var(--dur-sheet) ease-out both;
+}
+.sg-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--text-h3);
+  color: var(--parchment);
+}
+.sg-title:focus-visible,
+.sg-step-btn:focus-visible,
+.sg-got-it:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.sg-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sg;
+}
+.sg-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  counter-increment: sg;
+}
+.sg-step::before {
+  content: counter(sg);
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: var(--text-lead);
+  color: var(--amber);
+}
+.sg-step-btn {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-weight: 600;
+  font-size: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+.sg-step-btn[aria-disabled="true"] {
+  color: var(--parchment-dim);
+  border-style: dashed;
+}
+.sg-note,
+.sg-why {
+  font-size: var(--text-small);
+  color: var(--parchment-3);
+}
+.sg-why {
+  color: var(--oxblood-text);
+}
+.sg-got-it {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-plain);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sg-got-it:hover {
+  background: var(--amber-hi);
+}
+@keyframes sg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  .sg {
+    grid-template-columns: 1fr;
+    padding: var(--space-2);
+  }
+  .sg-steps {
+    grid-template-columns: 1fr;
+  }
+  .sg-step {
+    display: grid;
+    grid-template-columns: var(--space-3) 1fr;
+    column-gap: var(--space-1);
+  }
+  .sg-step > .sg-note,
+  .sg-step > .sg-why {
+    grid-column: 2;
+  }
+  .sg-got-it {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg {
+    animation: sg-fade var(--dur-fade) ease-out both;
+  }
+}
+@keyframes sg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

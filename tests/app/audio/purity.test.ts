@@ -23,6 +23,10 @@ const files = [
   "src/app/lib/announce.ts",
   "src/app/lib/sceneLabel.ts",
   "src/app/lib/trackGlow.ts",
+  "src/app/lib/shortName.ts",
+  "src/app/lib/guideFlag.ts",
+  "src/app/lib/hearIntent.ts",
+  "src/app/screens/SeanceTable/padPointerDrag.ts",
 ];
 
 describe("purity of the pure shop modules", () => {

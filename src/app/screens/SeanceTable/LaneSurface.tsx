@@ -7,6 +7,7 @@ import type { PhraseEvent } from "../../audio/phrase";
 import { dragSelection, isClick } from "../../audio/phrase";
 import type { PhraseSelection } from "../../audio/chop";
 import { keyToPhraseEvent, pointerToRawTime, pointerToTime, seconds3 } from "../../audio/surface";
+import { edgeScroll, leftLane, padIndexOf, pressedInside } from "./padPointerDrag";
 import "./surface.css";
 
 export interface LaneSurfaceProps {
@@ -28,6 +29,10 @@ export interface LaneSurfaceProps {
   dispatch: (e: PhraseEvent) => void;
   /** Moves the Playhead without starting playback (engine.seek). */
   onSeek: (seconds: number) => void;
+  /** first-visit R5: the pointer is carrying the held selection toward the pads (true) or stopped (false). */
+  onCarry?: (carrying: boolean) => void;
+  /** first-visit R5: the held selection was released over pad `index`. */
+  onDropOnPad?: (index: number) => void;
 }
 
 interface Drag {
@@ -43,10 +48,31 @@ export function LaneSurface(p: LaneSurfaceProps) {
   const ref = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  // A press inside the held selection may become a carry to a pad; `carrying` is set once the pointer leaves the lane.
+  const armed = useRef(false);
+  const carrying = useRef(false);
+  const lastY = useRef(0);
+  const frame = useRef(0);
+  // While carrying, the page scrolls when the pointer is near its top or bottom edge, so a pad below the fold can be reached.
+  const scrollLoop = (): void => {
+    const dy = edgeScroll(lastY.current, window.innerHeight);
+    if (dy !== 0) window.scrollBy({ top: dy, behavior: "instant" });
+    frame.current = requestAnimationFrame(scrollLoop);
+  };
+  const setCarrying = (on: boolean): void => {
+    if (carrying.current === on) return;
+    carrying.current = on;
+    p.onCarry?.(on);
+    if (on) frame.current = requestAnimationFrame(scrollLoop);
+    else cancelAnimationFrame(frame.current);
+  };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const holds = p.selection !== null && p.selectionLane === p.lane;
 
   const end = (): void => {
     dragRef.current = null;
+    armed.current = false;
+    setCarrying(false);
     setDrag(null);
   };
 
@@ -68,6 +94,7 @@ export function LaneSurface(p: LaneSurfaceProps) {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     const t = rawTime(e);
+    armed.current = holds && p.onDropOnPad !== undefined && pressedInside(t, p.selection);
     dragRef.current = { from: t, to: t };
     setDrag({ from: t, to: t });
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -77,6 +104,11 @@ export function LaneSurface(p: LaneSurfaceProps) {
   const onPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
     const d = dragRef.current;
     if (d === null) return;
+    lastY.current = e.clientY;
+    if (armed.current) {
+      const box = ref.current?.getBoundingClientRect();
+      setCarrying(box !== undefined && leftLane(e.clientX, e.clientY, box));
+    }
     const next = { from: d.from, to: rawTime(e) };
     dragRef.current = next;
     setDrag(next);
@@ -86,8 +118,16 @@ export function LaneSurface(p: LaneSurfaceProps) {
     const d = dragRef.current;
     if (d === null) return;
     const to = rawTime(e);
+    const wasCarrying = carrying.current;
     end();
     e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (wasCarrying) {
+      // Released away from the lane: over a pad it fills that pad, anywhere else it changes nothing.
+      const pad = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-pad-index]");
+      const index = padIndexOf(pad?.dataset["padIndex"], 16);
+      if (index !== null) p.onDropOnPad?.(index);
+      return;
+    }
     if (isClick(d.from, to)) {
       const r = ref.current?.getBoundingClientRect();
       p.onSeek(r ? pointerToTime(e.clientX, r.left, r.width, p.duration) : 0);
@@ -121,7 +161,7 @@ export function LaneSurface(p: LaneSurfaceProps) {
     }
   };
 
-  const shown: PhraseSelection | null = drag !== null ? dragSelection(drag.from, drag.to, p.duration) : holds ? p.selection : null;
+  const shown: PhraseSelection | null = drag !== null && !carrying.current ? dragSelection(drag.from, drag.to, p.duration) : holds ? p.selection : null;
   const name =
     holds && p.selection !== null
       ? `${p.label}, selection ${seconds3(p.selection.start)} to ${seconds3(p.selection.end)} seconds`

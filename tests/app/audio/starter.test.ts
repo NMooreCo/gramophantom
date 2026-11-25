@@ -8,6 +8,7 @@ import {
 } from "../../../src/app/audio/starter";
 import type { StarterInput } from "../../../src/app/audio/starter";
 import { parseRecordKey } from "../../../src/app/audio/recordKey";
+import { chordLabel } from "../../../src/app/audio/chords";
 import type { Pattern } from "../../../src/app/audio/grid";
 
 // Shaped like the Check_Record (columbia-14093-d-down-home-blues).
@@ -126,5 +127,40 @@ describe("buildStarter edge inputs", () => {
   it("with no voice and no band puts the phrase on the reference", () => {
     const st = buildStarter({ ...CHECK, stems: [{ kind: "original", greyed: false }] });
     expect(st.scenes[0]!.phrase?.kind).toBe("original");
+  });
+});
+
+describe("first-visit: the starter's chords", () => {
+  const names = (style: string | undefined) =>
+    buildStarter({ ...CHECK, recordStyle: style })
+      .song.filter((s) => s.sceneIndex === 1 || s.sceneIndex === 2)
+      .flatMap((s) => (s.chords ?? []).map((c) => chordLabel(c, CHECK.recordKey).name));
+
+  it("shows the 12-bar blues in C minor across the Verse and Chorus (R2.13)", () => {
+    const run = names("blues");
+    // 1 1 1 1 4 4 1 1 V7 4 1 V7, then the run starts again for the second Verse and Chorus
+    expect(run.slice(0, 12)).toEqual(["Cm", "Cm", "Cm", "Cm", "Fm", "Fm", "Cm", "Cm", "G7", "Fm", "Cm", "G7"]);
+    expect(run).toHaveLength(16);
+  });
+  it("keeps Intro and Break on the tonic", () => {
+    const st = buildStarter({ ...CHECK, recordStyle: "blues" });
+    for (const s of st.song) if (s.sceneIndex === 0 || s.sceneIndex === 3) expect(new Set(s.chords)).toEqual(new Set(["1"]));
+  });
+  it("hot-jazz, old-time and a missing crate use the verse-and-chorus progression", () => {
+    const base = names(undefined);
+    expect(names("hot-jazz")).toEqual(base);
+    expect(names("old-time")).toEqual(base);
+  });
+  it("every starter bass part follows the chords, Upright or Sampler (R2.12)", () => {
+    const seen = new Set<string>();
+    for (let tempo = 60; tempo < 180; tempo += 3) {
+      const st = buildStarter({ ...CHECK, tempo });
+      for (const scene of st.scenes)
+        for (const part of scene.parts) {
+          seen.add(part.patchId);
+          if (part.patchId.includes("bass") || part.patchId.includes("sampler")) expect(part.followChords).toBe(true);
+        }
+    }
+    expect(seen.has("sampler-candle-stub") && seen.has("upright-bass-cellar-floor")).toBe(true);
   });
 });

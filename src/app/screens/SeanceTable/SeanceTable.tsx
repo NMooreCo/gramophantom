@@ -15,6 +15,10 @@ import { parseRecordKey } from "../../audio/recordKey.js";
 import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
 import { buildStarter } from "../../audio/starter.js";
+import { takeHearIntent } from "../../lib/hearIntent.js";
+import { guideFlagSet, setGuideFlag } from "../../lib/guideFlag.js";
+import { SeanceGuide, GUIDE_STEP_LABELS, GUIDE_STEP_NOTES } from "./SeanceGuide.js";
+import type { GuideStep, GuideStepId } from "./SeanceGuide.js";
 import { MAX_PITCH, MIN_PITCH } from "../../audio/rollNotes.js";
 import { openWindow } from "../../audio/rollWindow.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
@@ -190,7 +194,7 @@ type TableRecord = Pick<RecordDetail, "title" | "artist" | "year" | "stems"> & {
   id?: string | undefined;
   status?: RecordDetail["status"] | undefined;
   withheld?: RecordDetail["withheld"] | undefined;
-  sleeve?: Pick<RecordDetail["sleeve"], "personnel"> | undefined;
+  sleeve?: Pick<RecordDetail["sleeve"], "personnel"> & { crate?: string | undefined } | undefined;
   archiveCredit?: RecordDetail["archiveCredit"] | undefined;
 };
 
@@ -354,6 +358,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
       phrase: phrase.model.selection,
       stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
       lanes: starterLanes(),
+      ...(record.sleeve?.crate !== undefined && record.sleeve.crate !== "" ? { recordStyle: record.sleeve.crate } : {}),
     });
     scenes.applyStarter(starter);
     setStarterTick((n) => n + 1);
@@ -483,6 +488,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         <button
           type="button"
           className={cls}
+          data-bounce-song
           disabled={project.song.length === 0}
           aria-describedby={project.song.length === 0 ? BOUNCE_HINT_ID : undefined}
           onClick={() => setBouncing({ kind: "song" })}
@@ -505,6 +511,113 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         ) : null}
       </>
     ) : undefined;
+
+  // ----- first-visit: Hear it built (R1) -----
+  // The one-shot intent is taken once, in an effect (StrictMode runs effects twice; the second take finds nothing).
+  const hear = useRef<"none" | "waiting" | "started">("none");
+  const [hearGo, setHearGo] = useState(false);
+  const [hearTried, setHearTried] = useState(false);
+  const [hearMessage, setHearMessage] = useState("");
+  useEffect(() => {
+    if (recordId === undefined) return;
+    const intent = takeHearIntent(recordId);
+    if (intent !== null && intent.kind === "play") {
+      hear.current = "waiting";
+      setModeRaw("arrange");
+    }
+  }, [recordId]);
+  const decoded = status === "ready" && state.tracks.length > 0 && state.tracks.every((t) => t.status !== "loading");
+  useEffect(() => {
+    if (hear.current !== "waiting" || !decoded) return;
+    hear.current = "started";
+    if (hasContent) say("Playing your song");
+    else onSummonStarter(); // no confirmation: the Project is empty, and Undo keeps what was there
+    setHearGo(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decoded]);
+  useEffect(() => {
+    if (!hearGo) return;
+    setHearGo(false);
+    if (project.song.length === 0) {
+      setHearMessage("Nothing to play yet. Press Summon a starter.");
+      return;
+    }
+    setHearTried(true);
+    startSong();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hearGo, project.song.length]);
+  const hearNote = hearMessage !== "" ? hearMessage : hearTried && state.audioError !== null ? "Press Play song to hear it." : "";
+
+  // ----- first-visit: the Seance_Guide (R3) -----
+  const guideStorage = useMemo(() => {
+    try {
+      return typeof window === "undefined" ? null : window.localStorage;
+    } catch {
+      return null;
+    }
+  }, []);
+  const [guideShown, setGuideShown] = useState(() => hasStems && !guideFlagSet(guideStorage));
+  const [guideFocus, setGuideFocus] = useState<"button" | "heading" | null>(null);
+  const guideButton = useRef<HTMLButtonElement | null>(null);
+  const guideHeading = useRef<HTMLHeadingElement | null>(null);
+  useEffect(() => {
+    if (guideFocus === "button") guideButton.current?.focus();
+    else if (guideFocus === "heading") guideHeading.current?.focus();
+    if (guideFocus !== null) setGuideFocus(null);
+  }, [guideFocus]);
+  const closeGuide = (): void => {
+    setGuideShown(false);
+    setGuideFlag(guideStorage);
+    say("Guide closed");
+    setGuideFocus("button");
+  };
+  const toggleGuide = (): void => {
+    if (guideShown) {
+      setGuideShown(false);
+      return;
+    }
+    setGuideShown(true);
+    setGuideFocus("heading");
+  };
+  const noSong = project.song.length === 0;
+  const guideSteps: GuideStep[] = (["summon", "play", "light", "bounce"] as const).map((id) => ({
+    id,
+    label: GUIDE_STEP_LABELS[id],
+    note: GUIDE_STEP_NOTES[id],
+    why:
+      id === "play" && noSong
+        ? "Play song is available after you summon a starter."
+        : id === "light" && noSong
+          ? "The Program fills in after you summon a starter."
+          : id === "bounce"
+            ? !canBounce
+              ? "Bounce song is not offered for this record."
+              : noSong
+                ? "Bounce song is available after you summon a starter."
+                : null
+            : null,
+  }));
+  const GUIDE_TARGETS: Record<GuideStepId, string> = {
+    summon: "[data-dc-starter]",
+    play: "[data-play-song]",
+    light: ".pg-cell",
+    bounce: "[data-bounce-song]",
+  };
+  const onGuideStep = (id: GuideStepId): void => {
+    const why = guideSteps.find((s) => s.id === id)?.why ?? null;
+    if (why !== null) {
+      say(why);
+      return;
+    }
+    if (mode !== "arrange") setMode("arrange");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(GUIDE_TARGETS[id]);
+        el?.focus();
+        el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      }),
+    );
+  };
 
   // The table stopped while the Song thought it was playing: the Song stops too.
   useEffect(() => {
@@ -612,6 +725,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   // ----- pad banks -----
   const currentBank = banksUi.currentBank;
   const [editingPad, setEditingPad] = useState(8);
+  const [carrying, setCarrying] = useState(false);
   const emptySaid = useRef(0);
   const refOf = (i: number): PadRef => ({ bank: currentBank.id, pad: i });
   const onPadDown = (i: number): PadResult => {
@@ -790,6 +904,11 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         <p className="st-record-line">
           {record.title} · {record.artist} · {record.year}
         </p>
+        {hasStems ? (
+          <button type="button" className="pb-btn st-guide-btn" ref={guideButton} aria-expanded={guideShown} onClick={toggleGuide}>
+            Guide
+          </button>
+        ) : null}
         {hasStems ? <ModeBar mode={mode} onMode={setMode} /> : null}
       </div>
       <TransportBar
@@ -808,6 +927,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         cleared={cleared}
       />
 
+      {hasStems && guideShown ? <SeanceGuide ref={guideHeading} steps={guideSteps} onStep={onGuideStep} onGotIt={closeGuide} /> : null}
       {hasStems && mode === "play" ? (
         <SceneStrip
           {...scenes}
@@ -871,6 +991,11 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             onUndo={scenes.onUndo}
           />
           {recordKey === null ? <p className="st-quiet">{NO_KEY_NOTE}</p> : null}
+          {hearNote !== "" ? (
+            <p className="st-quiet" role="status">
+              {hearNote}
+            </p>
+          ) : null}
           <Program
             transitionCell={(i) => (
               <TransitionCell song={project.song} index={i} voiceLane={voiceLane} onSongChange={project.setSong} announce={say} />
@@ -912,7 +1037,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                     Stop
                   </button>
                 ) : (
-                  <button type="button" className="pb-btn cp-primary" disabled={project.song.length === 0} onClick={() => startSong()}>
+                  <button type="button" className="pb-btn cp-primary" data-play-song disabled={project.song.length === 0} onClick={() => startSong()}>
                     Play song
                   </button>
                 )}
@@ -995,6 +1120,10 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                     position={table.position}
                     dispatch={phrase.dispatch}
                     onSeek={table.seek}
+                    onCarry={setCarrying}
+                    onDropOnPad={(i) => {
+                      if (laneSelection !== null) fillPad(i, laneSelection);
+                    }}
                   />
                 );
               }}
@@ -1063,6 +1192,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             editing={editingPad}
             onEdit={setEditingPad}
             onDropSlice={fillPad}
+            carrying={carrying}
             laneName={(k) => laneLabel(k) ?? k}
             message={banksUi.message}
             chop={

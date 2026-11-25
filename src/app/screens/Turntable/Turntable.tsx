@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { api, ApiError } from "../../api/index.js";
 import type { RecordDetail } from "../../api/index.js";
@@ -6,6 +6,7 @@ import { Dust } from "../../components/Dust.js";
 import { RecordMark } from "../../components/RecordMark.js";
 import { Sleeve } from "../../components/Sleeve.js";
 import { SpiritBadge } from "../../components/SpiritBadge.js";
+import { takeHearIntent } from "../../lib/hearIntent.js";
 import { setOpener } from "../../lib/overlay.js";
 import { announcement, audioPath, clock, needleIsDown, versionLabel, versionsOf } from "../../lib/playback.js";
 import type { PlaybackState, Version } from "../../lib/playback.js";
@@ -124,6 +125,11 @@ function Deck({ record }: { record: RecordDetail }) {
   const stage = useRef<HTMLDivElement | null>(null);
   const wave = useRef<HTMLDivElement | null>(null);
   const versions = versionsOf(record.stems);
+  // first-visit R1.10: Hear it built on a record with no spirits lands here with a short note.
+  const [noSpirits, setNoSpirits] = useState(false);
+  useEffect(() => {
+    if (takeHearIntent(record.id)?.kind === "no-stems") setNoSpirits(true);
+  }, [record.id]);
   const playable = record.status !== "arriving";
   const { state, drop, lift, switchTake } = usePlayer(wave, (v) => audioPath(record.id, v, record.stems), playable, versions, {
     id: record.id,
@@ -139,6 +145,7 @@ function Deck({ record }: { record: RecordDetail }) {
       onDrop={drop}
       onLift={lift}
       onVersion={switchTake}
+      notice={noSpirits ? NO_SPIRITS_NOTICE : null}
       dev={
         DevReadout === null || !debugRequested() ? null : (
           <Suspense fallback={null}>
@@ -158,11 +165,14 @@ export interface DeckViewProps {
   onDrop: (at?: number) => void;
   onLift: () => void;
   onVersion: (version: Version) => void;
+  /** A short status line above the player (first-visit R1.10). */
+  notice?: string | null;
   dev?: ReactNode;
 }
 
 /** The record on the deck with its details. Presentational: the player state comes in as props. */
-export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion, dev = null }: DeckViewProps) {
+export const NO_SPIRITS_NOTICE = "This record has no spirits yet, but you can still hear the record.";
+export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion, notice = null, dev = null }: DeckViewProps) {
   const sealed = record.status === "arriving";
   const hintId = useId();
   const down = needleIsDown(state);
@@ -214,6 +224,11 @@ export function DeckView({ record, state, stage, wave, onDrop, onLift, onVersion
 
         <div className="tt-side">
           <TitleBlock record={record} sealed={sealed} />
+          {!sealed && notice !== null ? (
+            <p className="shop-note" role="status">
+              {notice}
+            </p>
+          ) : null}
           {sealed ? null : (
             <PlayerPanel
               wave={wave}

@@ -400,6 +400,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
   };
 
   const applyStarter = (starter: Starter): void => {
+    // first-visit R1.5: only say "Undo" when there is something to restore.
+    const hadContent = scenesRef.current.some((s) => s !== null && !isEmptyScene(s)) || songRef.current.length > 0;
     // The earlier Scenes and Song become the one Undo, replacing any earlier one.
     setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current], banks: [...banksRef.current] });
     const next: SceneSlot[] = [...scenesRef.current];
@@ -422,7 +424,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     say(
       `Starter summoned: ${starter.scenes.length} scenes, ${bars} bars${
         starter.noKey ? ", no key known, chromatic notes" : ""
-      }`,
+      }${hadContent ? ". Press Undo to restore your song." : ""}`,
     );
   };
 

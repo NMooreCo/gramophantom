@@ -99,21 +99,31 @@
   border-radius: 50%;
   background: var(--track-glow);
 }
+.pg-labeltext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px 0;
+}
+/* Up to two lines; the Track name is cut only if it still does not fit, and then the short name replaces it. */
 .pg-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-family: var(--font-display);
   font-style: italic;
   font-size: var(--text-body);
   color: var(--parchment);
-  white-space: nowrap;
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: normal;
   min-width: 0;
 }
 .pg-kind {
-  margin-left: auto;
   color: var(--parchment-dim);
   font-size: var(--text-small);
-  white-space: nowrap;
+  white-space: normal;
 }
 .pg-cols {
   flex: 1 1 auto;
@@ -160,22 +170,31 @@
   outline-offset: -4px;
   color: var(--withheld-text);
 }
-.pg-colname,
-.pg-colmeta {
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .pg-colname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: normal;
   font-family: var(--font-display);
   font-style: italic;
   font-size: var(--text-body);
 }
+/* "2 bars" on its own line with the scene letter under it; wide columns put them side by side. */
 .pg-colmeta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: var(--text-small);
   color: var(--parchment-3);
+}
+.pg-bars,
+.pg-scene {
+  white-space: nowrap;
 }
 .pg-cell {
   position: relative;
