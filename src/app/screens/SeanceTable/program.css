@@ -1,0 +1,312 @@
+/* The Mode_Bar, the Program grid and the Section_Editor (the-program). Tokens only. */
+.mb {
+  display: inline-flex;
+  margin-left: auto;
+  padding: var(--space-1);
+  gap: 2px;
+  border-radius: var(--pill);
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.mb-tab {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--parchment-3);
+  font-family: var(--font-plain);
+  font-weight: 600;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.mb-tab[aria-selected="true"] {
+  background: var(--surface-3);
+  color: var(--parchment);
+  font-weight: 700;
+}
+.mb-tab:focus-visible,
+.pg-cell:focus-visible,
+.pg-colhead:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.pg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: 20px;
+  background: var(--tx-lamp), var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.pg-empty {
+  margin: 0;
+  color: var(--parchment-2);
+}
+/* The card scrolls sideways inside itself; the document never does (R12.4). */
+.pg-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pg-grid {
+  position: relative;
+  min-width: calc(var(--program-label-w) + var(--cols) * var(--program-col-min));
+}
+.pg-row {
+  display: flex;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.pg-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: 0 0 var(--program-label-w);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.pg-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--track-glow);
+}
+.pg-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-body);
+  color: var(--parchment);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pg-kind {
+  margin-left: auto;
+  color: var(--parchment-dim);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.pg-cols {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+}
+.pg-col {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: var(--program-col-min);
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  border-left: 1px solid var(--line);
+}
+.pg-col[data-selected="true"] {
+  background: var(--amber-wash);
+}
+.pg-colhead {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--parchment);
+  text-align: left;
+  cursor: pointer;
+}
+.pg-colhead[aria-pressed="true"] {
+  box-shadow: inset 0 -3px 0 var(--line-brass);
+  color: var(--amber-hi);
+}
+.pg-colhead[data-playing="true"] {
+  box-shadow: inset 0 -3px 0 var(--amber);
+}
+.pg-colhead[data-empty="true"] {
+  outline: 1px dashed var(--withheld-edge);
+  outline-offset: -4px;
+  color: var(--withheld-text);
+}
+.pg-colname,
+.pg-colmeta {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-colname {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-body);
+}
+.pg-colmeta {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--parchment-3);
+}
+.pg-cell {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 2px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--track-glow);
+  cursor: pointer;
+  overflow: hidden;
+}
+/* The wash is an opacity layer over the Track's glow, not a mixed colour. */
+.pg-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--track-glow);
+  opacity: 0;
+}
+.pg-cell[data-state="on"] {
+  border-color: var(--line-strong);
+}
+.pg-cell[data-state="on"]::before {
+  opacity: var(--cell-wash-opacity);
+}
+.pg-cell[data-state="off"] {
+  color: var(--parchment-dim);
+  opacity: var(--cell-off-opacity);
+}
+.pg-cell[data-state="empty"] {
+  border-style: dashed;
+  border-color: var(--withheld-edge);
+  color: var(--withheld-text);
+}
+.pg-mark {
+  position: relative;
+  width: 100%;
+  height: var(--space-2);
+}
+.pg-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.pg-withheld {
+  align-items: center;
+  padding: 0 var(--space-2);
+  background: var(--tx-hatch), var(--withheld-ground);
+  color: var(--withheld-text);
+  font-size: var(--text-small);
+}
+.pg-row-chords,
+.pg-row-transitions {
+  background: var(--surface-1);
+}
+.pg-playhead-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--program-label-w);
+  right: 0;
+  pointer-events: none;
+}
+.pg-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--program-playhead);
+  box-shadow: 0 0 8px var(--amber);
+}
+.se {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 20px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.se-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--text-h3);
+  color: var(--parchment);
+}
+.se-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+@media (max-width: 767px) {
+  .mb {
+    margin-left: 0;
+  }
+  .pg {
+    padding: var(--space-2);
+  }
+  .pg-label {
+    flex-basis: calc(var(--program-label-w) * 0.6);
+  }
+  .pg-grid {
+    min-width: calc(var(--program-label-w) * 0.6 + var(--cols) * var(--program-col-min));
+  }
+  .pg-kind {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-playhead {
+    box-shadow: none;
+  }
+}
+/* What each Mode shows (R11.2 to R11.4). */
+.st-arrange {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.st-ready[data-mode="listen"] .st-desk,
+.st-ready[data-mode="listen"] .st-tabs,
+.st-ready[data-mode="arrange"] .st-lanes-area,
+.st-ready[data-mode="arrange"] .st-dance-card,
+.st-ready[data-mode="arrange"] #st-tab-dance {
+  display: none;
+}

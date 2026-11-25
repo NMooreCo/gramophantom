@@ -9,6 +9,7 @@ import type { Scene, SceneSlot } from "./sceneModel.js";
 import { sectionBarPlan } from "./songTimeline.js";
 import type { Section, Song } from "./songTimeline.js";
 import { resolvePadRef } from "./padStepRow.js";
+import { sectionMutesOf } from "./trackPlan.js";
 import type { PadBank } from "./padBank.js";
 
 /** What the schedule needs beyond the Song (the-program). Absent: song-builder behaviour. */
@@ -88,6 +89,7 @@ function sectionEvents(
   const sceneLen = sceneLengthBars(scene) * STEPS;
   const sectionEnd = (startStep + total) * secs;
   const withOverrides = section !== undefined && section.overrides !== undefined;
+  const mutedBanks = section?.overrides?.trackMutes === undefined ? null : sectionMutesOf(section).banks;
   for (let g = 0; g < total; g++) {
     const at = (startStep + g) * secs;
     const plan = withOverrides ? sectionBarPlan(section, scene, Math.floor(g / STEPS)) : null;
@@ -103,7 +105,7 @@ function sectionEvents(
       });
     }
     const pad = scene.padSteps[g % STEPS] ?? null;
-    if (pad !== null && (banks === undefined || resolvePadRef(banks, pad) !== null)) {
+    if (pad !== null && mutedBanks?.has(pad.bank) !== true && (banks === undefined || resolvePadRef(banks, pad) !== null)) {
       out.push({ atSeconds: at, kind: "pad", bankId: pad.bank, padIndex: pad.pad });
     }
     const drums = plan === null ? scene.pattern : plan.drums;

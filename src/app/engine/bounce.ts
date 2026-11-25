@@ -23,6 +23,7 @@ import type { SynthPart, SynthPartDeps } from "./synthVoices.js";
 import { stretchOrBuffer } from "./voiceFallback.js";
 import type { PadBank } from "../audio/padBank.js";
 import { resolvePadRef } from "../audio/padStepRow.js";
+import { sectionMutesOf } from "../audio/trackPlan.js";
 import { padVoicePlan } from "../audio/padVoice.js";
 import { cutSlice, startPadVoice, voiceBuffer } from "./padVoices.js";
 
@@ -117,6 +118,8 @@ interface SectionPlan {
   atSeconds: number;
   endSeconds: number;
   scene: Scene | null;
+  /** the-program R14.5, R14.7: Lanes the Section mutes on top of its Scene. */
+  mutedLanes: ReadonlySet<string>;
 }
 
 function liveScene(slot: SceneSlot | undefined): Scene | null {
@@ -152,12 +155,17 @@ function planSections(schedule: BounceSchedule, input: BounceInput): SectionPlan
     atSeconds: b.atSeconds,
     endSeconds: schedule.sections[i + 1]?.atSeconds ?? schedule.totalSeconds,
     scene: liveScene(input.scenes[b.sceneIndex]),
+    mutedLanes: input.target.kind === "song" ? sectionMutesOf(input.song[b.sectionIndex]).lanes : new Set<string>(),
   }));
+}
+
+function laneKindsOf(plan: SectionPlan, stems: ReadonlyMap<string, AudioBuffer>): string[] {
+  return plan.scene === null ? [] : audibleKinds(plan.scene, stems).filter((k) => !plan.mutedLanes.has(k));
 }
 
 function hasAudibleContent(schedule: BounceSchedule, plans: readonly SectionPlan[], input: BounceInput): boolean {
   if (schedule.events.length > 0) return true;
-  return plans.some((p) => p.scene !== null && audibleKinds(p.scene, input.stems).length > 0);
+  return plans.some((p) => laneKindsOf(p, input.stems).length > 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +245,7 @@ async function render(input: BounceInput, deps: BounceDeps, hooks: BounceHooks, 
     sectionMaterial.push(mat);
 
     // Stem lanes.
-    for (const kind of audibleKinds(scene, input.stems)) {
+    for (const kind of laneKindsOf(plan, input.stems)) {
       const buffer = input.stems.get(kind);
       if (buffer === undefined) continue;
       const phrase = scene.phrase;

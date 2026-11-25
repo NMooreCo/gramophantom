@@ -69,3 +69,17 @@ Copied from tasks.md. Each edit is logged below when it is made.
 
 - `npm test`: 217 files, 2132 passed, 1 todo, no timeouts. `npm run typecheck`: clean. `check:bundle`: ok. `check:licenses`: ok.
 - Decisions: `chopSlices` (pure, in `slicing.ts`) runs all five methods. By hand starts from the slices on screen. A transients stretch with no hits says so instead of writing nothing. A beat closer than 30 ms to the one before is merged into its neighbour. The starter now slices each decoded Lane on its transients over the phrase (or the first 10 s).
+
+### Task 6 edits to existing tests
+
+- `tests/app/audio/purity.test.ts`: added `src/app/lib/trackGlow.ts` to the explicit list. `lib/programLabels.ts` was not made: the Program's labels live in the pure `audio/trackPlan.ts`, which the purity test already covers by its folder scan.
+
+## Checkpoint 7 (step 3, modes and the Program)
+
+- `npm test`: 220 files, 2146 passed, 1 todo. typecheck, check:bundle and check:licenses are green.
+- Decisions:
+  - Section Track_Mutes reach the live table through a new engine call, `setSectionMutes`, which the song player sends at each Bar it plans. Lane gains AND the mutes with the Scene mix; pad hits check a step-timed bank set. They stay out of `state.mix`, so a Scene snapshot never saves them into a Scene.
+  - The bounce applies the same lane mutes per Section, and the schedule drops pad events from muted banks.
+  - The Section_Editor holds Scene, length, Play from here, Loop section, Move up, Move down and Remove. The drums-off and part-mute overrides are the Program's drums and part cells. Fill is set from the transitions row (step 5).
+  - Modes hide panels by `data-mode` in CSS, so the desk keeps its state across Mode changes; the Pad_Key listener is off in Listen.
+  - The selected column header uses `aria-pressed` and the playing one `aria-current="step"`, so the two states do not share one attribute.

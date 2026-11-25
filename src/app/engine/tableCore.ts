@@ -241,6 +241,11 @@ export interface TableEngine {
   previewPad(pad: FilledPad): PadResult;
   /** Bank voices sounding now (for tests and the dev probe). */
   bankVoiceCount(): number;
+  /**
+   * the-program R14.5 to R14.7, R14.9: Lanes and Pad_Banks a Section silences from `at`, on top of the
+   * Scene's mix. Kept apart from `state.mix`, so a Scene snapshot never takes them in.
+   */
+  setSectionMutes(mutes: { lanes: ReadonlySet<string>; banks: ReadonlySet<string> }, at?: number): void;
   /** Seconds into the anchor lane's source: live while playing, else where it stopped (0 after the end). */
   position(): number;
   /** Moves the playhead. While playing, every lane restarts there at once. */
@@ -486,6 +491,8 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   const padSliceCache = new Map<string, AudioBuffer>();
   const padSlicePending = new Set<string>();
   const PAD_CACHE_MAX = 256;
+  let sectionLaneMutes: ReadonlySet<string> = new Set();
+  const seqBankMutes = timedValue<ReadonlySet<string>>(new Set());
   const meter: PadMeter = { plays: 0, lastIndex: -1, lastBufferPeak: 0, lastOutputPeak: 0 };
   let analyser: AnalyserNode | null = null;
   let meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -544,7 +551,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     if (ctx === null) return;
     for (const r of rts) {
       if (r.gain === null) continue;
-      const v = audibleKind(r.track.kind) ? 1 : 0;
+      const v = audibleKind(r.track.kind) && !sectionLaneMutes.has(r.track.kind) ? 1 : 0;
       if (immediate) r.gain.gain.value = v;
       else r.gain.gain.setTargetAtTime(v, Math.max(at ?? 0, ctx.currentTime), GAIN_TIME_CONSTANT);
     }
@@ -912,6 +919,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   function startBankPadAt(ref: PadRef, time: number): void {
     const c = ctx;
     if (disposed || c === null) return;
+    if (seqBankMutes.get(time).has(ref.bank)) return;
     const pad = resolvePadRef(banks, ref);
     if (pad === null) return;
     const plan = { ...padVoicePlan(pad.slice, pad.settings), mode: "one-shot" as const, loop: null };
@@ -1410,6 +1418,13 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     },
 
     bankVoiceCount: () => bankVoices.size,
+
+    setSectionMutes(mutes, at) {
+      if (disposed) return;
+      sectionLaneMutes = new Set(mutes.lanes);
+      seqBankMutes.set(new Set(mutes.banks), at);
+      applyGains(false, at);
+    },
 
     playPad(index) {
       if (disposed) return { ok: false, reason: "unavailable" };

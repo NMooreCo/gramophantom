@@ -7,6 +7,7 @@ import { emptyPattern } from "../audio/grid.js";
 import { emptyScene } from "../audio/sceneModel.js";
 import type { Scene, SceneSlot } from "../audio/sceneModel.js";
 import { sectionBarPlan } from "../audio/songTimeline.js";
+import { NO_SECTION_MUTES, sectionMutesOf } from "../audio/trackPlan.js";
 import type { Song } from "../audio/songTimeline.js";
 import type { TableEngine } from "./tableCore.js";
 
@@ -71,7 +72,7 @@ export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
 > &
-  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes">>;
+  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes">>;
 
 const NO_MUTES: ReadonlySet<number> = new Set();
 
@@ -125,6 +126,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     overridesActive = false;
     table.setDrumsOverride?.(null, atTime);
     table.setPartMutes?.(NO_MUTES, atTime);
+    table.setSectionMutes?.(NO_SECTION_MUTES, atTime);
   };
 
   /**
@@ -146,6 +148,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
     overridesActive = true;
     table.setDrumsOverride?.(drums, atTime);
     table.setPartMutes?.(plan.mutedParts, atTime);
+    table.setSectionMutes?.(sectionMutesOf(section), atTime);
   };
 
   const unhook = (): void => {

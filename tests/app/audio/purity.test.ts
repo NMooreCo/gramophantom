@@ -22,6 +22,7 @@ const files = [
   "src/app/lib/colour.ts",
   "src/app/lib/announce.ts",
   "src/app/lib/sceneLabel.ts",
+  "src/app/lib/trackGlow.ts",
 ];
 
 describe("purity of the pure shop modules", () => {

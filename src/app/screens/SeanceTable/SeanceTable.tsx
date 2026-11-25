@@ -43,6 +43,16 @@ import type { LaneSelection } from "./PadBankPanel.js";
 import { PadEditor } from "./PadEditor.js";
 import { useBanks } from "./useBanks.js";
 import { ChopPanel } from "./ChopPanel.js";
+import { ModeBar } from "./ModeBar.js";
+import type { Mode } from "./ModeBar.js";
+import { Program } from "./Program.js";
+import { SectionEditor, songRefusalText } from "./SectionEditor.js";
+import { StarterConfirm } from "./StarterConfirm.js";
+import { tracksOf } from "../../audio/trackPlan.js";
+import type { ProgramContext } from "../../audio/trackPlan.js";
+import { trackGlow } from "../../lib/trackGlow.js";
+import { addSection } from "../../audio/songTimeline.js";
+import { SCENE_LETTERS, sceneLengthBars } from "../../audio/sceneModel.js";
 import { useChop } from "./useChop.js";
 import { defaultPadSettings, emptyBank, fillFrom as fillBankFrom } from "../../audio/padBank.js";
 import type { ChopSlice } from "../../audio/onsets.js";
@@ -239,6 +249,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         setLoop: (on) => songLive.current.table.setLoop(on),
         setDrumsOverride: (p, at) => songLive.current.table.setDrumsOverride(p, at),
         setPartMutes: (m, at) => songLive.current.table.setPartMutes(m, at),
+        setSectionMutes: (m, at) => songLive.current.table.setSectionMutes(m, at),
         getState: () => songLive.current.table.sceneTable.getState(),
         onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
       },
@@ -355,6 +366,16 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const [over, setOver] = useState(false);
   // Phones show one of the two instruments at a time; wider screens show both.
   const [deskTab, setDeskTab] = useState<"pads" | "roll" | "synths" | "dance">("pads");
+  // the-program R11: the Mode lives in the page session only, never in the Project. Play is the default.
+  const [mode, setModeRaw] = useState<Mode>("play");
+  const setMode = (m: Mode): void => {
+    if (m === mode) return;
+    setModeRaw(m);
+    say(`${m === "listen" ? "Listen" : m === "play" ? "Play" : "Arrange"} mode`);
+  };
+  const [selectedSection, setSelectedSection] = useState(0);
+  const [programMessage, setProgramMessage] = useState("");
+  const [starterAsk, setStarterAsk] = useState(false);
 
   // Bounce: offered only for a cleared record with at least one WAV stem in the Export_Offer.
   const canBounce = hasStems && bounceOffered(record);
@@ -626,6 +647,42 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     scenes.setPadSteps(next);
   };
 
+  // ----- the Program -----
+  const programCtx: ProgramContext = {
+    scenes: project.scenes,
+    banks: project.banks,
+    lanes: lanes
+      .filter((l) => l.kind !== "original")
+      .map((l) => ({ kind: l.kind, label: l.label, greyed: l.type === "withheld" })),
+    hasOriginal: lanes.some((l) => l.kind === "original" && l.type !== "withheld"),
+  };
+  const programTracks = tracksOf(programCtx);
+  const partEngine = (slot: number): string | null => {
+    for (const s of project.scenes) {
+      const p = s?.parts[slot];
+      if (p !== undefined) return project.resolvePatch(p.patchId)?.engine ?? null;
+    }
+    return null;
+  };
+  const sectionIndex = Math.min(Math.max(selectedSection, 0), Math.max(project.song.length - 1, 0));
+  const addProgramSection = (): void => {
+    const slot = project.scenes[scenes.selected] ?? null;
+    const bars = slot === null || isEmptyScene(slot) ? 1 : sceneLengthBars(slot);
+    const r = addSection(project.song, scenes.selected, bars);
+    if (!r.ok) {
+      setProgramMessage(songRefusalText(r.reason));
+      return;
+    }
+    setProgramMessage("");
+    project.setSong(r.song);
+    setSelectedSection(r.song.length - 1);
+    say(`Added ${SCENE_LETTERS[scenes.selected] ?? "?"}. ${r.song.length} sections.`);
+  };
+  const askProgramStarter = (): void => {
+    if (hasContent) setStarterAsk(true);
+    else onSummonStarter();
+  };
+
   // The nudge buttons send the same event as the arrow keys on a lane, sized to the lane that holds the phrase.
   const nudgePhrase = (mode: "move" | "end", delta: number): void => {
     const lane = phrase.model.lane;
@@ -634,7 +691,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   };
 
   return (
-    <article className="st-ready" aria-labelledby="st-title" onPointerDownCapture={prime} onKeyDownCapture={prime}>
+    <article className="st-ready" data-mode={mode} aria-labelledby="st-title" onPointerDownCapture={prime} onKeyDownCapture={prime}>
       <Lamp />
       <div className="st-heading-row">
         <h1 className="st-title" id="st-title">
@@ -643,6 +700,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         <p className="st-record-line">
           {record.title} · {record.artist} · {record.year}
         </p>
+        {hasStems ? <ModeBar mode={mode} onMode={setMode} /> : null}
       </div>
       <TransportBar
         ready={ready}
@@ -660,7 +718,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         cleared={cleared}
       />
 
-      {hasStems ? (
+      {hasStems && mode === "play" ? (
         <SceneStrip
           {...scenes}
           bounceSlot={
@@ -696,8 +754,63 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         </p>
       ) : null}
 
-      <div className="st-lanes-area">
-        {status === "failed" ? (
+      {hasStems && mode === "arrange" ? (
+        <div className="st-arrange">
+          <Program
+            song={project.song}
+            ctx={programCtx}
+            tracks={programTracks}
+            glowOf={(row) => trackGlow(row, glowToken, row.kind === "part" ? partEngine(Number(row.id.slice(5))) : null)}
+            selected={sectionIndex}
+            onSelect={setSelectedSection}
+            onSongChange={project.setSong}
+            announce={say}
+            playerState={songState}
+            beatPosition={table.beatPosition}
+            onSummonStarter={askProgramStarter}
+            onAddSection={addProgramSection}
+            message={programMessage}
+            headerSlot={
+              <>
+                {songState.playing ? (
+                  <button type="button" className="pb-btn" onClick={songPlayer.stopSong}>
+                    Stop
+                  </button>
+                ) : (
+                  <button type="button" className="pb-btn cp-primary" disabled={project.song.length === 0} onClick={() => startSong()}>
+                    Play song
+                  </button>
+                )}
+              </>
+            }
+          />
+          {project.song.length > 0 ? (
+            <SectionEditor
+              song={project.song}
+              index={sectionIndex}
+              slots={project.scenes}
+              banks={project.banks}
+              loopSection={songState.loopSection}
+              onSongChange={project.setSong}
+              onSelect={setSelectedSection}
+              onPlayFrom={(i) => startSong(i)}
+              onLoopSection={songPlayer.setLoopSection}
+              announce={say}
+            />
+          ) : null}
+          {starterAsk ? (
+            <StarterConfirm
+              onReplace={() => {
+                setStarterAsk(false);
+                onSummonStarter();
+              }}
+              onCancel={() => setStarterAsk(false)}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="st-lanes-area">        {status === "failed" ? (
           <p className="st-failed" role="alert">
             {table.message}{" "}
             <button type="button" className="link-button" onClick={table.retry}>
@@ -800,7 +913,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
           <PadBankPanel
             banks={project.banks}
             current={banksUi.current}
-            mapped={ready}
+            mapped={ready && mode !== "listen"}
             onSelectBank={banksUi.select}
             onAddBank={banksUi.add}
             onRenameBank={banksUi.rename}

@@ -127,30 +127,30 @@ Eight steps, in the order of the requirements: pad banks, chop, modes and the Pr
 - [x] 5. Checkpoint - step 2 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Step 3: modes and the Program
-  - [ ] 6.1 Implement `src/app/audio/trackPlan.ts` and Track_Mutes
+- [x] 6. Step 3: modes and the Program
+  - [x] 6.1 Implement `src/app/audio/trackPlan.ts` and Track_Mutes
     - `TrackId`, `tracksOf`, `cellState` (off beats empty beats on), `setTrackMute` (drums to `drumsOff`, `part:i` to `mutedParts`, `lane:*`, `original`, `bank:*` to `overrides.trackMutes`), `trackPlan` built on `sectionBarPlan`, `mixWithTrackMutes`.
     - `projectSchema.ts`: `trackMutes` validation (three forms, unique, sorted, at most 128, missing bank ignored, `drums` and `part:*` refused), no `overrides` when empty.
     - New pure `lib/trackGlow.ts` and `lib/programLabels.ts`; add both to the explicit list in `tests/app/audio/purity.test.ts`.
     - _Requirements: 12.2, 12.3, 13.7, 13.8, 14.1, 14.2, 14.3, 14.4, 27.8_
-  - [ ] 6.2 Song player and bounce read the Track plan
+  - [x] 6.2 Song player and bounce read the Track plan
     - `bounceSchedule.ts` takes optional `ScheduleContext` and returns lane events (kind `lane`), pad events minus muted banks, and the plan's drums and parts. `bounce.ts` reads lane events for Songs and keeps `audibleKinds` for single-Scene bounces. `songPlayer.ts` and `tableCore.ts` apply a Section's Track_Mutes at its first Bar through the same boundary call as the Scene. A Song with no Track_Mutes gives the song-builder plan. P47, P49 and the existing parity test stay green.
     - _Requirements: 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 27.4_
-  - [ ]* 6.3 Write property test for Track mutes and the plan
+  - [x]* 6.3 Write property test for Track mutes and the plan
     - **Property 56: Track mutes round-trip and the bounce schedule agrees with the Track plan**
     - **Validates: Requirements 13.9, 14.1, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10, 16.6, 16.7**
     - File `tests/app/P56-track-mutes-plan.property.test.ts`. Also add `tests/app/audio/trackPlan.test.ts` for the cell state truth table and track order.
-  - [ ] 6.4 Mode state and Mode_Bar
+  - [x] 6.4 Mode state and Mode_Bar
     - `useMode.ts` (page state, default Play, not stored), `ModeBar.tsx` (tablist "Mode", roving tabindex, arrows, 44 px tabs, focus to the pressed tab, announcement). `SeanceTable.tsx` shows panels per Mode as the design table says; the phone layout keeps the four desk tabs.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 28.11_
-  - [ ] 6.5 Program grid and Section_Editor
+  - [x] 6.5 Program grid and Section_Editor
     - `useProgram.ts`, `Program.tsx`, `SectionEditor.tsx`. Sticky label column, sideways scroll inside the card, Cells as buttons with `aria-pressed`, names "<Track>, section <n>, <Scene label>", marks (wave, flat line, dashed), roving tabindex with arrows, Home, End, Page Up, Page Down, Shift-arrow moves only, Greyed rows, "empty scene" header, drag to move a Section, playhead from `beatPosition()` (no second clock), playing Section `aria-current`, auto-scroll unless the user scrolled in the last 2 seconds, "Summon a starter", "Add section", empty state. Section_Editor keeps every Dance_Card control reachable. Add tokens first: `--program-label-w`, `--program-col-min`, `--cell-wash-opacity`, `--cell-off-opacity`, `--program-playhead`, with contrast pairs in the existing contrast test. Cell wash uses an opacity layer, not a colour function. The Dance_Card stays the Play-mode view.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 12.12, 12.13, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.9, 13.10, 13.11, 13.12, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 28.1, 28.2, 28.7, 28.10_
-  - [ ]* 6.6 Write component tests for the Mode_Bar and the Program
+  - [x]* 6.6 Write component tests for the Mode_Bar and the Program
     - `tests/app/components/ModeBar.test.tsx` and `Program.test.tsx` with the scanner: roles, names, states, keys, announcements, empty state.
     - _Requirements: 11.1, 13.3, 13.4, 13.5, 13.6, 30.3_
 
-- [ ] 7. Checkpoint - step 3 complete
+- [x] 7. Checkpoint - step 3 complete
   - Run `npm run typecheck` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Step 4: chords and forms
