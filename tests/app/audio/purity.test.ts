@@ -10,6 +10,7 @@ const files = [
   ...["types", "ranges", "detune", "sampler", "theremin", "musicBox", "parlourOrgan", "etherPad", "uprightBass", "index"].map(
     (f) => `src/app/audio/synthParams/${f}.ts`,
   ),
+  "src/app/audio/variation.ts",
   "src/app/lib/keyboardNotes.ts",
   "src/app/lib/exportSheet.ts",
   "src/app/lib/fileName.ts",

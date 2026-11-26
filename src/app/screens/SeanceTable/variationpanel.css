@@ -1,0 +1,185 @@
+/* The Variation panel. Tokens only. Every control is at least 44 x 44 px. Reason lines reserve their height.
+   One compact row on the Scene strip line: the buttons over their reserved reason lines, with no frame of its own,
+   so the lanes stay where they were. The aspect and Strength choices open on demand under "Choices". */
+
+.vp {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+/* Opened by the user from "Choices", so the shift it causes is expected. */
+.vp-choices {
+  display: flex;
+  padding: var(--space-2);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-1);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-4);
+}
+
+.vp-choices[hidden] {
+  display: none;
+}
+
+.vp-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.vp-legend {
+  padding: 0;
+  color: var(--parchment-2);
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--text-small);
+}
+
+.vp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.vp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  cursor: pointer;
+}
+
+.vp-check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.vp-btn,
+.vp-radio {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+  transition: opacity var(--dur-fade) ease-out;
+}
+
+.vp-radio[aria-checked="true"] {
+  border-color: var(--amber);
+  background: var(--amber-wash);
+  color: var(--amber-hi);
+}
+
+.vp-primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+.vp-btn:hover:not([aria-disabled="true"]),
+.vp-radio:hover {
+  border-color: var(--amber-hi);
+}
+
+.vp-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vp-btn:focus-visible,
+.vp-radio:focus-visible,
+.vp-check input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.vp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* No gap: the reason line sits right under its button and keeps the row's height fixed. */
+.vp-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+/* The reason line is always there, two lines tall, so a message never moves anything. */
+.vp-reason {
+  margin: 0;
+  min-height: var(--space-6);
+  max-width: 384px;
+  color: var(--parchment-3);
+  font-size: var(--text-small);
+}
+
+.vp-reason[data-warn="true"] {
+  color: var(--oxblood-text);
+  animation: vp-fade var(--dur-fade) ease-out 1;
+}
+
+@keyframes vp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-btn,
+  .vp-radio {
+    transition: opacity var(--dur-fade) ease-out;
+  }
+  .vp-reason[data-warn="true"] {
+    animation: vp-fade var(--dur-fade) ease-out 1;
+  }
+}
+
+/* "Vary the repeats" in the Program header: buttons over a reserved-height reason line. */
+.vr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.vr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.vr-reason {
+  max-width: 320px;
+}

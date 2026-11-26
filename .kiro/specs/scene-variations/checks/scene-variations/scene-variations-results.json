@@ -1,0 +1,85 @@
+{
+  "record": "columbia-14093-d-down-home-blues",
+  "origin": "http://localhost:5173",
+  "blockedRequests": 0,
+  "checks": [
+    {
+      "name": "1-write-selects-next-free-slot-with-name",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "source B \"Verse\", selected E (next free E), name \"Verse 2\" (expected \"Verse 2\"), tab not empty true, differs from source true, source unchanged true"
+    },
+    {
+      "name": "2-scene-bounces-variation-not-silent-not-equal",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "source files [\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-b-song-1-take-1.wav peak 0.8913 768454 B\"]; variation files [\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - scene-e-song-1-take-1.wav peak 0.8913 768454 B\"]; any byte-equal false; phases bounce-dialog__status bounce-dialog__status--done / bounce-dialog__status bounce-dialog__status--done"
+    },
+    {
+      "name": "3-another-changes-slot-source-unchanged",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "slot E changed true, source B unchanged true, still selected E"
+    },
+    {
+      "name": "4-undo-restores-previous-variation",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "slot E equals the first Variation true, source unchanged true"
+    },
+    {
+      "name": "5-undo-of-a-write-empties-the-slot",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "fresh write went to F (next free F), filled true, after Undo the tab is empty true, slot null, the first Variation in E untouched true"
+    },
+    {
+      "name": "6-vary-the-repeats-later-repeats-get-own-variation",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "6 sections, 2 later repeats; section 5: scene B > E \"Verse 2\"; section 6: scene C > F \"Chorus 2\"; first occurrences keep their Scene true; every original Scene unchanged true"
+    },
+    {
+      "name": "7-bounce-song-not-silent",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "files [\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-song-1-take-1.wav peak 0.8913 10752454 B\"]; phase bounce-dialog__status bounce-dialog__status--done"
+    },
+    {
+      "name": "tab-A-does-not-move-on-write",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "first Scene tab (page coordinates) top 420.21875 > 420.21875, left 32 > 32; in the viewport -661.78125 > 379.21875, 32 > 32"
+    },
+    {
+      "name": "panel-screenshot",
+      "viewport": "1280x800",
+      "status": "passed",
+      "detail": "variation-panel-1280x800.png, element 1216 x 92 px"
+    },
+    {
+      "name": "tab-A-does-not-move-on-write",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "first Scene tab (page coordinates) top 626.390625 > 626.390625, left 32 > 32; in the viewport -674.609375 > 519.390625, 32 > 32"
+    },
+    {
+      "name": "panel-screenshot",
+      "viewport": "768x1024",
+      "status": "passed",
+      "detail": "variation-panel-768x1024.png, element 704 x 200 px"
+    },
+    {
+      "name": "tab-A-does-not-move-on-write",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "first Scene tab (page coordinates) top 691.671875 > 691.671875, left 8 > 8; in the viewport -926.328125 > 291.671875, 8 > 8"
+    },
+    {
+      "name": "panel-screenshot",
+      "viewport": "360x780",
+      "status": "passed",
+      "detail": "variation-panel-360x780.png, element 344 x 252 px"
+    }
+  ]
+}

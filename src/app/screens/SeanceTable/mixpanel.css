@@ -163,6 +163,8 @@
 }
 
 .mx-meter-value {
+  /* Fill the readout, so a longer or shorter value never changes the box's width or left edge. */
+  align-self: stretch;
   min-height: var(--space-3);
   font-family: var(--font-mono);
   font-weight: 500;

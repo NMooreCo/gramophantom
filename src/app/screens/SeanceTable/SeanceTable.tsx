@@ -49,6 +49,9 @@ import { Lamp } from "./Lamp.js";
 import { SceneStrip } from "./SceneStrip.js";
 import { SAVE_FAILED_MESSAGE, useProject } from "./useProject.js";
 import { useScenes } from "./useScenes.js";
+import { useVariations } from "./useVariations.js";
+import { VariationPanel } from "./VariationPanel.js";
+import { VaryRepeats } from "./VaryRepeats.js";
 import { Lanes } from "./Lanes.js";
 import { LaneSurface } from "./LaneSurface.js";
 import { TRACK_DRAG_TYPE } from "./Lane.js";
@@ -391,6 +394,17 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const defaultOctave = currentPart === undefined ? 60 : openWindow(currentPart.notes, currentIsBass);
   const octaveBase = Math.min(Math.max(octaves[partIndex] ?? defaultOctave, MIN_PITCH), MAX_PITCH - 12);
   const desk = useSynthDesk({ scenes, project, hasKey: recordKey !== null, partIndex, setSelectedPart });
+  // scene-variations: made once, above both modes, so the Program header can use it too (task 3.2).
+  const variations = useVariations({
+    scenes,
+    project,
+    recordId: recordId ?? "",
+    recordKey,
+    focusSceneTab: (index) => {
+      const letter = SCENE_LETTERS[index];
+      if (letter !== undefined) document.getElementById(`ss-tab-${letter}`)?.focus();
+    },
+  });
 
   // The first pointer or key event primes the audio context (it must happen inside a gesture).
   // It is retried until the engine exists, then not again.
@@ -1304,6 +1318,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             headerSlot={
               <>
                 {bounceButtons("pb-btn")}
+                <VaryRepeats variations={variations} />
                 {songState.playing ? (
                   <button type="button" className="pb-btn" onClick={songPlayer.stopSong}>
                     Stop
@@ -1419,6 +1434,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
         ) : null}
       </div>
 
+      {hasStems && mode === "play" ? <VariationPanel variations={variations} /> : null}
       <div className="st-tabs" role="tablist" aria-label="Instrument">
         <button type="button" role="tab" id="st-tab-pads" aria-selected={deskTab === "pads"} aria-controls="st-pads-card" onClick={() => setDeskTab("pads")}>
           Pads

@@ -1,0 +1,528 @@
+{
+  "origin": "http://localhost:5173",
+  "host": "columbia-14093-d-down-home-blues",
+  "guest": "columbia-383-d-money-blues",
+  "at": "2026-11-26T00:40:42.144Z",
+  "summary": {
+    "total": 103,
+    "passed": 103,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "borrow-button-visible-44px@1280x800",
+      "status": "passed",
+      "detail": "{\"w\":203.78125,\"h\":44}"
+    },
+    {
+      "id": "no-guest-audio-before-choice@1280x800",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-opens-by-keyboard-focus-on-search@1280x800",
+      "status": "passed",
+      "detail": "search focused: true"
+    },
+    {
+      "id": "picker-grouped-by-crate@1280x800",
+      "status": "passed",
+      "detail": "crates [\"Blues\",\"Hot Jazz\",\"Dance Band\",\"Old-Time\",\"Stage and Parlor\"], 34 records"
+    },
+    {
+      "id": "sealed-record-absent@1280x800",
+      "status": "passed",
+      "detail": "sealed \"Paddlin' Madelin' Home\" and the host are not listed"
+    },
+    {
+      "id": "no-guest-audio-while-browsing@1280x800",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-fits-width@1280x800",
+      "status": "passed",
+      "detail": "dialog 720px, page scroll 1280/1280"
+    },
+    {
+      "id": "search-narrows@1280x800",
+      "status": "passed",
+      "detail": "[\"Money BluesFletcher Henderson's Orchestra, 1925\"]"
+    },
+    {
+      "id": "search-no-match-message@1280x800",
+      "status": "passed",
+      "detail": "No cleared record matches: no such record at all"
+    },
+    {
+      "id": "no-guest-audio-before-spirit@1280x800",
+      "status": "passed",
+      "detail": "0 guest audio requests after choosing a record"
+    },
+    {
+      "id": "guest-audio-requested-once@1280x800",
+      "status": "passed",
+      "detail": "1 guest audio request(s): [\"/audio/columbia-383-d-money-blues/band?format=mp3\"]"
+    },
+    {
+      "id": "waveform-drawn@1280x800",
+      "status": "passed",
+      "detail": "stretch waveform bars"
+    },
+    {
+      "id": "focus-returns-to-borrow-button@1280x800",
+      "status": "passed",
+      "detail": "focus on the Borrow_Button: true"
+    },
+    {
+      "id": "guest-pads-carry-the-record-label@1280x800",
+      "status": "passed",
+      "detail": "16 guest pads, label \"Money Blues\""
+    },
+    {
+      "id": "artist-shows-on-focus@1280x800",
+      "status": "passed",
+      "detail": "\"Money Blues by Fletcher Henderson's Orchestra\""
+    },
+    {
+      "id": "artist-dismisses-with-escape@1280x800",
+      "status": "passed",
+      "detail": "artist hidden: true"
+    },
+    {
+      "id": "key-and-tempo-hint@1280x800",
+      "status": "passed",
+      "detail": "[\"This record: key C minor -18c, 90 BPM\",\"Money Blues: key C major -15c, 88 BPM\"]"
+    },
+    {
+      "id": "guest-pad-accessible-name@1280x800",
+      "status": "passed",
+      "detail": "Pad 1 (1): band 1, band of Money Blues by Fletcher Henderson's Orchestra, one-shot"
+    },
+    {
+      "id": "guest-pad-44px@1280x800",
+      "status": "passed",
+      "detail": "{\"w\":75.140625,\"h\":100.78125}"
+    },
+    {
+      "id": "guest-pad-plays-from-its-key@1280x800",
+      "status": "passed",
+      "detail": "1 pads flashing on key 1"
+    },
+    {
+      "id": "guest-hit-recorded-into-step-row@1280x800",
+      "status": "passed",
+      "detail": "[\"Bank B pad 1 (1), step 2, on\",\"Bank B pad 1 (1), step 7, on\"]"
+    },
+    {
+      "id": "us-use-confirmation-first@1280x800",
+      "status": "passed",
+      "detail": "confirmation visible: true"
+    },
+    {
+      "id": "stem-bounce-done@1280x800",
+      "status": "passed",
+      "detail": "bounce-dialog__status bounce-dialog__status--done"
+    },
+    {
+      "id": "stem-zip-delivered@1280x800",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\",\"Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance-song-1.txt\"]"
+    },
+    {
+      "id": "guest-track-named-with-guest-record@1280x800",
+      "status": "passed",
+      "detail": "Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav"
+    },
+    {
+      "id": "guest-track-has-sound@1280x800",
+      "status": "passed",
+      "detail": "peak 0.012"
+    },
+    {
+      "id": "no-wav-mixes-two-records@1280x800",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\"]"
+    },
+    {
+      "id": "provenance-names-host-then-guest@1280x800",
+      "status": "passed",
+      "detail": "host at 152, guest at 14177"
+    },
+    {
+      "id": "provenance-one-closing-sentence@1280x800",
+      "status": "passed",
+      "detail": "1 closing sentence(s)"
+    },
+    {
+      "id": "provenance-has-source-and-rule@1280x800",
+      "status": "passed",
+      "detail": "two records, each with its rule and transfer credit"
+    },
+    {
+      "id": "no-sideways-scroll@1280x800",
+      "status": "passed",
+      "detail": "1280/1280"
+    },
+    {
+      "id": "unavailable-guest-pad-reads-unavailable@1280x800",
+      "status": "passed",
+      "detail": "\"unavailable\" / Pad 1 (1): voice 1, voice of Paddlin' Madelin' Home by A Band, one-shot, unavailable, silent"
+    },
+    {
+      "id": "load-not-failed-by-unavailable-guest@1280x800",
+      "status": "passed",
+      "detail": "table usable: true"
+    },
+    {
+      "id": "no-audio-for-unavailable-guest@1280x800",
+      "status": "passed",
+      "detail": "0 audio requests for the sealed record"
+    },
+    {
+      "id": "borrow-button-visible-44px@768x1024",
+      "status": "passed",
+      "detail": "{\"w\":203.78125,\"h\":44}"
+    },
+    {
+      "id": "no-guest-audio-before-choice@768x1024",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-opens-by-keyboard-focus-on-search@768x1024",
+      "status": "passed",
+      "detail": "search focused: true"
+    },
+    {
+      "id": "picker-grouped-by-crate@768x1024",
+      "status": "passed",
+      "detail": "crates [\"Blues\",\"Hot Jazz\",\"Dance Band\",\"Old-Time\",\"Stage and Parlor\"], 34 records"
+    },
+    {
+      "id": "sealed-record-absent@768x1024",
+      "status": "passed",
+      "detail": "sealed \"Paddlin' Madelin' Home\" and the host are not listed"
+    },
+    {
+      "id": "no-guest-audio-while-browsing@768x1024",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-fits-width@768x1024",
+      "status": "passed",
+      "detail": "dialog 720px, page scroll 768/768"
+    },
+    {
+      "id": "search-narrows@768x1024",
+      "status": "passed",
+      "detail": "[\"Money BluesFletcher Henderson's Orchestra, 1925\"]"
+    },
+    {
+      "id": "search-no-match-message@768x1024",
+      "status": "passed",
+      "detail": "No cleared record matches: no such record at all"
+    },
+    {
+      "id": "no-guest-audio-before-spirit@768x1024",
+      "status": "passed",
+      "detail": "0 guest audio requests after choosing a record"
+    },
+    {
+      "id": "guest-audio-requested-once@768x1024",
+      "status": "passed",
+      "detail": "1 guest audio request(s): [\"/audio/columbia-383-d-money-blues/band?format=mp3\"]"
+    },
+    {
+      "id": "waveform-drawn@768x1024",
+      "status": "passed",
+      "detail": "stretch waveform bars"
+    },
+    {
+      "id": "focus-returns-to-borrow-button@768x1024",
+      "status": "passed",
+      "detail": "focus on the Borrow_Button: true"
+    },
+    {
+      "id": "guest-pads-carry-the-record-label@768x1024",
+      "status": "passed",
+      "detail": "16 guest pads, label \"Money Blues\""
+    },
+    {
+      "id": "artist-shows-on-focus@768x1024",
+      "status": "passed",
+      "detail": "\"Money Blues by Fletcher Henderson's Orchestra\""
+    },
+    {
+      "id": "artist-dismisses-with-escape@768x1024",
+      "status": "passed",
+      "detail": "artist hidden: true"
+    },
+    {
+      "id": "key-and-tempo-hint@768x1024",
+      "status": "passed",
+      "detail": "[\"This record: key C minor -18c, 90 BPM\",\"Money Blues: key C major -15c, 88 BPM\"]"
+    },
+    {
+      "id": "guest-pad-accessible-name@768x1024",
+      "status": "passed",
+      "detail": "Pad 1 (1): band 1, band of Money Blues by Fletcher Henderson's Orchestra, one-shot"
+    },
+    {
+      "id": "guest-pad-44px@768x1024",
+      "status": "passed",
+      "detail": "{\"w\":75,\"h\":100.78125}"
+    },
+    {
+      "id": "guest-pad-plays-from-its-key@768x1024",
+      "status": "passed",
+      "detail": "1 pads flashing on key 1"
+    },
+    {
+      "id": "guest-hit-recorded-into-step-row@768x1024",
+      "status": "passed",
+      "detail": "[\"Bank B pad 1 (1), step 3, on\",\"Bank B pad 1 (1), step 7, on\"]"
+    },
+    {
+      "id": "us-use-confirmation-first@768x1024",
+      "status": "passed",
+      "detail": "confirmation visible: true"
+    },
+    {
+      "id": "stem-bounce-done@768x1024",
+      "status": "passed",
+      "detail": "bounce-dialog__status bounce-dialog__status--done"
+    },
+    {
+      "id": "stem-zip-delivered@768x1024",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\",\"Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance-song-1.txt\"]"
+    },
+    {
+      "id": "guest-track-named-with-guest-record@768x1024",
+      "status": "passed",
+      "detail": "Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav"
+    },
+    {
+      "id": "guest-track-has-sound@768x1024",
+      "status": "passed",
+      "detail": "peak 0.012"
+    },
+    {
+      "id": "no-wav-mixes-two-records@768x1024",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\"]"
+    },
+    {
+      "id": "provenance-names-host-then-guest@768x1024",
+      "status": "passed",
+      "detail": "host at 152, guest at 14177"
+    },
+    {
+      "id": "provenance-one-closing-sentence@768x1024",
+      "status": "passed",
+      "detail": "1 closing sentence(s)"
+    },
+    {
+      "id": "provenance-has-source-and-rule@768x1024",
+      "status": "passed",
+      "detail": "two records, each with its rule and transfer credit"
+    },
+    {
+      "id": "no-sideways-scroll@768x1024",
+      "status": "passed",
+      "detail": "768/768"
+    },
+    {
+      "id": "unavailable-guest-pad-reads-unavailable@768x1024",
+      "status": "passed",
+      "detail": "\"unavailable\" / Pad 1 (1): voice 1, voice of Paddlin' Madelin' Home by A Band, one-shot, unavailable, silent"
+    },
+    {
+      "id": "load-not-failed-by-unavailable-guest@768x1024",
+      "status": "passed",
+      "detail": "table usable: true"
+    },
+    {
+      "id": "no-audio-for-unavailable-guest@768x1024",
+      "status": "passed",
+      "detail": "0 audio requests for the sealed record"
+    },
+    {
+      "id": "borrow-button-visible-44px@360x780",
+      "status": "passed",
+      "detail": "{\"w\":203.78125,\"h\":44}"
+    },
+    {
+      "id": "no-guest-audio-before-choice@360x780",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-opens-by-keyboard-focus-on-search@360x780",
+      "status": "passed",
+      "detail": "search focused: true"
+    },
+    {
+      "id": "picker-grouped-by-crate@360x780",
+      "status": "passed",
+      "detail": "crates [\"Blues\",\"Hot Jazz\",\"Dance Band\",\"Old-Time\",\"Stage and Parlor\"], 34 records"
+    },
+    {
+      "id": "sealed-record-absent@360x780",
+      "status": "passed",
+      "detail": "sealed \"Paddlin' Madelin' Home\" and the host are not listed"
+    },
+    {
+      "id": "no-guest-audio-while-browsing@360x780",
+      "status": "passed",
+      "detail": "0 guest audio requests"
+    },
+    {
+      "id": "picker-fits-width@360x780",
+      "status": "passed",
+      "detail": "dialog 320px, page scroll 360/360"
+    },
+    {
+      "id": "search-narrows@360x780",
+      "status": "passed",
+      "detail": "[\"Money BluesFletcher Henderson's Orchestra, 1925\"]"
+    },
+    {
+      "id": "search-no-match-message@360x780",
+      "status": "passed",
+      "detail": "No cleared record matches: no such record at all"
+    },
+    {
+      "id": "no-guest-audio-before-spirit@360x780",
+      "status": "passed",
+      "detail": "0 guest audio requests after choosing a record"
+    },
+    {
+      "id": "guest-audio-requested-once@360x780",
+      "status": "passed",
+      "detail": "1 guest audio request(s): [\"/audio/columbia-383-d-money-blues/band?format=mp3\"]"
+    },
+    {
+      "id": "waveform-drawn@360x780",
+      "status": "passed",
+      "detail": "stretch waveform bars"
+    },
+    {
+      "id": "focus-returns-to-borrow-button@360x780",
+      "status": "passed",
+      "detail": "focus on the Borrow_Button: true"
+    },
+    {
+      "id": "guest-pads-carry-the-record-label@360x780",
+      "status": "passed",
+      "detail": "16 guest pads, label \"Money Blues\""
+    },
+    {
+      "id": "artist-shows-on-focus@360x780",
+      "status": "passed",
+      "detail": "\"Money Blues by Fletcher Henderson's Orchestra\""
+    },
+    {
+      "id": "artist-dismisses-with-escape@360x780",
+      "status": "passed",
+      "detail": "artist hidden: true"
+    },
+    {
+      "id": "key-and-tempo-hint@360x780",
+      "status": "passed",
+      "detail": "[\"This record: key C minor -18c, 90 BPM\",\"Money Blues: key C major -15c, 88 BPM\"]"
+    },
+    {
+      "id": "guest-pad-accessible-name@360x780",
+      "status": "passed",
+      "detail": "Pad 1 (1): band 1, band of Money Blues by Fletcher Henderson's Orchestra, one-shot"
+    },
+    {
+      "id": "guest-pad-44px@360x780",
+      "status": "passed",
+      "detail": "{\"w\":72,\"h\":100.78125}"
+    },
+    {
+      "id": "guest-pad-plays-from-its-key@360x780",
+      "status": "passed",
+      "detail": "1 pads flashing on key 1"
+    },
+    {
+      "id": "guest-hit-recorded-into-step-row@360x780",
+      "status": "passed",
+      "detail": "[\"Bank B pad 1 (1), step 2, on\",\"Bank B pad 1 (1), step 7, on\"]"
+    },
+    {
+      "id": "us-use-confirmation-first@360x780",
+      "status": "passed",
+      "detail": "confirmation visible: true"
+    },
+    {
+      "id": "stem-bounce-done@360x780",
+      "status": "passed",
+      "detail": "bounce-dialog__status bounce-dialog__status--done"
+    },
+    {
+      "id": "stem-zip-delivered@360x780",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\",\"Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - provenance-song-1.txt\"]"
+    },
+    {
+      "id": "guest-track-named-with-guest-record@360x780",
+      "status": "passed",
+      "detail": "Fletcher Henderson's Orchestra - Money Blues - 1925 - song-bank-b-song-1.wav"
+    },
+    {
+      "id": "guest-track-has-sound@360x780",
+      "status": "passed",
+      "detail": "peak 0.012"
+    },
+    {
+      "id": "no-wav-mixes-two-records@360x780",
+      "status": "passed",
+      "detail": "[\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-voice-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-band-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-cornet-song-1.wav\",\"Ebony Four; Ethel Waters - Down Home Blues - 1925 - song-instrument-piano-song-1.wav\"]"
+    },
+    {
+      "id": "provenance-names-host-then-guest@360x780",
+      "status": "passed",
+      "detail": "host at 152, guest at 14177"
+    },
+    {
+      "id": "provenance-one-closing-sentence@360x780",
+      "status": "passed",
+      "detail": "1 closing sentence(s)"
+    },
+    {
+      "id": "provenance-has-source-and-rule@360x780",
+      "status": "passed",
+      "detail": "two records, each with its rule and transfer credit"
+    },
+    {
+      "id": "no-sideways-scroll@360x780",
+      "status": "passed",
+      "detail": "360/360"
+    },
+    {
+      "id": "unavailable-guest-pad-reads-unavailable@360x780",
+      "status": "passed",
+      "detail": "\"unavailable\" / Pad 1 (1): voice 1, voice of Paddlin' Madelin' Home by A Band, one-shot, unavailable, silent"
+    },
+    {
+      "id": "load-not-failed-by-unavailable-guest@360x780",
+      "status": "passed",
+      "detail": "table usable: true"
+    },
+    {
+      "id": "no-audio-for-unavailable-guest@360x780",
+      "status": "passed",
+      "detail": "0 audio requests for the sealed record"
+    },
+    {
+      "id": "only-the-dev-server-origin",
+      "status": "passed",
+      "detail": "0 blocked request(s) []"
+    }
+  ]
+}

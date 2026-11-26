@@ -1,0 +1,1576 @@
+{
+  "before": {
+    "at": "2026-11-25T23:36:24.673Z",
+    "network": {
+      "offline": false,
+      "latency": 150,
+      "downloadThroughput": 200000,
+      "uploadThroughput": 93750
+    },
+    "cpuSlowdown": 4,
+    "runs": 3,
+    "served": "http://127.0.0.1:53021 (built output; /api, /audio and /mcp from http://localhost:5173)",
+    "loads": {
+      "1280x800": {
+        "median": {
+          "fcpMs": 1524,
+          "lcpMs": 1524,
+          "cls": 0,
+          "jsBytes": 85263,
+          "totalBytes": 261037
+        },
+        "runs": [
+          {
+            "fcpMs": 1564,
+            "lcpMs": 1564,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2030.5,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 195
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 196
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1290
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1291
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1291
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1292
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1524,
+            "lcpMs": 1524,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2141.7999999523163,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 209
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 210
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1320
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1321
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1321
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1321
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1500,
+            "lcpMs": 1500,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2123.2000000476837,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 197
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 197
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1300
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1301
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1301
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1302
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          }
+        ]
+      },
+      "360x780": {
+        "median": {
+          "fcpMs": 1492,
+          "lcpMs": 1492,
+          "cls": 0.0001,
+          "jsBytes": 85263,
+          "totalBytes": 261037
+        },
+        "runs": [
+          {
+            "fcpMs": 1492,
+            "lcpMs": 1492,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2074.2000000476837,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 202
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 202
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1275
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1275
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1276
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1276
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1488,
+            "lcpMs": 1488,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2097.6999999284744,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 193
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 193
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1254
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1254
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1255
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1255
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1492,
+            "lcpMs": 1492,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2113.5,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85263,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261037,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-VZgODefj.js",
+                "bytes": 85263
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 211
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 211
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1273
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1274
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1274
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1274
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          }
+        ]
+      }
+    },
+    "route": {
+      "prefetchOnHover": [
+        "Turntable-DTQaZeML.js",
+        "tokens-w9oToNvv.js"
+      ],
+      "prefetchOnFocus": [
+        "Turntable-DTQaZeML.js",
+        "tokens-w9oToNvv.js"
+      ],
+      "clickToRecordMs": 73,
+      "afterClick": [
+        {
+          "url": "/api/records/columbia-14093-d-down-home-blues",
+          "ms": 25
+        },
+        {
+          "url": "/favicon.ico",
+          "ms": 1
+        },
+        {
+          "url": "/assets/waveform-D8psxFOM.js",
+          "ms": 7
+        },
+        {
+          "url": "/assets/peaks-BBk-7zgX.js",
+          "ms": 8
+        },
+        {
+          "url": "/audio/columbia-14093-d-down-home-blues/clean",
+          "ms": -1
+        },
+        {
+          "url": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "ms": 14
+        },
+        {
+          "url": "/audio/columbia-14093-d-down-home-blues/clean",
+          "ms": -1
+        }
+      ],
+      "needleDropsMs": [
+        31.3,
+        6.2,
+        5.7,
+        7.1,
+        4.1
+      ],
+      "needleMedianMs": 6.2,
+      "fallback": {
+        "1280x800": {
+          "seen": true,
+          "headerBefore": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 77
+          },
+          "headerAfter": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 77
+          },
+          "mainTopBefore": 77,
+          "mainTopAfter": 77
+        },
+        "360x780": {
+          "seen": true,
+          "headerBefore": {
+            "x": 0,
+            "y": 0,
+            "w": 360,
+            "h": 137
+          },
+          "headerAfter": {
+            "x": 0,
+            "y": 0,
+            "w": 360,
+            "h": 137
+          },
+          "mainTopBefore": 137,
+          "mainTopAfter": 137
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "the page went idle in every run",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "yes"
+      },
+      {
+        "name": "the page went idle in every run",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "yes"
+      },
+      {
+        "name": "hovering a record card fetches a new script chunk before any click",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "Turntable-DTQaZeML.js, tokens-w9oToNvv.js"
+      },
+      {
+        "name": "after the hover, the record page shows its title within 400 ms of the click",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "73 ms from the click to the title"
+      },
+      {
+        "name": "after the hover, the click shows no fallback",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "no fallback"
+      },
+      {
+        "name": "the needle drop stays about 40 ms (median of 5 at most 50 ms)",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "31.3, 6.2, 5.7, 7.1, 4.1 ms; median 6.2 ms"
+      },
+      {
+        "name": "focusing a record card's link fetches a new script chunk",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "Turntable-DTQaZeML.js, tokens-w9oToNvv.js"
+      },
+      {
+        "name": "a styled fallback shows while the record page's chunk loads",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "seen"
+      },
+      {
+        "name": "the header and main do not move when the record page replaces the fallback",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "{\"header\":{\"x\":0,\"y\":0,\"w\":1280,\"h\":77},\"mainTop\":77} -> {\"header\":{\"x\":0,\"y\":0,\"w\":1280,\"h\":77},\"mainTop\":77}"
+      },
+      {
+        "name": "a styled fallback shows while the record page's chunk loads",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "seen"
+      },
+      {
+        "name": "the header and main do not move when the record page replaces the fallback",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "{\"header\":{\"x\":0,\"y\":0,\"w\":360,\"h\":137},\"mainTop\":137} -> {\"header\":{\"x\":0,\"y\":0,\"w\":360,\"h\":137},\"mainTop\":137}"
+      }
+    ],
+    "blockedRequests": []
+  },
+  "after": {
+    "at": "2026-11-26T01:12:27.508Z",
+    "network": {
+      "offline": false,
+      "latency": 150,
+      "downloadThroughput": 200000,
+      "uploadThroughput": 93750
+    },
+    "cpuSlowdown": 4,
+    "runs": 3,
+    "served": "http://127.0.0.1:52918 (built output; /api, /audio and /mcp from http://localhost:5173)",
+    "loads": {
+      "1280x800": {
+        "median": {
+          "fcpMs": 1552,
+          "lcpMs": 1552,
+          "cls": 0,
+          "jsBytes": 85269,
+          "totalBytes": 261041
+        },
+        "runs": [
+          {
+            "fcpMs": 1596,
+            "lcpMs": 1596,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2084.1999999284744,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 200
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 200
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1309
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1310
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1310
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1311
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1552,
+            "lcpMs": 1552,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2195.7000000476837,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 201
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 202
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1296
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1297
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1297
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1297
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1536,
+            "lcpMs": 1536,
+            "lcpElement": "h1.hero-title",
+            "cls": 0,
+            "shifts": [
+              {
+                "t": 2135,
+                "v": 0.00003724517822265625,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 48,
+                      "y": 143,
+                      "w": 634,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 202
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 203
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1288
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1288
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1289
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1289
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 400 italic",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          }
+        ]
+      },
+      "360x780": {
+        "median": {
+          "fcpMs": 1504,
+          "lcpMs": 1504,
+          "cls": 0.0001,
+          "jsBytes": 85269,
+          "totalBytes": 261041
+        },
+        "runs": [
+          {
+            "fcpMs": 1484,
+            "lcpMs": 1484,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2104.4000000953674,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 191
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 191
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1245
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1246
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1247
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1247
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1572,
+            "lcpMs": 1572,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2150.2999999523163,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 189
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 189
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1311
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1312
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1313
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1313
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          },
+          {
+            "fcpMs": 1504,
+            "lcpMs": 1504,
+            "lcpElement": "h1.hero-title",
+            "cls": 0.0001,
+            "shifts": [
+              {
+                "t": 2078.2999999523163,
+                "v": 0.00011566312367594418,
+                "nodes": [
+                  "#text"
+                ],
+                "sources": [
+                  {
+                    "node": "#text",
+                    "from": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    },
+                    "to": {
+                      "x": 15,
+                      "y": 275,
+                      "w": 329,
+                      "h": 22
+                    }
+                  }
+                ]
+              }
+            ],
+            "jsBytes": 85269,
+            "cssBytes": 6959,
+            "fontBytes": 121158,
+            "totalBytes": 261041,
+            "requests": 17,
+            "idleReached": true,
+            "scripts": [
+              {
+                "file": "index-CTZCfRom.js",
+                "bytes": 85269
+              }
+            ],
+            "fonts": [
+              {
+                "file": "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+                "bytes": 26061,
+                "startMs": 191
+              },
+              {
+                "file": "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2",
+                "bytes": 30505,
+                "startMs": 192
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2",
+                "bytes": 17385,
+                "startMs": 1273
+              },
+              {
+                "file": "big-shoulders-display-latin-800-normal-DDUD9Xuh.woff2",
+                "bytes": 14733,
+                "startMs": 1274
+              },
+              {
+                "file": "atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2",
+                "bytes": 17701,
+                "startMs": 1274
+              },
+              {
+                "file": "big-shoulders-display-latin-600-normal-DBjJvcBA.woff2",
+                "bytes": 14773,
+                "startMs": 1275
+              }
+            ],
+            "preloadedFonts": [
+              "bodoni-moda-latin-wght-normal-BIFT5Qnz.woff2",
+              "bodoni-moda-latin-wght-italic-B5SVoS-R.woff2"
+            ],
+            "loadedFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 600 normal",
+              "Big Shoulders Display 800 normal",
+              "Big Shoulders Fallback 100 699 normal",
+              "Big Shoulders Fallback 700 900 normal",
+              "Bodoni Moda Variable 400 900 italic",
+              "Bodoni Moda Variable 400 900 normal"
+            ],
+            "aboveFoldFaces": [
+              "Atkinson Hyperlegible 400 normal",
+              "Atkinson Hyperlegible 700 normal",
+              "Big Shoulders Display 800 normal",
+              "Bodoni Moda Variable 500 italic",
+              "Bodoni Moda Variable 500 normal",
+              "Bodoni Moda Variable 600 italic"
+            ]
+          }
+        ]
+      }
+    },
+    "route": {
+      "prefetchOnHover": [
+        "Turntable-BOzr3WjU.js",
+        "tokens-w9oToNvv.js"
+      ],
+      "prefetchOnFocus": [
+        "Turntable-BOzr3WjU.js",
+        "tokens-w9oToNvv.js"
+      ],
+      "clickToRecordMs": 86,
+      "afterClick": [
+        {
+          "url": "/api/records/columbia-14093-d-down-home-blues",
+          "ms": 24
+        },
+        {
+          "url": "/favicon.ico",
+          "ms": 2
+        },
+        {
+          "url": "/assets/waveform-D8psxFOM.js",
+          "ms": 8
+        },
+        {
+          "url": "/assets/peaks-BBk-7zgX.js",
+          "ms": 9
+        },
+        {
+          "url": "/audio/columbia-14093-d-down-home-blues/clean",
+          "ms": -1
+        },
+        {
+          "url": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "ms": 18
+        },
+        {
+          "url": "/audio/columbia-14093-d-down-home-blues/clean",
+          "ms": -1
+        }
+      ],
+      "needleDropsMs": [
+        32.9,
+        6.3,
+        6.3,
+        6.4,
+        6.4
+      ],
+      "needleMedianMs": 6.4,
+      "fallback": {
+        "1280x800": {
+          "seen": true,
+          "headerBefore": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 77
+          },
+          "headerAfter": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 77
+          },
+          "mainTopBefore": 77,
+          "mainTopAfter": 77
+        },
+        "360x780": {
+          "seen": true,
+          "headerBefore": {
+            "x": 0,
+            "y": 0,
+            "w": 360,
+            "h": 137
+          },
+          "headerAfter": {
+            "x": 0,
+            "y": 0,
+            "w": 360,
+            "h": 137
+          },
+          "mainTopBefore": 137,
+          "mainTopAfter": 137
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "the page went idle in every run",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "yes"
+      },
+      {
+        "name": "the shop floor's CLS is under 0.05 in every run",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "runs 0, 0, 0; worst 0"
+      },
+      {
+        "name": "the page went idle in every run",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "yes"
+      },
+      {
+        "name": "the shop floor's CLS is under 0.05 in every run",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "runs 0.0001, 0.0001, 0.0001; worst 0.0001"
+      },
+      {
+        "name": "hovering a record card fetches a new script chunk before any click",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "Turntable-BOzr3WjU.js, tokens-w9oToNvv.js"
+      },
+      {
+        "name": "after the hover, the record page shows its title within 400 ms of the click",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "86 ms from the click to the title"
+      },
+      {
+        "name": "after the hover, the click shows no fallback",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "no fallback"
+      },
+      {
+        "name": "the needle drop stays about 40 ms (median of 5 at most 50 ms)",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "32.9, 6.3, 6.3, 6.4, 6.4 ms; median 6.4 ms"
+      },
+      {
+        "name": "focusing a record card's link fetches a new script chunk",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "Turntable-BOzr3WjU.js, tokens-w9oToNvv.js"
+      },
+      {
+        "name": "a styled fallback shows while the record page's chunk loads",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "seen"
+      },
+      {
+        "name": "the header and main do not move when the record page replaces the fallback",
+        "viewport": "1280x800",
+        "status": "passed",
+        "detail": "{\"header\":{\"x\":0,\"y\":0,\"w\":1280,\"h\":77},\"mainTop\":77} -> {\"header\":{\"x\":0,\"y\":0,\"w\":1280,\"h\":77},\"mainTop\":77}"
+      },
+      {
+        "name": "a styled fallback shows while the record page's chunk loads",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "seen"
+      },
+      {
+        "name": "the header and main do not move when the record page replaces the fallback",
+        "viewport": "360x780",
+        "status": "passed",
+        "detail": "{\"header\":{\"x\":0,\"y\":0,\"w\":360,\"h\":137},\"mainTop\":137} -> {\"header\":{\"x\":0,\"y\":0,\"w\":360,\"h\":137},\"mainTop\":137}"
+      }
+    ],
+    "blockedRequests": []
+  }
+}
