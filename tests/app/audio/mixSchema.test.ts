@@ -1,18 +1,19 @@
 // mixing-desk R9: the Mix in the Project_File. One example per refusal reason, the stored shape,
-// "-inf", the strip limit, the size limit, schema versions 5 and 3.5, and dropped strips.
+// "-inf", the strip limit, the size limit, the next schema version and 3.5, and dropped strips.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
 import { mixToStored, validateMix } from "../../../src/app/audio/mixSchema.js";
 import {
   MAX_PROJECT_BYTES,
+  PROJECT_SCHEMA_VERSION,
   dropDanglingRefs,
   parseProjectText,
   serializeProject,
   validateProject,
 } from "../../../src/app/audio/projectSchema.js";
 import type { ProjectFile } from "../../../src/app/audio/projectSchema.js";
-import { projectV4 } from "../desk-generators.js";
+import { projectV5 } from "../desk-generators.js";
 
 const known = { bankIds: new Set(["b1"]), guestIds: new Set(["rec-1"]) };
 const strip = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -32,7 +33,7 @@ const mix = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
 });
 
 const base = (): ProjectFile => {
-  const p = fc.sample(projectV4(), { seed: 107, numRuns: 1 })[0] as ProjectFile;
+  const p = fc.sample(projectV5(), { seed: 107, numRuns: 1 })[0] as ProjectFile;
   return { ...p, mix: DEFAULT_MIX };
 };
 
@@ -100,8 +101,8 @@ describe("Project limits", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toBe("too-large");
   });
-  it("refuses a schemaVersion of 5 and of 3.5", () => {
-    for (const v of [5, 3.5]) {
+  it("refuses a schemaVersion above the current one and of 3.5", () => {
+    for (const v of [PROJECT_SCHEMA_VERSION + 1, 3.5]) {
       const r = validateProject({ ...JSON.parse(serializeProject(base())), schemaVersion: v });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.reason).toBe("bad-schema-version");

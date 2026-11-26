@@ -254,3 +254,35 @@ describe("Scene wiring", () => {
     expect(slot(f, 1)?.name).toBe("Bridge");
   });
 });
+
+describe("Ends announcements (song-endings R12.8)", () => {
+  beforeEach(() => {
+    say.mockClear();
+  });
+
+  it("setEnding announces the Ending in the Live_Region, once, and stores it", async () => {
+    const f = mount();
+    f.h.current.scenes.setEnding({ kind: "hold", beats: 2, end: "cymbal" });
+    await settle();
+    expect(said()).toEqual(["Ending: Hold, 2 beats"]);
+    expect(f.h.current.project.ending).toEqual({ kind: "hold", beats: 2, end: "cymbal" });
+  });
+
+  it("setIntro announces the Intro in the Live_Region, once, and stores it", async () => {
+    const f = mount();
+    f.h.current.scenes.setIntro({ kind: "count-in", bars: 2, sound: "woodblock" });
+    await settle();
+    expect(said()).toEqual(["Intro: Count-in, 2 bars, woodblock"]);
+    expect(f.h.current.project.intro).toEqual({ kind: "count-in", bars: 2, sound: "woodblock" });
+  });
+
+  it("choosing None announces None for each", async () => {
+    const f = mount();
+    f.h.current.scenes.setIntro({ kind: "none" });
+    f.h.current.scenes.setEnding({ kind: "none" });
+    await settle();
+    expect(said()).toHaveLength(2);
+    expect(said()[0]).toMatch(/^Intro: /);
+    expect(said()[1]).toMatch(/^Ending: /);
+  });
+});

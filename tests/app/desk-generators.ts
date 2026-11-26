@@ -12,7 +12,7 @@ import {
   type MixTrackId,
   type RoomChoice,
 } from "../../src/app/audio/deskModel.js";
-import type { ProjectFile, ProjectFileV1, ProjectFileV2, ProjectFileV3 } from "../../src/app/audio/projectSchema.js";
+import type { ProjectFile, ProjectFileV1, ProjectFileV2, ProjectFileV3, ProjectFileV4 } from "../../src/app/audio/projectSchema.js";
 import { guestProject, projectFile, projectFileV1, projectFileV2 } from "./generators.js";
 
 export const ROOM_CHOICES: readonly RoomChoice[] = ["off", "parlour", "dance-hall", "picture-palace"];
@@ -91,9 +91,9 @@ export const projectV1 = (): fc.Arbitrary<ProjectFileV1> => projectFileV1();
 /** Version 2 Project. */
 export const projectV2 = (): fc.Arbitrary<ProjectFileV2> => projectFileV2();
 
-/** Version 3 Project (the shared `projectFile()` still builds version 3 values; any `mix` is dropped). */
+/** Version 3 Project (built from the current `projectFile()`; the mix, the intro and the ending are dropped). */
 export const projectV3 = (): fc.Arbitrary<ProjectFileV3> =>
-  projectFile().map(({ mix: _m, schemaVersion: _v, ...rest }) => ({ ...rest, schemaVersion: 3 as const }));
+  projectFile().map(({ mix: _m, intro: _i, ending: _e, schemaVersion: _v, ...rest }) => ({ ...rest, schemaVersion: 3 as const }));
 
 /**
  * A DeskMix for exactly the given Tracks, in canonical form: strips only for ids in `ids`,
@@ -117,11 +117,11 @@ export const deskMixFor = (ids: readonly MixTrackId[]): fc.Arbitrary<DeskMix> =>
     .map(({ strips, master, room: r }) => ({ strips: [...strips].sort(byId), master, room: r }));
 
 /**
- * A valid canonical version 4 Project. Its mix is built from the Project's own Tracks: the
+ * A valid canonical version 5 Project (any Intro and Ending). Its mix is built from the Project's own Tracks: the
  * original, the drums, a few lanes, the Project's banks, Pads 0 to 3 and the guests its Pads
  * borrow from. Key order is the order the parser builds.
  */
-export const projectV4 = (): fc.Arbitrary<ProjectFile> =>
+export const projectV5 = (): fc.Arbitrary<ProjectFile> =>
   fc.tuple(guestProject(), fc.uniqueArray(idPart, { maxLength: 4 })).chain(([p, lanes]) => {
     const ids: MixTrackId[] = [
       "original",
@@ -134,7 +134,7 @@ export const projectV4 = (): fc.Arbitrary<ProjectFile> =>
     return deskMixFor(ids).map(
       (mix): ProjectFile => ({
         format: p.format,
-        schemaVersion: 4,
+        schemaVersion: 5,
         recordId: p.recordId,
         tempo: p.tempo,
         banks: p.banks,
@@ -143,15 +143,16 @@ export const projectV4 = (): fc.Arbitrary<ProjectFile> =>
         patches: p.patches,
         guests: p.guests,
         mix,
+        intro: p.intro,
+        ending: p.ending,
       }),
     );
   });
-/** A version 4 Project that holds the default mix. */
-export const projectV4Default = (): fc.Arbitrary<ProjectFile> =>
-  projectFile().map((p) => {
-    const { schemaVersion: _v, ...rest } = p;
-    return { ...rest, schemaVersion: 4 as const, mix: DEFAULT_MIX };
-  });
+/** A version 4 Project, as an older file holds it: the version 5 one without the intro and the ending. */
+export const projectV4 = (): fc.Arbitrary<ProjectFileV4> =>
+  projectV5().map(({ intro: _i, ending: _e, schemaVersion: _v, ...rest }) => ({ ...rest, schemaVersion: 4 as const }));
+/** A version 5 Project that holds the default mix. */
+export const projectV5Default = (): fc.Arbitrary<ProjectFile> => projectFile().map((p) => ({ ...p, mix: DEFAULT_MIX }));
 
 // ---------------------------------------------------------------------------
 // Out-of-range and damaged values (P107)
@@ -222,7 +223,7 @@ export const damagedMix = (): fc.Arbitrary<unknown> =>
 export const damagedProject = (): fc.Arbitrary<unknown> =>
   fc.oneof(
     damagedValue(),
-    fc.tuple(projectV4(), damagedMix(), fc.boolean()).map(([p, mix, keepVersion]) => ({
+    fc.tuple(projectV5(), damagedMix(), fc.boolean()).map(([p, mix, keepVersion]) => ({
       ...p,
       ...(keepVersion ? {} : { schemaVersion: 4 }),
       mix,

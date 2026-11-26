@@ -2,6 +2,7 @@
 // Every owner's announcements go through the one `say` of the Announcer module, replaced here by a spy,
 // so a duplicate (a component and its owner both speaking) shows up as a count above 1.
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyPattern } from "../../../src/app/audio/grid";
 import { emptyPadStepRow } from "../../../src/app/audio/padStepRow";
@@ -222,7 +223,7 @@ describe("Refused import", () => {
   it("is announced once by the Project file bar", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 4,
+      schemaVersion: 5,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
@@ -231,6 +232,8 @@ describe("Refused import", () => {
       patches: [],
       guests: [],
       mix: DEFAULT_MIX,
+      intro: DEFAULT_ENDS.intro,
+      ending: DEFAULT_ENDS.ending,
     };
     const m = mount(ProjectFileBar, {
       project,

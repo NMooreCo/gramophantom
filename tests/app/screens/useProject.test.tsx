@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryEntry } from "../../../src/app/audio/patchLibrary";
 import type { Patch } from "../../../src/app/audio/patchSchema";
 import type { SynthPart } from "../../../src/app/audio/rollNotes";
+import { DEFAULT_MIX } from "../../../src/app/audio/deskModel";
+import { emptyBank } from "../../../src/app/audio/padBank";
+import { PROJECT_FORMAT } from "../../../src/app/audio/projectSchema";
 import { emptyScene } from "../../../src/app/audio/sceneModel";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds";
+import { importProjectFile } from "../../../src/app/lib/projectFile";
+import { songKey } from "../../../src/app/lib/shelfStore";
 import type { SceneSlot } from "../../../src/app/audio/sceneModel";
 import { createStore, PATCHES_KEY, projectKey, setAsideKey } from "../../../src/app/lib/store";
 import type { StorageLike } from "../../../src/app/lib/store";
@@ -167,4 +173,105 @@ describe("useProject", () => {
   });
 });
 
+describe("useProject: the Ends of the Active_Song (song-endings R12)", () => {
+  let storage: FakeStorage;
 
+  beforeEach(() => {
+    vi.useFakeTimers();
+    storage = new FakeStorage();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A Project file as a version 4 build wrote it: no `intro`, no `ending`. */
+  const v4Text = (tempo: number): string =>
+    JSON.stringify({
+      format: PROJECT_FORMAT,
+      schemaVersion: 4,
+      recordId: REC,
+      tempo,
+      banks: [emptyBank("b1", "Bank A")],
+      scenes: [emptyScene("Verse"), null, null, null, null, null, null, null],
+      song: [{ sceneIndex: 0, bars: 4 }],
+      patches: [],
+      guests: [],
+      mix: DEFAULT_MIX,
+    });
+
+  it("starts a fresh Project with Default_Ends", () => {
+    const h = mountHook(storage);
+    expect(h.current.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(h.current.ending).toEqual(DEFAULT_ENDS.ending);
+  });
+
+  it("a Shelf_Song stored before this spec loads with Default_Ends and every other field as stored", () => {
+    storage.data.set(songKey(REC, "s2"), v4Text(112));
+    const store = createStore(storage);
+    const h = renderHook(() => useProject({ recordId: REC, store, songId: "s2" }));
+    expect(h.current.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(h.current.ending).toEqual(DEFAULT_ENDS.ending);
+    expect(h.current.tempo).toBe(112);
+    expect(h.current.song).toEqual([{ sceneIndex: 0, bars: 4 }]);
+    expect(h.current.scenes[0]?.name).toBe("Verse");
+    expect(h.current.setAsideNotice).toBe(false);
+  });
+
+  it("a single-Project file stored before this spec loads with Default_Ends", () => {
+    storage.data.set(projectKey(REC), v4Text(101));
+    const h = mountHook(storage);
+    expect(h.current.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(h.current.ending).toEqual(DEFAULT_ENDS.ending);
+    expect(h.current.tempo).toBe(101);
+  });
+
+  it("setting the Ends is a change: it saves once after 500 ms and reloads equal", () => {
+    const intro = { kind: "count-in", bars: 2, sound: "woodblock" } as const;
+    const ending = { kind: "hold-ritardando", beats: 3, end: "roll", bars: 2, endPercent: 80 } as const;
+    const h = mountHook(storage);
+    h.current.setIntro(intro);
+    h.current.setEnding(ending);
+    vi.advanceTimersByTime(499);
+    expect(projectWrites(storage)).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(projectWrites(storage)).toBe(1);
+    const saved = JSON.parse(storage.data.get(projectKey(REC)) as string) as Record<string, unknown>;
+    expect(saved["schemaVersion"]).toBe(5);
+    expect(saved["intro"]).toEqual(intro);
+    expect(saved["ending"]).toEqual(ending);
+
+    const again = mountHook(storage);
+    expect(again.current.intro).toEqual(intro);
+    expect(again.current.ending).toEqual(ending);
+  });
+
+  it("a refused import applies nothing: the Active_Song keeps its Ends", () => {
+    const intro = { kind: "pickup", beats: 2 } as const;
+    const ending = { kind: "fade", bars: 4 } as const;
+    const h = mountHook(storage);
+    h.current.setIntro(intro);
+    h.current.setEnding(ending);
+    const text = JSON.stringify({
+      ...JSON.parse(v4Text(100)),
+      schemaVersion: 5,
+      intro: { kind: "count-in", bars: 3, sound: "sticks" },
+      ending: DEFAULT_ENDS.ending,
+    });
+    const out = importProjectFile(text, REC, true);
+    expect(out).toMatchObject({ ok: false, reason: "field-out-of-range" });
+    expect("project" in out).toBe(false);
+    expect(h.current.intro).toEqual(intro);
+    expect(h.current.ending).toEqual(ending);
+  });
+
+  it("an accepted import replaces the Ends, and an import of a version 4 file resets them to Default_Ends", () => {
+    const h = mountHook(storage);
+    h.current.setEnding({ kind: "cold" });
+    const out = importProjectFile(v4Text(100), REC, true);
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    h.current.replaceProject(out);
+    expect(h.current.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(h.current.ending).toEqual(DEFAULT_ENDS.ending);
+  });
+});

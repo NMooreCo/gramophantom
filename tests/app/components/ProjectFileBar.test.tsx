@@ -1,4 +1,5 @@
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
 import { createElement } from "react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +19,7 @@ import { button, click, findAll, mount, textOf } from "./hookHarness.js";
 
 const project = (recordId = "rec-1"): ProjectFile => ({
   format: PROJECT_FORMAT,
-  schemaVersion: 4,
+  schemaVersion: 5,
   banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
   recordId,
   tempo: 100,
@@ -27,6 +28,8 @@ const project = (recordId = "rec-1"): ProjectFile => ({
   patches: [],
   guests: [],
   mix: DEFAULT_MIX,
+  intro: DEFAULT_ENDS.intro,
+  ending: DEFAULT_ENDS.ending,
 });
 
 const baseProps = (over: Partial<ProjectFileBarProps> = {}): ProjectFileBarProps => ({

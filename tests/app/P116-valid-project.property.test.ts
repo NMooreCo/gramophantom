@@ -9,13 +9,13 @@ import { isEmptyScene, SCENE_SLOTS, validateScene } from "../../src/app/audio/sc
 import type { SceneSlot } from "../../src/app/audio/sceneModel.js";
 import type { Song } from "../../src/app/audio/songTimeline.js";
 import { nextVariationName } from "../../src/app/audio/variation.js";
-import { fcVariationInput, projectAround } from "./variation-generators.js";
+import { fcEnds, fcVariationInput, projectAround } from "./variation-generators.js";
 import { RUNS, written } from "./variation-helpers.js";
 
 describe("P116 valid Project", () => {
   it("a written Variation leaves a valid Project", () => {
     fc.assert(
-      fc.property(fcVariationInput(), fc.integer({ min: 1, max: SCENE_SLOTS - 1 }), ({ source, input, guests, embedded }, target) => {
+      fc.property(fcVariationInput(), fc.integer({ min: 1, max: SCENE_SLOTS - 1 }), fcEnds(), ({ source, input, guests, embedded }, target, ends) => {
         fc.pre(!isEmptyScene(source));
         const out = written(source, input);
         fc.pre(out !== undefined);
@@ -24,7 +24,7 @@ describe("P116 valid Project", () => {
         const baseSong: Song = [
           { sceneIndex: 0, bars: 4, ...(source.parts.length > 0 ? { overrides: { mutedParts: [0] } } : {}) },
         ];
-        const common = { banks: input.banks, guests, library: input.library, embedded };
+        const common = { banks: input.banks, guests, library: input.library, embedded, ends };
         const before = projectAround({ ...common, scenes: [source], song: baseSong });
         expect(validateProject(before).ok).toBe(true);
 

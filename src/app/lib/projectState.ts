@@ -4,6 +4,7 @@
 
 import { FACTORY_PRESETS } from "../audio/factoryPresets";
 import { DEFAULT_MIX } from "../audio/deskModel";
+import { DEFAULT_ENDS } from "../audio/songEnds";
 import { libraryOf, mergeImported, resolvePatch } from "../audio/patchLibrary";
 import type { LibraryEntry } from "../audio/patchLibrary";
 import type { Patch } from "../audio/patchSchema";
@@ -51,6 +52,8 @@ export function initialProject(recordId: string, tempo: number): ProjectFile {
     patches: [],
     guests: [],
     mix: DEFAULT_MIX,
+    intro: DEFAULT_ENDS.intro,
+    ending: DEFAULT_ENDS.ending,
   };
 }
 

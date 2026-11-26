@@ -11,7 +11,7 @@ import type { BounceInput, BounceResult } from "../../src/app/engine/bounce.js";
 import { planBounce } from "../../src/app/engine/bounce.js";
 import { createBounceRun } from "../../src/app/screens/SeanceTable/bounceRun.js";
 import type { BounceProject, BounceRecord, BounceRunDeps } from "../../src/app/screens/SeanceTable/bounceRun.js";
-import { deskMixFor, projectV4 } from "./desk-generators.js";
+import { deskMixFor, projectV5 } from "./desk-generators.js";
 
 const CLOSING = "This is our reading of US law, not legal advice.";
 const wav = (kind: string) => ({ kind, format: "wav", bytes: 10, url: `/audio/${kind}.wav` });
@@ -118,7 +118,7 @@ describe("P109: the Provenance_File lists exactly the audible guests", () => {
     const counts = { runs: 0, listed: 0, silent: 0, unavail: 0 };
     await fc.assert(
       fc.asyncProperty(
-        projectV4().filter((p) => p.guests.length > 0),
+        projectV5().filter((p) => p.guests.length > 0),
         fc.nat(),
         async (p, seed) => {
           const ids = deskIdsOf(p);

@@ -1,8 +1,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../src/app/audio/songEnds.js";
 import { migrateProject, migrateV2 } from "../../src/app/audio/projectMigrate.js";
-import { parseProjectText, serializeProject, validateProject } from "../../src/app/audio/projectSchema.js";
+import { PROJECT_SCHEMA_VERSION, parseProjectText, serializeProject, validateProject } from "../../src/app/audio/projectSchema.js";
 import { guestProject, projectFileV1, projectFileV2 } from "./generators.js";
 
 const RUNS = { numRuns: 100 };
@@ -18,12 +19,12 @@ describe("P73: migration to schema version 3 is lossless", () => {
         const m = migrateProject(v2);
         expect(v2).toEqual(before); // the input is untouched
         expect(m3).toEqual({ ...v2, schemaVersion: 3, guests: [] });
-        expect(m).toEqual({ ...v2, schemaVersion: 4, guests: [], mix: DEFAULT_MIX });
+        expect(m).toEqual({ ...v2, schemaVersion: 5, guests: [], mix: DEFAULT_MIX, intro: DEFAULT_ENDS.intro, ending: DEFAULT_ENDS.ending });
         // The file text loads as the same Project.
         const loaded = validateProject(JSON.parse(JSON.stringify(v2)));
         expect(loaded.ok).toBe(true);
         if (loaded.ok) expect(loaded.project).toEqual(m);
-        // A current (version 4) Project migrates to itself.
+        // A current (version 5) Project migrates to itself.
         expect(migrateProject(m)).toBe(m);
       }),
       RUNS,
@@ -35,8 +36,10 @@ describe("P73: migration to schema version 3 is lossless", () => {
     fc.assert(
       fc.property(projectFileV1(), (v1) => {
         const m = migrateProject(v1);
-        expect(m.schemaVersion).toBe(4);
+        expect(m.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
         expect(m.guests).toEqual([]);
+        expect(m.intro).toEqual(DEFAULT_ENDS.intro);
+        expect(m.ending).toEqual(DEFAULT_ENDS.ending);
         expect(m.mix).toEqual(DEFAULT_MIX);
         const loaded = validateProject(JSON.parse(JSON.stringify(v1)));
         expect(loaded.ok).toBe(true);

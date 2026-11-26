@@ -21,9 +21,11 @@ import type { GuestEntry } from "./guestEntry.js";
 import { DEFAULT_MIX } from "./deskModel.js";
 import type { DeskMix } from "./deskModel.js";
 import { mixToStored, validateMix } from "./mixSchema.js";
+import { DEFAULT_ENDS, validateEnding, validateIntro } from "./songEnds.js";
+import type { Ending, Intro } from "./songEnds.js";
 
 export const PROJECT_FORMAT = "gramophantom-project";
-export const PROJECT_SCHEMA_VERSION = 4;
+export const PROJECT_SCHEMA_VERSION = 5;
 export const MAX_TRACK_MUTES = 128;
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const MIN_TEMPO = 60;
@@ -55,10 +57,17 @@ export interface ProjectFileV3 extends Omit<ProjectFileV2, "schemaVersion"> {
   guests: GuestEntry[];
 }
 
-/** The current Project (version 4, mixing-desk): version 3 plus the Mix of the song. */
-export type ProjectFile = Omit<ProjectFileV3, "schemaVersion"> & {
+/** A schema version 4 Project (mixing-desk): version 3 plus the Mix of the song. */
+export type ProjectFileV4 = Omit<ProjectFileV3, "schemaVersion"> & {
   schemaVersion: 4;
   mix: DeskMix;
+};
+
+/** The current Project (version 5, song-endings): version 4 plus the Intro and the Ending of the song. */
+export type ProjectFile = Omit<ProjectFileV4, "schemaVersion"> & {
+  schemaVersion: 5;
+  intro: Intro;
+  ending: Ending;
 };
 
 /** A schema version 1 Project (song-builder): no banks, cells hold pad numbers 1..8. */
@@ -354,7 +363,7 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
       if (!v1.ok) return v1;
       return { ok: true, project: migrateProject(v1.project) };
     }
-    if (version !== 2 && version !== 3 && version !== 4) {
+    if (version !== 2 && version !== 3 && version !== 4 && version !== 5) {
       if (typeof version === "number" && (!Number.isInteger(version) || version > PROJECT_SCHEMA_VERSION)) {
         return refuse(
           "bad-schema-version",
@@ -366,7 +375,7 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
     const banks = validateBanks(value["banks"]);
     if (banks === null) return bad("the pad banks");
     let guests: GuestEntry[] = [];
-    if (version === 3 || version === 4) {
+    if (version === 3 || version === 4 || version === 5) {
       const hostId = value["recordId"];
       const g = validateGuests(value["guests"], typeof hostId === "string" ? hostId : undefined);
       if (g === null) return bad("the guest records");
@@ -383,10 +392,20 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
       }
     }
     let mix: DeskMix = DEFAULT_MIX;
-    if (version === 4) {
+    if (version === 4 || version === 5) {
       const m = validateMix(value["mix"], { bankIds, guestIds: new Set(guests.map((g) => g.id)) });
       if (!m.ok) return { ok: false, reason: m.reason, message: m.message };
       mix = m.mix;
+    }
+    let intro: Intro = DEFAULT_ENDS.intro;
+    let ending: Ending = DEFAULT_ENDS.ending;
+    if (version === 5) {
+      const i = validateIntro(value["intro"]);
+      if (i === null) return bad("the intro");
+      const e = validateEnding(value["ending"]);
+      if (e === null) return bad("the ending");
+      intro = i;
+      ending = e;
     }
     return {
       ok: true,
@@ -401,6 +420,8 @@ export function validateProject(value: unknown, expectedRecordId?: string): Proj
         patches: c.patches,
         guests,
         mix,
+        intro,
+        ending,
       },
     };
   } catch {
@@ -481,6 +502,8 @@ export function serializeProject(project: ProjectFile): string {
     patches: project.patches,
     guests,
     mix: mixToStored(project.mix),
+    intro: project.intro,
+    ending: project.ending,
   });
 }
 

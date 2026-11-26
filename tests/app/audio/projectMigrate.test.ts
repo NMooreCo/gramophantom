@@ -9,16 +9,18 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scheduleSong } from "../../../src/app/audio/bounceSchedule.js";
 import type { BounceSchedule } from "../../../src/app/audio/bounceSchedule.js";
-import { MIGRATED_FIRST_PAD } from "../../../src/app/audio/projectMigrate.js";
+import { MIGRATED_FIRST_PAD, migrateProject, migrateV4 } from "../../../src/app/audio/projectMigrate.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
 import {
   MAX_PROJECT_BYTES,
   PROJECT_FORMAT,
+  PROJECT_SCHEMA_VERSION,
   parseProjectText,
   serializeProject,
   utf8Length,
   validateProject,
 } from "../../../src/app/audio/projectSchema.js";
-import type { ProjectFile } from "../../../src/app/audio/projectSchema.js";
+import type { ProjectFile, ProjectFileV4 } from "../../../src/app/audio/projectSchema.js";
 import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
 import { DEFAULT_PAD_SETTINGS, MAX_BANKS } from "../../../src/app/audio/padBank.js";
 import type { PadBank } from "../../../src/app/audio/padBank.js";
@@ -36,7 +38,9 @@ describe("version 1 fixtures (song-builder starter)", () => {
     const r = parseProjectText(fileText, "fixture-record");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.project.schemaVersion).toBe(4);
+    expect(r.project.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
+    expect(r.project.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(r.project.ending).toEqual(DEFAULT_ENDS.ending);
     expect(r.project.banks.length).toBe(1);
     const projectObj = JSON.parse(read("v1-starter-project.json")) as unknown;
     const r2 = validateProject(projectObj, "fixture-record");
@@ -65,10 +69,10 @@ describe("version 1 fixtures (song-builder starter)", () => {
     });
     const loaded = store.loadProject("fixture-record");
     expect(loaded.setAside).toBe(false);
-    expect(loaded.project?.schemaVersion).toBe(4);
+    expect(loaded.project?.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
     if (loaded.project === null) return;
     expect(store.saveProject("fixture-record", loaded.project)).toBe("ok");
-    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(4);
+    expect(JSON.parse(mem.get("gramophantom.project.fixture-record") ?? "{}").schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
   });
 
   it("a stored Project that cannot be read is set aside", () => {
@@ -129,7 +133,7 @@ describe("the largest valid Project", () => {
     }));
     const p: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 4,
+      schemaVersion: 5,
       recordId: "columbia-14093-d-down-home-blues",
       tempo: 180,
       banks,
@@ -138,6 +142,9 @@ describe("the largest valid Project", () => {
       patches: [],
       guests,
       mix,
+      // The longest Intro and Ending (song-endings R12.9): the size bound holds with the largest Ends.
+      intro: { kind: "count-in", bars: 2, sound: "woodblock" },
+      ending: { kind: "hold-ritardando", beats: 4, end: "cymbal", bars: 4, endPercent: 95 },
     };
     const text = serializeProject(p);
     expect(validateProject(JSON.parse(text)).ok).toBe(true);
@@ -148,5 +155,38 @@ describe("the largest valid Project", () => {
     expect(parsed.project.mix.strips.length).toBe(MAX_MIX_STRIPS);
     expect(parsed.project.mix.room).toBe("picture-palace");
     expect(serializeProject(parsed.project)).toBe(text);
+  });
+});
+
+describe("version 4 to version 5 (song-endings R12.3)", () => {
+  const v4: ProjectFileV4 = {
+    format: PROJECT_FORMAT,
+    schemaVersion: 4,
+    recordId: "rec-v4",
+    tempo: 96,
+    banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
+    scenes: [emptyScene("Verse"), null, null, null, null, null, null, null],
+    song: [{ sceneIndex: 0, bars: 4 }],
+    patches: [],
+    guests: [],
+    mix: { strips: [], master: -3, room: "parlour" },
+  };
+
+  it("adds Default_Ends and changes no other field", () => {
+    const out = migrateProject(v4);
+    expect(out.schemaVersion).toBe(5);
+    expect(out.intro).toEqual(DEFAULT_ENDS.intro);
+    expect(out.ending).toEqual(DEFAULT_ENDS.ending);
+    const { schemaVersion: _a, ...before } = v4;
+    const { schemaVersion: _b, intro: _i, ending: _e, ...after } = out;
+    expect(after).toEqual(before);
+    expect(migrateV4(v4)).toEqual(out);
+  });
+
+  it("a stored version 4 file text loads as version 5 with Default_Ends", () => {
+    const r = validateProject(JSON.parse(JSON.stringify(v4)), "rec-v4");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.project).toEqual(migrateV4(v4));
   });
 });

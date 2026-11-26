@@ -12,7 +12,7 @@ import type { RepeatPassBase } from "../../src/app/audio/variation.js";
 import { useVariations } from "../../src/app/screens/SeanceTable/useVariations.js";
 import { padBanks } from "./generators.js";
 import { renderHook } from "./renderHook.js";
-import { fcRecordKey, fcSongWithRepeats, projectAround } from "./variation-generators.js";
+import { fcEnds, fcRecordKey, fcSongWithRepeats, projectAround } from "./variation-generators.js";
 import { RUNS } from "./variation-helpers.js";
 
 const wasEmpty = (s: SceneSlot | undefined): boolean => s === undefined || s === null || isEmptyScene(s);
@@ -20,7 +20,7 @@ const wasEmpty = (s: SceneSlot | undefined): boolean => s === undefined || s ===
 describe("P119 a Repeat_Pass writes only free slots", () => {
   it("through planRepeatPass", () => {
     fc.assert(
-      fc.property(fcSongWithRepeats(), padBanks(), fcRecordKey(), fc.string({ maxLength: 12 }), ({ slots, song }, banks, key, recordId) => {
+      fc.property(fcSongWithRepeats(), padBanks(), fcRecordKey(), fc.string({ maxLength: 12 }), fcEnds(), ({ slots, song }, banks, key, recordId, ends) => {
         const before = JSON.stringify(slots);
         const songBefore = JSON.stringify(song);
         const base: RepeatPassBase = { aspects: new Set(ASPECTS), key, banks, library: libraryOf([]) };
@@ -65,7 +65,7 @@ describe("P119 a Repeat_Pass writes only free slots", () => {
         });
 
         // valid Project
-        const project = projectAround({ scenes: plan.slots, song: plan.song, banks });
+        const project = projectAround({ scenes: plan.slots, song: plan.song, banks, ends });
         const checked = validateProject(JSON.parse(JSON.stringify(project)));
         expect(checked.ok).toBe(true);
       }),

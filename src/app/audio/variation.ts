@@ -11,7 +11,15 @@ import type { RecordKey } from "./recordKey.js";
 import { MAX_PITCH, MIN_PITCH, rollSteps } from "./rollNotes.js";
 import type { RollNote, SynthPart } from "./rollNotes.js";
 import { scaleRows } from "./scale.js";
-import { isEmptyScene, MAX_NAME, SCENE_LETTERS, SCENE_SLOTS, snapshotScene } from "./sceneModel.js";
+import {
+  isEmptyScene,
+  MAX_NAME,
+  medianPitch,
+  melodyPartIndex,
+  SCENE_LETTERS,
+  SCENE_SLOTS,
+  snapshotScene,
+} from "./sceneModel.js";
 import type { Scene, SceneSlot } from "./sceneModel.js";
 import type { Song } from "./songTimeline.js";
 import { BASS_RANGE, MELODY_RANGE } from "./starter.js";
@@ -89,19 +97,6 @@ export function nextVariationName(baseScene: Scene, existingNames: readonly stri
 }
 
 // ---------- helpers ----------
-
-function medianPitch(part: SynthPart): number | null {
-  if (part.notes.length === 0) return null;
-  const sorted = part.notes.map((n) => n.pitch).sort((a, b) => a - b);
-  return sorted[Math.floor((sorted.length - 1) / 2)] as number;
-}
-
-function melodyPartIndex(parts: readonly SynthPart[]): number {
-  return parts.findIndex((p) => {
-    const m = medianPitch(p);
-    return m !== null && m >= MELODY_RANGE.min;
-  });
-}
 
 function bassPartIndex(parts: readonly SynthPart[], melodyIndex: number): number {
   return parts.findIndex((p, i) => {

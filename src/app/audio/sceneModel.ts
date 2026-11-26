@@ -35,6 +35,24 @@ export interface Scene {
   parts: readonly SynthPart[];
 }
 
+/** The pitch range a melody lives in (MIDI 60 to 84). Re-exported by starter.ts. */
+export const MELODY_RANGE = { min: 60, max: 84 } as const;
+
+/** The median pitch of a part's notes (lower median), or null when it has none. */
+export function medianPitch(part: SynthPart): number | null {
+  if (part.notes.length === 0) return null;
+  const sorted = part.notes.map((n) => n.pitch).sort((a, b) => a - b);
+  return sorted[Math.floor((sorted.length - 1) / 2)] as number;
+}
+
+/** Index of the Melody_Part: the first part whose median pitch is at least MELODY_RANGE.min, or -1. */
+export function melodyPartIndex(parts: readonly SynthPart[]): number {
+  return parts.findIndex((p) => {
+    const m = medianPitch(p);
+    return m !== null && m >= MELODY_RANGE.min;
+  });
+}
+
 /** One of the 8 slots; null is an empty slot. */
 export type SceneSlot = Scene | null;
 

@@ -1,8 +1,11 @@
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   MAX_PROJECT_BYTES,
   PROJECT_FORMAT,
+  PROJECT_SCHEMA_VERSION,
   embeddedMap,
   parseProjectText,
   serializeProject,
@@ -13,6 +16,8 @@ import type { ProjectFile } from "../../../src/app/audio/projectSchema.js";
 import { emptyScene } from "../../../src/app/audio/sceneModel.js";
 import { emptyBank } from "../../../src/app/audio/padBank.js";
 import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
+import { damagedEnding, damagedIntro } from "../ends-generators.js";
+import { ends } from "../ends-arbitraries.js";
 
 function project(): ProjectFile {
   const factoryId = FACTORY_PRESETS[0]!.id;
@@ -25,7 +30,7 @@ function project(): ProjectFile {
   };
   return {
     format: PROJECT_FORMAT,
-    schemaVersion: 4,
+    schemaVersion: 5,
     recordId: "rec-1",
     tempo: 100,
     banks: [emptyBank("b1", "Bank A")],
@@ -34,6 +39,8 @@ function project(): ProjectFile {
     patches: [{ id: "mine", patch: structuredClone(FACTORY_PRESETS[0]!.patch) }],
     guests: [],
     mix: DEFAULT_MIX,
+    intro: DEFAULT_ENDS.intro,
+    ending: DEFAULT_ENDS.ending,
   };
 }
 
@@ -57,8 +64,8 @@ describe("projectSchema", () => {
   });
 
   it("refuses a different schema version", () => {
-    // mixing-desk: version 4 is current and versions 1 to 3 migrate, so version 5 is refused.
-    expect(reason({ ...json(project()), schemaVersion: 5 })).toBe("bad-schema-version");
+    // song-endings: version 5 is current and versions 1 to 4 migrate, so version 6 is refused.
+    expect(reason({ ...json(project()), schemaVersion: PROJECT_SCHEMA_VERSION + 1 })).toBe("bad-schema-version");
   });
 
   it("refuses a record id mismatch and the message names both ids", () => {
@@ -191,5 +198,113 @@ describe("projectSchema", () => {
       p.song = [{ sceneIndex: 0, bars: 4 }];
       expect(serializeProject(p)).not.toContain("overrides");
     });
+  });
+});
+
+describe("song-endings: the Ends fields (R12.4 to R12.9)", () => {
+  const withEnds = (over: Record<string, unknown>): Record<string, unknown> => ({ ...json(project()), ...over });
+
+  it("round-trips a Project with any non-default Ends", () => {
+    fc.assert(
+      fc.property(ends(), (e) => {
+        const p: ProjectFile = { ...project(), intro: e.intro, ending: e.ending };
+        const r = parseProjectText(serializeProject(p), "rec-1");
+        expect(r).toEqual({ ok: true, project: p });
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("round-trips one worked non-default Ends", () => {
+    const p: ProjectFile = {
+      ...project(),
+      intro: { kind: "count-in", bars: 2, sound: "woodblock" },
+      ending: { kind: "hold-ritardando", beats: 3, end: "roll", bars: 2, endPercent: 80 },
+    };
+    const text = serializeProject(p);
+    expect(text).toContain('"woodblock"');
+    expect(parseProjectText(text, "rec-1")).toEqual({ ok: true, project: p });
+  });
+
+  it("refuses each damaged Intro with field-out-of-range and names the field", () => {
+    fc.assert(
+      fc.property(damagedIntro(), (bad) => {
+        const r = validateProject(withEnds({ intro: bad }), "rec-1");
+        expect(r.ok).toBe(false);
+        if (!r.ok) {
+          expect(r.reason).toBe("field-out-of-range");
+          expect(r.message).toContain("intro");
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("refuses each damaged Ending with field-out-of-range and names the field", () => {
+    fc.assert(
+      fc.property(damagedEnding(), (bad) => {
+        const r = validateProject(withEnds({ ending: bad }), "rec-1");
+        expect(r.ok).toBe(false);
+        if (!r.ok) {
+          expect(r.reason).toBe("field-out-of-range");
+          expect(r.message).toContain("ending");
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it.each([
+    ["count-in bars 3", { intro: { kind: "count-in", bars: 3, sound: "sticks" } }],
+    ["count-in sound unknown", { intro: { kind: "count-in", bars: 1, sound: "drums" } }],
+    ["pickup beats 4", { intro: { kind: "pickup", beats: 4 } }],
+    ["fade-in bars 5", { intro: { kind: "fade-in", bars: 5 } }],
+    ["intro kind unknown", { intro: { kind: "loop" } }],
+    ["hold beats 5", { ending: { kind: "hold", beats: 5, end: "cymbal" } }],
+    ["hold beats not whole", { ending: { kind: "hold", beats: 1.5, end: "cymbal" } }],
+    ["hold end unknown", { ending: { kind: "hold", beats: 2, end: "gong" } }],
+    ["ritardando percent 96", { ending: { kind: "ritardando", bars: 2, endPercent: 96 } }],
+    ["ritardando percent 49", { ending: { kind: "ritardando", bars: 2, endPercent: 49 } }],
+    ["fade bars 9", { ending: { kind: "fade", bars: 9 } }],
+    ["ending kind unknown", { ending: { kind: "encore" } }],
+    ["intro missing", { intro: undefined }],
+    ["ending missing", { ending: undefined }],
+    ["intro not an object", { intro: "none" }],
+    ["ending null", { ending: null }],
+  ])("refuses %s as field-out-of-range, applies nothing and leaves the input unchanged", (_name, over) => {
+    const input = withEnds(over);
+    const before = JSON.stringify(input);
+    const r = validateProject(input, "rec-1");
+    expect(r).toMatchObject({ ok: false, reason: "field-out-of-range" });
+    expect("project" in r).toBe(false);
+    expect(JSON.stringify(input)).toBe(before);
+    // the same refusal through the text path an import takes
+    const t = parseProjectText(JSON.stringify(input), "rec-1");
+    expect(t).toMatchObject({ ok: false, reason: "field-out-of-range" });
+  });
+
+  it("refuses a version 5 file with no Ends fields, and accepts the same file as version 4", () => {
+    const { intro: _i, ending: _e, ...rest } = json(project());
+    expect(reason({ ...rest, schemaVersion: 5 })).toBe("field-out-of-range");
+    const r = validateProject({ ...rest, schemaVersion: 4 }, "rec-1");
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.project).toEqual(project());
+  });
+
+  it("the largest Ends add a few hundred bytes at most and stay within MAX_PROJECT_BYTES", () => {
+    const largest: ProjectFile = {
+      ...project(),
+      intro: { kind: "count-in", bars: 2, sound: "woodblock" },
+      ending: { kind: "hold-ritardando", beats: 4, end: "cymbal", bars: 4, endPercent: 95 },
+    };
+    const added = utf8Length(serializeProject(largest)) - utf8Length(serializeProject(project()));
+    expect(added).toBeGreaterThan(0);
+    expect(added).toBeLessThan(256);
+    // A file padded with spaces to exactly the limit, holding the largest Ends, is read; one byte more is too large.
+    const text = serializeProject(largest);
+    const atLimit = text + " ".repeat(MAX_PROJECT_BYTES - utf8Length(text));
+    expect(utf8Length(atLimit)).toBe(MAX_PROJECT_BYTES);
+    expect(parseProjectText(atLimit, "rec-1")).toEqual({ ok: true, project: largest });
+    expect(parseProjectText(atLimit + " ", "rec-1")).toMatchObject({ ok: false, reason: "too-large" });
   });
 });

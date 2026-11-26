@@ -1,4 +1,5 @@
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -24,6 +25,8 @@ const base = (over: Partial<ProjectFile> = {}): ProjectFile => ({
   patches: [],
   guests: [],
   mix: DEFAULT_MIX,
+  intro: DEFAULT_ENDS.intro,
+  ending: DEFAULT_ENDS.ending,
   ...over,
 });
 
@@ -72,7 +75,7 @@ describe("importProjectFile", () => {
       ["not-object (array)", "[1,2]", "not-object"],
       ["not-object (null)", "null", "not-object"],
       ["bad-format", textOf({ ...base(), format: "other" }), "bad-format"],
-      ["bad-schema-version", textOf({ ...base(), schemaVersion: 5 }), "bad-schema-version"],
+      ["bad-schema-version", textOf({ ...base(), schemaVersion: PROJECT_SCHEMA_VERSION + 1 }), "bad-schema-version"],
       ["record-id-mismatch", textOf(base({ recordId: "rec-2" })), "record-id-mismatch"],
       ["too-large", " ".repeat(MAX_PROJECT_BYTES + 1), "too-large"],
       ["tempo out of range", textOf(base({ tempo: 400 })), "field-out-of-range"],

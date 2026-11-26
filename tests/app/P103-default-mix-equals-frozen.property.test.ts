@@ -20,6 +20,7 @@ import type { PadBank } from "../../src/app/audio/padBank.js";
 import type { PadRef } from "../../src/app/audio/padStepRow.js";
 import type { Patch } from "../../src/app/audio/patchSchema.js";
 import { migrateProject } from "../../src/app/audio/projectMigrate.js";
+import { PROJECT_SCHEMA_VERSION } from "../../src/app/audio/projectSchema.js";
 import { emptyScene } from "../../src/app/audio/sceneModel.js";
 import type { Scene, SceneSlot } from "../../src/app/audio/sceneModel.js";
 import type { Song } from "../../src/app/audio/songTimeline.js";
@@ -435,7 +436,7 @@ describe("P103: the Default_Mix equals the Frozen_Reference byte for byte", () =
         await fc.assert(
           fc.asyncProperty(arb, async (project) => {
             const p = migrateProject(project);
-            expect(p.schemaVersion).toBe(4);
+            expect(p.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
             expect(p.mix).toEqual(DEFAULT_MIX);
             const first = p.scenes.find((s) => s !== null) ?? null;
             const hits: [number, number][] = [];

@@ -2,6 +2,7 @@
 // states. Uses the dependency-free scanner in ./scan.ts (control names, toggle/tab/checkable
 // state, dialog names). Requirements 14.1 and 14.8.
 import { DEFAULT_MIX } from "../../../src/app/audio/deskModel.js";
+import { DEFAULT_ENDS } from "../../../src/app/audio/songEnds.js";
 import * as React from "react";
 import { createElement } from "react";
 import type { ReactElement } from "react";
@@ -319,7 +320,7 @@ describe("song-builder accessibility scan", () => {
   it("ProjectFileBar: closed, save failed, and the confirm dialog open", async () => {
     const project: ProjectFile = {
       format: PROJECT_FORMAT,
-      schemaVersion: 4,
+      schemaVersion: 5,
       banks: [{ id: "b1", name: "Bank A", pads: Array.from({ length: 16 }, () => null) }],
       recordId: "rec-1",
       tempo: 100,
@@ -328,6 +329,8 @@ describe("song-builder accessibility scan", () => {
       patches: [],
       guests: [],
       mix: DEFAULT_MIX,
+      intro: DEFAULT_ENDS.intro,
+      ending: DEFAULT_ENDS.ending,
     };
     const base: ProjectFileBarProps = {
       project,

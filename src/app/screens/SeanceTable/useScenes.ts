@@ -15,6 +15,8 @@ import {
 } from "../../audio/sceneModel.js";
 import type { LaneSceneState, Scene, SceneSlot } from "../../audio/sceneModel.js";
 import type { DeskMix } from "../../audio/deskModel.js";
+import { endingSummary, introSummary } from "../../audio/songEnds.js";
+import type { Ending, Intro } from "../../audio/songEnds.js";
 import { emptyPadStepRow } from "../../audio/padStepRow.js";
 import type { PadStepRow } from "../../audio/padStepRow.js";
 import type { SynthPart } from "../../audio/rollNotes.js";
@@ -115,6 +117,12 @@ export interface UseScenes {
    * selects Scene A and announces it. Starts no audio.
    */
   applyStarter(starter: Starter): void;
+  /**
+   * song-endings R12.1, 12.10: sets the Intro or the Ending of the Active_Song. It saves through the same path as any
+   * other Song edit and announces the choice, for example "Ending: Hold, 2 beats".
+   */
+  setIntro(intro: Intro): void;
+  setEnding(ending: Ending): void;
   /** The selected Scene's Pad_Step_Row. */
   padSteps: PadStepRow;
   /** Writes the row into the selected Scene and the engine. */
@@ -426,6 +434,14 @@ export function useScenes(input: UseScenesInput): UseScenes {
     say(`Undid ${action} of scene ${letterOf(index)}.`);
   };
 
+  const setIntro = (intro: Intro): void => {
+    project.setIntro(intro);
+    say(`Intro: ${introSummary(intro, project.tempo).text}`);
+  };
+  const setEnding = (ending: Ending): void => {
+    project.setEnding(ending);
+    say(`Ending: ${endingSummary(ending, project.tempo).text}`);
+  };
   const applyStarter = (starter: Starter): void => {
     // first-visit R1.5: only say "Undo" when there is something to restore.
     const hadContent = scenesRef.current.some((s) => s !== null && !isEmptyScene(s)) || songRef.current.length > 0;
@@ -474,6 +490,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
     onDelete,
     onUndo,
     applyStarter,
+    setIntro,
+    setEnding,
     padSteps: selectedPadSteps,
     setPadSteps,
     parts: selectedParts,

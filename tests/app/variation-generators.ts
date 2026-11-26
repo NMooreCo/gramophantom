@@ -6,6 +6,9 @@ import fc from "fast-check";
 import { FACTORY_PRESETS } from "../../src/app/audio/factoryPresets.js";
 import type { GuestEntry } from "../../src/app/audio/guestEntry.js";
 import { DEFAULT_MIX } from "../../src/app/audio/deskModel.js";
+import { ends } from "./ends-arbitraries.js";
+import { DEFAULT_ENDS } from "../../src/app/audio/songEnds.js";
+import type { Ends } from "../../src/app/audio/songEnds.js";
 import { DRUM_VOICES, STEPS } from "../../src/app/audio/grid.js";
 import type { LibraryEntry } from "../../src/app/audio/patchLibrary.js";
 import { libraryOf } from "../../src/app/audio/patchLibrary.js";
@@ -300,7 +303,7 @@ export function fcSongWithRepeats(): fc.Arbitrary<{ slots: SceneSlot[]; song: So
 // ---------- A Project around generated parts ----------
 
 /**
- * A version 4 Project holding `scenes` in slots 0..7 (null-padded). Embeds the producer's own
+ * A version 5 Project holding `scenes` in slots 0..7 (null-padded). Embeds the producer's own
  * library Patches and the Project-only ones, and lists the guests the banks borrow from.
  */
 export function projectAround(args: {
@@ -312,12 +315,14 @@ export function projectAround(args: {
   guests?: readonly GuestEntry[];
   library?: readonly LibraryEntry[];
   embedded?: readonly EmbeddedOnly[];
+  /** The Intro and the Ending; Default_Ends when omitted. Property tests pass a drawn `fcEnds()`. */
+  ends?: Ends;
 }): ProjectFile {
   const own = (args.library ?? []).filter((e) => !e.factory).map((e) => ({ id: e.id, patch: e.patch }));
   const slots = Array.from({ length: 8 }, (_, i) => args.scenes[i] ?? null);
   return {
     format: "gramophantom-project",
-    schemaVersion: 4,
+    schemaVersion: 5,
     recordId: args.recordId ?? "host-record",
     tempo: args.tempo ?? 100,
     banks: [...args.banks],
@@ -326,5 +331,10 @@ export function projectAround(args: {
     patches: [...own, ...(args.embedded ?? [])],
     guests: [...(args.guests ?? [])],
     mix: DEFAULT_MIX,
+    intro: (args.ends ?? DEFAULT_ENDS).intro,
+    ending: (args.ends ?? DEFAULT_ENDS).ending,
   };
 }
+
+/** Any Intro and any Ending, for a Project built by `projectAround`. */
+export const fcEnds = (): fc.Arbitrary<Ends> => ends();

@@ -9,7 +9,8 @@ import { bankLetter, defaultPadSettings, emptyBank } from "./padBank.js";
 import type { Pad, PadBank } from "./padBank.js";
 import type { PadRef } from "./padStepRow.js";
 import { DEFAULT_MIX } from "./deskModel.js";
-import type { EmbeddedPatch, ProjectFile, ProjectFileV1, ProjectFileV2, ProjectFileV3 } from "./projectSchema.js";
+import { DEFAULT_ENDS } from "./songEnds.js";
+import type { EmbeddedPatch, ProjectFile, ProjectFileV1, ProjectFileV2, ProjectFileV3, ProjectFileV4 } from "./projectSchema.js";
 import type { Scene, ScenePhrase, SceneV1 } from "./sceneModel.js";
 import type { SynthPart } from "./rollNotes.js";
 
@@ -93,14 +94,20 @@ export function migrateV2(p: ProjectFileV2): ProjectFileV3 {
 }
 
 /** Schema version 3 to 4 (mixing-desk R9.7): the Default_Mix, every other field as it was. */
-export function migrateV3(p: ProjectFileV3): ProjectFile {
+export function migrateV3(p: ProjectFileV3): ProjectFileV4 {
   return { ...p, schemaVersion: 4, mix: DEFAULT_MIX };
 }
 
-/** Version 4 returns the same Project; versions 3, 2 and 1 migrate in turn. */
-export function migrateProject(p: ProjectFileV1 | ProjectFileV2 | ProjectFileV3 | ProjectFile): ProjectFile {
-  if (p.schemaVersion === 1) return migrateV3(migrateV2(migrateV1(p)));
-  if (p.schemaVersion === 2) return migrateV3(migrateV2(p));
-  if (p.schemaVersion === 3) return migrateV3(p);
+/** Schema version 4 to 5 (song-endings R12.3): no Intro and no Ending, every other field as it was. */
+export function migrateV4(p: ProjectFileV4): ProjectFile {
+  return { ...p, schemaVersion: 5, intro: DEFAULT_ENDS.intro, ending: DEFAULT_ENDS.ending };
+}
+
+/** Version 5 returns the same Project; versions 4, 3, 2 and 1 migrate in turn. */
+export function migrateProject(p: ProjectFileV1 | ProjectFileV2 | ProjectFileV3 | ProjectFileV4 | ProjectFile): ProjectFile {
+  if (p.schemaVersion === 1) return migrateV4(migrateV3(migrateV2(migrateV1(p))));
+  if (p.schemaVersion === 2) return migrateV4(migrateV3(migrateV2(p)));
+  if (p.schemaVersion === 3) return migrateV4(migrateV3(p));
+  if (p.schemaVersion === 4) return migrateV4(p);
   return p;
 }

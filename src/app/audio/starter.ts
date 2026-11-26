@@ -9,7 +9,7 @@ import { hashSeed, mulberry32 } from "./prng.js";
 import { formatRecordKey } from "./recordKey.js";
 import type { RecordKey } from "./recordKey.js";
 import { scaleRows } from "./scale.js";
-import { emptyScene } from "./sceneModel.js";
+import { MELODY_RANGE, emptyScene } from "./sceneModel.js";
 import type { LaneSceneState, Scene, ScenePhrase } from "./sceneModel.js";
 import { addSection, setSectionOverrides } from "./songTimeline.js";
 import { starterChords, starterFormOf, starterSections } from "./starterChords.js";
@@ -61,7 +61,8 @@ export const STARTER_SECTIONS: readonly (readonly [number, number])[] = [
 ];
 
 export const BASS_RANGE = { min: 28, max: 55 } as const;
-export const MELODY_RANGE = { min: 60, max: 84 } as const;
+// Defined in sceneModel.ts so that melodyPartIndex can live there without importing this module.
+export { MELODY_RANGE };
 
 const NO_KEY: RecordKey = { tonic: 0, mode: "major", cents: 0 }; // the fixed C major pitch set
 const REFERENCE = "original";
