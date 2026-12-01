@@ -141,6 +141,8 @@ New (`??`):
 
 `4e7e5cf8cbf5b057cefb0b2c544981db31b2f03c` (recorded in task 1.1; `git status --porcelain -- src` was empty when task 1.2 ran).
 
+The Frozen_Reference commit in `tests/app/engine/frozen/frozen-manifest.json` was re-pointed to `97b7018b0887af24f764258513a49685fb782560` after the history rewrite of 26–30 November 2026 changed every commit hash. The src tree is byte-identical (both map to tree `8d72ca9b2c507d4c01afd26761300ab6065006a7`).
+
 ## Existing tests that change
 
 Listed here before they are edited. Fill the "Done" column as each edit is made.

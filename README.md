@@ -32,7 +32,7 @@ The shop opened on 28 November 2026 at https://gramophantom.com. The MCP server 
 - **Mixing desk** ([`.kiro/specs/mixing-desk`](.kiro/specs/mixing-desk/)). A Mix panel in Arrange with level, pan and room send per track, mute and solo, a master level and one room for the whole song. The same mix drives live playback and every bounce, including multitrack stem bounces.
 - **Guest spirits** ([`.kiro/specs/guest-spirits`](.kiro/specs/guest-spirits/)). A song can borrow a spirit from any other cleared record. "Borrow from another record" opens a picker; the chosen stretch fills a pad bank. The provenance file lists every record used.
 
-A stem ships only if it passes a quality check, so many records offer just voice and band. Instrumentals have no voice stem. Nothing in the app assumes a record has instrument stems.
+A stem normally ships only when it passes the automatic quality check; the owner can override that in the review tool, which is how the close-miss voices went out. Instrumentals have no voice stem. Nothing in the app assumes a record has instrument stems.
 
 ## The rights gate
 
