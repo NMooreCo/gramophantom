@@ -39,11 +39,10 @@ describe("cloudflare.config.ts", () => {
     expect(JSON.stringify(triggers)).toContain('"0 12 * * *"');
   });
 
-  it("sets no domains, no r2.dev URL, no bucket custom domain and no presigned URL", () => {
-    expect("domains" in worker).toBe(false);
-    expect("domains" in (config as object)).toBe(false);
+  it("owns exactly gramophantom.com and www.gramophantom.com, with no r2.dev URL, no bucket custom domain and no presigned URL", () => {
+    expect((worker.domains as string[]).slice().sort()).toEqual(["gramophantom.com", "www.gramophantom.com"]);
     const text = JSON.stringify(config).toLowerCase();
-    for (const banned of ["r2.dev", "presign", "customdomain", "gramophantom.com"]) {
+    for (const banned of ["r2.dev", "presign", "customdomain"]) {
       expect(text.includes(banned), banned).toBe(false);
     }
   });

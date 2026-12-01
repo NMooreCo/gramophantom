@@ -1,12 +1,13 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 
-// No `domains`, no r2.dev setting, no bucket custom domain, no presigned URLs.
-// `gramophantom-holding` keeps gramophantom.com until launch.
+// The shop Worker owns gramophantom.com and www.gramophantom.com.
+// No r2.dev setting, no bucket custom domain, no presigned URLs.
 export default defineConfig({
   worker: {
     name: "gramophantom",
     compatibilityDate: "2026-11-20",
     entrypoint: "src/worker/index.ts",
+    domains: ["gramophantom.com", "www.gramophantom.com"],
     assets: {
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*", "/audio/*", "/mcp", "/mcp/*"],

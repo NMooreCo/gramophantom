@@ -1,12 +1,24 @@
 # Gramophantom
 
+## For judges
+
+The shop is live at **https://gramophantom.com** — no login needed.
+
+**One-minute tour.** Open [https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance](https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance). In Arrange, press **Summon a starter** to build a song, then in the Song Shelf press **Write another take** for a variation. The Mix panel is below the Program in Arrange. Switch to Play, open the Chop panel on a lane, pick **Transients** and press **Add as new bank**, then play the pads with `A S D F J K L ;`. When you're done, press **Leave an offering** on the turntable or in the export sheet.
+
+**MCP server** at https://gramophantom.com/mcp, four tools: `search_recordings`, `get_rights_evidence`, `list_newly_free`, `check_public_domain`.
+
+**Where the Kiro work lives:** [`.kiro/specs`](.kiro/specs/) (16 specs), [`.kiro/steering`](.kiro/steering/) (7 files), [`.kiro/hooks`](.kiro/hooks/) (3 hooks, including the rights guard), [`.kiro/agents`](.kiro/agents/) (3 agents).
+
+---
+
 A haunted record shop on the web. Every record in it is a US recording that is in the US public domain, and it is split into voice, band and instrument stems that a producer can sample with no clearance and no royalties. Every record shows the evidence that it is free, and every export comes with a provenance file.
 
 The shop opens on 1925. Every US recording published in 1925 entered the US public domain on January 1, 2026, and the class of 1926 unlocks on January 1, 2027. The catalog file holds 60 discs and 76 sides: 41 discs with a high-confidence 1925 issue year, 13 from 1926, and 6 with an unknown issue year. Of the sides, 58 are rated `none`, 16 are `pending` (kept out of the shop until a person rates them) and 2 are `serious` (hidden everywhere). Which sides are free on a given day is decided by the rights gate, not by this file.
 
 **Our reading of US law, not legal advice.** Outside the US the song can still be protected.
 
-Status as of 22 November 2026: the code, the specs and the automated tests are done. The full local run of the audio pipeline over the whole queue is done (33 sides, 298 files accepted locally, 54 stem reasons withheld, content screen re-run for the 8 that failed). The manual browser checks for the app (record-shop task 14) are still open, and nothing from the run is published remotely yet. The Worker's config deliberately has no domains yet, and `gramophantom.com` stays on its holding-page Worker until launch.
+The shop opened on 28 November 2026 at https://gramophantom.com. The MCP server is live at https://gramophantom.com/mcp. All 35 cleared records show spirits: Down Home Blues' were picked by ear; the rest passed the automatic quality check, or are a close-miss voice the owner allowed.
 
 ## What is in it
 
@@ -14,6 +26,11 @@ Status as of 22 November 2026: the code, the specs and the automated tests are d
 - **Turntable.** Dropping the needle plays the original transfer, crackle and all.
 - **Séance table.** Summon splits a record into tracks with solo and mute. A track dragged onto the 16-step grid locks to the session tempo. A vocal phrase can be chopped across 8 pads played from `A S D F J K L ;`.
 - **Export sheet ("Leave an offering").** WAV stems plus a provenance file with the source link, dates, the rule that made the record free and the artist credit. It asks the user to confirm US use first.
+- **Pad banks and Chop** ([`.kiro/specs/the-program`](.kiro/specs/the-program/)). Any number of named banks of 16 pads, each with its own slice and settings. Chop slices a stretch of any lane into pads — equal 8, equal 16, on transients, on beats or by hand — and writes them to a new bank. The Program grid shows sections by tracks in Listen, Play and Arrange modes, with chords, era forms and transitions between sections.
+- **Song Shelf** ([`.kiro/specs/song-shelf`](.kiro/specs/song-shelf/)). One record holds many saved songs. "Summon a starter" builds the next take into the active song; "Write another take" saves a variation as a new entry. Takes vary within what suits the record; Take 1 is always the same seed.
+- **Scene variations** ([`.kiro/specs/scene-variations`](.kiro/specs/scene-variations/)). "Write a variation" on the scene strip produces a new scene related to the selected one. "Another" re-rolls it; "Vary the repeats" gives each repeated section of a song its own variation.
+- **Mixing desk** ([`.kiro/specs/mixing-desk`](.kiro/specs/mixing-desk/)). A Mix panel in Arrange with level, pan and room send per track, mute and solo, a master level and one room for the whole song. The same mix drives live playback and every bounce, including multitrack stem bounces.
+- **Guest spirits** ([`.kiro/specs/guest-spirits`](.kiro/specs/guest-spirits/)). A song can borrow a spirit from any other cleared record. "Borrow from another record" opens a picker; the chosen stretch fills a pad bank. The provenance file lists every record used.
 
 A stem ships only if it passes a quality check, so many records offer just voice and band. Instrumentals have no voice stem. Nothing in the app assumes a record has instrument stems.
 
@@ -181,7 +198,7 @@ CI runs the rights and catalog tests ([`rights-tests.yml`](.github/workflows/rig
 
 The Worker's `/mcp` endpoint is the project's MCP server. [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) points Kiro at `http://localhost:5173/mcp` (the local dev server) and at Cloudflare's documentation server. The archivist and curator use the local one.
 
-[`power/us-public-domain-audio/`](power/us-public-domain-audio/) packages the gate for other people. It holds a [`plugin.json`](power/us-public-domain-audio/plugin.json), an [`mcp.json`](power/us-public-domain-audio/mcp.json) that points at `https://gramophantom.com/mcp` (which answers only after launch), and two skills:
+[`power/us-public-domain-audio/`](power/us-public-domain-audio/) packages the gate for other people. It holds a [`plugin.json`](power/us-public-domain-audio/plugin.json), an [`mcp.json`](power/us-public-domain-audio/mcp.json) that points at `https://gramophantom.com/mcp`, and two skills:
 
 - [check-a-recording](power/us-public-domain-audio/skills/check-a-recording/SKILL.md) collects the facts the gate needs, with honest confidence levels, calls `check_public_domain` and reports the result.
 - [guard-your-rules](power/us-public-domain-audio/skills/guard-your-rules/SKILL.md) copies the rights-guard hook into someone else's repo.
