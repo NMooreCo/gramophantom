@@ -304,6 +304,8 @@ export interface ShopFloorViewProps {
   featured?: FeaturedInfo | null;
   /** steady-floor R1: where tonight's record stands. Absent: ready with a featured record, none without. */
   featuredPhase?: FeaturedPhase;
+  /** The Listening_Room's song ids. Absent: the real featured list. */
+  featuredSongIds?: readonly string[];
   onText: (text: string) => void;
   onChip?: (press: ChipPress) => void;
   onRetryCrates: () => void;
@@ -720,7 +722,7 @@ export function ShopFloorView(props: ShopFloorViewProps) {
         ) : null}
 
         {/* song-sharing 9.3, 9.4: renders its own section only when a featured song loads; nothing, and no wrapper, otherwise. */}
-        {active === null ? <ListeningRoom /> : null}
+        {active === null ? <ListeningRoom {...(props.featuredSongIds ? { ids: props.featuredSongIds } : {})} /> : null}
 
         <section className="crates" id="crates" aria-labelledby="crates-h">
           <div className="crates-head">

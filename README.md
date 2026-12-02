@@ -4,11 +4,11 @@
 
 The shop is live at **https://gramophantom.com** — no login needed.
 
-**One-minute tour.** Open [https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance](https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance). In Arrange, press **Summon a starter** to build a song, then in the Song Shelf press **Write another take** for a variation. The Mix panel is below the Program in Arrange. Switch to Play, open the Chop panel on a lane, pick **Transients** and press **Add as new bank**, then play the pads with `A S D F J K L ;`. When you're done, press **Leave an offering** on the turntable or in the export sheet.
+**One-minute tour.** Open [https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance](https://gramophantom.com/#/record/columbia-14093-d-down-home-blues/seance). In Arrange, press **Summon a starter** to build a song, then in the Song Shelf press **Write another take** for a variation. The Mix panel is below the Program in Arrange. Switch to Play, open the Chop panel on a lane, pick **Transients** and press **Add as new bank**, then play the pads with `A S D F J K L ;`. When you're done, press **Leave an offering** on the turntable or in the export sheet. In Arrange, **Share this song** gives a link anyone can open, and the shop floor's Listening Room has six songs made in the shop; https://gramophantom.com/#/song/4xYZ0B5kedhrw8Xu is an example link.
 
 **MCP server** at https://gramophantom.com/mcp, four tools: `search_recordings`, `get_rights_evidence`, `list_newly_free`, `check_public_domain`.
 
-**Where the Kiro work lives:** [`.kiro/specs`](.kiro/specs/) (16 specs), [`.kiro/steering`](.kiro/steering/) (7 files), [`.kiro/hooks`](.kiro/hooks/) (3 hooks, including the rights guard), [`.kiro/agents`](.kiro/agents/) (3 agents).
+**Where the Kiro work lives:** [`.kiro/specs`](.kiro/specs/) (17 specs), [`.kiro/steering`](.kiro/steering/) (7 files), [`.kiro/hooks`](.kiro/hooks/) (3 hooks, including the rights guard), [`.kiro/agents`](.kiro/agents/) (3 agents).
 
 ---
 
@@ -31,6 +31,7 @@ The shop opened on 28 November 2026 at https://gramophantom.com. The MCP server 
 - **Scene variations** ([`.kiro/specs/scene-variations`](.kiro/specs/scene-variations/)). "Write a variation" on the scene strip produces a new scene related to the selected one. "Another" re-rolls it; "Vary the repeats" gives each repeated section of a song its own variation.
 - **Mixing desk** ([`.kiro/specs/mixing-desk`](.kiro/specs/mixing-desk/)). A Mix panel in Arrange with level, pan and room send per track, mute and solo, a master level and one room for the whole song. The same mix drives live playback and every bounce, including multitrack stem bounces.
 - **Guest spirits** ([`.kiro/specs/guest-spirits`](.kiro/specs/guest-spirits/)). A song can borrow a spirit from any other cleared record. "Borrow from another record" opens a picker; the chosen stretch fills a pad bank. The provenance file lists every record used.
+- **Song sharing** ([`.kiro/specs/song-sharing`](.kiro/specs/song-sharing/)). A song becomes a link. The shared song carries no text anyone typed. It plays only while every record in it is still cleared, checked again on every load. "Make your own from this" copies it to your own shelf. The API limits abuse: 20 shares an hour per visitor, 200 new songs a day, and no IP address stored.
 
 A stem normally ships only when it passes the automatic quality check; the owner can override that in the review tool, which is how the close-miss voices went out. Instrumentals have no voice stem. Nothing in the app assumes a record has instrument stems.
 

@@ -149,7 +149,7 @@ describe("shop floor accessibility scan", () => {
 
 describe("shop floor listening room (song-sharing 9.3, 9.4, 9.6)", () => {
   it("shows no Listening_Room heading, section or placeholder with the empty featured list, and keeps the other sections", () => {
-    const out = render();
+    const out = render({ featuredSongIds: [] });
     expect(out).not.toMatch(/listening/i);
     expect(out).not.toContain("Made in the shop");
     expect(out).toContain('class="hero"');

@@ -1,7 +1,9 @@
 /* The Listening_Room. Tokens only; every size a multiple of 8 px, touch targets at least 44 px. */
 .listening-room {
-  margin: var(--space-6) 0;
-  max-width: 100%;
+  /* The same column and gutter as .crates (shop.css): one box, three breakpoints. */
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) 0;
 }
 
 .listening-heading {
@@ -79,6 +81,17 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .listening-room {
+    padding: var(--space-6) var(--space-3) 0;
+  }
+}
+@media (max-width: 640px) {
+  .listening-room {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .listening-item {
     animation-duration: var(--dur-fade);
