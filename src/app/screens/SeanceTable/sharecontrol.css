@@ -1,0 +1,105 @@
+/* The Share_Control. Tokens only. Controls are at least 44 x 44 px. No sideways scroll at 360 px. */
+
+.shc {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.shc-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lead);
+}
+
+.shc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.shc-link {
+  flex: 1 1 192px;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.shc-btn {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.shc-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.shc-btn-primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 700;
+}
+
+.shc-btn-primary:hover:not(:disabled) {
+  background: var(--amber-hi);
+  color: var(--amber-ink);
+}
+
+.shc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.shc-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.shc-status {
+  box-sizing: border-box;
+  min-height: var(--space-3);
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--parchment-2);
+  overflow-wrap: anywhere;
+}
+
+.shc-status-warn {
+  color: var(--oxblood-text);
+}

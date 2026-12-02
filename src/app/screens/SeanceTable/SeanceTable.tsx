@@ -24,6 +24,7 @@ import { songTag } from "../../audio/songTag.js";
 import { useShelf } from "./useShelf.js";
 import type { ShelfOutcome } from "./useShelf.js";
 import { ActiveSongName, SongShelf } from "./SongShelf.js";
+import { ShareControl, shareProjectText } from "./ShareControl.js";
 import { takeHearIntent } from "../../lib/hearIntent.js";
 import { guideFlagSet, setGuideFlag } from "../../lib/guideFlag.js";
 import { SeanceGuide, GUIDE_STEP_LABELS, GUIDE_STEP_NOTES } from "./SeanceGuide.js";
@@ -1262,6 +1263,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             undoName={shelf.undoName}
             {...shelfHandlers}
           />
+          <ShareControl projectText={() => shareProjectText(project.currentProject())} api={api} announce={say} />
           <FormBar
             song={project.song}
             scenes={project.scenes}

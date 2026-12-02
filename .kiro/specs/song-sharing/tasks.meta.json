@@ -248,6 +248,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232849739
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235037131
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235087257
       }
     ],
     "6.2 Create `src/app/screens/SeanceTable/ShareControl.tsx`": [
@@ -255,6 +265,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232849885
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235087889
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235299889
       }
     ],
     "6.3 Wire `ShareControl` into Arrange": [
@@ -262,6 +282,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850015
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235300405
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235644067
       }
     ],
     "7. Checkpoint B: makers can create links": [
@@ -269,6 +299,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850134
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235644523
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235802364
       }
     ],
     "8.1 Route parsing in `src/app/lib/route.ts`": [
@@ -496,6 +536,13 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796234486698
+      }
+    ],
+    "6. Let makers create links": [
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235644272
       }
     ]
   }

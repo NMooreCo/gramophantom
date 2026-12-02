@@ -147,27 +147,27 @@ Rules that apply to every task:
 
 ### Part B: Share_Control
 
-- [ ] 6. Let makers create links
-  - [ ] 6.1 Add `shareSong` and `sharedSong` to `src/app/api/client.ts`
+- [x] 6. Let makers create links
+  - [x] 6.1 Add `shareSong` and `sharedSong` to `src/app/api/client.ts`
     - Add `ShareResult`, `shareSong(projectText, signal?)` (POST, `content-type: application/json`, body is the text only) and `sharedSong(id, signal?)` to `Api` and `createApi`, using the file's existing `run` and `getJson` helpers. A 429 stays distinguishable through `ApiError`'s status. Change no existing member.
     - Extend the existing client tests (or create `tests/app/api/client.songs.test.ts`): the request method, header and body; a 429 error carries status 429; `sharedSong` hits `/api/songs/<id>`.
     - Run: `npx vitest --run tests/app/api`
     - _Requirements: 1.2, 1.3, 1.8, 1.9_
 
-  - [ ] 6.2 Create `src/app/screens/SeanceTable/ShareControl.tsx`
+  - [x] 6.2 Create `src/app/screens/SeanceTable/ShareControl.tsx`
     - Props: a `projectText` getter (the current Project run through `canonicalizeSharedProject(project, () => null)` and `serializeProject`), `api.shareSong` and the Live_Region announcer. Show "Share this song"; while sending, disable it and show "Sending…" as text; on success show `https://gramophantom.com/#/song/<id>` as selectable text next to a Copy button; Copy writes to the clipboard and announces "Link copied", or on failure selects the link and says "Copy the link by hand"; 429 says "Too many songs have been shared just now. Try again later."; any other failure says "This song can't be shared right now." and re-enables the control.
     - Styles use tokens only; button and Copy are at least 44 by 44 px with a visible focus.
     - Create `tests/app/components/ShareControl.test.tsx`: the request body is the Project only (no shelf name, no Shelf_Index, no storage value); disabled and "Sending…" while in flight; each failure text; clipboard success and failure text.
     - Run: `npx vitest --run tests/app/components/ShareControl.test.tsx`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 4.7, 10.1, 10.2, 10.4, 10.6, 11.11_
 
-  - [ ] 6.3 Wire `ShareControl` into Arrange
+  - [x] 6.3 Wire `ShareControl` into Arrange
     - In `SeanceTable.tsx`, render `ShareControl` as a sibling right after `<SongShelf ... />` inside the `st-arrange` block (Arrange mode only). Pass it the current Project getter and the existing `api` and announcer. Change nothing else in that file.
     - Add a test (extend the existing SeanceTable test or `tests/app/components/ShareControl.test.tsx`) that the control shows in Arrange and not in other modes.
     - Run: `npx vitest --run tests/app`
     - _Requirements: 1.1, 10.1, 10.2, 10.4_
 
-- [ ] 7. Checkpoint B: makers can create links
+- [x] 7. Checkpoint B: makers can create links
   - Run `npm test` and `npm run typecheck`. Ensure all tests pass, ask the user if questions arise.
   - **What can ship if work stops here:** Parts A and B. A maker can press "Share this song" in Arrange and get a copyable link. The link has no page to open yet, so ship it only if the Song_Page follows shortly.
 

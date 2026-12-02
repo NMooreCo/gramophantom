@@ -271,12 +271,20 @@ export function parseEvidence(x: unknown): RecordEvidence | undefined {
   return { issue, song: { ...song, composers } };
 }
 
+export interface ShareResult {
+  id: string;
+}
+
 export interface Api {
   crates(signal?: AbortSignal): Promise<CrateSummary[]>;
   crate(crate: string, signal?: AbortSignal): Promise<CrateContents>;
   arrivals(year: number, signal?: AbortSignal): Promise<Arrivals>;
   record(id: string, signal?: AbortSignal): Promise<RecordDetail>;
   search(q: string, signal?: AbortSignal): Promise<SearchResult>;
+  /** Posts the Project text, and only that. A 429 arrives as ApiError with status 429. */
+  shareSong(projectText: string, signal?: AbortSignal): Promise<ShareResult>;
+  /** Reads a shared song. `project` is unvalidated wire JSON; the caller parses it. */
+  sharedSong(id: string, signal?: AbortSignal): Promise<{ id: string; project: unknown }>;
   /** The provenance text, unchanged. The caller must already hold the user's US-use confirmation. */
   provenance(id: string, signal?: AbortSignal): Promise<string>;
   /**
@@ -335,6 +343,7 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     accept: string,
     signal: AbortSignal | undefined,
     read: (res: Response) => Promise<T>,
+    request?: { method: string; contentType: string; body: string },
   ): Promise<T> {
     const controller = new AbortController();
     let timedOut = false;
@@ -350,7 +359,15 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     try {
       let res: Response;
       try {
-        res = await fetcher(path, { headers: { accept }, signal: controller.signal });
+        res =
+          request === undefined
+            ? await fetcher(path, { headers: { accept }, signal: controller.signal })
+            : await fetcher(path, {
+                method: request.method,
+                headers: { accept, "content-type": request.contentType },
+                body: request.body,
+                signal: controller.signal,
+              });
       } catch (e) {
         if (timedOut) throw new ApiError("network", "The shop took too long to answer.");
         if (isAbort(e)) throw e;
@@ -371,7 +388,7 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     }
   }
 
-  async function getJson(path: string, signal?: AbortSignal): Promise<Json> {
+  async function getJson(path: string, signal?: AbortSignal, request?: { method: string; contentType: string; body: string }): Promise<Json> {
     return run(path, "application/json", signal, async (res) => {
       let body: unknown;
       try {
@@ -382,7 +399,7 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
       }
       if (!isObject(body)) return shape("the body is not an object");
       return body;
-    });
+    }, request);
   }
 
   return {
@@ -404,6 +421,15 @@ export function createApi(fetcher: Fetcher = (input, init) => fetch(input, init)
     async search(q, signal) {
       const body = await getJson(`/api/search?q=${encodeURIComponent(q)}`, signal);
       return { query: str(body, "query", "response"), records: parseRecords(body, "response") };
+    },
+    async shareSong(projectText, signal) {
+      const body = await getJson("/api/songs", signal, { method: "POST", contentType: "application/json", body: projectText });
+      return { id: str(body, "id", "response") };
+    },
+    async sharedSong(id, signal) {
+      const body = await getJson(`/api/songs/${encodeURIComponent(id)}`, signal);
+      if (!("project" in body)) return shape("response.project is missing");
+      return { id: str(body, "id", "response"), project: body["project"] };
     },
     provenance(id, signal) {
       return run(`/api/records/${encodeURIComponent(id)}/provenance?us=confirmed`, "text/plain", signal, (res) => res.text());
