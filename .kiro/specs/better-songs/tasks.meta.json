@@ -1,0 +1,1078 @@
+{
+  "pbtResults": {
+    "2.2 Write property test for the loudness measurement": {
+      "status": "passed",
+      "lastRunTimestamp": 1796244895690
+    },
+    "6.2 Write property tests for the form": {
+      "status": "passed",
+      "lastRunTimestamp": 1796244966171
+    },
+    "3.3 Write property test for Passage placement": {
+      "status": "passed",
+      "lastRunTimestamp": 1796244972456
+    },
+    "3.4 Write property test for the Passage tempo": {
+      "status": "passed",
+      "lastRunTimestamp": 1796244975872
+    },
+    "4.2 Write property tests for Intro, Verse and Chorus": {
+      "status": "passed",
+      "lastRunTimestamp": 1796245125906
+    },
+    "4.3 Write property tests for Break, no-voice records and completeness": {
+      "status": "passed",
+      "lastRunTimestamp": 1796245155324
+    },
+    "5.2 Write property tests for the tempo plan": {
+      "status": "passed",
+      "lastRunTimestamp": 1796245424026
+    },
+    "9.2 Write property tests for the fallback": {
+      "status": "passed",
+      "lastRunTimestamp": 1796245998233
+    },
+    "9.4 Write property tests for takes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796246124479
+    }
+  },
+  "executionHistory": {
+    "1.1 Run `npm run typecheck` and `npm test`, and create `.kiro/specs/better-songs/notes.md`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244449976
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244469192
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244715688
+      }
+    ],
+    "2.1 Implement `src/app/audio/loudness.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244450191
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244719617
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244861925
+      }
+    ],
+    "2.2 Write property test for the loudness measurement": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244450382
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244866383
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244922045
+      }
+    ],
+    "2.3 Write unit tests in `tests/app/audio/loudness.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244450575
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244866617
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244922230
+      }
+    ],
+    "3.1 Add generators to `tests/app/generators.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244450794
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244719775
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244862707
+      }
+    ],
+    "3.2 Implement `src/app/audio/passages.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244450958
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244867257
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244922526
+      }
+    ],
+    "3.3 Write property test for Passage placement": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244451139
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244927958
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245017452
+      }
+    ],
+    "3.4 Write property test for the Passage tempo": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244451304
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244928132
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245018880
+      }
+    ],
+    "3.5 Write unit tests in `tests/app/audio/passages.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244451474
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244928301
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245018079
+      }
+    ],
+    "4.1 Implement `src/app/audio/starterRoles.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244451653
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244928889
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245017657
+      }
+    ],
+    "4.2 Write property tests for Intro, Verse and Chorus": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244451840
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245054099
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245163714
+      }
+    ],
+    "4.3 Write property tests for Break, no-voice records and completeness": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452028
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245053915
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245164822
+      }
+    ],
+    "4.4 Write unit tests in `tests/app/audio/starterRoles.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452226
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245054418
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245165628
+      }
+    ],
+    "5.1 Implement `src/app/audio/starterTempo.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452408
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245055135
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245166467
+      }
+    ],
+    "5.2 Write property tests for the tempo plan": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452600
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245171637
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245442766
+      }
+    ],
+    "5.3 Write unit tests in `tests/app/audio/starterTempo.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452783
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245171789
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245442942
+      }
+    ],
+    "6.1 Implement `src/app/audio/starterForm.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244452957
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244867716
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244923369
+      }
+    ],
+    "6.2 Write property tests for the form": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244453140
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244929343
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245017250
+      }
+    ],
+    "6.3 Write unit tests in `tests/app/audio/starterForm.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244453356
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245024956
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245049256
+      }
+    ],
+    "7.1 Rewrite the types and constants in `src/app/audio/starter.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244453546
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245172010
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245443369
+      }
+    ],
+    "7.2 Add the Light_Kit table and the Mix": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244453731
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245446430
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245507867
+      }
+    ],
+    "7.3 Write property tests for the Light_Kit and the drums level": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244453893
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245627494
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245756774
+      }
+    ],
+    "8.1 Compose the Scenes and the Song": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454057
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245513759
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245620477
+      }
+    ],
+    "8.2 Write property tests for Passages and ignored selection": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454225
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245627659
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245755931
+      }
+    ],
+    "8.3 Write property tests for synth, chords and pad steps": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454408
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245627358
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245757580
+      }
+    ],
+    "8.4 Write property tests for the form and drums at starter level": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454638
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245761547
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245888360
+      }
+    ],
+    "9.1 Implement `buildFallbackStarter`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454799
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245627995
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245755631
+      }
+    ],
+    "9.2 Write property tests for the fallback": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244454958
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245893263
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246047599
+      }
+    ],
+    "9.3 Make takes distinct and deterministic": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455121
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245893418
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246045537
+      }
+    ],
+    "9.4 Write property tests for takes": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455300
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246052550
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246212501
+      }
+    ],
+    "9.5 Rewrite `tests/app/audio/starter.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455483
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245893658
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246045395
+      }
+    ],
+    "9.6 Check the Project contract": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455677
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246052732
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246214414
+      }
+    ],
+    "10.1 Implement `src/app/engine/laneLoudness.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455837
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245446998
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245508041
+      }
+    ],
+    "10.2 Write `tests/app/engine/laneLoudness.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244455994
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245513921
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245621598
+      }
+    ],
+    "10.3 Change `starterLanes` and the Starter inputs in `SeanceTable.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244456154
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246053170
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246213562
+      }
+    ],
+    "10.4 Carry tempo, Mix and unlocked Lanes through `applyStarter` and `starterFile`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244456361
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246053759
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246215190
+      }
+    ],
+    "10.5 Write wiring tests in `tests/app/components/starter-wiring.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244456527
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246222609
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246614281
+      }
+    ],
+    "11.1 Update P45, P65 and P68, and add their `notes.md` lines": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244456729
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246223132
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246614472
+      }
+    ],
+    "11.2 Update P89, P90, P91 and P92 and `starterGolden.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244456881
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246222896
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246615097
+      }
+    ],
+    "11.3 Replace the Take 1 golden": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457033
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246619787
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246701183
+      }
+    ],
+    "11.4 Update `starterTake.test.ts` and `Polish.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457193
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246223494
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246615856
+      }
+    ],
+    "11.5 Run the whole suite and fix only superseded assertions": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457364
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246701343
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247616954
+      }
+    ],
+    "12.1 Write `scripts/dev/better-songs-picks.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457557
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247623951
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247771938
+      }
+    ],
+    "12.2 Run it and write the picks list into `notes.md`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457787
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247772111
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247844792
+      }
+    ],
+    "13.1 Run `npm test` and `npm run typecheck`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244457982
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247844631
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796248073881
+      }
+    ],
+    "13.2 Commit Part A": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244458160
+      },
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796248074489
+      }
+    ],
+    "14.1 Implement `src/app/screens/SongPage/sectionStripText.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244458384
+      }
+    ],
+    "14.2 Write unit tests in `tests/app/screens/SongPage/sectionStripText.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244458658
+      }
+    ],
+    "14.3 Write property test for one cell per Section": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244458863
+      }
+    ],
+    "15.1 Implement `SectionStrip.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244459138
+      }
+    ],
+    "15.2 Write `tests/app/screens/SongPage/SectionStrip.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244459345
+      }
+    ],
+    "15.3 Add the polite live region": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244459595
+      }
+    ],
+    "16.1 Implement `PassageMarks.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244459833
+      }
+    ],
+    "16.2 Write `tests/app/screens/SongPage/PassageMarks.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244460078
+      }
+    ],
+    "17.1 Wire both into `SongPageTable.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244460318
+      }
+    ],
+    "17.2 Extend `SongPage.test.tsx` and `SongPageTable.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244460541
+      }
+    ],
+    "17.3 Extend `scripts/check-browser.ts` for the Song_Page at 360 x 780, 768 x 1024 and 1280 x 800": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244460811
+      }
+    ],
+    "18.1 Run `npm test` and `npm run typecheck`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244461005
+      }
+    ],
+    "18.2 Commit Part B": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244461209
+      }
+    ],
+    "19.1 Extend `src/app/lib/storageKeys.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244461456
+      }
+    ],
+    "19.2 Write property test for the strict read": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244461654
+      }
+    ],
+    "19.3 Extend `tests/app/lib/storageKeys.test.ts`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244461837
+      }
+    ],
+    "20.1 Implement `ShapePanel.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244462107
+      }
+    ],
+    "20.2 Write `tests/app/components/ShapePanel.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244462319
+      }
+    ],
+    "21.1 Split the `st-arrange` block in `SeanceTable.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244462555
+      }
+    ],
+    "21.2 Wire the Shape_Flag": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244462783
+      }
+    ],
+    "21.3 Write `tests/app/screens/SeanceTable/arrange-simple.test.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244462968
+      }
+    ],
+    "21.4 Update only the existing tests whose subject moved": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244463154
+      }
+    ],
+    "22.1 Change `onGuideStep` in `SeanceTable.tsx`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244463335
+      }
+    ],
+    "22.2 Extend the guide tests": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244463565
+      }
+    ],
+    "23.1 Add Shape panel and Simple_Arrange styles using tokens only": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244463793
+      }
+    ],
+    "23.2 Extend `scripts/check-browser.ts` for Simple_Arrange and the open panel": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244463976
+      }
+    ],
+    "24.1 Run `npm test` and `npm run typecheck`": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244464160
+      }
+    ],
+    "24.2 Commit Part C": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244464359
+      }
+    ],
+    "1. Baseline and notes file": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796244716017
+      }
+    ],
+    "3. Passages on the beat map (pure)": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245019080
+      }
+    ],
+    "6. Song form (pure)": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245049488
+      }
+    ],
+    "4. Role assignment (pure)": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245165851
+      }
+    ],
+    "7. Rewrite `starter.ts`: types, drums, Mix": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245757085
+      }
+    ],
+    "8. Rewrite `starter.ts`: the usable-beat-map path": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796245888583
+      }
+    ],
+    "10. Engine and wiring": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796246614695
+      }
+    ],
+    "11. Superseded tests (Requirement 10)": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247617184
+      }
+    ],
+    "12. Picks script and notes": [
+      {
+        "executionId": "37ae4bbf-9099-48ec-886b-0604d8b8006c",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796247845025
+      }
+    ]
+  }
+}

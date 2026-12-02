@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FACTORY_PRESETS } from "../../../src/app/audio/factoryPresets.js";
 import { knobSpecFromRange } from "../../../src/app/audio/knobScale.js";
 import { openWindow } from "../../../src/app/audio/rollWindow.js";
-import { buildStarter } from "../../../src/app/audio/starter.js";
+import type { SynthPart } from "../../../src/app/audio/rollNotes.js";
 import { Knob } from "../../../src/app/components/Knob.js";
 import { MelodicRoll } from "../../../src/app/screens/SeanceTable/MelodicRoll.js";
 import { PatchBrowser } from "../../../src/app/screens/SeanceTable/PatchBrowser.js";
@@ -15,14 +15,22 @@ import { findAll, mount } from "./hookHarness.js";
 
 describe("the Melodic_Roll opens on the notes", () => {
   it("shows at least one punched cell of the starter's Upright bass line", () => {
-    const starter = buildStarter({
-      recordKey: { tonic: 0, mode: "minor", cents: -18 },
-      tempo: 90,
-      phrase: null,
-      stems: [{ kind: "voice", greyed: false }, { kind: "band", greyed: false }],
-    });
-    const bass = starter.scenes[1]!.parts[0]!;
-    expect(FACTORY_PRESETS.find((f) => f.id === bass.patchId)?.patch.engine).toBe("upright-bass");
+    // better-songs 11.4: the starter writes no synth notes now, so the project holds a hand-built Upright bass part.
+    const preset = FACTORY_PRESETS.find((f) => f.patch.engine === "upright-bass");
+    expect(preset).toBeDefined();
+    const bass: SynthPart = {
+      patchId: preset!.id,
+      volume: 80,
+      mute: false,
+      snapMode: "scale",
+      bars: 1,
+      notes: [
+        { pitch: 36, step: 0, length: 4, velocity: 100 },
+        { pitch: 43, step: 4, length: 4, velocity: 90 },
+        { pitch: 41, step: 8, length: 4, velocity: 90 },
+        { pitch: 43, step: 12, length: 4, velocity: 90 },
+      ],
+    };
     const base = openWindow(bass.notes, true);
     expect(base).toBeLessThan(60);
     const html = renderToStaticMarkup(

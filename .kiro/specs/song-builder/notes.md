@@ -129,3 +129,5 @@ What the starter shots show:
 - `npm run check:licenses`: ok, apart from the two accepted sharp LGPL dev-tooling exceptions.
 - Scan of files changed since `37e870b` (110 files): no `: any`, `as any`, `<any>` or `any[]` in code (hits were prose in requirements.md, tasks.md and one test comment); no colour literals outside tokens.css; no slurs found (the only match for the word is a comment in `tests/app/generators.ts` saying none are held).
 - No commit, no deploy, no `--remote`, no `npm install` and no dev-server start was run.
+
+- better-songs superseded P45-starter-arrangement: the starter's melody/bass/key rules were replaced by Requirements 1-8 of better-songs (passage cutting, role assignment, light drums, no synth).

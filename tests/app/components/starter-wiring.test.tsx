@@ -12,6 +12,8 @@ import { emptyPattern } from "../../../src/app/audio/grid";
 import { emptyScene, SCENE_SLOTS } from "../../../src/app/audio/sceneModel";
 import type { Scene, SceneSlot } from "../../../src/app/audio/sceneModel";
 import { buildStarter } from "../../../src/app/audio/starter";
+import { totalBars } from "../../../src/app/audio/songTimeline";
+import type { DeskMix } from "../../../src/app/audio/deskModel";
 import type { Starter } from "../../../src/app/audio/starter";
 import type { Song } from "../../../src/app/audio/songTimeline";
 import type { SongPlayerState } from "../../../src/app/engine/songPlayer";
@@ -32,8 +34,20 @@ import type { Rendered } from "../renderHook";
 import { button, click, findAll, mount, textOf } from "./hookHarness";
 import type { Props } from "./hookHarness";
 
-const { say } = vi.hoisted(() => ({ say: vi.fn() }));
+const { say, force } = vi.hoisted(() => ({ say: vi.fn(), force: { intro: false } }));
 vi.mock("../../../src/app/components/Announcer", () => ({ say }));
+// better-songs R3.6: a natural beat map almost never leaves a Role with no in-range Passage (planTempo keeps moving
+// the tempo until one fits), so the one test that needs a mustStretch Role sets the flag on the real plan.
+vi.mock("../../../src/app/audio/starterTempo", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../../src/app/audio/starterTempo")>();
+  return {
+    ...real,
+    planTempo: (...args: Parameters<typeof real.planTempo>) => {
+      const plan = real.planTempo(...args);
+      return force.intro ? { ...plan, mustStretch: { ...plan.mustStretch, intro: true } } : plan;
+    },
+  };
+});
 
 // ---------- Dance_Card ----------
 
@@ -299,10 +313,18 @@ interface Wired {
 interface Fixture {
   h: Rendered<Wired>;
   calls: string[];
+  /** Every call to project.setMix, in order. */
+  mixCalls: DeskMix[];
+  /** Every call to the table's setTempo, in order. */
+  tempoCalls: number[];
 }
+
+const BUFFER_SECONDS = 121;
 
 function mountScenes(): Fixture {
   const calls: string[] = [];
+  const mixCalls: DeskMix[] = [];
+  const tempoCalls: number[] = [];
   const state = {
     playing: false,
     tempo: 90,
@@ -323,13 +345,22 @@ function mountScenes(): Fixture {
   const table = {
     status: "ready",
     state,
-    getBuffers: () => new Map([["voice", { duration: 10 }]]),
+    setTempo: (bpm: number) => {
+      state.tempo = bpm;
+      tempoCalls.push(bpm);
+      calls.push("setTempo");
+    },
+    getBuffers: () => new Map([["voice", { duration: BUFFER_SECONDS }]]),
     sceneTable: {
       getState: () => state,
       onNextBoundary: () => () => undefined,
       setMix: rec("setMix"),
-      lockTrack: async () => undefined,
-      unlockTrack: async () => undefined,
+      lockTrack: async (kind: string) => {
+        calls.push(`lock:${kind}`);
+      },
+      unlockTrack: async (kind: string) => {
+        calls.push(`unlock:${kind}`);
+      },
       setPhrase: async () => "ok",
       setPattern: rec("setPattern"),
       setPadSteps: rec("setPadSteps"),
@@ -341,14 +372,32 @@ function mountScenes(): Fixture {
   const store = createStore(new MemoryStorage());
   const h = renderHook<Wired>(() => {
     const project = useProject({ recordId: "rec-1", store });
-    const scenes = useScenes({ table, phrase, project, laneKinds: ["voice"], withheldKinds: [] });
+    // The hook sees the project with setMix counted; the state still changes through the real setter.
+    const counted: UseProject = {
+      ...project,
+      setMix: (v) => {
+        mixCalls.push(typeof v === "function" ? v(project.mix) : v);
+        project.setMix(v);
+      },
+    };
+    const scenes = useScenes({ table, phrase, project: counted, laneKinds: ["voice"], withheldKinds: [] });
     return { project, scenes };
   });
-  return { h, calls };
+  return { h, calls, mixCalls, tempoCalls };
 }
 
-const starterWith = (recordKey: { tonic: number; mode: "major" | "minor"; cents: number } | null): Starter =>
-  buildStarter({ recordKey: recordKey as never, tempo: 90, phrase: null, stems: [{ kind: "voice", greyed: false }] });
+/** A beat-mapped record: 240 beats at 120 BPM (120 s), so Passages fit the fake table's 121 s buffer. */
+const BEATS = Array.from({ length: 240 }, (_, i) => i * 0.5);
+const starterFrom = (take = 1): Starter =>
+  buildStarter({
+    recordKey: null,
+    tempo: 90,
+    phrase: null,
+    take,
+    recordId: "rec-1",
+    stems: [{ kind: "voice", greyed: false }],
+    lanes: [{ kind: "voice", greyed: false, beats: BEATS, durationSeconds: 120.5, slices: null }],
+  });
 
 const said = (): string[] => say.mock.calls.map((c) => String(c[0]));
 const withPhrase = (name: string, start = 1): Scene => ({ ...emptyScene(name), phrase: { kind: "voice", start, end: start + 1 } });
@@ -375,7 +424,8 @@ describe("Summon a starter: applying it", () => {
 
   it("replaces Scenes A to D and the Song, selects Scene A, and announces real numbers", async () => {
     const f = mountScenes();
-    const starter = starterWith({ tonic: 0, mode: "major", cents: 0 });
+    const starter = starterFrom();
+    expect(starter.fallback).toBe(false);
     f.h.current.scenes.onSelect(2);
     await settle();
     say.mockClear();
@@ -387,19 +437,67 @@ describe("Summon a starter: applying it", () => {
     expect(f.h.current.project.song).toEqual(starter.song);
     expect(f.h.current.scenes.selected).toBe(0);
     expect(f.h.current.scenes.undoLabel).toBe("starter");
-    expect(said()).toEqual(["Starter summoned: 4 scenes, 20 bars"]);
+    // An empty project has nothing to restore, so no Undo hint follows.
+    expect(said()).toEqual([`Starter summoned: 4 scenes, ${totalBars(starter.song)} bars, ${Math.round(starter.tempo)} BPM`]);
   });
 
-  it("adds the no-key form when no Record_Key is known", async () => {
+  it("sets the tempo and the Mix exactly once, and names the Undo hint after the numbers when there was a song", async () => {
     const f = mountScenes();
-    f.h.current.scenes.applyStarter(starterWith(null));
+    load(f, [withPhrase("Verse")], [{ sceneIndex: 0, bars: 4 }]);
     await settle();
-    expect(said()).toEqual(["Starter summoned: 4 scenes, 20 bars, no key known, chromatic notes"]);
+    f.tempoCalls.length = 0;
+    f.mixCalls.length = 0;
+    say.mockClear();
+    const starter = starterFrom();
+    expect(starter.tempo).not.toBe(90);
+
+    f.h.current.scenes.applyStarter(starter);
+    await settle();
+
+    expect(f.tempoCalls).toEqual([starter.tempo]);
+    expect(f.mixCalls).toEqual([starter.mix]);
+    expect(f.h.current.project.mix).toEqual(starter.mix);
+    expect(said()).toEqual([
+      `Starter summoned: 4 scenes, ${totalBars(starter.song)} bars, ${Math.round(starter.tempo)} BPM. Press Undo to restore your song.`,
+    ]);
   });
 
+  it("a beat-mapped starter leaves every Lane of every Scene unlocked and applies nothing out of range", async () => {
+    const f = mountScenes();
+    const starter = starterFrom();
+    f.h.current.scenes.applyStarter(starter);
+    await settle();
+    for (const scene of starter.scenes) {
+      for (const lane of Object.values(scene.lanes)) expect(lane.locked).toBe(false);
+    }
+    expect(f.calls.filter((c) => c.startsWith("lock:"))).toEqual([]);
+    // The fixture buffer is as long as the record the starter was built from, so no phrase is out of range.
+    expect(said().filter((m) => m.includes("out of range"))).toEqual([]);
+  });
+
+  it("a Role with mustStretch gets locked Lanes and every other Scene's Lanes stay unlocked", async () => {
+    force.intro = true;
+    let starter: Starter;
+    try {
+      starter = starterFrom();
+    } finally {
+      force.intro = false;
+    }
+    expect(Object.values(starter.scenes[0]!.lanes).length).toBeGreaterThan(0);
+    for (const lane of Object.values(starter.scenes[0]!.lanes)) expect(lane.locked).toBe(true);
+    for (const scene of starter.scenes.slice(1)) {
+      for (const lane of Object.values(scene.lanes)) expect(lane.locked).toBe(false);
+    }
+
+    // Scene A is the one applied, so the table is asked to lock the voice Lane.
+    const f = mountScenes();
+    f.h.current.scenes.applyStarter(starter);
+    await settle();
+    expect(f.calls).toContain("lock:voice");
+  });
   it("starts no playback and creates no audio context", async () => {
     const f = mountScenes();
-    f.h.current.scenes.applyStarter(starterWith(null));
+    f.h.current.scenes.applyStarter(starterFrom());
     await settle();
     expect(contextCtor).not.toHaveBeenCalled();
     // The table's transport is not in the fake: any play, prime or start call would have thrown.
@@ -414,7 +512,7 @@ describe("Summon a starter: applying it", () => {
     await settle();
     const before = structuredClone(f.h.current.project.scenes);
 
-    f.h.current.scenes.applyStarter(starterWith(null));
+    f.h.current.scenes.applyStarter(starterFrom());
     await settle();
     expect(f.h.current.project.scenes).not.toEqual(before);
     expect(f.h.current.scenes.canUndo).toBe(true);
@@ -428,9 +526,29 @@ describe("Summon a starter: applying it", () => {
     expect(said()).toEqual(["Undid the starter. Your scenes and song are back."]);
   });
 
+  it("Undo puts back the tempo and the Mix the project had before the starter", async () => {
+    const f = mountScenes();
+    load(f, [withPhrase("Verse")], [{ sceneIndex: 0, bars: 4 }]);
+    await settle();
+    const mixBefore = structuredClone(f.h.current.project.mix);
+    const starter = starterFrom();
+    expect(starter.mix).not.toEqual(mixBefore);
+    f.h.current.scenes.applyStarter(starter);
+    await settle();
+    expect(f.h.current.project.mix).toEqual(starter.mix);
+    f.tempoCalls.length = 0;
+    f.mixCalls.length = 0;
+
+    f.h.current.scenes.onUndo();
+    await settle();
+    expect(f.tempoCalls).toEqual([90]);
+    expect(f.mixCalls).toEqual([mixBefore]);
+    expect(f.h.current.project.mix).toEqual(mixBefore);
+  });
+
   it("a newer destructive action replaces the starter's Undo, and a starter replaces an earlier Undo", async () => {
     const f = mountScenes();
-    f.h.current.scenes.applyStarter(starterWith(null));
+    f.h.current.scenes.applyStarter(starterFrom());
     await settle();
     const afterStarter = structuredClone(f.h.current.project.scenes);
 
@@ -441,13 +559,13 @@ describe("Summon a starter: applying it", () => {
     await settle();
     // Undo undid the clear only; the starter is still in place and there is nothing more to undo.
     expect(f.h.current.project.scenes).toEqual(afterStarter);
-    expect(f.h.current.project.song.length).toBe(6);
+    expect(f.h.current.project.song.length).toBe(starterFrom().song.length);
     expect(f.h.current.scenes.canUndo).toBe(false);
 
     f.h.current.scenes.onClear();
     await settle();
     expect(f.h.current.scenes.undoLabel).toBe("clear");
-    f.h.current.scenes.applyStarter(starterWith({ tonic: 2, mode: "minor", cents: 0 }));
+    f.h.current.scenes.applyStarter(starterFrom(2));
     await settle();
     expect(f.h.current.scenes.undoLabel).toBe("starter");
     f.h.current.scenes.onUndo();

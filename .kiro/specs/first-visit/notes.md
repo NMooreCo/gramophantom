@@ -25,3 +25,4 @@ A lane had no drag source: pressing on a lane always started a new selection, an
 
 ## Rights
 No rights file was edited. The whole-repo `git status --short` lists none. The reviewer should run the per-folder `git status` check from task 9 in their own terminal (see the report).
+- better-songs superseded P65-starter-chords: the starter no longer carries a chord plan or a bass line; R2's 'every starter bass follows the chords' is replaced by better-songs Requirement 4 (no generated melody or bass).

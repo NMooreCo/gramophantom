@@ -219,3 +219,9 @@ Entry chunk (`npm run check:bundle`): 85,224 B gzip after the fixes, against 85,
    - Results: edited time shown in full at 360; 0 layout shifts in the shelf at every size; bounce files `... - song-take-1.wav` and `... - provenance-take-1.txt`; 360 px controls all at least 44 x 44 px.
    - Screenshots written: `checks/shelf-1280x800.png`, `checks/shelf-768x1024.png`, `checks/shelf-360x780.png`, plus `checks/shelf-results.json`. The 360 shot was viewed: the date reads "25 Nov, 10:04" in full on every row (form text gives way first) and the shelf ends just under the buttons.
    - Dev server: the server already on port 5173 was used and left running. None was started or stopped.
+
+better-songs superseded P89-take-one-unchanged and replaced starter-take1-golden.json: Take 1 is no longer frozen; the new golden reflects the Requirement-1-to-8 starter, and `starterLegacy.ts` was deleted.
+better-songs changed P90-take-deterministic to compare the new Starter shape (adds mix, tempo, fallback; drops noKey, patches stays []) under better-songs Requirement 9.4.
+better-songs changed P91-takes-distinct to check Passage choice and drum-variant distinctness across Takes 1-8 under better-songs Requirement 9.6, replacing the bass/melody/pad-pick distinctness the old starter had.
+better-songs changed P92-take-invariants to drop the chord and note-range checks (the starter has neither) and keep the Section, Bar, Lane, Pad and Project validity checks under better-songs Requirements 7 and 9.
+better-songs (task 11.3) replaced the Take 1 golden `tests/app/fixtures/starter-take1-golden.json` with a re-capture of the new planner (17 cases: planner and fallback paths); the old "Take 1 stays byte for byte" baseline from this spec no longer applies.

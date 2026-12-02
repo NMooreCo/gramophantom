@@ -1,168 +1,163 @@
 import { describe, it, expect } from "vitest";
 import {
-  BASS_RANGE,
-  MELODY_RANGE,
+  STARTER_DRUMS_LEVEL,
   STARTER_SCENE_NAMES,
-  STARTER_SECTIONS,
   buildStarter,
 } from "../../../src/app/audio/starter";
-import type { StarterInput } from "../../../src/app/audio/starter";
+import type { StarterInput, StarterLaneInput } from "../../../src/app/audio/starter";
 import { parseRecordKey } from "../../../src/app/audio/recordKey";
-import { chordLabel } from "../../../src/app/audio/chords";
+import { stripOf } from "../../../src/app/audio/deskModel";
 import type { Pattern } from "../../../src/app/audio/grid";
 
-// Shaped like the Check_Record (columbia-14093-d-down-home-blues).
+/** Beats every `interval` seconds, `count` of them, from 0.25 s. */
+const beatsAt = (count: number, interval: number): number[] => Array.from({ length: count }, (_, i) => 0.25 + i * interval);
+
+const lane = (kind: string, count: number, interval = 0.5, greyed = false): StarterLaneInput => ({
+  kind,
+  greyed,
+  beats: beatsAt(count, interval),
+  durationSeconds: 0.25 + count * interval + 0.5,
+  slices: null,
+});
+
+// Shaped like the Check_Record (columbia-14093-d-down-home-blues): 120 bpm beats on every lane.
 const CHECK: StarterInput = {
   recordKey: parseRecordKey("C minor -18c"),
   tempo: 96,
   phrase: { start: 4.5, end: 7.25 },
+  recordId: "columbia-14093-d-down-home-blues",
   stems: [
-    { kind: "voice", greyed: false },
-    { kind: "band", greyed: false },
-    { kind: "instrument-cornet", greyed: false },
-    { kind: "instrument-piano", greyed: false },
-    { kind: "instrument-tuba", greyed: true },
-    { kind: "original", greyed: false },
+    { kind: "voice", greyed: false, tempoBpm: 120 },
+    { kind: "band", greyed: false, tempoBpm: 120 },
+    { kind: "instrument-cornet", greyed: false, tempoBpm: 120 },
+    { kind: "instrument-piano", greyed: false, tempoBpm: 120 },
+    { kind: "instrument-tuba", greyed: true, tempoBpm: 120 },
+    { kind: "original", greyed: false, tempoBpm: 120 },
+  ],
+  lanes: [
+    lane("voice", 200),
+    lane("band", 200),
+    lane("instrument-cornet", 200),
+    lane("instrument-piano", 200),
+    lane("instrument-tuba", 200, 0.5, true),
+    lane("original", 200),
   ],
 };
 
 const hits = (p: Pattern): number => p.flat().filter(Boolean).length;
-const hitSet = (p: Pattern): Set<string> => {
-  const s = new Set<string>();
-  p.forEach((row, v) => row.forEach((on, i) => on && s.add(`${v}:${i}`)));
-  return s;
-};
 
 describe("buildStarter on the Check_Record", () => {
   const st = buildStarter(CHECK);
   const [intro, verse, chorus, brk] = st.scenes;
 
+  it("is built from the Beat_Map, not the fallback", () => {
+    expect(st.fallback).toBe(false);
+  });
+
   it("has four Scenes in order, named as quoted", () => {
     expect(st.scenes.map((s) => s.name)).toEqual(["Intro", "Verse", "Chorus", "Break"]);
     expect(STARTER_SCENE_NAMES).toEqual(["Intro", "Verse", "Chorus", "Break"]);
-    expect(st.noKey).toBe(false);
   });
 
-  it("has six Sections of 20 Bars", () => {
-    expect(st.song.map((s) => [s.sceneIndex, s.bars])).toEqual(STARTER_SECTIONS.map((s) => [...s]));
+  it("has six Sections in the form Intro, Verse, Chorus, Break, Verse, Chorus", () => {
     expect(st.song).toHaveLength(6);
-    expect(st.song.reduce((n, s) => n + s.bars, 0)).toBe(20);
+    expect(st.song.map((s) => s.sceneIndex)).toEqual([0, 1, 2, 3, 1, 2]);
+    for (const s of st.song) expect(s.bars).toBeGreaterThan(0);
   });
 
-  it("raises drum hits from Intro to Verse to Chorus, Chorus a superset of Verse", () => {
-    expect(hits(intro!.pattern)).toBeLessThan(hits(verse!.pattern));
-    expect(hits(verse!.pattern)).toBeLessThan(hits(chorus!.pattern));
-    const c = hitSet(chorus!.pattern);
-    for (const h of hitSet(verse!.pattern)) expect(c.has(h)).toBe(true);
+  it("carries a Session_Tempo in 60..180", () => {
+    expect(st.tempo).toBeGreaterThanOrEqual(60);
+    expect(st.tempo).toBeLessThanOrEqual(180);
   });
 
-  it("Intro plays the phrase pads on at least 2 steps", () => {
-    expect(intro!.padSteps.filter((p) => p !== null).length).toBeGreaterThanOrEqual(2);
-    expect(intro!.phrase?.kind).toBe("voice");
+  it("puts the drums strip at or below STARTER_DRUMS_LEVEL", () => {
+    expect(stripOf(st.mix, "drums").level).toBeLessThanOrEqual(STARTER_DRUMS_LEVEL);
   });
 
-  it("Verse unmutes the band and has one bass part; Chorus adds a melody", () => {
-    expect(verse!.lanes["band"]?.mute).toBe(false);
-    expect(verse!.parts).toHaveLength(1);
-    expect(chorus!.parts).toHaveLength(2);
-    expect(chorus!.parts[0]).toEqual(verse!.parts[0]);
-    expect(chorus!.parts[1]!.patchId).toMatch(/^(theremin|music-box)/);
+  it("writes no synth parts, no patches and no chords", () => {
+    for (const s of st.scenes) expect(s.parts).toEqual([]);
+    expect(st.patches).toEqual([]);
+    for (const s of st.song) expect(s.chords ?? []).toEqual([]);
   });
 
-  it("Break mutes every stem, plays the original, and has no drums, pads or parts", () => {
-    for (const k of ["voice", "band", "instrument-cornet", "instrument-piano"]) {
-      expect(brk!.lanes[k]?.mute).toBe(true);
-    }
-    expect(brk!.lanes["original"]?.mute).toBe(false);
+  it("gives Intro and Break an empty drum pattern and Verse and Chorus some hits", () => {
+    expect(hits(intro!.pattern)).toBe(0);
     expect(hits(brk!.pattern)).toBe(0);
-    expect(brk!.padSteps.every((p) => p === null)).toBe(true);
-    expect(brk!.parts).toHaveLength(0);
+    expect(hits(verse!.pattern)).toBeGreaterThan(0);
+    expect(hits(chorus!.pattern)).toBeGreaterThanOrEqual(hits(verse!.pattern));
   });
 
-  it("keeps bass and melody notes in their ranges", () => {
-    for (const n of verse!.parts[0]!.notes) {
-      expect(n.pitch).toBeGreaterThanOrEqual(BASS_RANGE.min);
-      expect(n.pitch).toBeLessThanOrEqual(BASS_RANGE.max);
+  it("cuts every Scene's phrase from the Beat_Lane (the band)", () => {
+    for (const s of st.scenes) {
+      expect(s.phrase?.kind).toBe("band");
+      expect(s.phrase!.end).toBeGreaterThan(s.phrase!.start);
     }
-    for (const n of chorus!.parts[1]!.notes) {
-      expect(n.pitch).toBeGreaterThanOrEqual(MELODY_RANGE.min);
-      expect(n.pitch).toBeLessThanOrEqual(MELODY_RANGE.max);
-    }
-    expect(st.patches.length).toBe(2);
+  });
+
+  it("mutes the voice in Intro and Break, and plays it in Verse and Chorus", () => {
+    expect(intro!.lanes["voice"]?.mute).toBe(true);
+    expect(brk!.lanes["voice"]?.mute).toBe(true);
+    expect(verse!.lanes["voice"]?.mute).toBe(false);
+    expect(chorus!.lanes["voice"]?.mute).toBe(false);
   });
 
   it("leaves the greyed lane greyed (never written to any Scene)", () => {
     for (const s of st.scenes) expect(s.lanes["instrument-tuba"]).toBeUndefined();
   });
+});
 
-  it("uses snap mode scale with a key", () => {
-    expect(verse!.parts[0]!.snapMode).toBe("scale");
+describe("buildStarter fallback", () => {
+  it("with no usable Beat_Map is a fallback with no drums and the default mix", () => {
+    const st = buildStarter({ ...CHECK, lanes: CHECK.lanes!.map((l) => ({ ...l, beats: undefined })) });
+    expect(st.fallback).toBe(true);
+    expect(st.scenes).toHaveLength(4);
+    expect(st.song).toHaveLength(6);
+    expect(st.mix.strips).toEqual([]);
+    for (const s of st.scenes) expect(hits(s.pattern)).toBe(0);
+    for (const s of st.scenes) expect(s.parts).toEqual([]);
+  });
+
+  it("with no lanes at all uses the median stem tempoBpm", () => {
+    const st = buildStarter({ ...CHECK, lanes: undefined });
+    expect(st.fallback).toBe(true);
+    expect(st.tempo).toBe(120);
+  });
+
+  it("with no stem tempoBpm uses the input tempo", () => {
+    const st = buildStarter({
+      ...CHECK,
+      lanes: undefined,
+      tempo: 96,
+      stems: CHECK.stems.map(({ kind, greyed }) => ({ kind, greyed })),
+    });
+    expect(st.fallback).toBe(true);
+    expect(st.tempo).toBe(96);
+  });
+
+  it("routes a 20-beat record to the fallback", () => {
+    const st = buildStarter({ ...CHECK, lanes: CHECK.lanes!.map((l) => ({ ...l, beats: beatsAt(20, 0.5) })) });
+    expect(st.fallback).toBe(true);
   });
 });
 
 describe("buildStarter edge inputs", () => {
-  it("with no key is chromatic, flags noKey, and stays in range", () => {
-    const st = buildStarter({ ...CHECK, recordKey: null });
-    expect(st.noKey).toBe(true);
-    const parts = st.scenes[2]!.parts;
-    expect(parts.every((p) => p.snapMode === "chromatic")).toBe(true);
-    for (const n of parts[0]!.notes) expect(n.pitch).toBeLessThanOrEqual(BASS_RANGE.max);
-    for (const n of parts[1]!.notes) expect(n.pitch).toBeGreaterThanOrEqual(MELODY_RANGE.min);
-  });
-
-  it("with no voice puts the phrase on the band", () => {
-    const st = buildStarter({ ...CHECK, stems: CHECK.stems.filter((s) => s.kind !== "voice") });
-    expect(st.scenes[0]!.phrase?.kind).toBe("band");
-  });
-
-  it("with a greyed voice puts the phrase on the band", () => {
+  it("with a greyed voice leaves the voice lane out of every Scene", () => {
     const st = buildStarter({
       ...CHECK,
       stems: CHECK.stems.map((s) => (s.kind === "voice" ? { ...s, greyed: true } : s)),
+      lanes: CHECK.lanes!.map((l) => (l.kind === "voice" ? { ...l, greyed: true } : l)),
     });
-    expect(st.scenes[0]!.phrase?.kind).toBe("band");
+    expect(st.fallback).toBe(false);
     expect(st.scenes[0]!.lanes["voice"]).toBeUndefined();
   });
 
-  it("with no voice and no band puts the phrase on the reference", () => {
-    const st = buildStarter({ ...CHECK, stems: [{ kind: "original", greyed: false }] });
+  it("with only the reference lane cuts the phrase from the reference", () => {
+    const st = buildStarter({
+      ...CHECK,
+      stems: [{ kind: "original", greyed: false, tempoBpm: 120 }],
+      lanes: [lane("original", 200)],
+    });
+    expect(st.fallback).toBe(false);
     expect(st.scenes[0]!.phrase?.kind).toBe("original");
-  });
-});
-
-describe("first-visit: the starter's chords", () => {
-  const names = (style: string | undefined) =>
-    buildStarter({ ...CHECK, recordStyle: style })
-      .song.filter((s) => s.sceneIndex === 1 || s.sceneIndex === 2)
-      .flatMap((s) => (s.chords ?? []).map((c) => chordLabel(c, CHECK.recordKey).name));
-
-  it("shows the 12-bar blues in C minor across the Verse and Chorus (R2.13)", () => {
-    const run = names("blues");
-    // 1 1 1 1 4 4 1 1 V7 4 1 V7, then the run starts again at bar 1 for the second Verse and Chorus
-    expect(run.slice(0, 12)).toEqual(["Cm", "Cm", "Cm", "Cm", "Fm", "Fm", "Cm", "Cm", "G7", "Fm", "Cm", "G7"]);
-    expect(run).toHaveLength(24); // two whole cycles: Verse 4 + Chorus 8, twice
-    expect(run.slice(12)).toEqual(run.slice(0, 12)); // the second cycle starts again at bar 1
-    expect(buildStarter({ ...CHECK, recordStyle: "blues" }).song.map((s) => s.bars)).toEqual([2, 4, 8, 2, 4, 8]);
-  });
-  it("keeps Intro and Break on the tonic", () => {
-    const st = buildStarter({ ...CHECK, recordStyle: "blues" });
-    for (const s of st.song) if (s.sceneIndex === 0 || s.sceneIndex === 3) expect(new Set(s.chords)).toEqual(new Set(["1"]));
-  });
-  it("hot-jazz, old-time and a missing crate use the verse-and-chorus progression", () => {
-    const base = names(undefined);
-    expect(names("hot-jazz")).toEqual(base);
-    expect(names("old-time")).toEqual(base);
-  });
-  it("every starter bass part follows the chords, Upright or Sampler (R2.12)", () => {
-    const seen = new Set<string>();
-    for (let tempo = 60; tempo < 180; tempo += 3) {
-      const st = buildStarter({ ...CHECK, tempo });
-      for (const scene of st.scenes)
-        for (const part of scene.parts) {
-          seen.add(part.patchId);
-          if (part.patchId.includes("bass") || part.patchId.includes("sampler")) expect(part.followChords).toBe(true);
-        }
-    }
-    expect(seen.has("sampler-candle-stub") && seen.has("upright-bass-cellar-floor")).toBe(true);
   });
 });

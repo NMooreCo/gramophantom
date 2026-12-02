@@ -34,9 +34,10 @@ describe("starter songs are shareable", () => {
     });
   }
 
-  it("covers embedded patches and guests", () => {
+  it("covers guests; a Starter writes no synth part, so it embeds no patch", () => {
+    // better-songs R4.2: the Starter writes no synth part, so no Patch is used and none is embedded.
     const withBoth = build(RECORDS[0]!.id, RECORDS[0]!.input, 1, { userPatch: true, guest: true });
-    expect(withBoth.patches.map((p) => p.id)).toEqual(["user-1"]);
+    expect(withBoth.patches).toEqual([]);
     expect(withBoth.guests).toHaveLength(1);
   });
 });

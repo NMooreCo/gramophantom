@@ -28,3 +28,5 @@
 
 - `npm run typecheck`, `npm test` (243 files, 2244 tests passed, 1 todo), `npm run build`, `npm run check:bundle` and `npm run check:licenses` all passed.
 - Screenshots are in `checks/`.
+
+- better-songs superseded P68-starter-whole-cycles: 'whole cycles' is replaced by better-songs Requirement 7 (Section Bars are a whole multiple of the Scene's Passage length, repeated at most twice).

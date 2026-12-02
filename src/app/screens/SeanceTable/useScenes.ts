@@ -41,7 +41,16 @@ export type UndoKind = "clear" | "duplicate" | "delete";
 /** The one Undo slot: a single Scene as it was, or every Scene and the Song as they were before a starter. */
 type UndoSlot =
   | { kind: "scene"; sceneIndex: number; before: SceneSlot; action: UndoKind }
-  | { kind: "project"; scenes: readonly SceneSlot[]; song: Song; banks?: readonly PadBank[] | undefined; label?: string }
+  | {
+      kind: "project";
+      scenes: readonly SceneSlot[];
+      song: Song;
+      banks?: readonly PadBank[] | undefined;
+      /** Set by a starter: the session tempo and Mix as they were, put back by Undo. */
+      tempo?: number | undefined;
+      mix?: DeskMix | undefined;
+      label?: string;
+    }
   | { kind: "mix"; mix: DeskMix; label: string };
 
 const letterOf = (i: number): string => SCENE_LETTERS[i] ?? "?";
@@ -422,6 +431,8 @@ export function useScenes(input: UseScenesInput): UseScenes {
       setScenes([...undo.scenes]);
       setSong([...undo.song]);
       if (undo.banks !== undefined) project.setBanks?.([...undo.banks]);
+      if (undo.tempo !== undefined) tableRef.current.setTempo(undo.tempo);
+      if (undo.mix !== undefined) project.setMix?.(undo.mix);
       const i = selectedRef.current;
       const restored = undo.scenes[i] ?? null;
       applyScene(restored ?? emptyScene(letterOf(i)), i);
@@ -446,7 +457,17 @@ export function useScenes(input: UseScenesInput): UseScenes {
     // first-visit R1.5: only say "Undo" when there is something to restore.
     const hadContent = scenesRef.current.some((s) => s !== null && !isEmptyScene(s)) || songRef.current.length > 0;
     // The earlier Scenes and Song become the one Undo, replacing any earlier one.
-    setUndo({ kind: "project", scenes: [...scenesRef.current], song: [...songRef.current], banks: [...banksRef.current] });
+    setUndo({
+      kind: "project",
+      scenes: [...scenesRef.current],
+      song: [...songRef.current],
+      banks: [...banksRef.current],
+      tempo: tableRef.current.state.tempo,
+      mix: project.mix,
+    });
+    // better-songs R3.2, R5.3: the starter's tempo goes through the tempo control's own path, and its Mix replaces the desk Mix.
+    tableRef.current.setTempo(starter.tempo);
+    project.setMix?.(starter.mix);
     const next: SceneSlot[] = [...scenesRef.current];
     while (next.length < SCENE_SLOTS) next.push(null);
     starter.scenes.forEach((scene, i) => {
@@ -465,9 +486,7 @@ export function useScenes(input: UseScenesInput): UseScenes {
     }
     const bars = totalBars(starter.song);
     say(
-      `Starter summoned: ${starter.scenes.length} scenes, ${bars} bars${
-        starter.noKey ? ", no key known, chromatic notes" : ""
-      }${hadContent ? ". Press Undo to restore your song." : ""}`,
+      `Starter summoned: ${starter.scenes.length} scenes, ${bars} bars, ${Math.round(starter.tempo)} BPM${hadContent ? ". Press Undo to restore your song." : ""}`,
     );
   };
 

@@ -532,6 +532,91 @@ export const starterInput = (): fc.Arbitrary<StarterInput> => {
 // The original `starterInput` is kept as it is, so the tests that use it keep their inputs.
 const STARTER_STYLES = ["blues", "hot-jazz", "dance-band", "old-time", "stage-and-parlor", "unknown-crate"] as const;
 
+// better-songs (task 3.1): a realistic Beat_Map and a Loudness_Profile with a quiet run and a loud run.
+// A small seeded generator (mulberry32) keeps the arrays cheap to shrink: the seed is what shrinks.
+const seededUnit = (seed: number): (() => number) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/**
+ * A strictly increasing Beat_Map in seconds: a start offset, a tempo of 50 to 200 BPM and per-interval
+ * jitter of up to 8 percent (so every interval stays positive). Length is `minBeats` to `maxBeats`.
+ */
+export const beatMap = (
+  opts: { minBeats?: number; maxBeats?: number } = {},
+): fc.Arbitrary<number[]> =>
+  fc
+    .record({
+      count: fc.integer({ min: opts.minBeats ?? 33, max: opts.maxBeats ?? 2000 }),
+      bpm: fc.double({ min: 50, max: 200, noNaN: true, noDefaultInfinity: true }),
+      jitter: fc.double({ min: 0, max: 0.08, noNaN: true, noDefaultInfinity: true }),
+      start: fc.double({ min: 0, max: 2, noNaN: true, noDefaultInfinity: true }),
+      seed: fc.integer({ min: 0, max: 0xffffffff }),
+    })
+    .map(({ count, bpm, jitter, start, seed }) => {
+      const next = seededUnit(seed);
+      const period = 60 / bpm;
+      const beats: number[] = [start];
+      for (let i = 1; i < count; i++) {
+        const prev = beats[i - 1] as number;
+        beats.push(prev + period * (1 + (next() * 2 - 1) * jitter));
+      }
+      return beats;
+    });
+
+export interface LoudnessCase {
+  /** Mean-square energy per beat interval; length is beatCount - 1. */
+  energies: number[];
+  /** Beat-interval index ranges [start, end) of the injected runs. They do not overlap; quiet comes first. */
+  quietRun: { start: number; end: number };
+  loudRun: { start: number; end: number };
+}
+
+/**
+ * Beat energies for a record of `beatCount` beats (33 to 2000): a mid-level body, a quiet run
+ * (at least one Bar of four beats) and later a loud run (at least one Bar).
+ */
+export const loudnessProfile = (
+  opts: { minBeats?: number; maxBeats?: number } = {},
+): fc.Arbitrary<LoudnessCase> =>
+  fc
+    .record({
+      beatCount: fc.integer({ min: opts.minBeats ?? 33, max: opts.maxBeats ?? 2000 }),
+      quietLen: fc.integer({ min: 4, max: 16 }),
+      loudLen: fc.integer({ min: 4, max: 16 }),
+      quietAt: fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+      loudAt: fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+      body: fc.double({ min: 0.01, max: 0.05, noNaN: true, noDefaultInfinity: true }),
+      quiet: fc.double({ min: 0, max: 0.0005, noNaN: true, noDefaultInfinity: true }),
+      loud: fc.double({ min: 0.2, max: 0.6, noNaN: true, noDefaultInfinity: true }),
+      seed: fc.integer({ min: 0, max: 0xffffffff }),
+    })
+    .map(({ beatCount, quietLen, loudLen, quietAt, loudAt, body, quiet, loud, seed }) => {
+      const n = beatCount - 1; // at least 32 intervals: room for two runs of up to 16
+      const next = seededUnit(seed);
+      // Split the free space so the quiet run lies before the loud run.
+      const free = n - quietLen - loudLen;
+      const gapBefore = Math.floor(quietAt * (free + 1) * 0.999999);
+      const gapBetween = Math.floor(loudAt * (free - gapBefore + 1) * 0.999999);
+      const quietRun = { start: gapBefore, end: gapBefore + quietLen };
+      const loudRun = { start: quietRun.end + gapBetween, end: quietRun.end + gapBetween + loudLen };
+      const energies: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const wobble = 0.8 + next() * 0.4;
+        if (i >= quietRun.start && i < quietRun.end) energies.push(quiet * wobble);
+        else if (i >= loudRun.start && i < loudRun.end) energies.push(loud * wobble);
+        else energies.push(body * wobble);
+      }
+      return { energies, quietRun, loudRun };
+    });
+
 export const starterInputFull = (): fc.Arbitrary<StarterInput> =>
   starterInput().chain((base) =>
     fc.record({
@@ -541,7 +626,19 @@ export const starterInputFull = (): fc.Arbitrary<StarterInput> =>
           fc.record({
             kind: fc.constantFrom(...STARTER_KINDS),
             greyed: fc.boolean(),
-            lengthSeconds: fc.option(fc.double({ min: 1, max: 60, noNaN: true, noDefaultInfinity: true }), { nil: null }),
+            extras: fc.option(
+              beatMap({ maxBeats: 300 }).chain((beats) =>
+                loudnessProfile({ minBeats: beats.length, maxBeats: beats.length }).map(
+                  (lc) => ({
+                    beats,
+                    energies: lc.energies,
+                    durationSeconds: (beats[beats.length - 1] as number) + 1,
+                  }),
+                ),
+              ),
+              { nil: undefined },
+            ),
+            durationSeconds: fc.option(fc.double({ min: 1, max: 60, noNaN: true, noDefaultInfinity: true }), { nil: null }),
             rms: fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
             slices: fc.constantFrom(
               null,
@@ -560,8 +657,38 @@ export const starterInputFull = (): fc.Arbitrary<StarterInput> =>
     }).map((extra) => {
       const out: StarterInput = { ...base };
       if (extra.recordStyle !== undefined) out.recordStyle = extra.recordStyle;
-      if (extra.lanes !== undefined) out.lanes = extra.lanes;
+      if (extra.lanes !== undefined) {
+        out.lanes = extra.lanes.map(({ extras, ...lane }) => ({ ...lane, ...(extras ?? {}) }));
+      }
       return out;
+    }),
+  );
+
+/** A Starter input with no Beat_Map on any Lane (the Fallback_Starter path). */
+export const starterInputNoBeatMap = (): fc.Arbitrary<StarterInput> =>
+  starterInputFull().map((base) => ({
+    ...base,
+    lanes: (base.lanes ?? []).map(({ beats: _b, energies: _e, ...rest }) => rest),
+  }));
+
+/** Stems of a Starter input, each with an optional `tempoBpm` (20..400, so some need folding). */
+export const starterInputNoBeatMapTempo = (): fc.Arbitrary<StarterInput> =>
+  fc.tuple(starterInputNoBeatMap(), fc.array(fc.option(fc.double({ min: 20, max: 400, noNaN: true, noDefaultInfinity: true }), { nil: undefined }), { maxLength: 6 })).map(
+    ([base, bpms]) => ({
+      ...base,
+      stems: base.stems.map((s, i) => {
+        const bpm = bpms[i];
+        return bpm === undefined ? { ...s } : { ...s, tempoBpm: bpm };
+      }),
+    }),
+  );
+
+/** A Starter input whose Lanes carry a Beat_Map too short to be usable (under 33 beats). */
+export const starterInputShortBeatMap = (): fc.Arbitrary<StarterInput> =>
+  fc.tuple(starterInputNoBeatMap(), fc.array(beatMap({ minBeats: 2, maxBeats: 32 }), { minLength: 1, maxLength: 6 })).map(
+    ([base, maps]) => ({
+      ...base,
+      lanes: (base.lanes ?? []).map((l, i) => ({ ...l, beats: maps[i % maps.length] as number[] })),
     }),
   );
 
@@ -718,3 +845,154 @@ export const shelfOps = (): fc.Arbitrary<ShelfOpSpec[]> => {
     { maxLength: 30 },
   );
 };
+
+// ---- better-songs 4.3: RoleCandidate generators (P136, P137) ----
+import type { RoleCandidate } from "../../src/app/audio/starterRoles.js";
+/** Non-overlapping Passages (16 beats apart, 16 long) with consistent flags; means come from a small set so ties occur. */
+export const roleCandidatesP136 = (opts: { min?: number; max?: number; voice: boolean; distinctLoud?: boolean }): fc.Arbitrary<RoleCandidate[]> =>
+  fc
+    .array(
+      fc.record({
+        voiceMean: fc.integer({ min: 0, max: 4 }),
+        bandMean: fc.integer({ min: 0, max: 4 }),
+        instrumentMean: fc.integer({ min: 0, max: 4 }),
+        quiet: fc.boolean(),
+        sound: fc.boolean(),
+      }),
+      { minLength: opts.min ?? 1, maxLength: opts.max ?? 8 },
+    )
+    .map((rows) =>
+      rows.map((r, i): RoleCandidate => {
+        const quiet = opts.voice ? r.quiet : true;
+        const startBeat = i * 16;
+        const bandMean = opts.distinctLoud ? i + 1 : r.bandMean;
+        return {
+          passage: { startBeat, endBeat: startBeat + 16, start: startBeat / 2, end: (startBeat + 16) / 2, lengthBars: 4 },
+          voiceMean: opts.voice ? r.voiceMean : 0,
+          bandMean,
+          instrumentMean: opts.distinctLoud ? 0 : r.instrumentMean,
+          everyVoiceBarQuiet: quiet,
+          hasInstrumentSound: r.sound && (opts.distinctLoud ? false : r.instrumentMean > 0),
+          firstVoicedBeat: quiet ? null : startBeat,
+        };
+      }),
+    );
+
+// better-songs (task 8.2): a StarterInput whose band Beat_Lane has a usable beat map, so `buildStarter`
+// takes the Beat_Map path. The lane carries beats, durationSeconds (from just past the first beat to well
+// past the last one) and per-interval energies. `recordStyle` is blues about half the time.
+export interface UsableStarterCase {
+  input: StarterInput;
+  beats: readonly number[];
+  durationSeconds: number;
+}
+
+export const starterInputUsable = (): fc.Arbitrary<UsableStarterCase> =>
+  fc
+    .tuple(
+      beatMap({ minBeats: 33, maxBeats: 400 }),
+      fc.double({ min: 0.5, max: 1.3, noNaN: true, noDefaultInfinity: true }),
+      fc.double({ min: 60, max: 180, noNaN: true, noDefaultInfinity: true }),
+      fc.constantFrom<string | undefined>("blues", "blues", "dance-band", "hot-jazz", undefined),
+      fc.integer({ min: 1, max: 6 }),
+      fc.boolean(),
+      fc.integer({ min: 0, max: 0xffffffff }),
+    )
+    .map(([beats, frac, tempo, style, take, withVoice, seed]) => {
+      const last = beats[beats.length - 1] as number;
+      const durationSeconds = Math.max(last * frac, (beats[0] as number) + 0.1);
+      const next = seededUnit(seed);
+      const energies = beats.slice(1).map(() => 0.001 + next() * 0.3);
+      const lane = (kind: string) => ({ kind, greyed: false, beats, durationSeconds, energies, slices: null, rms: 0.1 });
+      const lanes = withVoice ? [lane("band"), lane("voice")] : [lane("band")];
+      const stems = withVoice
+        ? [{ kind: "band", greyed: false }, { kind: "voice", greyed: false }]
+        : [{ kind: "band", greyed: false }];
+      const input: StarterInput = { recordKey: null, tempo, phrase: null, stems, lanes, take, recordId: `rec-${seed}` };
+      if (style !== undefined) input.recordStyle = style;
+      return { input, beats, durationSeconds };
+    });
+
+// better-songs (task 8.3): a StarterInput whose voice and band Lanes both carry a usable Beat_Map and
+// Loudness_Profile, with the pad-bank inputs (slices, rms) filled, so buildStarter takes the planner path.
+export const starterInputWithBeatMap = (): fc.Arbitrary<StarterInput> =>
+  fc
+    .record({
+      tempo: fc.integer({ min: 60, max: 180 }),
+      beats: beatMap({ minBeats: 40, maxBeats: 300 }),
+      style: fc.constantFrom(...STARTER_STYLES),
+      take: fc.integer({ min: 1, max: 8 }),
+      recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
+      hasPhrase: fc.boolean(),
+    })
+    .chain((r) =>
+      loudnessProfile({ minBeats: r.beats.length, maxBeats: r.beats.length }).map((lc): StarterInput => {
+        const duration = (r.beats[r.beats.length - 1] as number) + 1;
+        const lane = (kind: string) => ({
+          kind,
+          greyed: false,
+          beats: r.beats,
+          durationSeconds: duration,
+          energies: lc.energies,
+          slices: [
+            { start: 0, end: 1 },
+            { start: 1, end: 2.5 },
+          ],
+          rms: 0.2,
+        });
+        return {
+          recordKey: null,
+          tempo: r.tempo,
+          phrase: r.hasPhrase ? { start: 1, end: 4 } : null,
+          stems: [
+            { kind: "voice", greyed: false },
+            { kind: "band", greyed: false },
+            { kind: "original", greyed: false },
+          ],
+          lanes: [lane("voice"), lane("band"), (({ energies: _e, ...rest }) => rest)(lane("original"))],
+          recordStyle: r.style,
+          take: r.take,
+          recordId: r.recordId,
+        };
+      }),
+    );
+
+// better-songs (task 9.4): like starterInputWithBeatMap, but the record has 160 to 400 beats with voice and
+// band energies, so eight Takes have room to choose different Passages. `take` is set by the test.
+export const starterInputLongRecord = (): fc.Arbitrary<StarterInput> =>
+  fc
+    .record({
+      tempo: fc.integer({ min: 60, max: 180 }),
+      beats: beatMap({ minBeats: 160, maxBeats: 400 }),
+      style: fc.constantFrom(...STARTER_STYLES),
+      recordId: fc.stringMatching(/^[a-z0-9-]{1,24}$/),
+    })
+    .chain((r) =>
+      loudnessProfile({ minBeats: r.beats.length, maxBeats: r.beats.length }).map((lc): StarterInput => {
+        const duration = (r.beats[r.beats.length - 1] as number) + 1;
+        const lane = (kind: string) => ({
+          kind,
+          greyed: false,
+          beats: r.beats,
+          durationSeconds: duration,
+          energies: lc.energies,
+          slices: [
+            { start: 0, end: 1 },
+            { start: 1, end: 2.5 },
+          ],
+          rms: 0.2,
+        });
+        return {
+          recordKey: null,
+          tempo: r.tempo,
+          phrase: null,
+          stems: [
+            { kind: "voice", greyed: false },
+            { kind: "band", greyed: false },
+          ],
+          lanes: [lane("voice"), lane("band")],
+          recordStyle: r.style,
+          recordId: r.recordId,
+        };
+      }),
+    );

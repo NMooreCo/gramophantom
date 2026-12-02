@@ -16,8 +16,6 @@ import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
 import { buildStarter } from "../../audio/starter.js";
 import type { Starter, StarterInput } from "../../audio/starter.js";
-import { takePlan } from "../../audio/starterTake.js";
-import { starterFormOf } from "../../audio/starterChords.js";
 import type { ProjectFile } from "../../audio/projectSchema.js";
 import type { ShelfForm } from "../../audio/shelf.js";
 import { songTag } from "../../audio/songTag.js";
@@ -89,9 +87,10 @@ import { MAX_PAD_LABEL, MIN_PAD_SLICE, bankLetter, clearPad, setPad, setPadSetti
 import type { PadSettings } from "../../audio/padBank.js";
 import type { PadRef } from "../../audio/padStepRow.js";
 import { peaksOf } from "../../audio/peaks.js";
-import type { StarterLane } from "../../audio/starterBanks.js";
+import type { StarterLaneInput } from "../../audio/starter.js";
 import { starterStretch } from "../../audio/starterBanks.js";
 import { findOnsets } from "../../audio/onsets.js";
+import { measureLoudness } from "../../engine/laneLoudness.js";
 import { PadStepRow } from "./PadStepRow.js";
 import { createSongPlayer } from "../../engine/songPlayer.js";
 import { songPlayerOptionsOf } from "./songPlayerOptions.js";
@@ -415,12 +414,17 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     recordKey,
     tempo: clampTempo(state.tempo),
     phrase: phrase.model.selection,
-    stems: lanes.map((l) => ({ kind: l.kind, greyed: l.type === "withheld" })),
+    stems: lanes.map((l) => {
+      const bpm = (record.stems ?? []).find((s) => s.kind === l.kind)?.tempoBpm;
+      return { kind: l.kind, greyed: l.type === "withheld", ...(bpm !== undefined ? { tempoBpm: bpm } : {}) };
+    }),
     lanes: starterLanes(),
+    ...(recordId !== undefined ? { recordId } : {}),
     ...(record.sleeve?.crate !== undefined && record.sleeve.crate !== "" ? { recordStyle: record.sleeve.crate } : {}),
     take,
   });
-  const formOfTake = (input: StarterInput, take: number): ShelfForm => takePlan(input, take)?.form ?? starterFormOf(input.recordStyle);
+  // better-songs: the new starter has only blues (12-Bar Sections on a blues crate) or verse-chorus; no AABA, so no take plan is consulted.
+  const formOfTake = (input: StarterInput, _take: number): ShelfForm => (input.recordStyle === "blues" ? "blues" : "verse-chorus");
   // "Summon a starter" builds the next Take into the Active_Song (confirm and Undo are the caller's and useScenes').
   const onSummonStarter = (): void => {
     songPlayer.stopSong();
@@ -450,7 +454,10 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     starter.scenes.forEach((scene, i) => {
       slots[i] = scene;
     });
-    return embedUsed({ ...base, scenes: slots, song: [...starter.song], banks: [...starter.banks] }, project.library);
+    return embedUsed(
+      { ...base, scenes: slots, song: [...starter.song], banks: [...starter.banks], tempo: clampTempo(starter.tempo), mix: starter.mix },
+      project.library,
+    );
   };
   // A new Take as a new song; never replaces one (R9.2). Used by "Write another take" and "Hear it built".
   const writeTakeNow = (): ShelfOutcome => {
@@ -1025,8 +1032,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     return null;
   };
   // What the starter measures on the decoded Lanes (R7.3): length and RMS level.
-  const starterLanes = (): StarterLane[] => {
-    const out: StarterLane[] = [];
+  const starterLanes = (): StarterLaneInput[] => {
+    const out: StarterLaneInput[] = [];
     for (const l of lanes) {
       const b = buffers.get(l.kind);
       if (b === undefined) continue;
@@ -1041,7 +1048,16 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
       }
       // R7.1, R7.4: transient slices over the phrase (or the first 10 s); none found falls back to equal slices.
       const slices = findOnsets(data, b.sampleRate, starterStretch(phrase.model.selection));
-      out.push({ kind: l.kind, greyed: l.type === "withheld", lengthSeconds: b.duration, rms: n > 0 ? Math.sqrt(sum / n) : 0, slices });
+      const beats = engineTracks.find((tr) => tr.kind === l.kind)?.beats;
+      const hasBeats = beats !== undefined && beats.length >= 2;
+      out.push({
+        kind: l.kind,
+        greyed: l.type === "withheld",
+        durationSeconds: b.duration,
+        rms: n > 0 ? Math.sqrt(sum / n) : 0,
+        slices,
+        ...(hasBeats ? { beats, energies: measureLoudness(b, beats).energies } : {}),
+      });
     }
     return out;
   };

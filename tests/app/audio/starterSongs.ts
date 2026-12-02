@@ -83,7 +83,7 @@ export function build(recordId: string, input: StarterInput, take: number, opts:
       slots[i] = { ...s, parts: s.parts.map((p, n) => (n === 0 ? { ...p, patchId: "user-1" } : p)) };
     }
   }
-  const file: ProjectFile = { ...base, scenes: slots, song: [...starter.song], banks, guests };
+  const file: ProjectFile = { ...base, tempo: starter.tempo, mix: starter.mix, scenes: slots, song: [...starter.song], banks, guests };
   return embedUsed(file, opts.userPatch ? userLibrary() : []);
 }
 
