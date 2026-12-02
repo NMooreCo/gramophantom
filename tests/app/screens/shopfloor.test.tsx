@@ -146,3 +146,17 @@ describe("shop floor accessibility scan", () => {
     expect(scanMarkup(render({ crates: { state: "error" } }))).toEqual([]);
   });
 });
+
+describe("shop floor listening room (song-sharing 9.3, 9.4, 9.6)", () => {
+  it("shows no Listening_Room heading, section or placeholder with the empty featured list, and keeps the other sections", () => {
+    const out = render();
+    expect(out).not.toMatch(/listening/i);
+    expect(out).not.toContain("Made in the shop");
+    expect(out).toContain('class="hero"');
+    expect(out).toContain('id="arriving"');
+    expect(out).toContain('id="crates"');
+    expect(out).toContain('id="why-free"');
+    // The sections stay adjacent: nothing sits between the arriving band and the crates.
+    expect(out).toMatch(/<\/section><section class="crates" id="crates"/);
+  });
+});

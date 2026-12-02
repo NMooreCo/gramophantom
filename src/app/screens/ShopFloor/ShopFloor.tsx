@@ -25,6 +25,7 @@ import type { Load } from "../../lib/useLoad.js";
 import { spirits as spiritsStore, spiritKinds, spiritsStatusText, useSpirits } from "../../lib/useSpirits.js";
 import type { UseSpirits } from "../../lib/useSpirits.js";
 import { RULE_TEXT } from "../../lib/whyFree.js";
+import { ListeningRoom } from "./ListeningRoom.js";
 import "./shop.css";
 
 // The shop floor, Look v2: a header, the hero with tonight's record, the countdown band with the sealed
@@ -717,6 +718,9 @@ export function ShopFloorView(props: ShopFloorViewProps) {
             </div>
           </section>
         ) : null}
+
+        {/* song-sharing 9.3, 9.4: renders its own section only when a featured song loads; nothing, and no wrapper, otherwise. */}
+        {active === null ? <ListeningRoom /> : null}
 
         <section className="crates" id="crates" aria-labelledby="crates-h">
           <div className="crates-head">

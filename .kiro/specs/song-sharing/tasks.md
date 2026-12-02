@@ -232,14 +232,14 @@ Rules that apply to every task:
 
 ### Part D: Listening_Room
 
-- [ ] 10. Build the Listening_Room
-  - [ ] 10.1 Create `src/app/lib/featuredSongs.ts`
+- [x] 10. Build the Listening_Room
+  - [x] 10.1 Create `src/app/lib/featuredSongs.ts`
     - Export `FEATURED_SONG_IDS: readonly string[] = []`, at most 8 ids, with a comment that Nick adds the ids. The file holds neither `data/catalog` nor `launch-catalog` and lives under `src/app/lib/` beside `featured.ts`.
     - Add `tests/app/lib/featuredSongs.test.ts`: the list is empty at first, has at most 8 entries, and every entry (if any) matches `SONG_ID_PATTERN`.
     - Run: `npx vitest --run tests/app/lib/featuredSongs.test.ts tests/worker/config.test.ts` and confirm `config.test.ts` still passes unedited.
     - _Requirements: 9.1, 9.2_
 
-  - [ ] 10.2 Create `src/app/screens/ShopFloor/ListeningRoom.tsx`
+  - [x] 10.2 Create `src/app/screens/ShopFloor/ListeningRoom.tsx`
     - Read `FEATURED_SONG_IDS` and, per id in list order, call `api.sharedSong(id)` then `api.record(recordId)`. Keep an entry only when both load; skip refused or failed ids silently. Compute a phase `loading`, `ready` or `none`.
     - Each entry reuses `Sleeve` as `SleeveCard` does, shows "Made in the shop from <Host_Record title>", and is an `<a href={songHash(id)}>`. No edit or delete control.
     - Render nothing (no section, heading or reserved space) when the list is empty or no entry loaded. Styles use tokens only; entries are at least 44 px high and keyboard-focusable; no horizontal scroll at 360, 768 and 1280 px; reduced motion is a fade of at most `--dur-fade`.
@@ -247,13 +247,13 @@ Rules that apply to every task:
     - Run: `npx vitest --run tests/app/components/ListeningRoom.test.tsx`
     - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 10.1, 10.2, 10.3, 10.4, 10.7, 10.8, 11.10_
 
-  - [ ] 10.3 Wire the section into `ShopFloor.tsx`
+  - [x] 10.3 Wire the section into `ShopFloor.tsx`
     - Render `ListeningRoom` as one more section, parallel to the existing sections, and omit the whole `<section>` when its phase is `none`. Change no other shop-floor behaviour.
     - Add a shop-floor test that, with the empty list, the page has no Listening_Room heading or placeholder and the existing sections are unchanged.
     - Run: `npx vitest --run tests/app`
     - _Requirements: 9.3, 9.4, 9.6, 10.3_
 
-- [ ] 11. Checkpoint D: the shop floor can feature songs
+- [x] 11. Checkpoint D: the shop floor can feature songs
   - Run `npm test` and `npm run typecheck`. Ensure all tests pass, ask the user if questions arise.
   - **What can ship if work stops here:** all four parts. The Listening_Room stays hidden until Nick adds Song_Ids to `featuredSongs.ts`.
 
