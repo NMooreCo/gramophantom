@@ -5,7 +5,6 @@
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) 0;
 }
-
 .listening-heading {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);
@@ -13,16 +12,15 @@
   font-size: var(--text-h2);
   color: var(--parchment);
 }
-
 .listening-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 192px), 1fr));
+  /* Equal columns at the gutter's breakpoints: 3, then 2, then 1. minmax(0, …) keeps long titles from widening a column. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
 }
-
 .listening-item {
   position: relative;
   min-width: 0;
@@ -32,11 +30,9 @@
   border-radius: var(--radius-2);
   animation: listening-fade var(--dur-fade) ease both;
 }
-
 .listening-sleeve {
   max-width: 100%;
 }
-
 .listening-link {
   display: flex;
   align-items: center;
@@ -49,11 +45,9 @@
   text-decoration: none;
   border-radius: var(--radius-1);
 }
-
 .listening-link:hover {
   text-decoration: underline;
 }
-
 /* The whole entry is the link's hit area. */
 .listening-link::after {
   content: "";
@@ -62,16 +56,13 @@
   z-index: 1;
   border-radius: var(--radius-2);
 }
-
 .listening-link:focus-visible {
   outline: none;
 }
-
 .listening-link:focus-visible::after {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
-
 @keyframes listening-fade {
   from {
     opacity: 0;
@@ -80,16 +71,21 @@
     opacity: 1;
   }
 }
-
 @media (max-width: 1023px) {
   .listening-room {
     padding: var(--space-6) var(--space-3) 0;
+  }
+  .listening-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
   .listening-room {
     padding-left: var(--space-2);
     padding-right: var(--space-2);
+  }
+  .listening-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
