@@ -129,10 +129,13 @@ export function passagesOfLength(lane: BeatLane, lengthBeats: PassageLengthBeats
 /** All 4-/8-Bar Passages, plus 12-Bar Passages only when `blues` is true and at least one exists (R1.4, R1.5). */
 export function allPassages(lane: BeatLane, blues: boolean): readonly Passage[];
 
-/** Passage's own tempo: 60 / median(consecutive beat intervals inside it), folded into 60..180 by doubling/halving. */
+/** Passage's own tempo (Span_Tempo): 60 × beats / (end − start), beats = endBeat − startBeat (16/32/48), folded into 60..180 by doubling/halving. */
 export function passageTempo(lane: BeatLane, passage: Passage): number;
 
-/** passage's own tempo / sessionTempo. */
+/** How many times `passageTempo` doubled or halved the raw span tempo (0 means no fold). A Passage with a nonzero fold is never accepted by the 1% filter. */
+export function tempoFold(lane: BeatLane, passage: Passage): number;
+
+/** passage's Span_Tempo / sessionTempo. A Passage is accepted for a Role only when this is within 0.99..1.01 (Requirement 3.4). */
 export function stretchRatio(passageTempoBpm: number, sessionTempo: number): number;
 ```
 
@@ -146,6 +149,8 @@ export interface RoleCandidate {
   bandMean: number;
   everyVoiceBarQuiet: boolean; // every Bar's voice RMS < threshold
   hasInstrumentSound: boolean;
+  /** True when the Passage's Stretch_Ratio against the already-chosen Session_Tempo is within 0.99..1.01 and its tempo was not folded (R3.4). */
+  withinTempo: boolean;
 }
 
 export type Role = "intro" | "verse" | "chorus" | "break";
@@ -156,6 +161,12 @@ export type Role = "intro" | "verse" | "chorus" | "break";
  * Falls back to the nearest Beat_Map-contained Passage when no Passage meets a Role's condition (R2.9),
  * and never leaves a Role unfilled. Guarantees at least 2 distinct Passages among the 4 Roles when the
  * Beat_Map has enough beats (R2.10).
+ *
+ * Order of work (Part A2): the caller first chooses the Session_Tempo (`chooseSessionTempo`) and sets `withinTempo` on every
+ * candidate. assignRoles prefers `withinTempo` candidates for each Role. When four pairwise non-overlapping `withinTempo`
+ * candidates exist (Room), the four chosen Passages are pairwise non-overlapping, so the Break never overlaps the Intro (R2.10).
+ * Otherwise it picks distinct Passages with the least total overlap. The same rule holds for every Take: the PRNG only breaks
+ * ties among assignments that already satisfy it.
  */
 export function assignRoles(
   candidates: readonly RoleCandidate[],
@@ -167,13 +178,19 @@ export function assignRoles(
 ### `src/app/audio/starterTempo.ts` (pure)
 
 ```ts
-/** Requirement 3.1-3.6: the Session_Tempo and a possibly-replaced Passage set, so every Stretch_Ratio is in range. */
+/** Requirement 3.1-3.6: the Session_Tempo (chosen first) and the Passage set, so every Stretch_Ratio is within 0.99..1.01 or the Role is marked mustStretch. */
 export interface TempoPlan {
   sessionTempo: number; // 60..180 integer
   passages: Readonly<Record<Role, Passage>>; // same or replaced per Role
-  /** True for a Role whose best available Stretch_Ratio still falls outside 0.97..1.03 (R3.6: stretched to fit). */
+  /** True for a Role whose best available Stretch_Ratio still falls outside 0.99..1.01 (R3.6: Lanes locked, stretched to fit). */
   mustStretch: Readonly<Record<Role, boolean>>;
 }
+
+/** R3.2: the Session_Tempo first, as the whole-BPM median of the Span_Tempos of the Role-qualifying candidates, folded into 60..180. */
+export function chooseSessionTempo(
+  lane: BeatLane,
+  qualifyingByRole: Readonly<Record<Role, readonly Passage[]>>,
+): number;
 
 export function planTempo(
   lane: BeatLane,
@@ -250,12 +267,13 @@ export interface Starter {
 
 1. Resolve live Lanes and the Beat_Lane (`chooseBeatLane`). No usable Beat_Lane anywhere → Fallback_Starter path (Requirement 8), described below.
 2. Build `RoleCandidate`s for every Passage length allowed (`allPassages`), using each Lane's `energies` (when present) through `loudnessProfile`/`barRms`.
-3. `assignRoles` picks one Passage per Role, seeded by the Take_Seed's PRNG for tie-breaks only.
-4. `planTempo` sets the Session_Tempo and fixes any Passage whose Stretch_Ratio is out of range. Every Scene's Lanes are unlocked (rate 1) except those of a Role with `mustStretch`, which get `locked: true`.
-5. `planForm` turns the four Passage_Lengths into the 6-Section (or blues 6-Section) Bar plan.
-6. Build the four `Scene`s: `phrase` from the Role's Passage, `pattern` from the fixed Light_Kit table (variant chosen by Take_Seed when `take > 1`, Requirement 5.5), `padSteps` empty except optionally the Break's Bar-aligned slices (Requirement 6.2), `parts: []`, Lane mutes as today (unmuted Lane = the Role's own Passage Lane for Intro, band for Verse, all for Chorus, none but reference for Break — simplified from today's rule since there is no "lead" concept to carry notes).
-7. Build the `DeskMix` with one `drums` strip at `Starter_Drums_Level` (or the Fallback's "no drums level set", Requirement 8.5).
-8. Build `banks` exactly as today (`buildStarterBanks`, fed the ignored user phrase per D4).
+3. `chooseSessionTempo` picks the Session_Tempo first, from the Role-qualifying candidates' Span_Tempos. Then `withinTempo` is set on each candidate (ratio 0.99..1.01, no fold).
+4. `assignRoles` picks one Passage per Role from the `withinTempo` candidates where a Role has any, with the non-overlap rule of Requirement 2.10. The rule also holds for Takes 2 and up: take spreading changes only the tie-break, never the overlap rule. The Take_Seed's PRNG is used for tie-breaks only.
+5. `planTempo` confirms each Role's Passage and marks `mustStretch` for a Role with no `withinTempo` candidate. Every Scene's Lanes are unlocked (rate 1) except those of a Role with `mustStretch`, which get `locked: true`.
+6. `planForm` turns the four Passage_Lengths into the 6-Section (or blues 6-Section) Bar plan.
+7. Build the four `Scene`s: `phrase` from the Role's Passage, `pattern` from the fixed Light_Kit table (variant chosen by Take_Seed when `take > 1`, Requirement 5.5), `padSteps` empty except optionally the Break's Bar-aligned slices (Requirement 6.2), `parts: []`, Lane mutes as today (unmuted Lane = the Role's own Passage Lane for Intro, band for Verse, all for Chorus, none but reference for Break — simplified from today's rule since there is no "lead" concept to carry notes).
+8. Build the `DeskMix` with one `drums` strip at `Starter_Drums_Level` (or the Fallback's "no drums level set", Requirement 8.5).
+9. Build `banks` exactly as today (`buildStarterBanks`, fed the ignored user phrase per D4).
 
 ### Fallback_Starter (Requirement 8)
 
@@ -373,21 +391,21 @@ For any samples, sample rate and Beat_Map, calling `beatEnergies` and `loudnessP
 
 ### Property 133: The Intro gets a quiet-voice passage when one exists
 
-For any record with a voice Lane whose Loudness_Profile contains a Passage in which every Bar's voice RMS is below the Voiced_Bar threshold while the band Lane's RMS is above it, the Starter assigns the Intro Role such a Passage.
+For any record with a voice Lane whose Loudness_Profile contains a Passage in which every Bar's voice RMS is below the Voiced_Bar threshold while the band Lane's RMS is above it, the Starter assigns the Intro Role such a Passage, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
 
-**Validates: Requirements 2.3**
+**Validates: Requirements 2.3, 2.10**
 
 ### Property 134: The Verse gets the passage holding the first voiced bar
 
-For any record with a voice Lane, the Starter assigns the Verse Role the Passage that contains the first Voiced_Bar of the voice Lane, with that Bar inside the Passage's first Bar whenever a Passage with that alignment exists.
+For any record with a voice Lane, the Starter assigns the Verse Role the Passage that contains the first Voiced_Bar of the voice Lane, with that Bar inside the Passage's first Bar whenever a Passage with that alignment exists, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
 
-**Validates: Requirements 2.4**
+**Validates: Requirements 2.4, 2.10**
 
 ### Property 135: The Chorus prefers the loudest voiced passage after the verse
 
-For any record with a voice Lane, if a voiced Passage exists that starts after the Verse's Passage ends, the Starter assigns the Chorus Role the one with the highest mean Bar loudness across the voice and band Lanes among such candidates; otherwise it assigns the next Passage after the Verse that lies inside the Beat_Map.
+For any record with a voice Lane, if a voiced Passage exists that starts after the Verse's Passage ends, the Starter assigns the Chorus Role the one with the highest mean Bar loudness across the voice and band Lanes among such candidates; otherwise it assigns the next Passage after the Verse that lies inside the Beat_Map, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
 
-**Validates: Requirements 2.5, 2.6**
+**Validates: Requirements 2.5, 2.6, 2.10**
 
 ### Property 136: The Break gets an instrument-holding passage when one exists
 
@@ -397,25 +415,25 @@ For any record with a live instrument Lane and at least one Instrument_Passage t
 
 ### Property 137: No Role is ever left without a Passage, and at least two Passages differ
 
-For any usable Beat_Lane, `assignRoles` returns a Passage for every one of the four Roles, falling back to the nearest Beat_Map-contained Passage when no candidate meets a Role's condition; and whenever the Beat_Map holds enough beats for more than one distinct Passage, at least two of the four Roles receive different Passages.
+For any usable Beat_Lane, `assignRoles` returns a Passage for every one of the four Roles, falling back to the nearest Beat_Map-contained Passage when no candidate meets a Role's condition; and whenever the Beat_Map holds enough beats for more than one distinct Passage, at least two of the four Roles receive different Passages; and whenever the Beat_Map has Room (four pairwise non-overlapping candidate Passages that pass the 1% tempo filter exist), the four Passages pairwise do not overlap in time, so the Break never overlaps the Intro, for every Take. Without Room the Passages are still distinct and their total overlap is the least any distinct assignment allows.
 
 **Validates: Requirements 2.9, 2.10**
 
-### Property 138: A Passage's own tempo follows the median-interval formula
+### Property 138: A Passage's own tempo is its span tempo
 
-For any Beat_Map and any Passage on it, `passageTempo` equals 60 divided by the median of the seconds between consecutive beats inside the Passage, folded by repeated doubling or halving into 60 to 180 BPM while keeping the Passage's ends on beats.
+For any Beat_Map and any Passage on it, `passageTempo` equals 60 × beats / (end − start), where beats is the Passage's interval count (16, 32 or 48), folded by repeated doubling or halving into 60 to 180 BPM while keeping the Passage's ends on beats.
 
 **Validates: Requirements 3.1, 3.3**
 
-### Property 139: The Session_Tempo is the rounded median of the four passage tempos
+### Property 139: The Session_Tempo is the rounded median of the candidate span tempos, chosen first
 
-For any four Passages with their own tempos, `planTempo` sets the Session_Tempo to the median of those four tempos rounded to the nearest whole BPM, and the result is always an integer from 60 to 180.
+For any set of Role-qualifying candidate Passages, `chooseSessionTempo` returns the median of their span tempos rounded to the nearest whole BPM, independent of which Passages are later assigned, and the result is always an integer from 60 to 180.
 
 **Validates: Requirements 3.2, 3.8**
 
-### Property 140: Every chosen Passage's stretch ratio is in range, or it is marked to stretch
+### Property 140: Every chosen Passage is within 1% of the Session_Tempo, or its Role is marked to stretch
 
-For any Role and any set of candidate Passages for it, the Passage `planTempo` finally assigns that Role has a Stretch_Ratio between 0.97 and 1.03 whenever any candidate for that Role has one; otherwise the closest candidate is used and marked so the Scene stretches it to the Session_Tempo.
+For any Role and any set of candidate Passages for it, the Passage `planTempo` finally assigns that Role has a Stretch_Ratio between 0.99 and 1.01 whenever any candidate for that Role has one; otherwise the closest candidate is used, the Role is marked `mustStretch` and its Lanes are locked so the Scene stretches them to the Session_Tempo, while every other Lane stays unlocked at rate 1.
 
 **Validates: Requirements 3.4, 3.5, 3.6**
 
@@ -485,6 +503,12 @@ For any record whose Beat_Lane holds at least 160 beats, building Takes 1 to 8 y
 
 **Validates: Requirements 9.6**
 
+### Property 154: A loop's period fits its Bars at the Session_Tempo
+
+For any usable Beat_Map and any Starter built from it, every Role that is not `mustStretch` has a loop period (end − start) that differs from Bars × 240 / Session_Tempo by at most 1%.
+
+**Validates: Requirements 3.4, 3.9**
+
 ## Producing `notes.md`'s passage/tempo/stretch list (user note 2)
 
 ### What is produced
@@ -518,9 +542,9 @@ The same script prints, for each record, the voice Lane's 90th-percentile Bar RM
 | Module | Kind | New/changed | Notes |
 |---|---|---|---|
 | `src/app/audio/loudness.ts` | pure | new | `beatEnergies`, `barRms`, `loudnessProfile`, `percentile90`, `isVoicedBar`, `VOICE_PRESENT_FRACTION` |
-| `src/app/audio/passages.ts` | pure | new | `BeatLane`, `isUsableBeatLane`, `chooseBeatLane`, `passagesOfLength`, `allPassages`, `passageTempo`, `stretchRatio` |
+| `src/app/audio/passages.ts` | pure | new | `BeatLane`, `isUsableBeatLane`, `chooseBeatLane`, `passagesOfLength`, `allPassages`, `passageTempo`, `tempoFold`, `stretchRatio` |
 | `src/app/audio/starterRoles.ts` | pure | new | `RoleCandidate`, `Role`, `assignRoles` |
-| `src/app/audio/starterTempo.ts` | pure | new | `TempoPlan`, `planTempo` |
+| `src/app/audio/starterTempo.ts` | pure | new | `TempoPlan`, `chooseSessionTempo`, `planTempo` |
 | `src/app/audio/starterForm.ts` | pure | new | `FormPlan`, `planForm` |
 | `src/app/audio/starter.ts` | pure | rewritten | `buildStarter`, `buildFallbackStarter` (internal), `StarterInput`, `Starter`, `STARTER_SCENE_NAMES`, `STARTER_DRUMS_LEVEL` |
 | `src/app/audio/starterBanks.ts` | pure | unchanged | still called by `starter.ts` for `banks` |
@@ -636,6 +660,6 @@ Simple_Arrange shows "Summon a starter" as its primary button only while the act
 
 ## Risks and open questions
 
-1. **Stretch_Ratio accuracy and loop drift (Research finding 2).** Lanes are unlocked at rate 1 except for a `mustStretch` Role, so an unlocked loop plays the exact Passage and its period is the Passage's real duration. That duration differs slightly from `Bars × 4 × 60 / Session_Tempo` when the Passage's own tempo is not the Session_Tempo (ratio within 0.97 to 1.03 means up to 3% drift, about 60 ms on a 2 s Bar), and the picks script prints this drift per Passage. The remaining text of this item applies only to a `mustStretch` Role. The engine locks a Lane's stretch rate from the stem's *overall* `tempoBpm`, not a Passage's own local tempo. For a record whose tempo drifts, a Passage chosen because its own local Stretch_Ratio is near 1.0 may still play at the stem's overall rate, which can differ. This is flagged in Decision D7's neighbourhood as a known limitation, not fixed in Part A (fixing it would mean per-Passage rate scheduling in `tableCore.ts`, out of scope for "keep Part A as small as possible"); Requirement 3.6's "stretch it to the Session_Tempo" is implemented via the existing Lane-lock mechanism, which is the best available tool without an engine change.
+1. **Stretch_Ratio accuracy and loop drift (Research finding 2; tightened in Part A2).** Part A2 replaced the 3% window with a 1% span-tempo window and chooses the Session_Tempo first, so an unlocked loop's period stays within 1% of its Bars (Property 154, about 20 ms on a 2 s Bar). The text below describes the Part A window (0.97 to 1.03) and now applies only to its `mustStretch` part. Lanes are unlocked at rate 1 except for a `mustStretch` Role, so an unlocked loop plays the exact Passage and its period is the Passage's real duration. That duration differs slightly from `Bars × 4 × 60 / Session_Tempo` when the Passage's own tempo is not the Session_Tempo (ratio within 0.97 to 1.03 means up to 3% drift, about 60 ms on a 2 s Bar), and the picks script prints this drift per Passage. The remaining text of this item applies only to a `mustStretch` Role. The engine locks a Lane's stretch rate from the stem's *overall* `tempoBpm`, not a Passage's own local tempo. For a record whose tempo drifts, a Passage chosen because its own local Stretch_Ratio is near 1.0 may still play at the stem's overall rate, which can differ. This is flagged in Decision D7's neighbourhood as a known limitation, not fixed in Part A (fixing it would mean per-Passage rate scheduling in `tableCore.ts`, out of scope for "keep Part A as small as possible"); Requirement 3.6's "stretch it to the Session_Tempo" is implemented via the existing Lane-lock mechanism, which is the best available tool without an engine change.
 2. **Timing of `measureLoudness` at summon time (user note 1).** If, once implemented, measuring a freshly-decoded Lane's loudness at the moment "Summon a starter" is pressed costs more than about 100 ms for a typical record (a few hundred thousand samples per Bar-width window), the eager "measure once per Lane when the lane finishes decoding" path should be added: a `useEffect` in `SeanceTable.tsx` watching `table.getBuffers()`/track status transitions to `"ready"`, calling `measureLoudness` early and relying on the same `WeakMap` cache so the later `starterLanes()` call is free. This design defers that addition until the timing is measured (via the same `better-songs-picks.ts` script, timed with `performance.now()`), to keep Part A's diff minimal; it is called out here so a slow first starter is not a surprise.
 3. **`starterChords.ts`/`starterTake.ts` dead code (Decision D8).** Leaving `starterChords`, `bassPart`, `melodyPart` and `takePlan`'s lead/bass/melody/pad-pick fields in place but uncalled satisfies Requirement 10.3 without a wider diff, but leaves code that nothing exercises except `starterTake.test.ts`'s now-trimmed assertions. A follow-up cleanup task (outside this spec, consistent with "no unrequested refactors") can remove them once Part A has shipped and nothing regresses.

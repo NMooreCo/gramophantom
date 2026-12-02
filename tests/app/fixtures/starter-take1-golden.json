@@ -867,8 +867,8 @@
             },
             "phrase": {
               "kind": "band",
-              "start": 0.4,
-              "end": 20.4
+              "start": 20.4,
+              "end": 50.4
             },
             "pattern": [
               [
@@ -1004,7 +1004,7 @@
             "phrase": {
               "kind": "band",
               "start": 0.4,
-              "end": 30.4
+              "end": 20.4
             },
             "pattern": [
               [
@@ -1394,11 +1394,11 @@
         "song": [
           {
             "sceneIndex": 0,
-            "bars": 8
+            "bars": 12
           },
           {
             "sceneIndex": 1,
-            "bars": 12
+            "bars": 8
           },
           {
             "sceneIndex": 2,
@@ -1410,7 +1410,7 @@
           },
           {
             "sceneIndex": 1,
-            "bars": 12
+            "bars": 8
           },
           {
             "sceneIndex": 2,
@@ -2912,8 +2912,8 @@
             },
             "phrase": {
               "kind": "band",
-              "start": 55.2,
-              "end": 71.2
+              "start": 5.2,
+              "end": 21.2
             },
             "pattern": [
               [
@@ -4572,8 +4572,8 @@
             },
             "phrase": {
               "kind": "original",
-              "start": 13.257143,
-              "end": 36.114286
+              "start": 73.971429,
+              "end": 85.4
             },
             "pattern": [
               [
@@ -4698,8 +4698,8 @@
             },
             "phrase": {
               "kind": "original",
-              "start": 11.828571,
-              "end": 34.685714
+              "start": 56.828571,
+              "end": 68.257143
             },
             "pattern": [
               [
@@ -4950,8 +4950,8 @@
             },
             "phrase": {
               "kind": "original",
-              "start": 48.971429,
-              "end": 60.4
+              "start": 21.114286,
+              "end": 32.542857
             },
             "pattern": [
               [
@@ -5069,11 +5069,11 @@
         "song": [
           {
             "sceneIndex": 0,
-            "bars": 8
+            "bars": 4
           },
           {
             "sceneIndex": 1,
-            "bars": 8
+            "bars": 4
           },
           {
             "sceneIndex": 2,
@@ -5085,7 +5085,7 @@
           },
           {
             "sceneIndex": 1,
-            "bars": 8
+            "bars": 4
           },
           {
             "sceneIndex": 2,

@@ -31,6 +31,9 @@ Run before any better-songs change.
 - `tests/app/P65-starter-chords.property.test.ts` (task 11.1): replaced the chord-plan, form-progression and tonic Intro/Break assertions with: no Section has `chords`, no Scene has a part, `patches` is empty, and a source-text check that `starter.ts` neither imports `starterChords` nor calls `bassPart` or `melodyPart`. The `starterFormOf` mapping test is kept.
 - `tests/app/P68-starter-whole-cycles.property.test.ts` (task 11.1): replaced the Verse+Chorus cycle and chord-boundary assertions with `planForm` checks (Section Bars are a whole multiple of the Passage length, at most twice, within `MAX_SECTIONS` and `MAX_TOTAL_BARS`), literal forms, and Song limits through `buildStarter`.
 - `tests/app/P55-starter-banks.property.test.ts`: unchanged, confirmed passing.
+- `tests/app/P138-passage-tempo.property.test.ts`, `P139-session-tempo-median.property.test.ts`, `P140-stretch-ratio-in-range.property.test.ts`, `tests/app/audio/passages.test.ts` and `starterTempo.test.ts` (task 13.4, Part A2): replaced the median-interval tempo, the median of the final four tempos and the 0.97..1.03 ratio with the span tempo `60 x beats / (end - start)` and `tempoFold`, `chooseSessionTempo` (median of the distinct qualifying Passages, chosen first) and `isWithinTempo` (ratio 0.99..1.01, no fold); P140 now checks `mustStretch` equals "final Passage not within tempo" and that no candidate was within tempo when it is set.
+- `tests/app/P133-intro-quiet-voice.property.test.ts`, `P134-verse-first-voiced-bar.property.test.ts` and `P135-chorus-loudest-voiced.property.test.ts` (task 13.6, Part A2): the owner's Part A2 rule (R2.10: with Room no two Roles' Passages overlap, and the Break comes from a different stretch than the Intro) superseded the unconditional Role pick when Room exists. Every assertion is unchanged when `hasRoom(candidates)` is false. With Room each test asserts the four Passages are pairwise non-overlapping, and the Role's condition only when a non-overlapping completion exists (reference: `hasCompletion` in `roles-gen.ts`, earliest-end interval scheduling, in the fill order Verse, Intro, Chorus, Break). P133: a quiet Intro is required when a quiet Passage fits beside the chosen Verse and leaves two more. P134: the Verse holds the first Voiced_Bar (and starts on it) when a Passage that does so leaves room for three more. P135: the loudest voiced (or next) Passage is taken among those that fit beside the Verse and Intro and leave one for the Break. `starterRoles.ts` already satisfied this statement; no fix was needed. Helpers added to `roles-gen.ts`; requirements.md 2.3, 2.4, 2.5, 2.7 and design.md Properties 133 to 135 gained "subject to the non-overlap rule of 2.10 when the Beat_Map has Room".
+- `tests/app/P137-roles-complete-and-distinct.property.test.ts`, `tests/app/generators.ts` (`roleCandidatesLayout`), `tests/app/audio/starterRoles.test.ts` (task 13.6): extended, nothing removed. Non-overlap for Take 1 and Takes 2 to 8 with Room, distinctness without Room, and the `buildStarter` check; unit cases for Break and Intro on different stretches and for maps with no Room.
 
 - `tests/app/P89-take-one-unchanged.property.test.ts` (task 11.2): deleted; replaced by P150 (determinism for every Take, including 1). `tests/app/audio/starterLegacy.ts` deleted (nothing imported it after P89 went).
 - `tests/app/P90-take-deterministic.property.test.ts` (task 11.2): now builds from beat-map and no-beat-map inputs and compares scenes, song, patches, banks, mix, tempo and fallback.
@@ -48,6 +51,7 @@ Run before any better-songs change.
   - Fixture: the fake table's buffer is 121 s (was 10 s) so a beat-mapped starter's Passages fit.
   - "Scene's phrase was out of range" cause: the old starters were built with no Lane durations, so the Fallback_Starter planned Passages up to 64 beats in and the 10 s fake buffer rejected them. `applyScene` behaved correctly. In the app `starterInputFor` passes durations, so this does not arise there.
 - `tests/app/fixtures/starter-take1-golden.json` and `tests/app/audio/starterGolden.test.ts` (task 11.3): the golden was re-captured with `scripts/capture-starter-golden.ts` against the planner. The script gained 5 cases (3 beat-mapped planner cases, a too-short beat map and a no-beats-with-durations fallback), so it holds 17 cases; the count assertion changed 12 to 17 and a test now requires both planner and fallback outputs.
+- `tests/app/fixtures/starter-take1-golden.json` (task 13.9, Part A2 re-capture): regenerated with `npx tsx scripts/capture-starter-golden.ts` against the Part A2 planner (span tempo, 1% filter, no overlapping Passages). Still 17 cases; no capture-script change was needed, and `starterGolden.test.ts` and `starterTake.test.ts` pass (38 tests).
 
 ## Check results
 
@@ -56,41 +60,48 @@ Run before any better-songs change.
 
 - Task 13.1 (Checkpoint A): `npm run typecheck` passes (all four tsc projects). Full `npm test`: 381 files passed, 3444 tests passed, 1 todo, 190 s, no timeouts on the first run, so no test or timeout was changed. `git status` shows no change under `src/rights/`, `tests/rights/` or `tests/worker/config.test.ts`; `git diff package.json package-lock.json` is empty (no new dependency). The picks list is in the section below.
 
+- Task 13.10 (Checkpoint A2): `npm run typecheck` passes (all four tsc projects). Full `npm test`: 382 files passed, 3464 tests passed, 1 todo, 181 s. First run: no P154 failure, so no counterexample to reproduce and no change to `src/app/audio`; no 5 s timeouts, so no re-run and no generator changes. P154 is unchanged. `git status --porcelain` shows no change under the protected rights folders or the worker config test; `git diff package.json package-lock.json` is empty. No commit (13.11).
+
 ## Picks checked against the real beat maps
 
-- Command: `npx tsx scripts/dev/better-songs-picks.ts > $env:TEMP\better-songs-picks.txt` (task 12.2).
+- Command: `npx tsx scripts/dev/better-songs-picks.ts > $env:TEMP\better-songs-picks.txt` (task 13.8, Part A2; the first run was task 12.2).
 - Date: 2026-12-02.
-- Data: **real beat maps and real stems** for all 3 records. No fixtures.
-- Records: columbia-14093-d-down-home-blues (DHB), columbia-425-d-cecilia (Cecilia), columbia-380-d-sweet-georgia-brown (SGB). Drift = loop period minus Bar length at the Session_Tempo; % is drift over Bar length x Bars.
+- Data: **real beat maps and real stems** for all 3 records (`pipeline/work/<id>/state.json`, `band.wav`, `voice.wav`, `instrument-*.wav`). No fixtures.
+- Records: columbia-14093-d-down-home-blues (DHB), columbia-425-d-cecilia (Cecilia), columbia-380-d-sweet-georgia-brown (SGB). "own BPM" is the Passage's span tempo (`60 x beats / (end - start)`, folded into 60 to 180). Drift = loop period minus Bar length at the Session_Tempo; % is drift over Bar length x Bars.
 
 | Record | Take | Role | start s | end s | Bars | own BPM | Session BPM | Stretch_Ratio | mustStretch | drift ms | drift % |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| DHB | 1 | Intro | 0.124 | 8.138 | 4 | 122.32 | 120 | 1.0194 | false | 14.0 | 0.17 |
-| DHB | 1 | Verse | 10.911 | 27.060 | 8 | 120.12 | 120 | 1.0010 | false | 149.0 | 0.93 |
-| DHB | 1 | Chorus | 50.152 | 58.259 | 4 | 118.69 | 120 | 0.9891 | false | 107.0 | 1.34 |
-| DHB | 1 | Break | 1.597 | 9.770 | 4 | 120.60 | 120 | 1.0050 | false | 173.0 | 2.16 |
-| DHB | 2 | Intro | 2.086 | 10.344 | 4 | 118.11 | 119 | 0.9925 | false | 190.8 | 2.36 |
-| DHB | 2 | Verse | 10.344 | 26.447 | 8 | 120.12 | 119 | 1.0094 | false | -31.5 | -0.19 |
-| DHB | 2 | Chorus | 51.146 | 59.241 | 4 | 118.69 | 119 | 0.9974 | false | 27.8 | 0.34 |
-| DHB | 2 | Break | 1.107 | 9.197 | 4 | 121.95 | 119 | 1.0248 | false | 22.8 | 0.28 |
-| Cecilia | 1 | Intro | 2.097 | 12.007 | 4 | 97.72 | 98 | 0.9971 | false | 114.1 | 1.16 |
-| Cecilia | 1 | Verse | 10.785 | 30.907 | 8 | 95.31 | 98 | 0.9726 | false | 530.2 | 2.71 |
-| Cecilia | 1 | Chorus | 117.814 | 137.437 | 8 | 98.12 | 98 | 1.0012 | false | 31.2 | 0.16 |
-| Cecilia | 1 | Break | 2.753 | 12.609 | 4 | 98.36 | 98 | 1.0037 | false | 60.1 | 0.61 |
-| Cecilia | 2 | Intro | 2.753 | 12.609 | 4 | 98.36 | 98 | 1.0037 | false | 60.1 | 0.61 |
-| Cecilia | 2 | Verse | 10.175 | 30.259 | 8 | 95.54 | 98 | 0.9749 | false | 492.2 | 2.51 |
-| Cecilia | 2 | Chorus | 117.814 | 137.437 | 8 | 98.12 | 98 | 1.0012 | false | 31.2 | 0.16 |
-| Cecilia | 2 | Break | 2.097 | 12.007 | 4 | 97.72 | 98 | 0.9971 | false | 114.1 | 1.16 |
-| SGB | 1 | Intro | 135.693 | 145.160 | 4 | 98.68 | 99 | 0.9968 | false | -230.0 | -2.37 |
-| SGB | 1 | Verse | 113.829 | 132.449 | 8 | 99.50 | 99 | 1.0051 | false | -773.9 | -3.99 |
-| SGB | 1 | Chorus | 130.906 | 149.444 | 8 | 99.01 | 99 | 1.0001 | false | -855.9 | -4.41 |
-| SGB | 1 | Break | 135.065 | 144.553 | 4 | 98.20 | 99 | 0.9919 | false | -209.0 | -2.15 |
-| SGB | 2 | Intro | 135.065 | 144.553 | 4 | 98.20 | 99 | 0.9919 | false | -209.0 | -2.15 |
-| SGB | 2 | Verse | 102.858 | 121.948 | 8 | 98.85 | 99 | 0.9985 | false | -303.9 | -1.57 |
-| SGB | 2 | Chorus | 38.589 | 47.874 | 4 | 101.69 | 99 | 1.0272 | false | -412.0 | -4.25 |
-| SGB | 2 | Break | 136.905 | 146.384 | 4 | 98.52 | 99 | 0.9952 | false | -218.0 | -2.25 |
+| DHB | 1 | Intro | 1.107 | 9.197 | 4 | 118.67 | 118 | 1.0056 | false | -45.6 | -0.56 |
+| DHB | 1 | Verse | 10.911 | 27.060 | 8 | 118.89 | 118 | 1.0076 | false | -122.2 | -0.75 |
+| DHB | 1 | Chorus | 50.152 | 58.259 | 4 | 118.42 | 118 | 1.0035 | false | -28.6 | -0.35 |
+| DHB | 1 | Break | 62.175 | 70.255 | 4 | 118.81 | 118 | 1.0069 | false | -55.6 | -0.68 |
+| DHB | 2 | Intro | 19.000 | 27.060 | 4 | 119.11 | 118 | 1.0094 | false | -75.6 | -0.93 |
+| DHB | 2 | Verse | 10.344 | 18.511 | 4 | 117.55 | 118 | 0.9962 | false | 31.4 | 0.39 |
+| DHB | 2 | Chorus | 49.651 | 57.750 | 4 | 118.53 | 118 | 1.0045 | false | -36.6 | -0.45 |
+| DHB | 2 | Break | 1.597 | 9.770 | 4 | 117.46 | 118 | 0.9954 | false | 37.4 | 0.46 |
+| Cecilia | 1 | Intro | 22.702 | 32.674 | 4 | 96.27 | 97 | 0.9925 | false | 75.1 | 0.76 |
+| Cecilia | 1 | Verse | 10.785 | 20.779 | 4 | 96.06 | 97 | 0.9903 | false | 97.1 | 0.98 |
+| Cecilia | 1 | Chorus | 35.579 | 55.313 | 8 | 97.29 | 97 | 1.0030 | false | -59.8 | -0.30 |
+| Cecilia | 1 | Break | 89.235 | 109.182 | 8 | 96.26 | 97 | 0.9923 | false | 153.2 | 0.77 |
+| Cecilia | 2 | Intro | 23.981 | 33.799 | 4 | 97.78 | 97 | 1.0080 | false | -78.9 | -0.80 |
+| Cecilia | 2 | Verse | 8.348 | 18.247 | 4 | 96.98 | 97 | 0.9998 | false | 2.1 | 0.02 |
+| Cecilia | 2 | Chorus | 36.683 | 56.557 | 8 | 96.61 | 97 | 0.9960 | false | 80.2 | 0.41 |
+| Cecilia | 2 | Break | 91.734 | 111.627 | 8 | 96.52 | 97 | 0.9950 | false | 99.2 | 0.50 |
+| SGB | 1 | Intro | 133.925 | 143.337 | 4 | 102.00 | 103 | 0.9903 | false | 91.6 | 0.98 |
+| SGB | 1 | Verse | 113.829 | 132.449 | 8 | 103.11 | 103 | 1.0011 | false | -20.8 | -0.11 |
+| SGB | 1 | Chorus | 39.188 | 48.457 | 4 | 103.57 | 103 | 1.0055 | false | -51.4 | -0.55 |
+| SGB | 1 | Break | 14.266 | 23.502 | 4 | 103.94 | 103 | 1.0091 | false | -84.4 | -0.91 |
+| SGB | 2 | Intro | 14.266 | 23.502 | 4 | 103.94 | 103 | 1.0091 | false | -84.4 | -0.91 |
+| SGB | 2 | Verse | 86.567 | 95.934 | 4 | 102.49 | 103 | 0.9950 | false | 46.6 | 0.50 |
+| SGB | 2 | Chorus | 39.789 | 49.049 | 4 | 103.67 | 103 | 1.0065 | false | -60.4 | -0.65 |
+| SGB | 2 | Break | 133.419 | 142.715 | 4 | 103.27 | 103 | 1.0026 | false | -24.4 | -0.26 |
 
-Session_Tempo per record (seed 1): DHB Take 1 120, Take 2 119; Cecilia 98 and 98; SGB 99 and 99. No Role needs mustStretch (all 24 false).
+Session_Tempo per record (the planner's `chooseSessionTempo`, so the same for both Takes): DHB 118, Cecilia 97, SGB 103. Parts cross-check (seed 1, new flow: `chooseSessionTempo`, `qualifyingByRole`, `isWithinTempo`, `assignRoles`, `planTempo` with the session tempo) agrees with the Session_Tempo and reports no `mustStretch` Role.
+
+- **Roles above 1% drift: none** (target met). The worst are Cecilia Take 1 Verse and SGB Take 1 Intro at 0.98%. The old worst was -4.41%.
+- **`mustStretch` Roles: none.** All 24 are false. withinTempo candidates: DHB 203 of 867, Cecilia 80 of 552, SGB 154 of 536.
+- **Rooms:** all three records have Room (`hasRoom` true on the withinTempo-marked candidates): DHB, Cecilia and SGB.
+- **Pairwise overlap of the four Passages** (printed per Take for all 6 pairs: Intro/Verse, Intro/Chorus, Intro/Break, Verse/Chorus, Verse/Break, Chorus/Break): 0 beats and 0.000 s in every pair, for all 6 Takes. No overlap on any record with Room (target met). The Break comes from a different stretch than the Intro in every Take.
 
 ### Voice and drums measurements
 
@@ -98,7 +109,7 @@ Session_Tempo per record (seed 1): DHB Take 1 120, Take 2 119; Cecilia 98 and 98
 - Cecilia voice Bar RMS: p90 0.13168, quietest 0.00000, loudest 0.16922; threshold 0.04609; voiced bars 269/296 = 90.9%.
 - SGB has no voice stem.
 - STARTER_DRUMS_LEVEL -9 dB = gain ratio 0.3548.
-- Measurement time (beat energies for every Lane of the record): DHB 30.2 ms (5 Lanes), Cecilia 23.2 ms (3 Lanes), SGB 5.5 ms (1 Lane). Planning a Take took 1.4 to 6.6 ms.
+- Measurement time (beat energies for every Lane of the record): DHB 30.6 ms (5 Lanes), Cecilia 20.0 ms (3 Lanes), SGB 8.5 ms (1 Lane). Planning a Take took 2.1 to 7.8 ms.
 - Measurement is under 100 ms per record, so no eager-measure task is needed (design Risk 2).
 
 ### Observations for the owner
@@ -107,12 +118,11 @@ Session_Tempo per record (seed 1): DHB Take 1 120, Take 2 119; Cecilia 98 and 98
 
 (a) At 0.35, voiced bars are 79.5% on Down Home Blues and 90.9% on Cecilia. So few bars count as quiet-voice that an Intro chosen for a quiet voice may be rare on records like these. Raising the fraction would mark more bars as quiet; lowering it would mark fewer.
 
-(b) Loop drift reaches about -4.4% on Sweet Georgia Brown (Chorus, Take 1), so a loop played at rate 1 drifts against the drum grid by up to about 0.86 s (855.9 ms) over its Section. The own tempo is a median interval, the loop is the real beat span, and the Session_Tempo is rounded to a whole BPM, so the three do not agree. Roles above 1% drift (15 of 24):
-- DHB Take 1: Chorus 1.34%, Break 2.16%.
-- DHB Take 2: Intro 2.36%.
-- Cecilia Take 1: Intro 1.16%, Verse 2.71%.
-- Cecilia Take 2: Verse 2.51%, Break 1.16%.
-- SGB Take 1: Intro -2.37%, Verse -3.99%, Chorus -4.41%, Break -2.15%.
-- SGB Take 2: Intro -2.15%, Verse -1.57%, Chorus -4.25%, Break -2.25%.
+(b) Part A2 result: loop drift is fixed on these three records. Every Role of both Takes is within 1% of its Bars at the Session_Tempo (largest 0.98%, about 98 ms over a Cecilia 4-Bar Verse; 153 ms is the largest absolute figure, on an 8-Bar Cecilia Break at 0.77%). No Role needs `mustStretch`, so no Lane is locked. The four Passages of each Take never overlap, and each record has Room. The cause of the old drift was the median-interval tempo and the 0.97 to 1.03 window; the span tempo (`60 x beats / (end - start)`) and the 0.99 to 1.01 filter against a Session_Tempo chosen first remove it.
 
-Every SGB Role drifts, all in the same direction (the loop is shorter than the grid). The 9 Roles at or below 1% are DHB Take 1 Intro and Verse, DHB Take 2 Verse, Chorus and Break, Cecilia Take 1 Chorus and Break, Cecilia Take 2 Intro and Chorus.
+#### Before Part A2
+
+From the task 12.2 run (median-interval tempo, 0.97 to 1.03 ratio), kept for comparison:
+
+- Roles above 1% drift: 15 of 24. Worst: SGB Take 1 Chorus -4.41% (855.9 ms), SGB Take 2 Chorus -4.25%, SGB Take 1 Verse -3.99%, Cecilia Take 1 Verse 2.71%, Cecilia Take 2 Verse 2.51%, DHB Take 2 Intro 2.36%. Every SGB Role drifted, all in the same direction.
+- Overlapping pairs in that run: DHB Take 1 Break (1.597 to 9.770 s) with Intro (0.124 to 8.138 s); SGB Take 1 Intro (135.693 to 145.160 s) and Break (135.065 to 144.553 s) both inside the Chorus (130.906 to 149.444 s), which also overlapped the Verse (113.829 to 132.449 s), and Intro with Break; Cecilia Take 1 Intro (2.097 to 12.007 s) with Break (2.753 to 12.609 s), and the Verse (10.785 to 30.907 s) with both.

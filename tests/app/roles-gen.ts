@@ -43,3 +43,35 @@ export function rngOf(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// ---- better-songs Part A2 (R2.10): reference for "a non-overlapping completion exists" ----
+type Span = { startBeat: number; endBeat: number };
+
+/** Passages that touch end to start do not overlap. */
+export const spansOverlap = (a: Span, b: Span): boolean => a.startBeat < b.endBeat && b.startBeat < a.endBeat;
+
+/** True when the four Passages pairwise do not overlap. */
+export const pairwiseDisjoint = (list: readonly Span[]): boolean =>
+  list.every((a, i) => list.every((b, j) => j <= i || !spansOverlap(a, b)));
+
+/**
+ * True when, besides the `fixed` Passages, `need` more candidate Passages exist that overlap neither the
+ * fixed ones nor each other (earliest-end interval scheduling, which is exact for the largest disjoint set).
+ */
+export function hasCompletion(candidates: readonly RoleCandidate[], fixed: readonly Span[], need: number): boolean {
+  if (need <= 0) return true;
+  const free = candidates
+    .map((c) => c.passage)
+    .filter((p) => fixed.every((f) => !spansOverlap(p, f)))
+    .sort((a, b) => a.endBeat - b.endBeat || a.startBeat - b.startBeat);
+  let count = 0;
+  let lastEnd = -Infinity;
+  for (const p of free) {
+    if (p.startBeat >= lastEnd) {
+      count++;
+      lastEnd = p.endBeat;
+      if (count >= need) return true;
+    }
+  }
+  return false;
+}

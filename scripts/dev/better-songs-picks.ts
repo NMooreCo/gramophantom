@@ -6,7 +6,7 @@ import { performance } from "node:perf_hooks";
 import { buildStarter, STARTER_DRUMS_LEVEL, STARTER_SCENE_NAMES } from "../../src/app/audio/starter.ts";
 import type { StarterLaneInput } from "../../src/app/audio/starter.ts";
 import { allPassages, chooseBeatLane, passageTempo, stretchRatio } from "../../src/app/audio/passages.ts";
-import type { BeatLane } from "../../src/app/audio/passages.ts";
+import type { BeatLane, Passage } from "../../src/app/audio/passages.ts";
 import {
   VOICE_PRESENT_FRACTION,
   beatEnergies,
@@ -15,8 +15,9 @@ import {
   percentile90,
 } from "../../src/app/audio/loudness.ts";
 import type { BeatEnergies } from "../../src/app/audio/loudness.ts";
-import { assignRoles, buildCandidates } from "../../src/app/audio/starterRoles.ts";
-import { planTempo } from "../../src/app/audio/starterTempo.ts";
+import { assignRoles, buildCandidates, hasRoom, qualifyingByRole } from "../../src/app/audio/starterRoles.ts";
+import type { RoleCandidate } from "../../src/app/audio/starterRoles.ts";
+import { chooseSessionTempo, isWithinTempo, planTempo } from "../../src/app/audio/starterTempo.ts";
 import { planForm } from "../../src/app/audio/starterForm.ts";
 import type { PassageLength, Role } from "../../src/app/audio/starterForm.ts";
 import { mulberry32 } from "../../src/app/audio/prng.ts";
@@ -166,6 +167,27 @@ const p = (s = ""): void => {
 };
 const f = (n: number, d = 3): string => (Number.isFinite(n) ? n.toFixed(d) : "n/a");
 
+/** Pairwise overlap of the four Passages: beats and seconds shared (0 when they only touch). */
+function overlapLines(passages: readonly (Passage | null)[]): { lines: string[]; count: number } {
+  const lines: string[] = [];
+  let count = 0;
+  for (let i = 0; i < ROLES.length; i++) {
+    for (let j = i + 1; j < ROLES.length; j++) {
+      const a = passages[i];
+      const b = passages[j];
+      if (a === null || a === undefined || b === null || b === undefined) {
+        lines.push(`${ROLES[i]}/${ROLES[j]}: n/a`);
+        continue;
+      }
+      const beats = Math.max(0, Math.min(a.endBeat, b.endBeat) - Math.max(a.startBeat, b.startBeat));
+      const secs = Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start));
+      if (beats > 0) count++;
+      lines.push(`${ROLES[i]}/${ROLES[j]}: ${beats} beats, ${f(secs, 3)} s`);
+    }
+  }
+  return { lines, count };
+}
+
 function report(id: string, rec: RealRecord, source: "real" | "fixture"): void {
   const style = crateOf(id);
   p(`## ${id}`);
@@ -214,6 +236,7 @@ function report(id: string, rec: RealRecord, source: "real" | "fixture"): void {
   }));
   const beatLanes: BeatLane[] = lanes.map((l) => ({ kind: l.kind, beats: rec.beats, durationSeconds: l.durationSeconds! }));
   const lane = chooseBeatLane(beatLanes);
+  let room: boolean | null = null;
   if (lane === null) {
     p("Beat_Lane: none usable; buildStarter takes the fallback path.");
     p();
@@ -223,18 +246,24 @@ function report(id: string, rec: RealRecord, source: "real" | "fixture"): void {
     p(`Beat_Lane: **${lane.kind}**, ${passages.length} candidate Passages (blues 12-Bar allowed: ${blues}).`);
     p();
     // Direct pipeline (Take 1 seed is not the buildStarter seed, so this is only a cross-check of the parts).
-    const cand = buildCandidates(passages, {
+    const unfiltered = buildCandidates(passages, {
       voice,
       band: energies.get("band"),
       instruments: rec.stems.filter((s) => s.kind.startsWith("instrument-")).map((s) => energies.get(s.kind)!),
     });
+    const sessionTempo = chooseSessionTempo(lane, qualifyingByRole(unfiltered, voice !== undefined));
+    const cand: RoleCandidate[] = unfiltered.map((c) => ({ ...c, withinTempo: isWithinTempo(lane, c.passage, sessionTempo) }));
+    room = hasRoom(cand);
     const picked = assignRoles(cand, voice !== undefined, mulberry32(1));
     const all = cand.map((c) => c.passage);
-    const tp = planTempo(lane, picked, { intro: all, verse: all, chorus: all, break: all });
+    const tp = planTempo(lane, picked, { intro: all, verse: all, chorus: all, break: all }, sessionTempo);
     const lens = {} as Record<Role, PassageLength>;
     for (const r of ROLES) lens[r] = tp.passages[r].lengthBars;
     const form = planForm(lens, blues);
+    const nWithin = cand.filter((c) => c.withinTempo).length;
     p(`Parts cross-check (seed 1): Session_Tempo ${tp.sessionTempo}, form ${form.sections.map(([r, b]) => `${r}:${b}`).join(" ")}.`);
+    p(`- withinTempo candidates: ${nWithin}/${cand.length}; mustStretch: ${ROLES.filter((r) => tp.mustStretch[r]).join(", ") || "none"}.`);
+    p(`- **hasRoom: ${room}**`);
     p();
   }
 
@@ -254,20 +283,23 @@ function report(id: string, rec: RealRecord, source: "real" | "fixture"): void {
     const buildMs = performance.now() - t0;
     p(`### Take ${take} (${st.fallback ? "FALLBACK" : "planned"}, Session_Tempo ${st.tempo} BPM, built in ${f(buildMs, 1)} ms)`);
     p();
-    p("| Role | start s | end s | Bars | own BPM | Session BPM | Stretch_Ratio | mustStretch | loop period ms | bar length ms | drift ms | drift % |");
+    p("| Role | start s | end s | Bars | own BPM (span) | Session BPM | Stretch_Ratio | mustStretch | loop period ms | bar length ms | drift ms | drift % |");
     p("|---|---|---|---|---|---|---|---|---|---|---|---|");
+    const takePassages: (Passage | null)[] = [];
     ROLES.forEach((role, i) => {
       const scene = st.scenes[i];
       const ph = scene?.phrase ?? null;
       const section = st.song.find((s) => s.sceneIndex === i);
       const name = STARTER_SCENE_NAMES[i] ?? role;
       if (ph === null || section === undefined) {
+        takePassages[i] = null;
         p(`| ${name} | - | - | - | - | ${st.tempo} | - | - | - | - | - | - |`);
         return;
       }
       const pass = lane === null ? undefined : allPassages(lane, style === "blues").find(
         (x) => Math.abs(x.start - ph.start) < 1e-9 && Math.abs(x.end - ph.end) < 1e-9,
       );
+      takePassages[i] = pass ?? null;
       const own = lane !== null && pass !== undefined ? passageTempo(lane, pass) : NaN;
       const ratio = stretchRatio(own, st.tempo);
       const mustStretch = scene !== undefined && Object.values(scene.lanes).some((l) => l.locked);
@@ -279,6 +311,9 @@ function report(id: string, rec: RealRecord, source: "real" | "fixture"): void {
           `${f(loopMs, 1)} | ${f(barMs, 1)} | ${f(drift, 1)} | ${f((100 * drift) / barMs, 2)} |`,
       );
     });
+    p();
+    const ov = overlapLines(takePassages);
+    p(`Pairwise overlap (Take ${take}, ${ov.count} overlapping pair(s), hasRoom ${room ?? "n/a"}): ${ov.lines.join("; ")}`);
     p();
   }
 }

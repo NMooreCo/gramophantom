@@ -70,31 +70,41 @@ export function allPassages(lane: BeatLane, blues: boolean): readonly Passage[] 
   return twelve.length > 0 ? [...base, ...twelve] : base;
 }
 
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
-}
-
 /** Doubles or halves a tempo into 60..180 (Requirement 3.3). */
 export function fold(bpm: number): number {
-  if (!(bpm > 0) || !Number.isFinite(bpm)) return MIN_PASSAGE_BPM;
+  return foldCounted(bpm).bpm;
+}
+
+function foldCounted(bpm: number): { bpm: number; folds: number } {
+  if (!(bpm > 0) || !Number.isFinite(bpm)) return { bpm: MIN_PASSAGE_BPM, folds: 0 };
   let v = bpm;
-  while (v < MIN_PASSAGE_BPM) v *= 2;
-  while (v > MAX_PASSAGE_BPM) v /= 2;
-  return v;
-}
-
-/** The Passage's own tempo: 60 / median beat interval inside it, doubled or halved into 60..180. */
-export function passageTempo(lane: BeatLane, passage: Passage): number {
-  const intervals: number[] = [];
-  for (let i = passage.startBeat; i < passage.endBeat; i++) {
-    intervals.push((lane.beats[i + 1] as number) - (lane.beats[i] as number));
+  let folds = 0;
+  while (v < MIN_PASSAGE_BPM) {
+    v *= 2;
+    folds++;
   }
-  if (intervals.length === 0) return MIN_PASSAGE_BPM;
-  return fold(60 / median(intervals));
+  while (v > MAX_PASSAGE_BPM) {
+    v /= 2;
+    folds++;
+  }
+  return { bpm: v, folds };
 }
 
+/** 60 x beats / (end - start): the tempo at which the Passage's whole span is exactly its beats long. */
+function spanTempo(passage: Passage): number {
+  const span = passage.end - passage.start;
+  return span > 0 ? (60 * (passage.endBeat - passage.startBeat)) / span : 0;
+}
+
+/** The Passage's own tempo (Span_Tempo): 60 x beats / (end - start), doubled or halved into 60..180 (Requirements 3.1, 3.3). */
+export function passageTempo(_lane: BeatLane, passage: Passage): number {
+  return foldCounted(spanTempo(passage)).bpm;
+}
+
+/** How many times `passageTempo` doubled or halved the raw Span_Tempo; 0 means it was not folded. */
+export function tempoFold(_lane: BeatLane, passage: Passage): number {
+  return foldCounted(spanTempo(passage)).folds;
+}
 /** The Passage's own tempo over the Session_Tempo. */
 export function stretchRatio(passageTempoBpm: number, sessionTempo: number): number {
   return passageTempoBpm / sessionTempo;

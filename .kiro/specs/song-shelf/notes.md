@@ -225,3 +225,4 @@ better-songs changed P90-take-deterministic to compare the new Starter shape (ad
 better-songs changed P91-takes-distinct to check Passage choice and drum-variant distinctness across Takes 1-8 under better-songs Requirement 9.6, replacing the bass/melody/pad-pick distinctness the old starter had.
 better-songs changed P92-take-invariants to drop the chord and note-range checks (the starter has neither) and keep the Section, Bar, Lane, Pad and Project validity checks under better-songs Requirements 7 and 9.
 better-songs (task 11.3) replaced the Take 1 golden `tests/app/fixtures/starter-take1-golden.json` with a re-capture of the new planner (17 cases: planner and fallback paths); the old "Take 1 stays byte for byte" baseline from this spec no longer applies.
+better-songs (task 13.9, Part A2) re-captured the Take 1 golden `tests/app/fixtures/starter-take1-golden.json` against the Part A2 planner (loops on the grid, no overlapping Passages); still 17 cases.

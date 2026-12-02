@@ -16,9 +16,9 @@ import type { DeskMix } from "./deskModel.js";
 import type { BeatEnergies } from "./loudness.js";
 import { allPassages, chooseBeatLane, fold as foldTempo, MAX_PASSAGE_BPM, MIN_PASSAGE_BPM } from "./passages.js";
 import type { BeatLane, Passage } from "./passages.js";
-import { TAKE_SPREAD, assignRoles, buildCandidates } from "./starterRoles.js";
+import { TAKE_SPREAD, assignRoles, buildCandidates, qualifyingByRole } from "./starterRoles.js";
 import type { RoleCandidate } from "./starterRoles.js";
-import { planTempo } from "./starterTempo.js";
+import { chooseSessionTempo, isWithinTempo, planTempo } from "./starterTempo.js";
 import { planForm } from "./starterForm.js";
 import type { PassageLength, Role } from "./starterForm.js";
 import { STARTER_DRUMS_LEVEL, lightKitPattern, lightKitVariant, starterMix } from "./starterKit.js";
@@ -277,7 +277,13 @@ export function buildStarter(input: StarterInput): Starter {
   const band = energyOf("band");
   const instruments: BeatEnergies[] = [];
   for (const l of measured) if (l.kind.startsWith("instrument-") && l.energies !== undefined) instruments.push(l.energies);
-  const candidates: RoleCandidate[] = buildCandidates(passages, { voice, band, instruments });
+  const unfiltered: RoleCandidate[] = buildCandidates(passages, { voice, band, instruments });
+  // R3.2, R3.4: the Session_Tempo is chosen first; only then is each candidate marked withinTempo.
+  const sessionTempo = chooseSessionTempo(beatLane, qualifyingByRole(unfiltered, voice !== undefined));
+  const candidates: RoleCandidate[] = unfiltered.map((c) => ({
+    ...c,
+    withinTempo: isWithinTempo(beatLane, c.passage, sessionTempo),
+  }));
 
   const seed = takeSeed(input.recordId, take, beatLane.beats.length);
   const rng = mulberry32(seed);
@@ -294,7 +300,7 @@ export function buildStarter(input: StarterInput): Starter {
     chosen = assignRoles(candidates, voice !== undefined, rng, { avoid: first, spread: TAKE_SPREAD });
   }
   const all = candidates.map((c) => c.passage);
-  const plan = planTempo(beatLane, chosen, { intro: all, verse: all, chorus: all, break: all });
+  const plan = planTempo(beatLane, chosen, { intro: all, verse: all, chorus: all, break: all }, sessionTempo);
   const lengths = {} as Record<Role, PassageLength>;
   for (const r of ROLES) lengths[r] = plan.passages[r].lengthBars;
   const form = planForm(lengths, blues);

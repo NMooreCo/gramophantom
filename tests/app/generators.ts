@@ -996,3 +996,126 @@ export const starterInputLongRecord = (): fc.Arbitrary<StarterInput> =>
         };
       }),
     );
+
+// better-songs (task 13.7): a record whose band and voice Lanes share a Beat_Map that drifts in tempo
+// (a linear ramp of up to +/-35 percent over the record, plus up to 6 percent jitter), so the 1% filter
+// has to reject Passages. 160 to 400 beats, voice and band energies, `take` 1..8 set by the generator.
+export const starterInputDrifting = (): fc.Arbitrary<StarterInput> =>
+  fc
+    .record({
+      tempo: fc.integer({ min: 60, max: 180 }),
+      count: fc.integer({ min: 160, max: 400 }),
+      bpm: fc.double({ min: 70, max: 160, noNaN: true, noDefaultInfinity: true }),
+      drift: fc.double({ min: -0.35, max: 0.35, noNaN: true, noDefaultInfinity: true }),
+      jitter: fc.double({ min: 0, max: 0.06, noNaN: true, noDefaultInfinity: true }),
+      seed: fc.integer({ min: 0, max: 0xffffffff }),
+      style: fc.constantFrom(...STARTER_STYLES),
+      take: fc.integer({ min: 1, max: 8 }),
+    })
+    .chain((r) => {
+      const next = seededUnit(r.seed);
+      const beats: number[] = [0.5];
+      for (let i = 1; i < r.count; i++) {
+        const period = (60 / r.bpm) / (1 + r.drift * (i / r.count));
+        beats.push((beats[i - 1] as number) + period * (1 + (next() * 2 - 1) * r.jitter));
+      }
+      return loudnessProfile({ minBeats: beats.length, maxBeats: beats.length }).map((lc): StarterInput => {
+        const duration = (beats[beats.length - 1] as number) + 1;
+        const lane = (kind: string) => ({
+          kind,
+          greyed: false,
+          beats,
+          durationSeconds: duration,
+          energies: lc.energies,
+          slices: [
+            { start: 0, end: 1 },
+            { start: 1, end: 2.5 },
+          ],
+          rms: 0.2,
+        });
+        return {
+          recordKey: null,
+          tempo: r.tempo,
+          phrase: null,
+          stems: [
+            { kind: "voice", greyed: false },
+            { kind: "band", greyed: false },
+          ],
+          lanes: [lane("voice"), lane("band")],
+          recordStyle: r.style,
+          take: r.take,
+          recordId: `drift-${r.seed}`,
+        };
+      });
+    });
+
+// better-songs (task 13.6): RoleCandidates whose Passages may overlap in time, with and without Room (R2.10).
+// room: true  -> four disjoint 16-beat Passages (0, 16, 32, 48) plus 0 to 6 extras of 16 or 32 beats at any
+//                multiple of 4 up to beat 80, so Room always exists and the Passages often overlap.
+// room: false -> a map just long enough for two 32-beat Passages: 4 to 9 distinct 32-beat Passages starting at
+//                0, 4, ... 32. At most two of them are disjoint, so there is never Room.
+const overlapRow = fc.record({
+  voiceMean: fc.integer({ min: 0, max: 4 }),
+  bandMean: fc.integer({ min: 0, max: 4 }),
+  instrumentMean: fc.integer({ min: 0, max: 4 }),
+  quiet: fc.boolean(),
+  sound: fc.boolean(),
+});
+type OverlapRow = {
+  voiceMean: number;
+  bandMean: number;
+  instrumentMean: number;
+  quiet: boolean;
+  sound: boolean;
+};
+const overlapCandidate = (voice: boolean, startBeat: number, len: 16 | 32, r: OverlapRow): RoleCandidate => {
+  const quiet = voice ? r.quiet : true;
+  return {
+    passage: {
+      startBeat,
+      endBeat: startBeat + len,
+      start: startBeat / 2,
+      end: (startBeat + len) / 2,
+      lengthBars: (len / 4) as 4 | 8,
+    },
+    voiceMean: voice ? r.voiceMean : 0,
+    bandMean: r.bandMean,
+    instrumentMean: r.instrumentMean,
+    everyVoiceBarQuiet: quiet,
+    hasInstrumentSound: r.sound && r.instrumentMean > 0,
+    firstVoicedBeat: quiet ? null : startBeat,
+  };
+};
+
+export const roleCandidatesLayout = (opts: { voice: boolean; room: boolean }): fc.Arbitrary<RoleCandidate[]> => {
+  if (opts.room) {
+    return fc
+      .tuple(
+        fc.array(overlapRow, { minLength: 4, maxLength: 4 }),
+        fc.array(
+          fc.tuple(fc.integer({ min: 0, max: 20 }), fc.constantFrom<16 | 32>(16, 32), overlapRow),
+          { maxLength: 6 },
+        ),
+      )
+      .map(([base, extras]) => {
+        const out = base.map((r, i) => overlapCandidate(opts.voice, i * 16, 16, r));
+        const seen = new Set(out.map((c) => `${c.passage.startBeat}:${c.passage.endBeat}`));
+        for (const [s, len, r] of extras) {
+          const c = overlapCandidate(opts.voice, s * 4, len, r);
+          const k = `${c.passage.startBeat}:${c.passage.endBeat}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            out.push(c);
+          }
+        }
+        return out;
+      });
+  }
+  return fc
+    .uniqueArray(fc.integer({ min: 0, max: 8 }), { minLength: 4, maxLength: 9 })
+    .chain((starts) =>
+      fc
+        .array(overlapRow, { minLength: starts.length, maxLength: starts.length })
+        .map((rows) => starts.map((s, i) => overlapCandidate(opts.voice, s * 4, 32, rows[i] as OverlapRow))),
+    );
+};

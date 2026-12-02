@@ -1,29 +1,23 @@
 /**
- * better-songs R3: the Session_Tempo and a Passage set whose Stretch_Ratios are in range.
+ * better-songs R3: the Session_Tempo, chosen first from the candidates' Span_Tempos, and the 1% filter.
  * Pure: no DOM, no clock, no random value.
  */
 
-import { MAX_PASSAGE_BPM, MIN_PASSAGE_BPM, passageTempo, stretchRatio } from "./passages";
+import { MAX_PASSAGE_BPM, MIN_PASSAGE_BPM, passageTempo, stretchRatio, tempoFold } from "./passages";
 import type { BeatLane, Passage } from "./passages";
 import type { Role } from "./starterForm";
 
-export const MIN_STRETCH_RATIO = 0.97;
-export const MAX_STRETCH_RATIO = 1.03;
-
-/** Safety cap on replacement rounds; the cycle check normally stops the loop first. */
-const MAX_ROUNDS = 16;
+/** A Passage is accepted for a Role only inside this ratio of the Session_Tempo (within 1%). */
+export const MIN_STRETCH_RATIO = 0.99;
+export const MAX_STRETCH_RATIO = 1.01;
 
 const ROLES: readonly Role[] = ["intro", "verse", "chorus", "break"];
 
 export interface TempoPlan {
   sessionTempo: number; // 60..180 integer
   passages: Readonly<Record<Role, Passage>>; // same or replaced per Role
-  /** True for a Role whose best available Stretch_Ratio still falls outside 0.97..1.03 (R3.6). */
+  /** True for a Role with no Passage within 1% of the Session_Tempo (R3.6): its Lanes are locked and stretched to fit. */
   mustStretch: Readonly<Record<Role, boolean>>;
-}
-
-function inRange(ratio: number): boolean {
-  return ratio >= MIN_STRETCH_RATIO && ratio <= MAX_STRETCH_RATIO;
 }
 
 function median(values: readonly number[]): number {
@@ -32,81 +26,65 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
-function sessionTempoOf(lane: BeatLane, passages: Readonly<Record<Role, Passage>>): number {
-  const own = ROLES.map((r) => passageTempo(lane, passages[r]));
-  const rounded = Math.round(median(own));
-  return Math.min(MAX_PASSAGE_BPM, Math.max(MIN_PASSAGE_BPM, rounded));
-}
-
-function stateKey(passages: Readonly<Record<Role, Passage>>): string {
-  return ROLES.map((r) => `${passages[r].startBeat}-${passages[r].endBeat}`).join("|");
-}
-
-/** Orders by distance of the ratio from 1, then earlier start, then shorter, so the pick is deterministic. */
-function better(lane: BeatLane, tempo: number, a: Passage, b: Passage): boolean {
-  const da = Math.abs(stretchRatio(passageTempo(lane, a), tempo) - 1);
-  const db = Math.abs(stretchRatio(passageTempo(lane, b), tempo) - 1);
-  if (da !== db) return da < db;
-  if (a.startBeat !== b.startBeat) return a.startBeat < b.startBeat;
-  return a.endBeat < b.endBeat;
+/** True when the Passage's tempo was not folded and its ratio to the Session_Tempo is 0.99..1.01 (R3.4). */
+export function isWithinTempo(lane: BeatLane, passage: Passage, sessionTempo: number): boolean {
+  if (tempoFold(lane, passage) !== 0) return false;
+  const ratio = stretchRatio(passageTempo(lane, passage), sessionTempo);
+  return ratio >= MIN_STRETCH_RATIO && ratio <= MAX_STRETCH_RATIO;
 }
 
 /**
- * Fixpoint rule (deterministic):
- *  1. tempo = rounded median of the current four own tempos, clamped to 60..180.
- *  2. Each Role whose ratio is outside 0.97..1.03 is replaced by the alternative for that Role
- *     nearest to ratio 1 among those inside the range (ties: earlier start, then earlier end).
- *     Roles already in range keep their Passage. A Role with no in-range alternative keeps its
- *     Passage, or takes the strictly closer alternative when one exists.
- *  3. If any Passage changed, the median changed, so repeat from step 1. Stop when nothing changes,
- *     when a state repeats (a cycle), or after MAX_ROUNDS.
- * After the loop the Session_Tempo is recomputed from the final Passages, and every ratio and
- * `mustStretch` flag is judged against that final tempo, so the result is always self-consistent.
+ * R3.2: the Session_Tempo, chosen before any Passage is accepted. It is the median of the (folded)
+ * Span_Tempos of the distinct Role-qualifying Passages, rounded to a whole BPM and kept in 60..180.
+ */
+export function chooseSessionTempo(
+  lane: BeatLane,
+  qualifyingByRole: Readonly<Record<Role, readonly Passage[]>>,
+): number {
+  const seen = new Set<string>();
+  const tempos: number[] = [];
+  for (const role of ROLES) {
+    for (const p of qualifyingByRole[role] ?? []) {
+      const key = `${p.startBeat}:${p.endBeat}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tempos.push(passageTempo(lane, p));
+    }
+  }
+  if (tempos.length === 0) return MIN_PASSAGE_BPM;
+  return Math.min(MAX_PASSAGE_BPM, Math.max(MIN_PASSAGE_BPM, Math.round(median(tempos))));
+}
+
+/**
+ * Confirms each Role's Passage against the Session_Tempo (`sessionTempo`, or chosen here from
+ * `alternativesByRole` when omitted). A Role whose pick is not withinTempo takes the earliest withinTempo
+ * alternative (ties: shorter). A Role with none keeps its pick and is marked mustStretch.
  */
 export function planTempo(
   lane: BeatLane,
   byRole: Readonly<Record<Role, Passage>>,
   alternativesByRole: Readonly<Record<Role, readonly Passage[]>>,
+  sessionTempo?: number,
 ): TempoPlan {
-  let current: Record<Role, Passage> = { ...byRole };
-  const seen = new Set<string>([stateKey(current)]);
-
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const tempo = sessionTempoOf(lane, current);
-    const next: Record<Role, Passage> = { ...current };
-    let changed = false;
-
-    for (const role of ROLES) {
-      const own = current[role];
-      if (inRange(stretchRatio(passageTempo(lane, own), tempo))) continue;
-      // The Role's first pick stays a candidate: a later tempo can bring it back into range (R3.5).
-      const alts = [byRole[role], ...(alternativesByRole[role] ?? [])];
-      let bestIn: Passage | null = null;
-      let bestAny: Passage = own;
-      for (const alt of alts) {
-        if (inRange(stretchRatio(passageTempo(lane, alt), tempo)) && (bestIn === null || better(lane, tempo, alt, bestIn))) {
-          bestIn = alt;
-        }
-        if (better(lane, tempo, alt, bestAny)) bestAny = alt;
-      }
-      const pick = bestIn ?? bestAny;
-      if (pick !== own && (pick.startBeat !== own.startBeat || pick.endBeat !== own.endBeat)) {
-        next[role] = pick;
-        changed = true;
-      }
-    }
-
-    if (!changed) break;
-    const key = stateKey(next);
-    current = next;
-    if (seen.has(key)) break;
-    seen.add(key);
-  }
-
-  const sessionTempo = sessionTempoOf(lane, current);
+  const tempo = sessionTempo ?? chooseSessionTempo(lane, alternativesByRole);
+  const passages = {} as Record<Role, Passage>;
   const mustStretch = {} as Record<Role, boolean>;
   for (const role of ROLES) {
-    mustStretch[role] = !inRange(stretchRatio(passageTempo(lane, current[role]), sessionTempo));
+    const own = byRole[role];
+    if (isWithinTempo(lane, own, tempo)) {
+      passages[role] = own;
+      mustStretch[role] = false;
+      continue;
+    }
+    let best: Passage | null = null;
+    for (const alt of alternativesByRole[role] ?? []) {
+      if (!isWithinTempo(lane, alt, tempo)) continue;
+      if (best === null || alt.startBeat < best.startBeat || (alt.startBeat === best.startBeat && alt.endBeat < best.endBeat)) {
+        best = alt;
+      }
+    }
+    passages[role] = best ?? own;
+    mustStretch[role] = best === null;
   }
-  return { sessionTempo, passages: current, mustStretch };
+  return { sessionTempo: tempo, passages, mustStretch };
 }

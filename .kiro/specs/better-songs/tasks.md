@@ -4,7 +4,7 @@
 
 Three Parts, shipped in order: Part A (starter that sounds like the record), Part B (shared page shows the song), Part C (simpler Arrange). Each Part ends with a Checkpoint task that runs `npm test` and `npm run typecheck` and then commits. Within a Part the most valuable work comes first: pure modules, then the `starter.ts` rewrite, then wiring, then superseded tests.
 
-Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, storage under `src/app/lib/`, screens under `src/app/screens/`. TypeScript strict, no `any`. Property tests are `tests/app/P<N>-<slug>.property.test.ts`, at least 100 runs each, with shared generators in `tests/app/generators.ts`. Property numbers P129 to P151 are Part A and come from design.md. P152 is Part C (Requirement 15.11). P153 is a Part B property for Requirement 11.12, which design.md did not number; it is the next free number and is recorded in `notes.md`.
+Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, storage under `src/app/lib/`, screens under `src/app/screens/`. TypeScript strict, no `any`. Property tests are `tests/app/P<N>-<slug>.property.test.ts`, at least 100 runs each, with shared generators in `tests/app/generators.ts`. Property numbers P129 to P151 are Part A and come from design.md. P152 is Part C (Requirement 15.11). P153 is a Part B property for Requirement 11.12, which design.md did not number; it is the next free number and is recorded in `notes.md`. P154 is the Part A2 loop-period property (Requirement 3.9).
 
 ## Standing rules for every task
 
@@ -205,12 +205,50 @@ Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, sto
     - Run `npx tsx scripts/dev/better-songs-picks.ts`. Append a `## Picks checked against the real beat maps` section: 24 lines (3 records, Take 1 and Take 2, 4 Roles) with the columns above, the command, the date, and whether real beat maps or fixtures were used. If `VOICE_PRESENT_FRACTION` or `STARTER_DRUMS_LEVEL` needs a different value, change the one constant, re-run the tests and note it. If measurement takes over 100 ms per record, add the eager measure path from design Risk 2 as a new small task and note it.
     - _Requirements: 3.4, 19.9_
 
-- [ ] 13. Checkpoint A
+- [ ] 13. Checkpoint A and Part A2
   - [x] 13.1 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm `git status` shows no change under `src/rights/`, `tests/rights/` or `tests/worker/config.test.ts`, and no new runtime dependency in `package.json`. Confirm `notes.md` holds the picks list.
     - _Requirements: 10.7, 19.1, 19.4, 19.6_
-  - [-] 13.2 Commit Part A
+  - [x] 13.2 Commit Part A
     - Stage the changed files by name and commit with `better-songs (part A): starters cut from the record's own beats`.
+    - _Requirements: 19.3_
+
+  - **Part A2: loops on the grid, no overlapping passages.** Tasks 13.3 to 13.11 below belong to this part. Part A2 changes the rules that tasks 3, 4, 5 and 8 built, and the picks list of task 12. Where a Part A task above says "median interval", "0.97 to 1.03" or "four own tempos", the A2 rule below replaces it. Existing task IDs are not renumbered. Property numbers: P137, P138, P139 and P140 are changed; P154 is new (the next free number after P153).
+
+  - [x] 13.3 Span tempo, Session_Tempo first, 1% filter, in `passages.ts` and `starterTempo.ts`
+    - In `src/app/audio/passages.ts`, `passageTempo` becomes `60 × beats / (end − start)`, folded into 60 to 180 by doubling or halving. Add `tempoFold` (how many times it folded). In `src/app/audio/starterTempo.ts`, add `chooseSessionTempo` (median Span_Tempo of the Role-qualifying candidates, rounded to a whole BPM, chosen before any Passage is accepted). A candidate is `withinTempo` only when its ratio to the Session_Tempo is 0.99 to 1.01 and `tempoFold` is 0. `planTempo` marks a Role `mustStretch` when none of its candidates is `withinTempo`; `buildStarter` then locks that Role's Lanes and leaves every other Lane unlocked at rate 1. Add `withinTempo` to `RoleCandidate` and set it in `buildStarter`.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
+  - [x] 13.4 Update P138, P139, P140 and their unit tests
+    - **Property 138: A Passage's own tempo is its span tempo**
+    - **Property 139: The Session_Tempo is the rounded median of the candidate span tempos, chosen first**
+    - **Property 140: Every chosen Passage is within 1% of the Session_Tempo, or its Role is marked to stretch**
+    - **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8**
+    - Change `tests/app/P138-passage-tempo.property.test.ts`, `P139-session-tempo-median.property.test.ts` and `P140-stretch-ratio-in-range.property.test.ts` to the new formula and the 0.99 to 1.01 range. Update `tests/app/audio/passages.test.ts` (the span formula, a fold of 240 to 120 and 50 to 100) and `tests/app/audio/starterTempo.test.ts` (Session_Tempo chosen first, an out-of-window Passage replaced, a Role with no Passage within 1% marked `mustStretch` while the others are not). Add a line to `notes.md` under "Existing tests that change".
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
+  - [x] 13.5 No overlapping Passages in `starterRoles.ts` and in take spreading
+    - In `src/app/audio/starterRoles.ts`, implement "Room" exactly as in Requirement 2.10: four pairwise non-overlapping `withinTempo` candidates exist. With Room, choose four pairwise non-overlapping Passages (so the Break differs from the Intro); a Passage that ends exactly where another begins is not an overlap. Without Room, choose distinct Passages with the least total overlap. Keep the Role conditions of Requirement 2 and the PRNG as the tie-break only. Make the take spreading in `buildStarter` (Takes 2 to 8) go through the same rule, so a later Take never reintroduces an overlap.
+    - _Requirements: 2.10, 2.11, 9.6_
+  - [x] 13.6 Extend P137 with non-overlap and add unit tests
+    - **Property 137: No Role is ever left without a Passage, and at least two Passages differ (extended with non-overlap when Room exists)**
+    - **Validates: Requirements 2.9, 2.10**
+    - Extend `tests/app/P137-roles-complete-and-distinct.property.test.ts`: with Room the four Passages pairwise do not overlap for every Take 1 to 8; without Room they are still distinct and the total overlap is the minimum. Add a Beat_Map generator case with Room and one without (for example a map just long enough for two 32-beat Passages) to `tests/app/generators.ts`. Add unit cases in `tests/app/audio/starterRoles.test.ts`: Break and Intro on different stretches, and a map with no Room.
+    - _Requirements: 2.9, 2.10_
+  - [x] 13.7 Write the loop-period property
+    - **Property 154: A loop's period fits its Bars at the Session_Tempo**
+    - **Validates: Requirements 3.4, 3.9**
+    - File `tests/app/P154-loop-period-fits-bars.property.test.ts`. For any usable Beat_Map and any `buildStarter` result, every Role that is not `mustStretch` has `end − start` within 1% of `Bars × 240 / Session_Tempo`. At least 100 runs.
+    - _Requirements: 3.4, 3.9_
+  - [x] 13.8 Re-run the picks script and replace the picks table in `notes.md`
+    - Run `npx tsx scripts/dev/better-songs-picks.ts`. Replace the table under `## Picks checked against the real beat maps` with the new one (24 lines, same columns), with the command and the date. Target: every Role at 1% drift or less. List every Role that is not, and every `mustStretch` Role, under the table. Print the pairwise overlap of the four Passages for each Take, and state which records have Room.
+    - _Requirements: 2.10, 3.4, 3.6, 3.9, 19.9_
+  - [x] 13.9 Regenerate the Take 1 golden
+    - Run `npx tsx scripts/capture-starter-golden.ts` to replace `tests/app/fixtures/starter-take1-golden.json`, run `tests/app/audio/starterGolden.test.ts`, and record the change in `notes.md` and in the song-shelf `notes.md`.
+    - _Requirements: 10.2_
+  - [x] 13.10 Run `npm test` and `npm run typecheck`
+    - Both must pass. Confirm `git status` shows no change under `src/rights/`, `tests/rights/` or `tests/worker/config.test.ts`, and no new runtime dependency in `package.json`. Add the results to "Check results" in `notes.md`.
+    - _Requirements: 19.1, 19.4, 19.6_
+  - [-] 13.11 Commit Part A2
+    - Stage the changed files by name and commit with `better-songs (part A2): loops on the grid, no overlapping passages`.
     - _Requirements: 19.3_
 
 ### Part B: the shared page shows the song

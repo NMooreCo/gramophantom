@@ -40,7 +40,9 @@ Assumptions to confirm at review:
 - **Instrument_Passage**: A Passage in which no Bar of the voice Lane is a Voiced_Bar, or in which the record has no voice Lane.
 - **Role**: One of Intro, Verse, Chorus or Break: the four Scenes of a Starter, in slots A to D.
 - **Session_Tempo**: The Project's tempo in BPM, 60 to 180.
-- **Stretch_Ratio**: A Passage's own tempo (from its Beat_Map spacing) divided by the Session_Tempo. A ratio of 1 means no time-stretching.
+- **Span_Tempo**: A Passage's own tempo, 60 × beats / (end − start), where beats is the Passage's Beat_Map interval count (16, 32 or 48), folded into 60 to 180 BPM by doubling or halving. It is the tempo at which the Passage's whole loop period fits its Bars.
+- **Stretch_Ratio**: A Passage's Span_Tempo divided by the Session_Tempo. A ratio of 1 means no time-stretching.
+- **Room**: The Beat_Map has room when, among the candidate Passages that pass the Requirement 3.4 filter, there exist four that pairwise do not overlap in time. Two Passages overlap when their time ranges share more than a single instant; one that ends exactly where the next begins does not overlap it.
 - **Fallback_Starter**: The Starter built for a record whose Lanes have no usable Beat_Map (Requirement 8).
 - **Light_Kit**: The Starter's drum patterns: kick, snare or brush on beats 2 and 4, and hats.
 - **Starter_Drums_Level**: A named constant for the highest level the Starter sets on the Mix's `drums` strip. It is at most half of the Mix's full level for a Lane.
@@ -76,14 +78,14 @@ Assumptions to confirm at review:
 
 1. WHEN the Starter is built, THE App SHALL measure a Loudness_Profile for the voice Lane, the band Lane and every live instrument Lane over the Bars of the Beat_Lane, and SHALL pass them to `buildStarter` as plain numbers.
 2. THE measurement of a Loudness_Profile SHALL be a pure function of a Lane's samples, its sample rate and the Beat_Map, with no clock and no random value.
-3. WHERE the record has a voice Lane AND a Passage exists in which every Bar of the voice Lane is quiet while the band Lane has sound, THE Starter SHALL give the Intro Scene such a Passage.
-4. WHERE the record has a voice Lane, THE Starter SHALL give the Verse Scene the Passage that contains the first Voiced_Bar, with that Voiced_Bar inside the first Bar of the Passage when the Beat_Map allows it.
-5. WHERE the record has a voice Lane AND a voiced Passage exists that starts after the Verse Passage ends, THE Starter SHALL give the Chorus Scene such a Passage, and SHALL prefer the one with the highest mean Bar loudness across the voice Lane and the band Lane.
+3. WHERE the record has a voice Lane AND a Passage exists in which every Bar of the voice Lane is quiet while the band Lane has sound, THE Starter SHALL give the Intro Scene such a Passage, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
+4. WHERE the record has a voice Lane, THE Starter SHALL give the Verse Scene the Passage that contains the first Voiced_Bar, with that Voiced_Bar inside the first Bar of the Passage when the Beat_Map allows it, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
+5. WHERE the record has a voice Lane AND a voiced Passage exists that starts after the Verse Passage ends, THE Starter SHALL give the Chorus Scene such a Passage, and SHALL prefer the one with the highest mean Bar loudness across the voice Lane and the band Lane, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
 6. WHERE a voiced Passage that starts after the Verse Passage ends does not exist, THE Starter SHALL give the Chorus Scene the next Passage after the Verse Passage that lies inside the Beat_Map.
-7. THE Starter SHALL give the Break Scene an Instrument_Passage, choosing one that holds an instrument Lane's sound when the record has an instrument Lane, otherwise one that holds only band sound.
+7. THE Starter SHALL give the Break Scene an Instrument_Passage, choosing one that holds an instrument Lane's sound when the record has an instrument Lane, otherwise one that holds only band sound, subject to the non-overlap rule of 2.10 when the Beat_Map has Room.
 8. WHERE the record has no voice Lane, THE Starter SHALL choose all four Passages from band Lane and instrument Lane loudness, with the Intro and Break taken from the quietest and the Chorus from the loudest of the available Passages.
 9. IF no Passage meets the condition for a Role, THEN THE Starter SHALL give that Role the nearest Passage that lies inside the Beat_Map and SHALL NOT leave the Scene without a Passage.
-10. THE Starter SHALL give the four Scenes at least two distinct Passages, and SHALL give no two Scenes the same Passage WHEN the Beat_Map holds enough beats for it.
+10. THE Starter SHALL give the four Scenes at least two distinct Passages, and SHALL give no two Scenes the same Passage WHEN the Beat_Map holds enough beats for it. WHEN the Beat_Map has Room, THE Starter SHALL give the four Scenes Passages that pairwise do not overlap in time, so the Break comes from a different stretch of the record than the Intro. WHEN the Beat_Map has no Room, THE Starter SHALL still give distinct Passages and SHALL choose the assignment with the least total overlap. This applies to every Take.
 11. THE Starter SHALL choose among equally good Passages by the Take_Seed (Requirement 7) and by nothing else.
 
 ### Requirement 3: Set the session tempo from the passages
@@ -92,14 +94,15 @@ Assumptions to confirm at review:
 
 #### Acceptance Criteria
 
-1. THE Starter SHALL compute each Passage's own tempo as 60 divided by the median interval, in seconds, between consecutive beats inside the Passage.
-2. THE Starter SHALL set the Session_Tempo to the median of the four Passages' own tempos, rounded to the nearest whole BPM.
-3. IF a Passage's own tempo is outside 60 to 180 BPM, THEN THE Starter SHALL multiply or divide it by 2 until it is inside that range before it takes the median, and SHALL keep the Passage's ends on beats.
-4. THE Starter SHALL choose Passages so that each Passage's Stretch_Ratio is between 0.97 and 1.03.
-5. IF a Passage's Stretch_Ratio is outside 0.97 to 1.03, THEN THE Starter SHALL replace it with another Passage for the same Role whose Stretch_Ratio is inside that range.
-6. IF no Passage for a Role has a Stretch_Ratio inside 0.97 to 1.03, THEN THE Starter SHALL use the Role's closest Passage and SHALL set the Scene's playback to stretch it to the Session_Tempo.
+1. THE Starter SHALL compute each Passage's own tempo as its Span_Tempo: 60 × beats / (end − start), where beats is the Passage's Beat_Map interval count (16, 32 or 48).
+2. THE Starter SHALL choose the Session_Tempo first, before it accepts any Passage for a Role: it SHALL be the median of the Span_Tempos of the Role-qualifying candidate Passages (the candidates that meet each Role's condition in Requirement 2, or the Role's nearest candidates when none does), rounded to the nearest whole BPM.
+3. IF a Passage's Span_Tempo is outside 60 to 180 BPM, THEN THE Starter SHALL multiply or divide it by 2 until it is inside that range before it takes the median, and SHALL keep the Passage's ends on beats.
+4. THE Starter SHALL accept a Passage for a Role only when its Stretch_Ratio is between 0.99 and 1.01 (within 1% of the Session_Tempo). A Passage whose Span_Tempo needed folding is not accepted by this rule, because its loop period would be a whole multiple of the Bars it fills.
+5. IF a Passage's Stretch_Ratio is outside 0.99 to 1.01, THEN THE Starter SHALL replace it with another Passage for the same Role whose Stretch_Ratio is inside that range.
+6. IF no Passage for a Role has a Stretch_Ratio inside 0.99 to 1.01, THEN THE Starter SHALL use the Role's closest Passage, SHALL mark the Role as must-stretch, and SHALL lock that Role's Lanes so that the Scene's playback stretches them to the Session_Tempo. Every other Role's Lanes stay unlocked at rate 1.
 7. THE Starter SHALL place the Light_Kit's step 0 on the first beat of the Passage, so that the drum grid and the record share beat 1.
 8. FOR ALL Starters whose Beat_Maps are usable, the Session_Tempo SHALL be an integer from 60 to 180 (property test).
+9. FOR ALL Starters whose Beat_Maps are usable and every Role that is not must-stretch, the Role's loop period (end − start) SHALL differ from Bars × 240 / Session_Tempo by at most 1% (property test).
 
 ### Requirement 4: No generated melody or bass
 

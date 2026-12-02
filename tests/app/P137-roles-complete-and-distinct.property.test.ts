@@ -2,9 +2,14 @@
 // **Validates: Requirements 2.9, 2.10, 2.11**
 import fc from "fast-check";
 import { describe, it, expect } from "vitest";
-import { assignRoles } from "../../src/app/audio/starterRoles.js";
-import type { Role } from "../../src/app/audio/starterRoles.js";
-import { roleCandidatesP136 } from "./generators.js";
+import { allPassages, chooseBeatLane } from "../../src/app/audio/passages.js";
+import type { BeatLane } from "../../src/app/audio/passages.js";
+import { buildStarter } from "../../src/app/audio/starter.js";
+import type { StarterInput } from "../../src/app/audio/starter.js";
+import { TAKE_SPREAD, assignRoles, buildCandidates, hasRoom, overlaps, qualifyingByRole } from "../../src/app/audio/starterRoles.js";
+import type { Role, RoleCandidate } from "../../src/app/audio/starterRoles.js";
+import { chooseSessionTempo, isWithinTempo } from "../../src/app/audio/starterTempo.js";
+import { roleCandidatesLayout, roleCandidatesP136, starterInputLongRecord, starterInputWithBeatMap } from "./generators.js";
 
 const RUNS = { numRuns: 100 };
 const ROLES: Role[] = ["intro", "verse", "chorus", "break"];
@@ -19,6 +24,96 @@ const seeded = (seed: number) => {
   };
 };
 const key = (p: { startBeat: number; endBeat: number }) => `${p.startBeat}:${p.endBeat}`;
+
+const disjoint = (list: readonly { startBeat: number; endBeat: number }[]): boolean =>
+  list.every((a, i) => list.every((b, j) => j <= i || !overlaps(a, b)));
+
+/** Takes 1 to 8 exactly as buildStarter chooses them: Take 1 plain, later Takes avoid Take 1 and spread. */
+function allTakes(cands: RoleCandidate[], voice: boolean, seed: number): Record<Role, { startBeat: number; endBeat: number }>[] {
+  const first = assignRoles(cands, voice, seeded(seed + 1));
+  const out = [first];
+  for (let take = 2; take <= 8; take++) {
+    out.push(assignRoles(cands, voice, seeded(seed + take), { avoid: first, spread: TAKE_SPREAD }));
+  }
+  return out;
+}
+
+describe("P137 (Part A2) non-overlap when the Beat_Map has Room", () => {
+  const layouts = fc.boolean().chain((voice) =>
+    fc.tuple(fc.constant(voice), fc.oneof(roleCandidatesLayout({ voice, room: true }), roleCandidatesP136({ voice, min: 4 }))),
+  );
+
+  it("with Room, the four Passages pairwise do not overlap for Take 1 and Takes 2 to 8", () => {
+    fc.assert(
+      fc.property(layouts, fc.integer({ min: 0, max: 0xffffff }), ([voice, cands], seed) => {
+        expect(hasRoom(cands)).toBe(true);
+        for (const roles of allTakes(cands, voice, seed)) {
+          expect(disjoint(ROLES.map((r) => roles[r]))).toBe(true);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it("with Room, the Break comes from a different stretch than the Intro", () => {
+    fc.assert(
+      fc.property(layouts, fc.integer({ min: 0, max: 0xffffff }), ([voice, cands], seed) => {
+        for (const roles of allTakes(cands, voice, seed)) expect(overlaps(roles.break, roles.intro)).toBe(false);
+      }),
+      RUNS,
+    );
+  });
+
+  it("without Room, with four or more candidates the four Passages are still distinct and are candidates", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean().chain((voice) => fc.tuple(fc.constant(voice), roleCandidatesLayout({ voice, room: false }))),
+        fc.integer({ min: 0, max: 0xffffff }),
+        ([voice, cands], seed) => {
+          expect(hasRoom(cands)).toBe(false);
+          const keys = new Set(cands.map((c) => key(c.passage)));
+          for (const roles of allTakes(cands, voice, seed)) {
+            for (const r of ROLES) expect(keys.has(key(roles[r]))).toBe(true);
+            expect(new Set(ROLES.map((r) => key(roles[r]))).size).toBe(4);
+          }
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("through buildStarter on beat-mapped inputs: overlapping Scene phrases mean the record has no Room", () => {
+    const inputs = fc.oneof(starterInputWithBeatMap(), starterInputLongRecord().chain((i) => fc.integer({ min: 1, max: 8 }).map((take) => ({ ...i, take }))));
+    let withRoom = 0;
+    fc.assert(
+      fc.property(inputs, (input: StarterInput) => {
+        const s = buildStarter(input);
+        if (s.fallback) return;
+        // Recompute Room as buildStarter does.
+        const measured = (input.lanes ?? []).filter((l) => !l.greyed);
+        const beatLanes: BeatLane[] = [];
+        for (const l of measured) {
+          if (l.beats !== undefined && l.durationSeconds !== null) beatLanes.push({ kind: l.kind, beats: l.beats, durationSeconds: l.durationSeconds });
+        }
+        const beatLane = chooseBeatLane(beatLanes) as BeatLane;
+        const energy = (k: string) => measured.find((l) => l.kind === k)?.energies;
+        const voice = energy("voice");
+        const unfiltered = buildCandidates(allPassages(beatLane, input.recordStyle === "blues"), { voice, band: energy("band"), instruments: [] });
+        const tempo = chooseSessionTempo(beatLane, qualifyingByRole(unfiltered, voice !== undefined));
+        const cands = unfiltered.map((c) => ({ ...c, withinTempo: isWithinTempo(beatLane, c.passage, tempo) }));
+        const spans = s.scenes.map((sc) => sc.phrase as { start: number; end: number });
+        const clash = spans.some((a, i) => spans.some((b, j) => j > i && a.start < b.end && b.start < a.end));
+        if (hasRoom(cands)) {
+          withRoom++;
+          expect(clash).toBe(false);
+        }
+        if (clash) expect(hasRoom(cands)).toBe(false);
+      }),
+      RUNS,
+    );
+    expect(withRoom).toBeGreaterThan(0);
+  });
+});
 
 describe("P137 roles are complete and distinct", () => {
   it("every Role is filled with a candidate Passage; distinct Passages whenever enough exist", () => {

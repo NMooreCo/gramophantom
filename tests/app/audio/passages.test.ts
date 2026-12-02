@@ -5,6 +5,7 @@ import {
   isUsableBeatLane,
   passageTempo,
   passagesOfLength,
+  tempoFold,
   type BeatLane,
 } from "../../../src/app/audio/passages";
 
@@ -48,14 +49,29 @@ describe("allPassages", () => {
 });
 
 describe("passageTempo", () => {
-  it("folds 240 BPM to 120", () => {
+  it("is 60 x beats / (end - start) for a tempo already in 60..180", () => {
+    const l = lane("band", 40, 0.5);
+    const p = passagesOfLength(l, 32)[0]!;
+    expect(passageTempo(l, p)).toBeCloseTo(120, 6);
+    expect(tempoFold(l, p)).toBe(0);
+  });
+  it("uses the whole span, not the median interval", () => {
+    // 15 intervals of 0.5 s and one of 1.7 s: span 9.2 s for 16 beats, 104.35 BPM; the median interval would say 120
+    const beats = Array.from({ length: 40 }, (_, i) => i * 0.5 + (i >= 16 ? 1.2 : 0));
+    const l: BeatLane = { kind: "band", beats, durationSeconds: 100 };
+    const p = passagesOfLength(l, 16)[0]!;
+    expect(passageTempo(l, p)).toBeCloseTo((60 * 16) / (beats[16]! - beats[0]!), 9);
+  });
+  it("folds 240 BPM to 120 and counts one fold", () => {
     const l = lane("band", 40, 0.25);
     const p = passagesOfLength(l, 16)[0]!;
     expect(passageTempo(l, p)).toBeCloseTo(120, 6);
+    expect(tempoFold(l, p)).toBe(1);
   });
-  it("folds 50 BPM to 100", () => {
+  it("folds 50 BPM to 100 and counts one fold", () => {
     const l = lane("band", 40, 1.2);
     const p = passagesOfLength(l, 16)[0]!;
     expect(passageTempo(l, p)).toBeCloseTo(100, 6);
+    expect(tempoFold(l, p)).toBe(1);
   });
 });

@@ -1,34 +1,47 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { passageTempo, stretchRatio } from "../../src/app/audio/passages";
-import { planTempo } from "../../src/app/audio/starterTempo";
+import { passageTempo, tempoFold } from "../../src/app/audio/passages";
+import type { BeatLane, Passage } from "../../src/app/audio/passages";
+import { isWithinTempo, planTempo } from "../../src/app/audio/starterTempo";
 import { ROLES, tempoCase } from "./tempo-plan-gen";
 
-const inRange = (r: number): boolean => r >= 0.97 && r <= 1.03;
-
 /**
- * Feature: better-songs, Property 140: Every chosen Passage's stretch ratio is in range, or it is marked to stretch
+ * Feature: better-songs, Property 140: Every chosen Passage is within 1% of the Session_Tempo, or it is marked to stretch
  * **Validates: Requirements 3.4, 3.5, 3.6, 3.8**
  */
 describe("P140 stretch ratio in range", () => {
-  it("is in 0.97..1.03 whenever a candidate for the Role has one at the final tempo, else mustStretch", () => {
+  const check = (lane: BeatLane, byRole: Record<(typeof ROLES)[number], Passage>, alts: Record<(typeof ROLES)[number], readonly Passage[]>, given?: number): void => {
+    const plan = planTempo(lane, byRole, alts, given);
+    for (const role of ROLES) {
+      const final = plan.passages[role];
+      const within = isWithinTempo(lane, final, plan.sessionTempo);
+      // the flag always tells the truth about the final Passage
+      expect(plan.mustStretch[role]).toBe(!within);
+      if (within) {
+        const ratio = passageTempo(lane, final) / plan.sessionTempo;
+        expect(tempoFold(lane, final)).toBe(0);
+        expect(ratio).toBeGreaterThanOrEqual(0.99);
+        expect(ratio).toBeLessThanOrEqual(1.01);
+      } else {
+        // marked to stretch only when no candidate (pick or alternative) was within tempo
+        for (const c of [byRole[role], ...alts[role]]) expect(isWithinTempo(lane, c, plan.sessionTempo)).toBe(false);
+      }
+    }
+  };
+
+  it("keeps or finds a within-tempo Passage per Role, else mustStretch with no candidate within tempo", () => {
     fc.assert(
-      fc.property(tempoCase, ({ lane, byRole, alternativesByRole }) => {
-        const plan = planTempo(lane, byRole, alternativesByRole);
-        for (const role of ROLES) {
-          const ratioOf = (p: Parameters<typeof passageTempo>[1]) =>
-            stretchRatio(passageTempo(lane, p), plan.sessionTempo);
-          const candidates = [byRole[role], ...alternativesByRole[role]];
-          const finalRatio = ratioOf(plan.passages[role]);
-          // the flag always tells the truth about the final ratio
-          expect(plan.mustStretch[role]).toBe(!inRange(finalRatio));
-          if (candidates.some((c) => inRange(ratioOf(c)))) {
-            expect(inRange(finalRatio)).toBe(true);
-            expect(plan.mustStretch[role]).toBe(false);
-          } else {
-            expect(plan.mustStretch[role]).toBe(true);
-          }
-        }
+      fc.property(tempoCase, ({ lane, byRole, alternativesByRole }) => check(lane, byRole, alternativesByRole)),
+      { numRuns: 200 },
+    );
+  });
+
+  it("holds for a given Session_Tempo taken from a candidate's own tempo", () => {
+    fc.assert(
+      fc.property(tempoCase, fc.nat(), ({ lane, byRole, alternativesByRole }, i) => {
+        const pool = [...ROLES.map((r) => byRole[r]), ...ROLES.flatMap((r) => alternativesByRole[r])];
+        const given = Math.min(180, Math.max(60, Math.round(passageTempo(lane, pool[i % pool.length] as Passage))));
+        check(lane, byRole, alternativesByRole, given);
       }),
       { numRuns: 200 },
     );
