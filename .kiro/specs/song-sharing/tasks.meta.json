@@ -1,0 +1,502 @@
+{
+  "pbtResults": {
+    "2.6 Write property test for idempotence (Property 8)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233113574
+    },
+    "2.7 Write property test for the Song_Id (Properties 1 and 2)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233115463
+    },
+    "2.4 Write property test for Free_Text_Fields (Property 6)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233161520
+    },
+    "2.8 Write property test for the round trip (Property 3)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233215901
+    },
+    "4.8 Write property test for the size cap (Property 9)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233503498
+    },
+    "4.6 Write property test for the POST Policy gate (Property 4)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233507676
+    },
+    "4.7 Write property test for the GET Policy gate (Property 5)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233510325
+    },
+    "4.9 Write property test for the rate limits (Property 10)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796234459169
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `migrations/0002_shared_songs.sql` and its test": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848071
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232856525
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232970663
+      }
+    ],
+    "2.1 Types, Identifier_Shape check and `songId`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848207
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232856376
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232970777
+      }
+    ],
+    "2.2 `canonicalizeSharedProject` and the Neutral_Defaults": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848364
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232973542
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233049977
+      }
+    ],
+    "2.3 Starter songs pass the check unchanged": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848512
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233063364
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233171044
+      }
+    ],
+    "3.1 Create `src/worker/routes/songLimits.ts` and its unit tests": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848681
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232856629
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232970912
+      }
+    ],
+    "4.1 D1 helpers in `src/worker/routes/songs.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848819
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233174436
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233249380
+      }
+    ],
+    "4.2 `POST /api/songs` and the `handleApi` wiring": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232848949
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233249804
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233381682
+      }
+    ],
+    "4.3 `GET /api/songs/<id>`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849067
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233381797
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233446936
+      }
+    ],
+    "4.4 No IP address or Project text in logs or tables": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849195
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233447677
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234404905
+      }
+    ],
+    "4.5 Starter songs are accepted by the Worker": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849351
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233448489
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234405004
+      }
+    ],
+    "4.10 Config and rights guard": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849484
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234468488
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234486530
+      }
+    ],
+    "5. Checkpoint A: the API works": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849614
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234486357
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234856635
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235029511
+      }
+    ],
+    "6.1 Add `shareSong` and `sharedSong` to `src/app/api/client.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849739
+      }
+    ],
+    "6.2 Create `src/app/screens/SeanceTable/ShareControl.tsx`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232849885
+      }
+    ],
+    "6.3 Wire `ShareControl` into Arrange": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850015
+      }
+    ],
+    "7. Checkpoint B: makers can create links": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850134
+      }
+    ],
+    "8.1 Route parsing in `src/app/lib/route.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850252
+      }
+    ],
+    "8.2 Lift `programContextOf` out of `Table` (behaviour-preserving)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850374
+      }
+    ],
+    "8.3 Lift `songPlayerOptionsOf` out of `Table` (behaviour-preserving)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850512
+      }
+    ],
+    "8.4 Create `src/app/screens/SongPage/SongPageTable.tsx`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850651
+      }
+    ],
+    "8.5 Create `src/app/screens/SongPage/SongPage.tsx`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850818
+      }
+    ],
+    "8.6 Wire the route in `App.tsx` and `routeChunks.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232850947
+      }
+    ],
+    "8.8 Parity example test": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851074
+      }
+    ],
+    "9. Checkpoint C: links can be opened and played": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851195
+      }
+    ],
+    "10.1 Create `src/app/lib/featuredSongs.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851313
+      }
+    ],
+    "10.2 Create `src/app/screens/ShopFloor/ListeningRoom.tsx`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851466
+      }
+    ],
+    "10.3 Wire the section into `ShopFloor.tsx`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851597
+      }
+    ],
+    "11. Checkpoint D: the shop floor can feature songs": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851739
+      }
+    ],
+    "12. Final checkpoint: whole project passes": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232851878
+      }
+    ],
+    "1. Add the shared-songs migration": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232971096
+      }
+    ],
+    "3. Build the pure limits module": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796232971211
+      }
+    ],
+    "2.4 Write property test for Free_Text_Fields (Property 6)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233063509
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233171150
+      }
+    ],
+    "2.5 Write property test for Identifier_Fields (Property 7)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233063787
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233171582
+      }
+    ],
+    "2.6 Write property test for idempotence (Property 8)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233064544
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233172357
+      }
+    ],
+    "2.7 Write property test for the Song_Id (Properties 1 and 2)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233065036
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233173171
+      }
+    ],
+    "2. Build the pure shared module `src/app/audio/sharedProject.ts`": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233171295
+      }
+    ],
+    "2.8 Write property test for the round trip (Property 3)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233173973
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233249518
+      }
+    ],
+    "4.6 Write property test for the POST Policy gate (Property 4)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233449332
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234405348
+      }
+    ],
+    "4.7 Write property test for the GET Policy gate (Property 5)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233450074
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234406142
+      }
+    ],
+    "4.8 Write property test for the size cap (Property 9)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796233450732
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234406968
+      }
+    ],
+    "4.9 Write property test for the rate limits (Property 10)": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234407615
+      },
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234467871
+      }
+    ],
+    "4. Build the Songs_API routes": [
+      {
+        "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796234486698
+      }
+    ]
+  }
+}

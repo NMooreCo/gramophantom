@@ -12,6 +12,7 @@ import type { WorkerDeps } from "../deps.js";
 import { badRequest, json, logRefusal, methodNotAllowed, refusal } from "../response.js";
 import { lookupSide, parseId, today } from "./common.js";
 import { handleProvenance } from "./provenance.js";
+import { handleSongs } from "./songs.js";
 import { loadStemMarks } from "./tempo.js";
 import type { StemMarks } from "./tempo.js";
 
@@ -22,15 +23,17 @@ function isCrate(x: string): x is Crate {
 }
 
 export async function handleApi(request: Request, env: Env, deps: WorkerDeps): Promise<Response> {
-  if (request.method !== "GET") return methodNotAllowed("GET");
-
   const url = new URL(request.url);
   const segments = url.pathname.split("/").filter((s, i) => !(i === 0 && s === ""));
   // segments[0] is "api"
   const [, resource, a, b, ...rest] = segments;
+  // Only /api/songs takes anything but GET; its own handler answers the other methods.
+  if (resource !== "songs" && request.method !== "GET") return methodNotAllowed("GET");
   if (rest.length > 0) return refusal();
 
   switch (resource) {
+    case "songs":
+      return b === undefined ? handleSongs(request, env, deps, a) : refusal();
     case "crates":
       if (a === undefined) return crates(env, deps);
       if (b === undefined) return crateRoute(env, deps, a);

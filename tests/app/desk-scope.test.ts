@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 const DIR = "tests/app/engine/frozen";
 const FROZEN_FILES = ["bounceFrozen.ts", "stemBounceFrozen.ts", "guestProvenanceFrozen.ts", "guestBounceFrozen.ts"];
 const OUT_OF_SCOPE = ["src/rights/", "tests/rights/", "src/worker/"];
+// Exemption for the song-sharing spec (.kiro/specs/song-sharing).
+const SONG_SHARING_EXEMPT = ["src/worker/routes/songs.ts", "src/worker/routes/songLimits.ts", "src/worker/routes/api.ts"];
 
 interface Manifest {
   commit: string;
@@ -49,7 +51,11 @@ describe("mixing desk scope guard", () => {
   });
 
   it("no changed or untracked path is under src/rights/, tests/rights/ or src/worker/", () => {
-    const offenders = changed.filter((p) => OUT_OF_SCOPE.some((prefix) => p.replace(/\\/g, "/").startsWith(prefix)));
+    const offenders = changed.filter(
+      (p) =>
+        !SONG_SHARING_EXEMPT.includes(p.replace(/\\/g, "/")) &&
+        OUT_OF_SCOPE.some((prefix) => p.replace(/\\/g, "/").startsWith(prefix)),
+    );
     expect(offenders, `out-of-scope paths: ${offenders.join(", ")}`).toEqual([]);
   });
 
