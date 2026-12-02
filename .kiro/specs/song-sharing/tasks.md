@@ -257,7 +257,7 @@ Rules that apply to every task:
   - Run `npm test` and `npm run typecheck`. Ensure all tests pass, ask the user if questions arise.
   - **What can ship if work stops here:** all four parts. The Listening_Room stays hidden until Nick adds Song_Ids to `featuredSongs.ts`.
 
-- [ ] 12. Final checkpoint: whole project passes
+- [x] 12. Final checkpoint: whole project passes
   - Run `npm test` and `npm run typecheck`. Both must pass, with `tests/worker/config.test.ts` unchanged and passing, and with `git status --short -- src/rights tests/rights` printing nothing. Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 11.12, 11.13_
 
