@@ -173,26 +173,26 @@ Rules that apply to every task:
 
 ### Part C: Song_Page
 
-- [ ] 8. Build the Song_Page
-  - [ ] 8.1 Route parsing in `src/app/lib/route.ts`
+- [x] 8. Build the Song_Page
+  - [x] 8.1 Route parsing in `src/app/lib/route.ts`
     - Add the `{ screen: "song"; id }` variant, the `SONG` and `SONG_ID` patterns and `songHash(id)`, as in the design. A `#/song/...` hash whose id is not Song_Id-shaped, or whose percent-decoding fails, is the shop floor. Leave the existing record handling unchanged.
     - Extend `tests/app/lib/route.test.ts`: a valid id, an id of the wrong length, a bad character, an encoded id, a malformed escape, a trailing slash, and the existing record routes unchanged.
     - Run: `npx vitest --run tests/app/lib/route.test.ts`
     - _Requirements: 8.1, 11.11_
 
-  - [ ] 8.2 Lift `programContextOf` out of `Table` (behaviour-preserving)
+  - [x] 8.2 Lift `programContextOf` out of `Table` (behaviour-preserving)
     - Move the `ProgramContext` literal that `Table` builds around `SeanceTable.tsx` line 1082 into `programContextOf(project, lanes)` in `src/app/screens/SeanceTable/programContext.ts`, and call it from `Table`. Change no behaviour and no other code.
     - Add `tests/app/screens/programContext.test.ts` checking the function returns the same context the old literal produced for a sample Project.
     - Run: `npx vitest --run tests/app/screens` and confirm every existing Séance table test passes unchanged.
     - _Requirements: 8.10_
 
-  - [ ] 8.3 Lift `songPlayerOptionsOf` out of `Table` (behaviour-preserving)
+  - [x] 8.3 Lift `songPlayerOptionsOf` out of `Table` (behaviour-preserving)
     - Move the object `Table` passes to `createSongPlayer` (the `table` adapter, `applyNow`, `getSong`, `getScenes`, `announce`, `voiceLane`) into `songPlayerOptionsOf(live)` in `src/app/screens/SeanceTable/songPlayerOptions.ts`, and call it from `Table`. Pass no Intro or Ending (they are not sounded today). Change no behaviour.
     - Add `tests/app/screens/songPlayerOptions.test.ts` checking the returned option keys and that no Intro or Ending is passed.
     - Run: `npx vitest --run tests/app/screens` and confirm every existing Séance table test passes unchanged.
     - _Requirements: 8.7, 8.10_
 
-  - [ ] 8.4 Create `src/app/screens/SongPage/SongPageTable.tsx`
+  - [x] 8.4 Create `src/app/screens/SongPage/SongPageTable.tsx`
     - Take a fixed `ProjectFile` and the loaded records. Reuse `lanesOf`, `useTable({ cleared: true, tracks })`, `useGuests`, `createSceneApplier` (apply the first Section's Scene once the table is ready) and `createSongPlayer(songPlayerOptionsOf(...))`.
     - Mix parity: call `useDesk` with `project = { mix, setMix: noop }`, `scenes = { keepMixUndo: noop }`, `rows = tracksOf(programContextOf(project, lanes))` and `guests = project.guests`. Wire no drag, commit or toggle callback of `useDesk` to any control. Compute no gain, pan or send value in this component.
     - Intro and Ending: pass none to the player and call no Ends function, exactly as `Table` does today. Read `intro` and `ending` from the Project only to keep them in the text.
@@ -202,7 +202,7 @@ Rules that apply to every task:
     - Run: `npx vitest --run tests/app/screens` and `npm run typecheck`
     - _Requirements: 8.7, 8.8, 8.9, 8.10, 10.1, 10.2, 10.4_
 
-  - [ ] 8.5 Create `src/app/screens/SongPage/SongPage.tsx`
+  - [x] 8.5 Create `src/app/screens/SongPage/SongPage.tsx`
     - Load `api.sharedSong(id)`, parse the body with `parseProjectText`, then load the Host_Record and each Guest_Record with `api.record`. While loading show a loading sentence. If the song or any record is refused or fails, say "This song isn't available." with a link to the shop floor and name no record or reason. Announce statuses in the Live_Region as text.
     - On ready show "A song from <Host_Record title>", the Host_Record's performers and year, the archive credit and link from the Host_Record's response, a "Why it's free" link (`recordHash(id)`) for the Host_Record and every Guest_Record, and `SongPageTable`. Show no name for the song, no photo and no label name or logo.
     - Add "Make your own from this": load the Host_Record's shelf, `addSong` with the fixed name "A song from the shop", then the store's `createSong`; at `SHELF_CAP` say "The shelf is full. Delete a song to make room."; if the store cannot write say "This browser would not save the song."; on success go to `seanceHash(hostId)`. Nothing is written before this button is activated.
@@ -210,7 +210,7 @@ Rules that apply to every task:
     - Run: `npx vitest --run tests/app/screens/SongPage.test.tsx`
     - _Requirements: 4.9, 4.10, 8.2, 8.3, 8.4, 8.5, 8.6, 8.8, 8.9, 8.11, 8.12, 8.13, 8.14, 10.1, 10.2, 10.3, 10.6, 10.7, 10.8, 11.11_
 
-  - [ ] 8.6 Wire the route in `App.tsx` and `routeChunks.ts`
+  - [x] 8.6 Wire the route in `App.tsx` and `routeChunks.ts`
     - Add `loadSongPage` to `routeChunks.ts` and one more `RouteBoundary`/`Suspense`/`RouteWait` block in `App.tsx` rendering `<SongPage key={route.id} id={route.id} />` with `backTo` the shop floor, following the `record` and `seance` blocks. Confirm the existing focus-move effect covers it.
     - Add a test (extend the existing App route test) that `#/song/<valid id>` shows the Song_Page, gets focus, and a malformed id shows the shop floor.
     - Run: `npx vitest --run tests/app`
@@ -221,12 +221,12 @@ Rules that apply to every task:
     - **Property 11: The Song_Page and the Séance table apply the same Mix, Intro and Ending for the same Project**
     - **Validates: Requirements 8.8, 8.10**
 
-  - [ ] 8.8 Parity example test
+  - [x] 8.8 Parity example test
     - Create `tests/app/screens/SongPageParity.test.tsx`: render `SongPageTable` and `Table` over a fake engine with the same Project (a non-default Mix with a muted, a soloed and a room-sent strip). Both call `table.setDesk` with equal params, and the no-op `setMix` and `keepMixUndo` handed to `useDesk` are never called.
     - Run: `npx vitest --run tests/app/screens/SongPageParity.test.tsx`
     - _Requirements: 8.10_
 
-- [ ] 9. Checkpoint C: links can be opened and played
+- [x] 9. Checkpoint C: links can be opened and played
   - Run `npm test` and `npm run typecheck`. Ensure all tests pass, ask the user if questions arise.
   - **What can ship if work stops here:** Parts A to C, the full share loop. A maker creates a link, anyone opens `#/song/<id>`, presses Play to hear it, sees "Why it's free" for each record, and can copy the song to their own shelf. The shop floor has no Listening_Room yet.
 

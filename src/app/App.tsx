@@ -3,7 +3,7 @@ import { lazyScreen } from "./lib/lazyScreen.js";
 import { clearOpener, getOpener } from "./lib/overlay.js";
 import { FLOOR_HASH, parseHash, recordHash, seanceHash } from "./lib/route.js";
 import type { Route } from "./lib/route.js";
-import { loadExport, loadSeance, loadTurntable } from "./lib/routeChunks.js";
+import { loadExport, loadSeance, loadSongPage, loadTurntable } from "./lib/routeChunks.js";
 import { ShopFloor } from "./screens/ShopFloor/ShopFloor.js";
 import { RouteBoundary, RouteWait } from "./components/ScreenFrame.js";
 import { Announcer } from "./components/Announcer.js";
@@ -17,6 +17,7 @@ import { MiniPlayer, miniPlayerShowing, useNowPlaying } from "./components/MiniP
 const Turntable = lazyScreen(loadTurntable, (m) => m.Turntable);
 const SeanceTable = lazyScreen(loadSeance, (m) => m.SeanceTable);
 const ExportSheet = lazyScreen(loadExport, (m) => m.ExportSheet);
+const SongPage = lazyScreen(loadSongPage, (m) => m.SongPage);
 
 function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
@@ -126,6 +127,13 @@ export function App() {
         <RouteBoundary key={`seance/${baseRoute.id}`} route="seance" backTo={recordHash(baseRoute.id)}>
           <Suspense fallback={<RouteWait route="seance" backTo={recordHash(baseRoute.id)} />}>
             <SeanceTable key={baseRoute.id} id={baseRoute.id} />
+          </Suspense>
+        </RouteBoundary>
+      ) : null}
+      {baseRoute.screen === "song" ? (
+        <RouteBoundary key={`song/${baseRoute.id}`} route="record" backTo={FLOOR_HASH}>
+          <Suspense fallback={<RouteWait route="record" backTo={FLOOR_HASH} />}>
+            <SongPage key={baseRoute.id} id={baseRoute.id} />
           </Suspense>
         </RouteBoundary>
       ) : null}

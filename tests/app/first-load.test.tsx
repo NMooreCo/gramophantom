@@ -21,6 +21,7 @@ import {
 } from "../../src/app/components/ScreenFrame.js";
 import { lazyOnce } from "../../src/app/lib/lazyOnce.js";
 import { lazyScreen } from "../../src/app/lib/lazyScreen.js";
+import { parseHash, songHash } from "../../src/app/lib/route.js";
 import { prefetchRoute } from "../../src/app/lib/routeChunks.js";
 import type { RouteChunk } from "../../src/app/lib/routeChunks.js";
 import { PatchBar } from "../../src/app/screens/SeanceTable/PatchBar.js";
@@ -80,8 +81,25 @@ describe("route frames (R2)", () => {
 describe("route chunks (R1, R3)", () => {
   it("App.tsx imports none of the three screens statically", () => {
     const app = read("src/app/App.tsx");
-    for (const screen of ["Turntable/Turntable", "SeanceTable/SeanceTable", "ExportSheet/ExportSheet"]) {
+    for (const screen of ["Turntable/Turntable", "SeanceTable/SeanceTable", "ExportSheet/ExportSheet", "SongPage/SongPage"]) {
       expect(app).not.toMatch(new RegExp(`^import[^;]*screens/${screen}`, "m"));
+    }
+  });
+
+  it("the Song page is its own lazy chunk, shown by a #/song/<id> route and framed like the record screen", () => {
+    expect(read("src/app/lib/routeChunks.ts")).toMatch(/loadSongPage = lazyOnce\(\(\) => import\("\.\.\/screens\/SongPage\/SongPage\.js"\)\)/);
+    const app = read("src/app/App.tsx");
+    expect(app).toContain("lazyScreen(loadSongPage, (m) => m.SongPage)");
+    expect(app).toMatch(/baseRoute\.screen === "song"[\s\S]*<SongPage key=\{baseRoute\.id\} id=\{baseRoute\.id\} \/>/);
+    expect(app).toMatch(/route="record" backTo=\{FLOOR_HASH\}[\s\S]*<SongPage/);
+  });
+
+  it("a song route is a screen that takes focus on arrival; a malformed song id is the shop floor", () => {
+    const id = "AbC-_123AbC-_123";
+    expect(parseHash(songHash(id))).toEqual({ screen: "song", id });
+    // App moves focus when onRecord or `where` changes; both differ for a song route.
+    for (const bad of ["#/song/short", "#/song/", "#/song/AbC-_123AbC-_12!", "#/song/%E0%A4%A", `#/song/${id}/x`]) {
+      expect(parseHash(bad)).toEqual({ screen: "floor" });
     }
   });
 

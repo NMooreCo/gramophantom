@@ -7,6 +7,8 @@ export type RouteChunk = "record" | "seance" | "export";
 export const loadTurntable = lazyOnce(() => import("../screens/Turntable/Turntable.js"));
 export const loadSeance = lazyOnce(() => import("../screens/SeanceTable/SeanceTable.js"));
 export const loadExport = lazyOnce(() => import("../screens/ExportSheet/ExportSheet.js"));
+// The shared-song page is its own chunk. (SongPage.tsx has an unrelated function of the same name that loads its data.)
+export const loadSongPage = lazyOnce(() => import("../screens/SongPage/SongPage.js"));
 
 const LOADERS: Record<RouteChunk, () => Promise<unknown>> = {
   record: loadTurntable,

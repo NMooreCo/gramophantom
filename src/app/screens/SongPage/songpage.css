@@ -1,0 +1,163 @@
+/* The Song_Page's table. Tokens only. Play and Stop are at least 44 x 44 px. No sideways scroll at 360 px. */
+
+.sp-table {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.sp-transport {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-2);
+  background: linear-gradient(180deg, var(--brass-plate-top), var(--brass-plate-bottom));
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    var(--shadow-plate);
+}
+
+.sp-btn {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--pill);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-play {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+.sp-play:hover:not(:disabled) {
+  background: var(--amber-hi);
+}
+
+.sp-stop:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.sp-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sp-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.sp-state {
+  min-width: 0;
+  color: var(--parchment-2);
+  font-size: var(--text-small);
+}
+
+.sp-note {
+  margin: 0;
+  color: var(--oxblood-text);
+}
+
+/* Display only: the stem lanes show what plays, with no solo, mute or volume to change. */
+.sp-lanes {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sp-lanes .lane-controls {
+  display: none;
+}
+
+/* The Song_Page itself. Tokens only. Controls are at least 44 x 44 px; nothing scrolls sideways at 360 px. */
+.sp-page {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--miniplayer-h, 0);
+  color: var(--parchment);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+.sp-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h1);
+  color: var(--parchment);
+}
+
+.sp-heading:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.sp-credits,
+.sp-credit,
+.sp-law,
+.sp-own-note {
+  margin: 0;
+  color: var(--parchment-2);
+}
+
+.sp-law {
+  font-size: var(--text-small);
+}
+
+.sp-why-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-link,
+.sp-make {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.sp-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.sp-own-note {
+  color: var(--oxblood-text);
+}
+
+.sp-own-note:empty {
+  display: none;
+}

@@ -82,6 +82,7 @@ import { trackGlow } from "../../lib/trackGlow.js";
 import { addSection } from "../../audio/songTimeline.js";
 import { SCENE_LETTERS, sceneLengthBars } from "../../audio/sceneModel.js";
 import { useChop } from "./useChop.js";
+import { programContextOf } from "./programContext.js";
 import { defaultPadSettings, emptyBank, fillFrom as fillBankFrom } from "../../audio/padBank.js";
 import type { ChopSlice } from "../../audio/onsets.js";
 import { MAX_PAD_LABEL, MIN_PAD_SLICE, bankLetter, clearPad, setPad, setPadSetting, setPadSlice, validLabel } from "../../audio/padBank.js";
@@ -93,6 +94,7 @@ import { starterStretch } from "../../audio/starterBanks.js";
 import { findOnsets } from "../../audio/onsets.js";
 import { PadStepRow } from "./PadStepRow.js";
 import { createSongPlayer } from "../../engine/songPlayer.js";
+import { songPlayerOptionsOf } from "./songPlayerOptions.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
 import { LiveDanceCard } from "./LiveDanceCard.js";
 import { BounceDialog, getDryStems } from "./BounceDialog.js";
@@ -332,36 +334,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const songLive = useRef(songLiveNow);
   songLive.current = songLiveNow;
   if (songPlayerRef.current === null) {
-    songPlayerRef.current = createSongPlayer({
-      table: {
-        play: () => songLive.current.table.play(),
-        stop: () => songLive.current.table.stop(),
-        seek: (seconds) => songLive.current.table.seek(seconds),
-        setLoop: (on) => songLive.current.table.setLoop(on),
-        setDrumsOverride: (p, at) => songLive.current.table.setDrumsOverride(p, at),
-        setPartMutes: (m, at) => songLive.current.table.setPartMutes(m, at),
-        setSectionMutes: (m, at) => songLive.current.table.setSectionMutes(m, at),
-        setChords: (c, at) => songLive.current.table.setChords(c, at),
-        playTransition: (e, origin) => songLive.current.table.playTransition(e, origin),
-        startedAt: () => songLive.current.table.startedAt(),
-        getState: () => songLive.current.table.sceneTable.getState(),
-        onNextBoundary: (cb) => songLive.current.table.sceneTable.onNextBoundary(cb),
-      },
-      applyNow: (scene, index, atTime) => songLive.current.applyNow(scene, index, atTime),
-      getSong: () => songLive.current.song,
-      getScenes: () => songLive.current.scenes,
-      voiceLane: () => songLive.current.voiceLane,
-      band: () => {
-        const live = songLive.current;
-        if (live.bandLane === null) return null;
-        return { lane: live.bandLane, phrase: (i: number) => live.scenes[live.song[i]?.sceneIndex ?? -1]?.phrase ?? null };
-      },
-      dropMutes: () => ({
-        lanes: new Set(songLive.current.laneKinds.filter((k) => k !== songLive.current.voiceLane)),
-        banks: new Set(songLive.current.bankIds),
-      }),
-      announce: say,
-    });
+    songPlayerRef.current = createSongPlayer(songPlayerOptionsOf(songLive, say));
   }
   const songPlayer = songPlayerRef.current;
   const songState = useSyncExternalStore(songPlayer.subscribe, songPlayer.getState, songPlayer.getState);
@@ -1080,14 +1053,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   };
 
   // ----- the Program -----
-  const programCtx: ProgramContext = {
-    scenes: project.scenes,
-    banks: project.banks,
-    lanes: lanes
-      .filter((l) => l.kind !== "original")
-      .map((l) => ({ kind: l.kind, label: l.label, greyed: l.type === "withheld" })),
-    hasOriginal: lanes.some((l) => l.kind === "original" && l.type !== "withheld"),
-  };
+  const programCtx: ProgramContext = programContextOf(project, lanes);
   const programTracks = tracksOf(programCtx);
   const partEngine = (slot: number): string | null => {
     for (const s of project.scenes) {

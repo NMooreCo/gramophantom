@@ -316,6 +316,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850252
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235808022
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235988569
       }
     ],
     "8.2 Lift `programContextOf` out of `Table` (behaviour-preserving)": [
@@ -323,6 +333,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850374
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235808756
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235989624
       }
     ],
     "8.3 Lift `songPlayerOptionsOf` out of `Table` (behaviour-preserving)": [
@@ -330,6 +350,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850512
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796235990379
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236240585
       }
     ],
     "8.4 Create `src/app/screens/SongPage/SongPageTable.tsx`": [
@@ -337,6 +367,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850651
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236239933
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236482169
       }
     ],
     "8.5 Create `src/app/screens/SongPage/SongPage.tsx`": [
@@ -344,6 +384,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850818
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236482484
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236636050
       }
     ],
     "8.6 Wire the route in `App.tsx` and `routeChunks.ts`": [
@@ -351,6 +401,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232850947
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236637507
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236866838
       }
     ],
     "8.8 Parity example test": [
@@ -358,6 +418,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232851074
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236483183
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236637146
       }
     ],
     "9. Checkpoint C: links can be opened and played": [
@@ -365,6 +435,16 @@
         "executionId": "a05c56cc-7b50-4276-956e-031a5a0c23fc",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796232851195
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236867379
+      },
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796237726127
       }
     ],
     "10.1 Create `src/app/lib/featuredSongs.ts`": [
@@ -543,6 +623,13 @@
         "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
         "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
         "timestamp": 1796235644272
+      }
+    ],
+    "8. Build the Song_Page": [
+      {
+        "executionId": "44904cd7-fd43-4041-bef5-e7a0f52027a6",
+        "chatSessionId": "sess_2de597b1-6c4c-41c4-844b-3b95eaa69270",
+        "timestamp": 1796236867020
       }
     ]
   }

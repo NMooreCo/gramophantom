@@ -1,6 +1,41 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { exportHash, parseHash, recordHash, seanceHash } from "../../../src/app/lib/route.js";
+import { exportHash, parseHash, recordHash, seanceHash, songHash } from "../../../src/app/lib/route.js";
+
+describe("the shared song route", () => {
+  const id = "AbC_-123456789xyz".slice(0, 16);
+
+  it("opens from #/song/<id> and round-trips", () => {
+    expect(id).toHaveLength(16);
+    expect(parseHash(`#/song/${id}`)).toEqual({ screen: "song", id });
+    expect(parseHash(songHash(id))).toEqual({ screen: "song", id });
+  });
+
+  it("reads a percent-encoded id", () => {
+    expect(parseHash(`#/song/${id.replace("A", "%41")}`)).toEqual({ screen: "song", id });
+  });
+
+  it("treats malformed song links as the shop floor", () => {
+    for (const h of [
+      `#/song/${id.slice(0, 15)}`, `#/song/${id}x`, `#/song/${id.slice(0, 15)}!`, `#/song/${id.slice(0, 15)}%2F`,
+      "#/song/%zz", "#/song/", "#/song", `#/song/${id}/`, `#/song/${id}/x`, `#/song/${id}?x=1`,
+    ]) {
+      expect(parseHash(h)).toEqual({ screen: "floor" });
+    }
+  });
+
+  it("round-trips any Song_Id-shaped id", () => {
+    fc.assert(fc.property(fc.stringMatching(/^[A-Za-z0-9_-]{16}$/), (x) => {
+      expect(parseHash(songHash(x))).toEqual({ screen: "song", id: x });
+    }));
+  });
+
+  it("leaves record routes unchanged", () => {
+    expect(parseHash("#/record/d1-a")).toEqual({ screen: "record", id: "d1-a" });
+    expect(parseHash("#/record/d1-a/seance")).toEqual({ screen: "seance", id: "d1-a" });
+    expect(parseHash("#/record/d1-a/export")).toEqual({ screen: "export", id: "d1-a" });
+  });
+});
 
 describe("parseHash", () => {
   it("opens a record from #/record/<id>", () => {
