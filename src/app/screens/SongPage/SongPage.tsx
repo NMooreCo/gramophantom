@@ -16,7 +16,7 @@ import { RecordFrame } from "../../components/ScreenFrame.js";
 import { FLOOR_HASH, recordHash, seanceHash } from "../../lib/route.js";
 import { createLocalStore } from "../../lib/store.js";
 import type { Store } from "../../lib/store.js";
-import { playerCredit, webUrl } from "../../lib/text.js";
+import { webUrl } from "../../lib/text.js";
 import { useLoad } from "../../lib/useLoad.js";
 import { SongPageTable } from "./SongPageTable.js";
 import "./songpage.css";
@@ -114,8 +114,8 @@ export function SongPageScreen({ view, note = "", onMakeOwn = () => undefined }:
     );
   }
   const { project, host, guests } = view.page;
-  const players = host.sleeve.personnel.map(playerCredit).filter((s) => s !== "");
-  const credits = [host.sleeve.performers, ...players].filter((s) => s.trim() !== "").join(" \u00b7 ");
+  // The Turntable's kicker rule: the year only when known. Personnel stay out of this line.
+  const credits = [host.sleeve.performers, host.year > 0 ? String(host.year) : ""].filter((s) => s.trim() !== "").join(" \u00b7 ");
   return (
     <RecordFrame>
       <article className="sp-page" aria-labelledby="sp-heading">
@@ -124,7 +124,6 @@ export function SongPageScreen({ view, note = "", onMakeOwn = () => undefined }:
         </h1>
         <p className="sp-credits">
           {credits}
-          {host.year > 0 ? ` \u00b7 ${host.year}` : ""}
         </p>
         <Credit record={host} />
         <SongPageTable project={project} record={host}>

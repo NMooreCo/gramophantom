@@ -188,10 +188,10 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
   return (
     <section className="sp-table" aria-label="The song" onPointerDownCapture={prime} onKeyDownCapture={prime}>
       <div className="sp-transport" role="group" aria-label="Transport">
-        <button type="button" className="sp-btn sp-play" disabled={!ready} onClick={play}>
+        <button type="button" className="spt-btn spt-play" aria-pressed={playing} disabled={!ready} onClick={play}>
           Play
         </button>
-        <button type="button" className="sp-btn sp-stop" disabled={!ready} onClick={stop}>
+        <button type="button" className="spt-btn spt-stop" disabled={!ready} onClick={stop}>
           Stop
         </button>
         <span className="sp-state" role="status">
@@ -201,7 +201,7 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
       {status === "failed" ? (
         <p className="sp-note" role="alert">
           {table.message}{" "}
-          <button type="button" className="sp-btn" onClick={table.retry}>
+          <button type="button" className="spt-btn" onClick={table.retry}>
             Try again
           </button>
         </p>

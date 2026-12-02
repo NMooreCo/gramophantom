@@ -121,7 +121,8 @@ describe("the Song_Page text", () => {
     const h = html(ready);
     expect(h).toMatch(/<h1[^>]*tabindex="-1"[^>]*>A song from Cleared Title<\/h1>/);
     expect(h).toContain("Test Artist and His Orchestra");
-    expect(h).toContain("1925");
+    expect(h).toContain('<p class="sp-credits">Test Artist and His Orchestra · 1925</p>');
+    expect(h).not.toContain("A. Player");
     expect(h).toContain('href="https://adp.library.ucsb.edu/"');
     expect(h).toContain("UCSB Library, Discography of American Historical Recordings");
     expect(h).toMatch(/href="#\/record\/r1"[^>]*>Why it(?:&#x27;|’|&rsquo;)s free<span class="sr-only"> for Cleared Title/);

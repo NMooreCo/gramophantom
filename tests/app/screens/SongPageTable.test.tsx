@@ -28,13 +28,35 @@ describe("SongPageTable", () => {
 
   it("renders Play, Stop, the lanes and its children", () => {
     const h = html();
-    expect(h).toMatch(/class="sp-btn sp-play"[^>]*>Play</);
-    expect(h).toMatch(/class="sp-btn sp-stop"[^>]*>Stop</);
+    expect(h).toMatch(/class="spt-btn spt-play"[^>]*>Play</);
+    expect(h).toMatch(/class="spt-btn spt-stop"[^>]*>Stop</);
     expect(h).toContain('data-lane="voice"');
     expect(h).toContain('data-lane="instrument-piano"');
     expect(h).toContain('id="kid"');
   });
 
+  it("keeps the Play label and a pressed state, with no class shared with the synth panel", () => {
+    const h = html();
+    expect(h).toMatch(/class="spt-btn spt-play" aria-pressed="false"[^>]*>Play</);
+    expect(h).not.toMatch(/class="sp-btn/);
+  });
+  it("has no rule that hides the Play label in any state", () => {
+    const css = readFileSync("src/app/screens/SongPage/songpage.css", "utf8");
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
+    const colour = (b: string): string | undefined => /(?:^|;|\s)color:\s*([^;]+);/.exec(b)?.[1]?.trim();
+    const bg = (b: string): string | undefined => /background:\s*([^;]+);/.exec(b)?.[1]?.trim();
+    const play = rules.filter((r) => r.sel.includes(".spt-play"));
+    expect(play.length).toBeGreaterThan(0);
+    for (const r of play) {
+      expect(colour(r.body)).not.toBe("transparent");
+      if (colour(r.body) !== undefined && bg(r.body) !== undefined) expect(colour(r.body)).not.toBe(bg(r.body));
+      expect(r.body).not.toMatch(/(?:^|;|\s)(?:opacity:\s*0\s*;|visibility:\s*hidden|font-size:\s*0)/);
+    }
+    // Hover on the brass Play keeps its dark lettering, so no shared hover rule can match text to ground.
+    const hover = play.find((r) => r.sel.includes(":hover"));
+    expect(colour(hover?.body ?? "")).toBe("var(--amber-ink)");
+    expect(css).not.toMatch(/\.sp-btn/);
+  });
   it("shows no editing control", () => {
     const h = html();
     for (const marker of ["st-tempo-input", "st-loop", "st-volume", "ss-tab", "sg-cell", "pad-key", "pb-btn", "Share this song", "Lock "]) {
