@@ -38,6 +38,9 @@ import type { SongPlayerLive } from "../SeanceTable/songPlayerOptions.js";
 import { useDesk } from "../SeanceTable/useDesk.js";
 import { useGuests } from "../SeanceTable/useGuests.js";
 import { useTable } from "../SeanceTable/useTable.js";
+import { PassageMarks } from "./PassageMarks.js";
+import { SectionStrip } from "./SectionStrip.js";
+import { sectionStripCells } from "./sectionStripText.js";
 import "./songpage.css";
 
 /** The slice of the Host_Record the table needs. */
@@ -184,6 +187,10 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
   const anchor = state.tracks.find((t) => t.status === "ready" && buffers.has(t.kind));
   const anchorDuration = anchor === undefined ? 0 : (buffers.get(anchor.kind)?.duration ?? 0);
   const playing = state.playing || songState.playing;
+  // The playing Section: null when the song is stopped. Read-only; nothing here starts audio.
+  const playingIndex = songState.playing ? songState.sectionIndex : null;
+  const activeScene = playingIndex === null ? null : (project.song[playingIndex]?.sceneIndex ?? null);
+  const stripCells = sectionStripCells(project);
 
   return (
     <section className="sp-table" aria-label="The song" onPointerDownCapture={prime} onKeyDownCapture={prime}>
@@ -198,6 +205,7 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
           {status === "loading" ? "Raising the spirits\u2026" : playing ? "Playing" : ""}
         </span>
       </div>
+      <SectionStrip cells={stripCells} playingIndex={playingIndex} />
       {status === "failed" ? (
         <p className="sp-note" role="alert">
           {table.message}{" "}
@@ -219,6 +227,12 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
             sessionTempo={state.tempo}
             onSolo={noop}
             onMute={noop}
+            surfaceFor={(lane) => {
+              const duration = buffers.get(lane.kind)?.duration ?? 0;
+              return duration > 0 ? (
+                <PassageMarks scenes={project.scenes} duration={duration} activeScene={activeScene} />
+              ) : null;
+            }}
             overlay={
               hasStems ? <PlayheadOverlay position={table.position} duration={anchorDuration} running={state.playing} /> : undefined
             }

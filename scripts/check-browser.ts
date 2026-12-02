@@ -19,6 +19,8 @@ import { chromium } from "playwright-core";
 import { runFirstVisitChecks } from "./first-visit-checks.ts";
 import { runProgramChecks } from "./the-program-checks.ts";
 import { starterFormOf, starterSections } from "../src/app/audio/starterChords.ts";
+import { emptyBank } from "../src/app/audio/padBank.ts";
+import { emptyScene } from "../src/app/audio/sceneModel.ts";
 import type { Browser, BrowserContext, Download, Page } from "playwright-core";
 
 const ORIGIN = "http://localhost:5173";
@@ -88,7 +90,7 @@ const SONG_PREFIX = "song-builder:";
 
 function writeResults(extra: Record<string, unknown>): void {
   mkdirSync(OUT_DIR, { recursive: true });
-  const shopChecks = checks.filter((c) => !c.id.startsWith(SONG_PREFIX));
+  const shopChecks = checks.filter((c) => !c.id.startsWith(SONG_PREFIX) && !c.id.startsWith("better-songs:"));
   const body = {
     origin: ORIGIN,
     at: new Date().toISOString(),
@@ -98,7 +100,8 @@ function writeResults(extra: Record<string, unknown>): void {
     ...extra,
     data,
   };
-  writeFileSync(join(OUT_DIR, "results.json"), `${JSON.stringify(body, null, 2)}\n`, "utf8");
+  // A `--only better-songs` run has no shop checks and must not overwrite the shop-redesign results.
+  if (shopChecks.length > 0 || checks.length === 0) writeFileSync(join(OUT_DIR, "results.json"), `${JSON.stringify(body, null, 2)}\n`, "utf8");
 
   const songChecks = checks.filter((c) => c.id.startsWith(SONG_PREFIX));
   if (songChecks.length > 0) {
@@ -113,6 +116,22 @@ function writeResults(extra: Record<string, unknown>): void {
       data: songData,
     };
     writeFileSync(join(SONG_OUT_DIR, "results.json"), `${JSON.stringify(songBody, null, 2)}\n`, "utf8");
+  }
+
+  // better-songs 17.3: its own results file.
+  const bsChecks = checks.filter((c) => c.id.startsWith("better-songs:"));
+  if (bsChecks.length > 0) {
+    mkdirSync(BS_OUT_DIR, { recursive: true });
+    const bsBody = {
+      origin: ORIGIN,
+      record: PAD_RECORD,
+      at: new Date().toISOString(),
+      summary: summarize(bsChecks),
+      checks: bsChecks,
+      blockedRequests: bsBlocked,
+      data: bsData,
+    };
+    writeFileSync(join(BS_OUT_DIR, "results.json"), `${JSON.stringify(bsBody, null, 2)}\n`, "utf8");
   }
 }
 
@@ -1423,12 +1442,153 @@ async function songBuilderCheck(browser: Browser, id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// better-songs 17.3: the Song_Page with the Section_Strip and the Passage marks.
+//
+// Fixture: the Dev_Server has no shared song, and a check must not write one (POST /api/songs). So the page's own
+// GET /api/songs/<id> is answered by a route handler with a small schema 2 Project of the pad record: two Scenes
+// ("Verse" with a phrase of the voice lane, "Break" with none) and a two-Section song. The record, its stems and the
+// audio are the Dev_Server's real ones. A run therefore needs the record's stems to decode (up to 40 s); when they do
+// not, the `.pm-layer` check says so and fails rather than passing on a layer that never had a chance to draw.
+
+const BS_PREFIX = "better-songs:";
+const BS_OUT_DIR =
+  REDIRECT === undefined ? join(dirname(fileURLToPath(import.meta.url)), "..", ".kiro", "specs", "better-songs", "checks") : join(REDIRECT, "better-songs");
+const BS_SONG_ID = "AbCdEfGhIjKlMnOp";
+const PX_EPS = 0.5;
+const bsBlocked: string[] = [];
+const bsData: Record<string, unknown> = {};
+
+function bsProject(recordId: string): unknown {
+  const verse = { ...emptyScene("Verse"), phrase: { kind: "voice", start: 0.5, end: 2.5 } };
+  return {
+    format: "gramophantom-project",
+    schemaVersion: 2,
+    recordId,
+    tempo: 90,
+    banks: [emptyBank("b1", "Bank A")],
+    scenes: [verse, emptyScene("Break"), null, null, null, null, null, null],
+    song: [
+      { sceneIndex: 0, bars: 4 },
+      { sceneIndex: 1, bars: 4 },
+    ],
+    patches: [],
+  };
+}
+
+/** Visible controls inside the Song_Page's own article, minus inline links in running text and hidden text. */
+const SONG_CONTROLS = `(() => {
+  const root = document.querySelector(".sp-page");
+  if (!root) return null;
+  const out = [];
+  for (const el of Array.from(root.querySelectorAll("button, a[href], input, select, textarea, [role='button']"))) {
+    if (el.closest(".visually-hidden, .sr-only, [hidden], [inert]")) continue;
+    if (el.closest(".sp-credit")) continue; // an inline link in a sentence of credit text
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    const label = (el.getAttribute("aria-label") || el.textContent || el.className || el.tagName).trim().slice(0, 40);
+    out.push({ label, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+  }
+  return out;
+})()`;
+
+async function betterSongsAt(browser: Browser, size: { width: number; height: number }, recordId: string): Promise<void> {
+  const at = `${size.width}x${size.height}`;
+  const cid = (name: string): string => `${BS_PREFIX}${name}@${at}`;
+  const run = (name: string, req: string, fn: () => Promise<{ ok: boolean; reason?: string }>): Promise<void> => guarded(cid(name), req, fn);
+
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+  await guardOrigins(context, bsBlocked);
+  try {
+    const page = await context.newPage();
+    const body = JSON.stringify({ id: BS_SONG_ID, project: bsProject(recordId) });
+    await page.route(`${ORIGIN}/api/songs/${BS_SONG_ID}`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body }),
+    );
+    await page.goto(`${ORIGIN}/#/song/${BS_SONG_ID}`, { waitUntil: "load", timeout: 30_000 });
+
+    let drawn = false;
+    await run("page-drawn", "13.1", async () => {
+      await page.waitForSelector(".sp-table .spt-play", { timeout: 30_000 });
+      drawn = true;
+      return { ok: true };
+    });
+
+    // The strip is drawn from the Project alone; the marks need a decoded lane, so wait for the layer, then judge.
+    let layer = false;
+    try {
+      await page.waitForSelector(".pm-layer", { timeout: 40_000, state: "attached" });
+      layer = true;
+    } catch {
+      /* reported below */
+    }
+    await sleep(500);
+
+    await run("section-strip-present", "11.1, 11.9", async () => {
+      const n = await ev<{ strip: number; empty: number; cells: number }>(
+        page,
+        `({ strip: document.querySelectorAll(".sstrip").length, empty: document.querySelectorAll(".sstrip-empty").length,
+           cells: document.querySelectorAll(".sstrip-cell").length })`,
+      );
+      bsData[`strip@${at}`] = n;
+      if (n.strip + n.empty === 0) return { ok: false, reason: "neither .sstrip nor .sstrip-empty is on the page" };
+      return n.strip === 1 && n.cells === 2 ? { ok: true } : { ok: false, reason: `expected one .sstrip with 2 cells, found ${JSON.stringify(n)}` };
+    });
+
+    await run("passage-marks-present", "12.1, 13.4", async () => {
+      const n = await ev<{ layers: number; bands: number; labels: string[] }>(
+        page,
+        `({ layers: document.querySelectorAll(".pm-layer").length, bands: document.querySelectorAll(".pm-band").length,
+           labels: Array.from(document.querySelectorAll(".pm-label")).map((e) => e.textContent) })`,
+      );
+      bsData[`marks@${at}`] = n;
+      if (!layer || n.layers === 0) {
+        return { ok: false, reason: `no .pm-layer within 40 s${drawn ? "" : " (the page did not draw)"}: the lanes did not decode, or the lane has no phrase to mark` };
+      }
+      // One band per decoded lane, each reading "Verse"; "Break" has no phrase and draws none.
+      const bad = n.labels.filter((l) => l !== "Verse").length;
+      return bad === 0 && n.bands >= 1 ? { ok: true } : { ok: false, reason: `unexpected marks ${JSON.stringify(n)}` };
+    });
+
+    await run("no-sideways-page-scroll", "11.9, 17.7", async () => {
+      const m = await noSideScroll(page);
+      bsData[`scroll@${at}`] = m;
+      return m.sw <= m.cw ? { ok: true } : { ok: false, reason: `scrollWidth ${m.sw} exceeds clientWidth ${m.cw}` };
+    });
+
+    await run("controls-44px", "13.5, 17.7", async () => {
+      const list = await ev<Array<{ label: string; w: number; h: number }> | null>(page, SONG_CONTROLS);
+      if (list === null || list.length === 0) return { ok: false, reason: "no controls found in .sp-page" };
+      bsData[`controls@${at}`] = list;
+      const small = list.filter((c) => c.w + PX_EPS < MIN_TOUCH || c.h + PX_EPS < MIN_TOUCH);
+      return small.length === 0
+        ? { ok: true }
+        : { ok: false, reason: `${small.length} of ${list.length} under ${MIN_TOUCH} x ${MIN_TOUCH}: ${small.slice(0, 4).map((c) => `"${c.label}" ${c.w} x ${c.h}`).join("; ")}` };
+    });
+  } catch (e) {
+    record(cid("section"), "17.7", "failed", `error: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    await context.close().catch(() => undefined);
+  }
+}
+
+async function betterSongsCheck(browser: Browser, recordId: string): Promise<void> {
+  for (const size of [SIZES[2], SIZES[1], SIZES[0]]) await betterSongsAt(browser, size, recordId);
+  record(
+    `${BS_PREFIX}no-other-host`,
+    "17.7",
+    bsBlocked.length === 0 ? "passed" : "failed",
+    bsBlocked.length === 0 ? undefined : `${bsBlocked.length} request(s) to other hosts were blocked: ${bsBlocked.slice(0, 3).join(", ")}`,
+  );
+}
+
+// ---------------------------------------------------------------------------
 
 const USAGE = `Browser check. Drives the installed Edge against the running Dev_Server at ${ORIGIN}; it starts no server.
 
   npx tsx scripts/check-browser.ts        (or: npm run check:browser)
 
 Writes .kiro/specs/shop-redesign/checks/results.json and .kiro/specs/song-builder/checks/results.json.
+  npx tsx scripts/check-browser.ts --only better-songs   just the Song_Page checks (.kiro/specs/better-songs/checks/results.json)
 Exit code: 0 all passed, 1 a check failed or could not run, 2 the Dev_Server is not reachable.`;
 
 async function main(): Promise<number> {
@@ -1466,7 +1626,11 @@ async function main(): Promise<number> {
       ["pads", () => padsCheck(context, PAD_RECORD)],
       ["greyed", () => greyedCheck(context)],
       ["song-builder", () => songBuilderCheck(browser as Browser, PAD_RECORD)],
+      ["better-songs", () => betterSongsCheck(browser as Browser, PAD_RECORD)],
     ];
+    // `--only better-songs` runs just the Song_Page checks (better-songs 17.3).
+    const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
+    if (only === "better-songs") sections.splice(0, sections.length - 1);
     for (const [name, run] of sections) {
       try {
         await run();

@@ -1,0 +1,222 @@
+{
+  "origin": "http://localhost:5173",
+  "record": "columbia-14093-d-down-home-blues",
+  "at": "2026-12-02T23:01:58.674Z",
+  "summary": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "notRun": 0
+  },
+  "checks": [
+    {
+      "id": "better-songs:page-drawn@360x780",
+      "requirement": "13.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:section-strip-present@360x780",
+      "requirement": "11.1, 11.9",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:passage-marks-present@360x780",
+      "requirement": "12.1, 13.4",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:no-sideways-page-scroll@360x780",
+      "requirement": "11.9, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:controls-44px@360x780",
+      "requirement": "13.5, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:page-drawn@768x1024",
+      "requirement": "13.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:section-strip-present@768x1024",
+      "requirement": "11.1, 11.9",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:passage-marks-present@768x1024",
+      "requirement": "12.1, 13.4",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:no-sideways-page-scroll@768x1024",
+      "requirement": "11.9, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:controls-44px@768x1024",
+      "requirement": "13.5, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:page-drawn@1280x800",
+      "requirement": "13.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:section-strip-present@1280x800",
+      "requirement": "11.1, 11.9",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:passage-marks-present@1280x800",
+      "requirement": "12.1, 13.4",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:no-sideways-page-scroll@1280x800",
+      "requirement": "11.9, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:controls-44px@1280x800",
+      "requirement": "13.5, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:no-other-host",
+      "requirement": "17.7",
+      "status": "passed"
+    }
+  ],
+  "blockedRequests": [],
+  "data": {
+    "strip@360x780": {
+      "strip": 1,
+      "empty": 0,
+      "cells": 2
+    },
+    "marks@360x780": {
+      "layers": 5,
+      "bands": 5,
+      "labels": [
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse"
+      ]
+    },
+    "scroll@360x780": {
+      "sw": 360,
+      "cw": 360
+    },
+    "controls@360x780": [
+      {
+        "label": "Play",
+        "w": 84.6,
+        "h": 44
+      },
+      {
+        "label": "Stop",
+        "w": 86.8,
+        "h": 44
+      },
+      {
+        "label": "Why it’s free for Down Home Blues",
+        "w": 154.9,
+        "h": 44
+      },
+      {
+        "label": "Make your own from this",
+        "w": 328,
+        "h": 44
+      }
+    ],
+    "strip@768x1024": {
+      "strip": 1,
+      "empty": 0,
+      "cells": 2
+    },
+    "marks@768x1024": {
+      "layers": 5,
+      "bands": 5,
+      "labels": [
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse"
+      ]
+    },
+    "scroll@768x1024": {
+      "sw": 768,
+      "cw": 768
+    },
+    "controls@768x1024": [
+      {
+        "label": "Play",
+        "w": 84.6,
+        "h": 44
+      },
+      {
+        "label": "Stop",
+        "w": 86.8,
+        "h": 44
+      },
+      {
+        "label": "Why it’s free for Down Home Blues",
+        "w": 154.9,
+        "h": 44
+      },
+      {
+        "label": "Make your own from this",
+        "w": 267.8,
+        "h": 44
+      }
+    ],
+    "strip@1280x800": {
+      "strip": 1,
+      "empty": 0,
+      "cells": 2
+    },
+    "marks@1280x800": {
+      "layers": 5,
+      "bands": 5,
+      "labels": [
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse",
+        "Verse"
+      ]
+    },
+    "scroll@1280x800": {
+      "sw": 1280,
+      "cw": 1280
+    },
+    "controls@1280x800": [
+      {
+        "label": "Play",
+        "w": 84.6,
+        "h": 44
+      },
+      {
+        "label": "Stop",
+        "w": 86.8,
+        "h": 44
+      },
+      {
+        "label": "Why it’s free for Down Home Blues",
+        "w": 154.9,
+        "h": 44
+      },
+      {
+        "label": "Make your own from this",
+        "w": 267.8,
+        "h": 44
+      }
+    ]
+  }
+}

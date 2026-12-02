@@ -135,7 +135,7 @@ export function passageTempo(lane: BeatLane, passage: Passage): number;
 /** How many times `passageTempo` doubled or halved the raw span tempo (0 means no fold). A Passage with a nonzero fold is never accepted by the 1% filter. */
 export function tempoFold(lane: BeatLane, passage: Passage): number;
 
-/** passage's Span_Tempo / sessionTempo. A Passage is accepted for a Role only when this is within 0.99..1.01 (Requirement 3.4). */
+/** passage's Span_Tempo / sessionTempo. A Passage is accepted for a Role only when this is within 1/1.01..1.01 (so the span tempo and the loop period are both within 1%) (Requirement 3.4). */
 export function stretchRatio(passageTempoBpm: number, sessionTempo: number): number;
 ```
 
@@ -149,7 +149,7 @@ export interface RoleCandidate {
   bandMean: number;
   everyVoiceBarQuiet: boolean; // every Bar's voice RMS < threshold
   hasInstrumentSound: boolean;
-  /** True when the Passage's Stretch_Ratio against the already-chosen Session_Tempo is within 0.99..1.01 and its tempo was not folded (R3.4). */
+  /** True when the Passage's Stretch_Ratio against the already-chosen Session_Tempo is within 1/1.01..1.01 (so the span tempo and the loop period are both within 1%) and its tempo was not folded (R3.4). */
   withinTempo: boolean;
 }
 
@@ -178,11 +178,11 @@ export function assignRoles(
 ### `src/app/audio/starterTempo.ts` (pure)
 
 ```ts
-/** Requirement 3.1-3.6: the Session_Tempo (chosen first) and the Passage set, so every Stretch_Ratio is within 0.99..1.01 or the Role is marked mustStretch. */
+/** Requirement 3.1-3.6: the Session_Tempo (chosen first) and the Passage set, so every Stretch_Ratio is within 1/1.01..1.01 (so the span tempo and the loop period are both within 1%) or the Role is marked mustStretch. */
 export interface TempoPlan {
   sessionTempo: number; // 60..180 integer
   passages: Readonly<Record<Role, Passage>>; // same or replaced per Role
-  /** True for a Role whose best available Stretch_Ratio still falls outside 0.99..1.01 (R3.6: Lanes locked, stretched to fit). */
+  /** True for a Role whose best available Stretch_Ratio still falls outside 1/1.01..1.01 (R3.6: Lanes locked, stretched to fit). */
   mustStretch: Readonly<Record<Role, boolean>>;
 }
 
@@ -267,7 +267,7 @@ export interface Starter {
 
 1. Resolve live Lanes and the Beat_Lane (`chooseBeatLane`). No usable Beat_Lane anywhere → Fallback_Starter path (Requirement 8), described below.
 2. Build `RoleCandidate`s for every Passage length allowed (`allPassages`), using each Lane's `energies` (when present) through `loudnessProfile`/`barRms`.
-3. `chooseSessionTempo` picks the Session_Tempo first, from the Role-qualifying candidates' Span_Tempos. Then `withinTempo` is set on each candidate (ratio 0.99..1.01, no fold).
+3. `chooseSessionTempo` picks the Session_Tempo first, from the Role-qualifying candidates' Span_Tempos. Then `withinTempo` is set on each candidate (ratio 1/1.01..1.01, no fold).
 4. `assignRoles` picks one Passage per Role from the `withinTempo` candidates where a Role has any, with the non-overlap rule of Requirement 2.10. The rule also holds for Takes 2 and up: take spreading changes only the tie-break, never the overlap rule. The Take_Seed's PRNG is used for tie-breaks only.
 5. `planTempo` confirms each Role's Passage and marks `mustStretch` for a Role with no `withinTempo` candidate. Every Scene's Lanes are unlocked (rate 1) except those of a Role with `mustStretch`, which get `locked: true`.
 6. `planForm` turns the four Passage_Lengths into the 6-Section (or blues 6-Section) Bar plan.
@@ -433,7 +433,7 @@ For any set of Role-qualifying candidate Passages, `chooseSessionTempo` returns 
 
 ### Property 140: Every chosen Passage is within 1% of the Session_Tempo, or its Role is marked to stretch
 
-For any Role and any set of candidate Passages for it, the Passage `planTempo` finally assigns that Role has a Stretch_Ratio between 0.99 and 1.01 whenever any candidate for that Role has one; otherwise the closest candidate is used, the Role is marked `mustStretch` and its Lanes are locked so the Scene stretches them to the Session_Tempo, while every other Lane stays unlocked at rate 1.
+For any Role and any set of candidate Passages for it, the Passage `planTempo` finally assigns that Role has a Stretch_Ratio between 1/1.01 and 1.01 whenever any candidate for that Role has one; otherwise the closest candidate is used, the Role is marked `mustStretch` and its Lanes are locked so the Scene stretches them to the Session_Tempo, while every other Lane stays unlocked at rate 1.
 
 **Validates: Requirements 3.4, 3.5, 3.6**
 

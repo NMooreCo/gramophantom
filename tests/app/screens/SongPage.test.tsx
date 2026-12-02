@@ -1,5 +1,6 @@
 // Song_Page (song-sharing 8.2 to 8.6, 8.8, 8.9, 8.11 to 8.14): loading, refusal and ready text, no AudioContext
 // before Play, no storage write before "Make your own from this", and that button at, below and past the cap.
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,6 +132,33 @@ describe("the Song_Page text", () => {
     expect(h).toContain("Play");
     expect(h).not.toContain("Test Label");
     expect(h).not.toContain("<img");
+  });
+
+  it("shows the Section_Strip with one cell per Section, or the empty sentence for a Project with none", () => {
+    expect(html(ready)).toContain("This song has no sections yet.");
+    const withSong = { ...project, song: [{ sceneIndex: 0, bars: 8 }, { sceneIndex: 0, bars: 4 }] };
+    const h = html({ kind: "ready", page: { project: withSong, host: record("r1", "Cleared Title"), guests: [] } });
+    expect(h).not.toContain("This song has no sections yet.");
+    expect(h.match(/<li class="sstrip-cell/g)).toHaveLength(2);
+    // The control names are the same with the strip present.
+    expect(h).toMatch(/class="spt-btn spt-play"[^>]*>Play</);
+    expect(h).toMatch(/class="spt-btn spt-stop"[^>]*>Stop</);
+    expect(h).toContain("Make your own from this");
+    expect(h).toMatch(/>Why it(?:&#x27;|’|&rsquo;)s free</);
+  });
+
+  it("gives the page's own controls the 44 px classes and a visible focus outline", () => {
+    const h = html(ready);
+    expect(h).toMatch(/class="btn btn-brass sp-make"/);
+    expect(h).toMatch(/class="btn btn-ghost sp-link"/);
+    const css = readFileSync("src/app/screens/SongPage/songpage.css", "utf8");
+    const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find((m) => m[1]!.includes(".sp-make") && m[1]!.includes(".sp-link"));
+    expect(rule?.[2]).toMatch(/min-width:\s*44px/);
+    expect(rule?.[2]).toMatch(/min-height:\s*44px/);
+    // These two take their focus ring from the app-wide :focus-visible rule; nothing in songpage.css removes it.
+    const base = readFileSync("src/app/styles/base.css", "utf8");
+    expect(base).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--amber\)/);
+    expect(css).not.toMatch(/\.(?:sp-make|sp-link)[^{]*\{[^}]*outline:\s*(?:none|0)\b/);
   });
 
   it("shows the refusal note beside the button", () => {

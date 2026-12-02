@@ -15,6 +15,7 @@ Run before any better-songs change.
 - **Requirement 9.3, "different lead Lane".** The new starter has no lead concept (no melody, no bass), so a "lead Lane" has no meaning. Takes above 1 vary only the Passages and the Light_Kit variant.
 
 ## Existing tests that change
+- `tests/app/P140-stretch-ratio-in-range.property.test.ts` and `tests/app/P154-loop-period-fits-bars.property.test.ts` (task 18.1): P140 uses the exported `MIN_STRETCH_RATIO`/`MAX_STRETCH_RATIO` (lower bound is now 1/1.01, not 0.99); P154 adds a regression run with seed -184562940.
 
 - `tests/app/audio/starter.test.ts` (task 9.5), removed old-rule assertions:
   - "has six Sections of 20 Bars" (fixed `STARTER_SECTIONS`, total 20): Section bars now equal each Passage's length.
@@ -62,7 +63,15 @@ Run before any better-songs change.
 
 - Task 13.10 (Checkpoint A2): `npm run typecheck` passes (all four tsc projects). Full `npm test`: 382 files passed, 3464 tests passed, 1 todo, 181 s. First run: no P154 failure, so no counterexample to reproduce and no change to `src/app/audio`; no 5 s timeouts, so no re-run and no generator changes. P154 is unchanged. `git status --porcelain` shows no change under the protected rights folders or the worker config test; `git diff package.json package-lock.json` is empty. No commit (13.11).
 
-## Picks checked against the real beat maps
+- Task 18.1 (Checkpoint B), 2026-12-02: first three full runs found a real P154 failure (and 5 s load timeouts); the owner chose option (a); fix applied and re-checked below.
+  - P154 counterexample: seed -184562940, a `starterInputDrifting` record (`drift-0`, Take 1): period error 1.0092% (0.27292 s against a limit of 0.27042 s).
+  - Cause: R3.4 accepted Span/Session in 0.99..1.01, but period/expected = Session/Span, so a ratio near 0.99 allowed up to 1/0.99 - 1 = 1.0101% period error, which broke R3.9.
+  - Outcome (option a): `MIN_STRETCH_RATIO = 1 / 1.01` (about 0.990099), `MAX_STRETCH_RATIO` stays 1.01, in `src/app/audio/starterTempo.ts` with a comment. Both the span tempo and the loop period are now within 1%. requirements.md 3.4 to 3.6, design.md and tasks.md now say 1/1.01 to 1.01. This narrows the window slightly; it is not a weakening.
+  - P154 gained a regression run with `{ seed: -184562940 }`. P140 now reads `MIN_STRETCH_RATIO` / `MAX_STRETCH_RATIO` instead of literals.
+  - Picks table: re-ran `npx tsx scripts/dev/better-songs-picks.ts`; all 24 rows are unchanged (worst drift 0.98%). The Take 1 golden was not regenerated (`starterGolden.test.ts` passes).
+  - Targeted run after the change: P154, P140, `starterTempo.test.ts` and `starterGolden.test.ts` pass (32 tests).
+  - Pre-existing 5 s timeouts under load (`stemBounceDesk`, P86-lazy-once, review-tool) pass alone; they are not related to Part B.
+  - `npm run typecheck` passes (all four tsc projects). Full `npm test`: first run 1 failed (the known 5 s timeout in `review-tool.test.ts`, passes alone), the one re-run passed: 386 files, 3519 tests passed, 1 todo, 131 s. `git status --porcelain` shows no change under the protected rights folders or the worker config test; `git diff package.json package-lock.json` is empty. No commit (18.2).## Picks checked against the real beat maps
 
 - Command: `npx tsx scripts/dev/better-songs-picks.ts > $env:TEMP\better-songs-picks.txt` (task 13.8, Part A2; the first run was task 12.2).
 - Date: 2026-12-02.
@@ -126,3 +135,11 @@ From the task 12.2 run (median-interval tempo, 0.97 to 1.03 ratio), kept for com
 
 - Roles above 1% drift: 15 of 24. Worst: SGB Take 1 Chorus -4.41% (855.9 ms), SGB Take 2 Chorus -4.25%, SGB Take 1 Verse -3.99%, Cecilia Take 1 Verse 2.71%, Cecilia Take 2 Verse 2.51%, DHB Take 2 Intro 2.36%. Every SGB Role drifted, all in the same direction.
 - Overlapping pairs in that run: DHB Take 1 Break (1.597 to 9.770 s) with Intro (0.124 to 8.138 s); SGB Take 1 Intro (135.693 to 145.160 s) and Break (135.065 to 144.553 s) both inside the Chorus (130.906 to 149.444 s), which also overlapped the Verse (113.829 to 132.449 s), and Intro with Break; Cecilia Take 1 Intro (2.097 to 12.007 s) with Break (2.753 to 12.609 s), and the Verse (10.785 to 30.907 s) with both.
+
+### Task 17.3: Song_Page browser check
+
+- `scripts/check-browser.ts` now has a `better-songs` section (also run by the plain `npm run check:browser`, and alone with `npx tsx scripts/check-browser.ts --only better-songs`). It uses the repo's existing tooling (playwright-core driving the installed Edge) against the running Dev_Server at `localhost:5173`; no new dependency, no server started. Results go to `.kiro/specs/better-songs/checks/results.json`. A `--only` run no longer rewrites the shop-redesign `results.json`.
+- Fixture: the Dev_Server has no shared song and the check writes none, so the page's `GET /api/songs/AbCdEfGhIjKlMnOp` is answered by a Playwright route with a small schema 2 Project of `columbia-14093-d-down-home-blues` (Scene "Verse" with a voice phrase 0.5 to 2.5 s, Scene "Break" with none, a two-Section song). The record, stems and audio are the Dev_Server's real ones. Guaranteed: `.sstrip` (2 cells) always; `.pm-layer` appears once a lane decodes, so the check waits up to 40 s and fails (rather than skips) if none appears.
+- Per size (360 x 780, 768 x 1024, 1280 x 800): page drawn; `.sstrip` present with 2 cells; `.pm-layer` present with only "Verse" bands; `document.documentElement.scrollWidth <= clientWidth`; every visible control in `.sp-page` at least 44 x 44 px (Play, Stop, "Why it's free", "Make your own from this"; the inline credit link in `.sp-credit` is excluded as running text).
+- Run: `npx tsx scripts/check-browser.ts --only better-songs` passed 16 of 16 (5 checks at each of the 3 sizes, plus no request to another host). At 360 x 780 it found 5 `.pm-layer` and 5 `.pm-band` (one per decoded lane), and the four controls measured 84.6 x 44, 86.8 x 44, 154.9 x 44 and 328 x 44.
+- `npm run typecheck` passes. The full `npm run check:browser` was not re-run for this task.

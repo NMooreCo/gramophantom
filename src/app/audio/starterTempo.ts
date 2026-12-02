@@ -7,8 +7,12 @@ import { MAX_PASSAGE_BPM, MIN_PASSAGE_BPM, passageTempo, stretchRatio, tempoFold
 import type { BeatLane, Passage } from "./passages";
 import type { Role } from "./starterForm";
 
-/** A Passage is accepted for a Role only inside this ratio of the Session_Tempo (within 1%). */
-export const MIN_STRETCH_RATIO = 0.99;
+/**
+ * A Passage is accepted for a Role only inside this ratio of the Session_Tempo. Both the span tempo and the
+ * loop period must be within 1%. The loop period is Session / Span, so a lower bound of 0.99 would allow a
+ * period error of 1/0.99 - 1 = 1.0101%. The lower bound is therefore 1 / 1.01 (about 0.990099).
+ */
+export const MIN_STRETCH_RATIO = 1 / 1.01;
 export const MAX_STRETCH_RATIO = 1.01;
 
 const ROLES: readonly Role[] = ["intro", "verse", "chorus", "break"];
@@ -26,7 +30,7 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
-/** True when the Passage's tempo was not folded and its ratio to the Session_Tempo is 0.99..1.01 (R3.4). */
+/** True when the Passage's tempo was not folded and its ratio to the Session_Tempo is 1/1.01..1.01 (R3.4). */
 export function isWithinTempo(lane: BeatLane, passage: Passage, sessionTempo: number): boolean {
   if (tempoFold(lane, passage) !== 0) return false;
   const ratio = stretchRatio(passageTempo(lane, passage), sessionTempo);

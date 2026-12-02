@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { passageTempo, tempoFold } from "../../src/app/audio/passages";
 import type { BeatLane, Passage } from "../../src/app/audio/passages";
-import { isWithinTempo, planTempo } from "../../src/app/audio/starterTempo";
+import { isWithinTempo, MAX_STRETCH_RATIO, MIN_STRETCH_RATIO, planTempo } from "../../src/app/audio/starterTempo";
 import { ROLES, tempoCase } from "./tempo-plan-gen";
 
 /**
@@ -20,8 +20,8 @@ describe("P140 stretch ratio in range", () => {
       if (within) {
         const ratio = passageTempo(lane, final) / plan.sessionTempo;
         expect(tempoFold(lane, final)).toBe(0);
-        expect(ratio).toBeGreaterThanOrEqual(0.99);
-        expect(ratio).toBeLessThanOrEqual(1.01);
+        expect(ratio).toBeGreaterThanOrEqual(MIN_STRETCH_RATIO);
+        expect(ratio).toBeLessThanOrEqual(MAX_STRETCH_RATIO);
       } else {
         // marked to stretch only when no candidate (pick or alternative) was within tempo
         for (const c of [byRole[role], ...alts[role]]) expect(isWithinTempo(lane, c, plan.sessionTempo)).toBe(false);

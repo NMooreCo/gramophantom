@@ -38,8 +38,7 @@ let unlockedRoles = 0;
 
 describe("P154 loop period fits its Bars at the Session_Tempo", () => {
   it("every Role that is not stretched loops within 1% of Bars x 240 / Session_Tempo", () => {
-    fc.assert(
-      fc.property(anyUsable, (input) => {
+    const property = fc.property(anyUsable, (input) => {
         checked += 1;
         const starter = buildStarter(input);
         if (starter.fallback) return;
@@ -58,9 +57,10 @@ describe("P154 loop period fits its Bars at the Session_Tempo", () => {
           const period = phrase.end - phrase.start;
           expect(Math.abs(period - expected)).toBeLessThanOrEqual(expected * 0.01 + 1e-9);
         }
-      }),
-      RUNS,
-    );
+      });
+    fc.assert(property, RUNS);
+    // Regression: seed -184562940 once found a Take 1 drifting record at 1.0092% period error (R3.4 lower bound was 0.99).
+    fc.assert(property, { ...RUNS, seed: -184562940 });
     // Not vacuous: non-fallback starters with unlocked Roles were checked.
     expect(nonFallback).toBeGreaterThan(0);
     expect(unlockedRoles).toBeGreaterThan(0);

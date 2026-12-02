@@ -205,7 +205,7 @@ Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, sto
     - Run `npx tsx scripts/dev/better-songs-picks.ts`. Append a `## Picks checked against the real beat maps` section: 24 lines (3 records, Take 1 and Take 2, 4 Roles) with the columns above, the command, the date, and whether real beat maps or fixtures were used. If `VOICE_PRESENT_FRACTION` or `STARTER_DRUMS_LEVEL` needs a different value, change the one constant, re-run the tests and note it. If measurement takes over 100 ms per record, add the eager measure path from design Risk 2 as a new small task and note it.
     - _Requirements: 3.4, 19.9_
 
-- [ ] 13. Checkpoint A and Part A2
+- [x] 13. Checkpoint A and Part A2
   - [x] 13.1 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm `git status` shows no change under `src/rights/`, `tests/rights/` or `tests/worker/config.test.ts`, and no new runtime dependency in `package.json`. Confirm `notes.md` holds the picks list.
     - _Requirements: 10.7, 19.1, 19.4, 19.6_
@@ -216,14 +216,14 @@ Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, sto
   - **Part A2: loops on the grid, no overlapping passages.** Tasks 13.3 to 13.11 below belong to this part. Part A2 changes the rules that tasks 3, 4, 5 and 8 built, and the picks list of task 12. Where a Part A task above says "median interval", "0.97 to 1.03" or "four own tempos", the A2 rule below replaces it. Existing task IDs are not renumbered. Property numbers: P137, P138, P139 and P140 are changed; P154 is new (the next free number after P153).
 
   - [x] 13.3 Span tempo, Session_Tempo first, 1% filter, in `passages.ts` and `starterTempo.ts`
-    - In `src/app/audio/passages.ts`, `passageTempo` becomes `60 × beats / (end − start)`, folded into 60 to 180 by doubling or halving. Add `tempoFold` (how many times it folded). In `src/app/audio/starterTempo.ts`, add `chooseSessionTempo` (median Span_Tempo of the Role-qualifying candidates, rounded to a whole BPM, chosen before any Passage is accepted). A candidate is `withinTempo` only when its ratio to the Session_Tempo is 0.99 to 1.01 and `tempoFold` is 0. `planTempo` marks a Role `mustStretch` when none of its candidates is `withinTempo`; `buildStarter` then locks that Role's Lanes and leaves every other Lane unlocked at rate 1. Add `withinTempo` to `RoleCandidate` and set it in `buildStarter`.
+    - In `src/app/audio/passages.ts`, `passageTempo` becomes `60 × beats / (end − start)`, folded into 60 to 180 by doubling or halving. Add `tempoFold` (how many times it folded). In `src/app/audio/starterTempo.ts`, add `chooseSessionTempo` (median Span_Tempo of the Role-qualifying candidates, rounded to a whole BPM, chosen before any Passage is accepted). A candidate is `withinTempo` only when its ratio to the Session_Tempo is 1/1.01 to 1.01 and `tempoFold` is 0. `planTempo` marks a Role `mustStretch` when none of its candidates is `withinTempo`; `buildStarter` then locks that Role's Lanes and leaves every other Lane unlocked at rate 1. Add `withinTempo` to `RoleCandidate` and set it in `buildStarter`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
   - [x] 13.4 Update P138, P139, P140 and their unit tests
     - **Property 138: A Passage's own tempo is its span tempo**
     - **Property 139: The Session_Tempo is the rounded median of the candidate span tempos, chosen first**
     - **Property 140: Every chosen Passage is within 1% of the Session_Tempo, or its Role is marked to stretch**
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8**
-    - Change `tests/app/P138-passage-tempo.property.test.ts`, `P139-session-tempo-median.property.test.ts` and `P140-stretch-ratio-in-range.property.test.ts` to the new formula and the 0.99 to 1.01 range. Update `tests/app/audio/passages.test.ts` (the span formula, a fold of 240 to 120 and 50 to 100) and `tests/app/audio/starterTempo.test.ts` (Session_Tempo chosen first, an out-of-window Passage replaced, a Role with no Passage within 1% marked `mustStretch` while the others are not). Add a line to `notes.md` under "Existing tests that change".
+    - Change `tests/app/P138-passage-tempo.property.test.ts`, `P139-session-tempo-median.property.test.ts` and `P140-stretch-ratio-in-range.property.test.ts` to the new formula and the 1/1.01 to 1.01 range. Update `tests/app/audio/passages.test.ts` (the span formula, a fold of 240 to 120 and 50 to 100) and `tests/app/audio/starterTempo.test.ts` (Session_Tempo chosen first, an out-of-window Passage replaced, a Role with no Passage within 1% marked `mustStretch` while the others are not). Add a line to `notes.md` under "Existing tests that change".
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
   - [x] 13.5 No overlapping Passages in `starterRoles.ts` and in take spreading
     - In `src/app/audio/starterRoles.ts`, implement "Room" exactly as in Requirement 2.10: four pairwise non-overlapping `withinTempo` candidates exist. With Room, choose four pairwise non-overlapping Passages (so the Break differs from the Intro); a Passage that ends exactly where another begins is not an overlap. Without Room, choose distinct Passages with the least total overlap. Keep the Role conditions of Requirement 2 and the PRNG as the tie-break only. Make the take spreading in `buildStarter` (Takes 2 to 8) go through the same rule, so a later Take never reintroduces an overlap.
@@ -247,59 +247,59 @@ Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, sto
   - [x] 13.10 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm `git status` shows no change under `src/rights/`, `tests/rights/` or `tests/worker/config.test.ts`, and no new runtime dependency in `package.json`. Add the results to "Check results" in `notes.md`.
     - _Requirements: 19.1, 19.4, 19.6_
-  - [-] 13.11 Commit Part A2
+  - [x] 13.11 Commit Part A2
     - Stage the changed files by name and commit with `better-songs (part A2): loops on the grid, no overlapping passages`.
     - _Requirements: 19.3_
 
 ### Part B: the shared page shows the song
 
-- [ ] 14. Section strip text (pure)
-  - [~] 14.1 Implement `src/app/screens/SongPage/sectionStripText.ts`
+- [x] 14. Section strip text (pure)
+  - [x] 14.1 Implement `src/app/screens/SongPage/sectionStripText.ts`
     - `sectionStripCells(project)`: one cell per Section with number, Scene name, Bars ("8 bars"), the Stem_Kind labels of the spirits that sound (apply Scene mutes and solo, then the Section's `trackMutes`), `hasDrums`, and `missingScene`. Reuse the existing label lookup. No new label logic.
     - _Requirements: 11.2, 11.3, 11.4, 11.7, 11.12_
-  - [~] 14.2 Write unit tests in `tests/app/screens/SongPage/sectionStripText.test.ts`
+  - [x] 14.2 Write unit tests in `tests/app/screens/SongPage/sectionStripText.test.ts`
     - Muted lanes, a soloed lane, `trackMutes`, drums, a missing Scene, an empty song.
     - _Requirements: 11.3, 11.4, 11.7, 11.10, 11.12_
-  - [~] 14.3 Write property test for one cell per Section
+  - [x] 14.3 Write property test for one cell per Section
     - **Property 153: Every Section yields exactly one cell**
     - **Validates: Requirements 11.1, 11.12**
     - File `tests/app/P153-section-strip-one-cell-each.property.test.ts`. Add a Project generator to `tests/app/generators.ts` if none fits.
 
-- [ ] 15. Section strip component
-  - [~] 15.1 Implement `SectionStrip.tsx`
+- [x] 15. Section strip component
+  - [x] 15.1 Implement `SectionStrip.tsx`
     - Dance-card look from design-language.md, tokens only, accessible name, read-only, `aria-current="true"` on the playing cell, "This song has no sections yet." for an empty song, withheld style plus "empty scene" for a missing Scene. Wraps or scrolls inside its own box at 360 px. Add CSS to the song page stylesheet using tokens only.
     - _Requirements: 11.1, 11.2, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11_
-  - [~] 15.2 Write `tests/app/screens/SongPage/SectionStrip.test.tsx`
+  - [x] 15.2 Write `tests/app/screens/SongPage/SectionStrip.test.tsx`
     - One test per criterion 11.1 to 11.11: cell order, cell text, highlight while playing and removal on stop, empty song, missing Scene, no mutating prop, and no colour literal in the new CSS (the existing token test must still pass).
     - _Requirements: 11.1, 11.5, 11.6, 11.7, 11.8, 11.10, 11.11_
-  - [~] 15.3 Add the polite live region
+  - [x] 15.3 Add the polite live region
     - Announce a change of the playing Section once per Section, in a polite live region.
     - _Requirements: 13.6_
 
-- [ ] 16. Passage marks
-  - [~] 16.1 Implement `PassageMarks.tsx`
+- [x] 16. Passage marks
+  - [x] 16.1 Implement `PassageMarks.tsx`
     - For each Lane waveform, draw a labelled band at the fraction of the waveform the Scene's `phrase` covers (reuse `playhead.ts` fraction maths), named by the Scene name as text, highlighted for the playing Section, none for a Scene with no `phrase`. A drawn layer on top of the unchanged waveform. No photo, no label logo.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6_
-  - [~] 16.2 Write `tests/app/screens/SongPage/PassageMarks.test.tsx`
+  - [x] 16.2 Write `tests/app/screens/SongPage/PassageMarks.test.tsx`
     - A Scene with `phrase` draws one labelled mark at the right fraction. No `phrase` draws none and shows no error. The playing Section's mark is highlighted. The mark's label is text.
     - _Requirements: 12.1, 12.2, 12.3, 12.4_
 
-- [ ] 17. Song page wiring
-  - [~] 17.1 Wire both into `SongPageTable.tsx`
+- [x] 17. Song page wiring
+  - [x] 17.1 Wire both into `SongPageTable.tsx`
     - Pass `surfaceFor` to `Lanes` and render `SectionStrip` with the live `sectionIndex` and `playing`. Keep Play, Stop, "Make your own from this" and "Why it's free" as they are. No store is made and no audio starts before the user acts.
     - _Requirements: 11.1, 12.1, 13.1, 13.2, 13.3_
-  - [~] 17.2 Extend `SongPage.test.tsx` and `SongPageTable.test.tsx`
+  - [x] 17.2 Extend `SongPage.test.tsx` and `SongPageTable.test.tsx`
     - The strip and marks appear, the existing control names and no-store-before-activation assertions still pass, and the controls are at least 44 x 44 px with a visible focus class.
     - _Requirements: 13.1, 13.2, 13.3, 13.5_
-  - [~] 17.3 Extend `scripts/check-browser.ts` for the Song_Page at 360 x 780, 768 x 1024 and 1280 x 800
+  - [x] 17.3 Extend `scripts/check-browser.ts` for the Song_Page at 360 x 780, 768 x 1024 and 1280 x 800
     - Assert no sideways page scroll with the strip and marks. Run the check as the existing script is run and record the result in `notes.md`.
     - _Requirements: 11.9, 13.4, 17.7_
 
 - [ ] 18. Checkpoint B
-  - [~] 18.1 Run `npm test` and `npm run typecheck`
+  - [x] 18.1 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm no change under the forbidden paths and no new dependency.
     - _Requirements: 19.1, 19.4, 19.5, 19.6_
-  - [~] 18.2 Commit Part B
+  - [-] 18.2 Commit Part B
     - Stage by name and commit with `better-songs (part B): the shared page shows the song`.
     - _Requirements: 19.3_
 

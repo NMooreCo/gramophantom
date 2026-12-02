@@ -37,8 +37,13 @@
       "lastRunTimestamp": 1796246124479
     },
     "13.7 Write the loop-period property": {
+      "status": "failed",
+      "failingExample": "seed -184562940, path \"140:0:0:0:11:3:0:1:0:0:1:1:1:1:3:0:1:0:1:0:1:4:0:1:0:0:3:0:4:0:1:1:2:0:0:0:0:0:0\" (starterInputDrifting, recordId \"drift-0\", take 1, voice+band lanes, 160 beats with interval drifting from 0.857 s). AssertionError: |period - expected| = 0.27292 > expected*0.01 = 0.27042 (error 1.0092%). Cause: R3.4 accepts Span/Session in 0.99..1.01, but period/expected = Session/Span, so a ratio near 0.99 gives up to 1.0101% period error, which breaks R3.9. Spec inconsistency between R3.4 and R3.9.",
+      "lastRunTimestamp": 1796253514564
+    },
+    "14.3 Write property test for one cell per Section": {
       "status": "passed",
-      "lastRunTimestamp": 1796250629452
+      "lastRunTimestamp": 1796252015412
     }
   },
   "executionHistory": {
@@ -839,6 +844,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248186607
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251850935
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251914052
       }
     ],
     "14.2 Write unit tests in `tests/app/screens/SongPage/sectionStripText.test.ts`": [
@@ -851,6 +866,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248550137
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251919298
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252144875
       }
     ],
     "14.3 Write property test for one cell per Section": [
@@ -863,6 +888,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248550378
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251920319
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252035972
       }
     ],
     "15.1 Implement `SectionStrip.tsx`": [
@@ -875,6 +910,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248550566
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251921363
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252037518
       }
     ],
     "15.2 Write `tests/app/screens/SongPage/SectionStrip.test.tsx`": [
@@ -887,6 +932,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248550780
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252046054
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252145040
       }
     ],
     "15.3 Add the polite live region": [
@@ -899,6 +954,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248550953
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252150502
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252332434
       }
     ],
     "16.1 Implement `PassageMarks.tsx`": [
@@ -911,6 +976,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248551128
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251921752
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252037929
       }
     ],
     "16.2 Write `tests/app/screens/SongPage/PassageMarks.test.tsx`": [
@@ -923,6 +998,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248551315
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252045876
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252145225
       }
     ],
     "17.1 Wire both into `SongPageTable.tsx`": [
@@ -935,6 +1020,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248551519
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252046241
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252145650
       }
     ],
     "17.2 Extend `SongPage.test.tsx` and `SongPageTable.test.tsx`": [
@@ -947,6 +1042,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248551741
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252337340
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252684679
       }
     ],
     "17.3 Extend `scripts/check-browser.ts` for the Song_Page at 360 x 780, 768 x 1024 and 1280 x 800": [
@@ -959,6 +1064,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248551959
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252338061
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252686302
       }
     ],
     "18.1 Run `npm test` and `npm run typecheck`": [
@@ -971,6 +1086,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248552189
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252685681
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254767367
       }
     ],
     "18.2 Commit Part B": [
@@ -983,6 +1108,11 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248552415
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254767675
       }
     ],
     "19.1 Extend `src/app/lib/storageKeys.ts`": [
@@ -1381,6 +1511,46 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796251821759
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251850772
+      }
+    ],
+    "13. Checkpoint A and Part A2": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796251851084
+      }
+    ],
+    "14. Section strip text (pure)": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252145356
+      }
+    ],
+    "16. Passage marks": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252145500
+      }
+    ],
+    "15. Section strip component": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252332722
+      }
+    ],
+    "17. Song page wiring": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796252686495
       }
     ]
   }

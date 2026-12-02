@@ -166,3 +166,155 @@
 .sp-own-note:empty {
   display: none;
 }
+
+/* ===== SectionStrip (better-songs 15.1): read-only dance card. Tokens only. ===== */
+.sstrip {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
+  color: var(--parchment);
+}
+
+.sstrip-cell {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--parchment);
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--dur-fade),
+    box-shadow var(--dur-fade);
+}
+
+.sstrip-num {
+  font-family: var(--font-label);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--parchment-2);
+}
+
+.sstrip-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lead);
+  color: var(--parchment);
+}
+
+.sstrip-bars,
+.sstrip-spirits {
+  font-size: var(--text-small);
+  color: var(--parchment-2);
+}
+
+.sstrip-playing {
+  border-color: var(--amber);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 3px var(--amber-halo);
+}
+
+.sstrip-playing .sstrip-num {
+  color: var(--amber);
+}
+
+.sstrip-missing {
+  border: 1px dashed var(--withheld-edge);
+  background: var(--surface-1);
+}
+
+.sstrip-missing .sstrip-name {
+  font-style: normal;
+  color: var(--parchment-2);
+}
+
+.sstrip-empty {
+  margin: 0;
+  color: var(--parchment-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sstrip-cell {
+    transition-duration: var(--dur-fade);
+  }
+}
+
+/* ===== PassageMarks (better-songs 16.1): drawn layer over a Lane's waveform. Tokens only. ===== */
+.pm-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pm-names {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  list-style: none;
+}
+
+.pm-bands {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pm-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  min-width: 2px;
+  overflow: hidden;
+  background: var(--region);
+  border-left: 2px solid var(--glow-voice);
+  border-right: 1px solid var(--glow-voice);
+  pointer-events: none;
+}
+
+.pm-band[data-active="true"] {
+  background: var(--amber-halo);
+  border-left-color: var(--amber-hi);
+  border-right-color: var(--amber-hi);
+  box-shadow: inset 0 0 0 2px var(--amber-hi);
+}
+
+.pm-label {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  background: var(--ink);
+  color: var(--parchment);
+  font-family: var(--font-label);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-band[data-active="true"] .pm-label {
+  color: var(--amber-hi);
+}
