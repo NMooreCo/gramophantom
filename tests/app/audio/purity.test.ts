@@ -26,6 +26,7 @@ const files = [
   "src/app/lib/trackGlow.ts",
   "src/app/lib/shortName.ts",
   "src/app/lib/guideFlag.ts",
+  "src/app/lib/storageKeys.ts",
   "src/app/lib/hearIntent.ts",
   "src/app/screens/SeanceTable/padPointerDrag.ts",
 ];

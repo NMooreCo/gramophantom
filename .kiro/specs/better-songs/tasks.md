@@ -295,71 +295,71 @@ Pure modules go under `src/app/audio/`, engine code under `src/app/engine/`, sto
     - Assert no sideways page scroll with the strip and marks. Run the check as the existing script is run and record the result in `notes.md`.
     - _Requirements: 11.9, 13.4, 17.7_
 
-- [ ] 18. Checkpoint B
+- [x] 18. Checkpoint B
   - [x] 18.1 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm no change under the forbidden paths and no new dependency.
     - _Requirements: 19.1, 19.4, 19.5, 19.6_
-  - [-] 18.2 Commit Part B
+  - [x] 18.2 Commit Part B
     - Stage by name and commit with `better-songs (part B): the shared page shows the song`.
     - _Requirements: 19.3_
 
 ### Part C: a simpler Arrange
 
-- [ ] 19. Shape flag storage
-  - [~] 19.1 Extend `src/app/lib/storageKeys.ts`
+- [x] 19. Shape flag storage
+  - [x] 19.1 Extend `src/app/lib/storageKeys.ts`
     - `shapeFlagKey()` (fixed key `gramophantom.shape.open`, shared across records), `readShapeFlag(storage)` (open only for the exact stored open value, closed for anything else, null storage or a throw), `writeShapeFlag(storage, open)` (never throws). Add the file to `purity.test.ts` if it has an explicit list that should hold it.
     - _Requirements: 15.3, 15.4, 15.6, 15.7_
-  - [~] 19.2 Write property test for the strict read
+  - [x] 19.2 Write property test for the strict read
     - **Property 152: The Shape_Flag read is strict**
     - **Validates: Requirements 15.11**
     - File `tests/app/P152-shape-flag-strict-read.property.test.ts`.
-  - [~] 19.3 Extend `tests/app/lib/storageKeys.test.ts`
+  - [x] 19.3 Extend `tests/app/lib/storageKeys.test.ts`
     - Round-trip through a fake storage, closed when storage is null, closed when `getItem` throws, and `setItem` throwing does not throw.
     - _Requirements: 15.4, 15.6_
 
-- [ ] 20. Shape panel
-  - [~] 20.1 Implement `ShapePanel.tsx`
+- [x] 20. Shape panel
+  - [x] 20.1 Implement `ShapePanel.tsx`
     - A disclosure labelled "Shape it yourself" with `aria-expanded` and `aria-controls`, closed contents out of the tab order and accessibility tree (`inert` plus `hidden`), contents' state kept across close and open, Enter and Space toggle, 44 px header, tokens only, fade of at most 300 ms under reduced motion.
     - _Requirements: 15.1, 15.8, 15.9, 15.10, 17.3, 17.4, 17.6_
-  - [~] 20.2 Write `tests/app/components/ShapePanel.test.tsx`
+  - [x] 20.2 Write `tests/app/components/ShapePanel.test.tsx`
     - `aria-expanded` and `aria-controls`, closed contents not focusable, Enter and Space toggle, state of an inner input kept across a close and open, no motion beyond a fade under reduced motion.
     - _Requirements: 15.1, 15.8, 15.9, 17.4, 17.6_
 
-- [ ] 21. Simple Arrange split
-  - [~] 21.1 Split the `st-arrange` block in `SeanceTable.tsx`
+- [x] 21. Simple Arrange split
+  - [x] 21.1 Split the `st-arrange` block in `SeanceTable.tsx`
     - Always shown: `SongShelf`, one primary button, and `ShareControl`. The primary button reads "Summon a starter" (existing starter flow) only while the active song has no Section, and "Play song" (lifted from `Program`'s `headerSlot`, so it appears once) once the song has Sections. No "Summon a starter" and no replace-with-confirm button once a song exists. New takes come from the shelf's own "Write another take". Everything else (`FormBar`, `Program`, `SectionEditor`, `MixPanel`) goes into `ShapePanel`.
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 15.2_
-  - [~] 21.2 Wire the Shape_Flag
+  - [x] 21.2 Wire the Shape_Flag
     - Read the flag at load (closed when absent or storage fails), write it only on the user's own toggle, keep the open state when the Mode changes within a page view.
     - _Requirements: 15.3, 15.4, 15.5, 15.6, 18.3_
-  - [~] 21.3 Write `tests/app/screens/SeanceTable/arrange-simple.test.tsx`
+  - [x] 21.3 Write `tests/app/screens/SeanceTable/arrange-simple.test.tsx`
     - Empty song: "Summon a starter" is shown, no "Play song". Song with Sections: "Play song" appears exactly once, no "Summon a starter", and the shelf's "Write another take" still works with its existing Undo. The body holds only the shelf, the primary button and Share while the panel is closed. The Hear_Intent path still builds and plays the Starter. Existing `shelf-wiring.test.tsx` regexes still pass.
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.6, 14.7_
-  - [~] 21.4 Update only the existing tests whose subject moved
+  - [x] 21.4 Update only the existing tests whose subject moved
     - Run `npm test`. Where an Arrange test looks for a control now inside the panel, open the panel in that test. Do not weaken an assertion. Record each edit in `notes.md`. Listen and Play tests must pass unchanged.
     - _Requirements: 18.1, 18.2_
 
-- [ ] 22. Guide step opening the panel
-  - [~] 22.1 Change `onGuideStep` in `SeanceTable.tsx`
+- [x] 22. Guide step opening the panel
+  - [x] 22.1 Change `onGuideStep` in `SeanceTable.tsx`
     - A step whose control is inside a closed panel opens the panel (state only, no `writeShapeFlag`), then focuses the control. A step outside the panel behaves as today. The "summon" step focuses the primary "Summon a starter" button while the song is empty, otherwise the shelf's "Write another take" button. The four steps keep their ids, names and notes.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
-  - [~] 22.2 Extend the guide tests
+  - [x] 22.2 Extend the guide tests
     - A step inside the panel opens it and leaves the stored flag unchanged, focus lands on the control, an outside step is unchanged, the four step ids and notes are unchanged, and "summon" focuses the correct button for an empty and a non-empty song.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
 
-- [ ] 23. Layout and browser checks
-  - [~] 23.1 Add Shape panel and Simple_Arrange styles using tokens only
+- [x] 23. Layout and browser checks
+  - [x] 23.1 Add Shape panel and Simple_Arrange styles using tokens only
     - Confirm the token tests (no colour literal, 8 px grid, contrast) pass, the Mini_Player's reserved space is kept, and the Program grid still scrolls inside its own card.
     - _Requirements: 15.10, 17.2, 17.5_
-  - [~] 23.2 Extend `scripts/check-browser.ts` for Simple_Arrange and the open panel
+  - [x] 23.2 Extend `scripts/check-browser.ts` for Simple_Arrange and the open panel
     - At 360 x 780, 768 x 1024 and 1280 x 800: no page-level sideways scroll, controls at least 44 x 44 px, panel header reachable by keyboard with a visible focus. Run it and record the result in `notes.md`.
     - _Requirements: 17.1, 17.3, 17.7_
 
 - [ ] 24. Checkpoint C
-  - [~] 24.1 Run `npm test` and `npm run typecheck`
+  - [x] 24.1 Run `npm test` and `npm run typecheck`
     - Both must pass. Confirm every Requirement 1 to 19 is named in at least one test or recorded check in `notes.md`, no change under the forbidden paths, no new dependency, no colour literal outside `tokens.css`.
     - _Requirements: 19.1, 19.4, 19.5, 19.6, 19.7_
-  - [~] 24.2 Commit Part C
+  - [-] 24.2 Commit Part C
     - Stage by name and commit with `better-songs (part C): a simpler Arrange`.
     - _Requirements: 19.3_
 

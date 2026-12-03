@@ -1,10 +1,10 @@
 {
   "origin": "http://localhost:5173",
   "record": "columbia-14093-d-down-home-blues",
-  "at": "2026-12-02T23:01:58.674Z",
+  "at": "2026-12-02T23:56:45.413Z",
   "summary": {
-    "total": 16,
-    "passed": 16,
+    "total": 46,
+    "passed": 46,
     "failed": 0,
     "notRun": 0
   },
@@ -82,6 +82,156 @@
     {
       "id": "better-songs:controls-44px@1280x800",
       "requirement": "13.5, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:header-starts-closed@360x780",
+      "requirement": "15.1, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:starter-summoned@360x780",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:no-sideways-page-scroll@360x780",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:controls-44px@360x780",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:header-reachable-by-tab-with-focus-outline@360x780",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-opens-panel@360x780",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:no-sideways-page-scroll@360x780",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:controls-44px@360x780",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:program-card-scrolls-inside-itself@360x780",
+      "requirement": "17.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-closes-panel@360x780",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:header-starts-closed@768x1024",
+      "requirement": "15.1, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:starter-summoned@768x1024",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:no-sideways-page-scroll@768x1024",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:controls-44px@768x1024",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:header-reachable-by-tab-with-focus-outline@768x1024",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-opens-panel@768x1024",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:no-sideways-page-scroll@768x1024",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:controls-44px@768x1024",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:program-card-scrolls-inside-itself@768x1024",
+      "requirement": "17.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-closes-panel@768x1024",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:header-starts-closed@1280x800",
+      "requirement": "15.1, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:starter-summoned@1280x800",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:no-sideways-page-scroll@1280x800",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:controls-44px@1280x800",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:closed:header-reachable-by-tab-with-focus-outline@1280x800",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-opens-panel@1280x800",
+      "requirement": "15.8, 17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:no-sideways-page-scroll@1280x800",
+      "requirement": "17.1, 17.7",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:controls-44px@1280x800",
+      "requirement": "17.3",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:open:program-card-scrolls-inside-itself@1280x800",
+      "requirement": "17.1",
+      "status": "passed"
+    },
+    {
+      "id": "better-songs:arrange:enter-closes-panel@1280x800",
+      "requirement": "15.8, 17.3",
       "status": "passed"
     },
     {
@@ -217,6 +367,141 @@
         "w": 267.8,
         "h": 44
       }
-    ]
+    ],
+    "arrange-scroll-closed@360x780": {
+      "sw": 360,
+      "cw": 360
+    },
+    "arrange-controls-closed@360x780": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself+",
+        "w": 342,
+        "h": 55.2
+      }
+    ],
+    "arrange-focus@360x780": {
+      "tabs": 2,
+      "style": "solid",
+      "width": "2px"
+    },
+    "arrange-scroll-open@360x780": {
+      "sw": 360,
+      "cw": 360
+    },
+    "arrange-controls-open@360x780": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself−",
+        "w": 342,
+        "h": 55.2
+      }
+    ],
+    "arrange-card@360x780": {
+      "found": true,
+      "overflowX": "auto",
+      "sw": 1656,
+      "cw": 278,
+      "vw": 360,
+      "right": 319
+    },
+    "arrange-scroll-closed@768x1024": {
+      "sw": 768,
+      "cw": 768
+    },
+    "arrange-controls-closed@768x1024": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself+",
+        "w": 702,
+        "h": 55.2
+      }
+    ],
+    "arrange-focus@768x1024": {
+      "tabs": 2,
+      "style": "solid",
+      "width": "2px"
+    },
+    "arrange-scroll-open@768x1024": {
+      "sw": 768,
+      "cw": 768
+    },
+    "arrange-controls-open@768x1024": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself−",
+        "w": 702,
+        "h": 55.2
+      }
+    ],
+    "arrange-card@768x1024": {
+      "found": true,
+      "overflowX": "auto",
+      "sw": 1736,
+      "cw": 622,
+      "vw": 768,
+      "right": 695
+    },
+    "arrange-scroll-closed@1280x800": {
+      "sw": 1280,
+      "cw": 1280
+    },
+    "arrange-controls-closed@1280x800": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself+",
+        "w": 1214,
+        "h": 55.2
+      }
+    ],
+    "arrange-focus@1280x800": {
+      "tabs": 2,
+      "style": "solid",
+      "width": "2px"
+    },
+    "arrange-scroll-open@1280x800": {
+      "sw": 1280,
+      "cw": 1280
+    },
+    "arrange-controls-open@1280x800": [
+      {
+        "label": "Play song",
+        "w": 128.7,
+        "h": 48
+      },
+      {
+        "label": "Shape it yourself−",
+        "w": 1214,
+        "h": 55.2
+      }
+    ],
+    "arrange-card@1280x800": {
+      "found": true,
+      "overflowX": "auto",
+      "sw": 1736,
+      "cw": 1134,
+      "vw": 1280,
+      "right": 1207
+    }
   }
 }

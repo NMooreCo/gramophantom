@@ -62,6 +62,8 @@ import { ChopPanel } from "./ChopPanel.js";
 import { ModeBar } from "./ModeBar.js";
 import type { Mode } from "./ModeBar.js";
 import { Program } from "./Program.js";
+import { ShapePanel } from "./ShapePanel.js";
+import { readShapeFlag, writeShapeFlag } from "../../lib/storageKeys.js";
 import { SectionEditor, songRefusalText } from "./SectionEditor.js";
 import { StarterConfirm } from "./StarterConfirm.js";
 import { MixPanel } from "./MixPanel.js";
@@ -568,6 +570,23 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   }, []);
   const [programMessage, setProgramMessage] = useState("");
   const [starterAsk, setStarterAsk] = useState(false);
+  // Open state of the Arrange "Shape it yourself" panel: from the per-browser Shape_Flag (closed when absent or storage fails).
+  // It lives here, not in the Arrange branch, so changing Mode within a page view keeps it.
+  const shapeStorage = useMemo(() => {
+    try {
+      return typeof window === "undefined" ? null : window.localStorage;
+    } catch {
+      return null;
+    }
+  }, []);
+  const [shapeOpen, setShapeOpen] = useState(() => readShapeFlag(shapeStorage));
+  // The user's own toggle: sets state and stores the flag.
+  const toggleShape = (open: boolean): void => {
+    setShapeOpen(open);
+    writeShapeFlag(shapeStorage, open);
+  };
+  // Programmatic opening (the guide): state only, never writes the flag.
+  const openShapeForGuide = (): void => setShapeOpen(true);
 
   // Bounce: offered only for a cleared record with at least one WAV stem in the Export_Offer.
   const canBounce = hasStems && bounceOffered(record);
@@ -767,12 +786,15 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
                 : null
             : null,
   }));
+  // "summon": the Simple_Arrange starter button while the song has no Section, else the shelf's "Write another take" (R16.5).
+  // "light" lives in the Shape panel (R16.2), which the guide opens for the step.
   const GUIDE_TARGETS: Record<GuideStepId, string> = {
-    summon: "[data-dc-starter]",
+    summon: noSong ? "[data-dc-starter]" : "[data-sh-take]",
     play: "[data-play-song]",
     light: ".pg-cell",
     bounce: "[data-bounce-song]",
   };
+  const GUIDE_NEEDS_SHAPE: Record<GuideStepId, boolean> = { summon: false, play: false, light: true, bounce: false };
   const onGuideStep = (id: GuideStepId): void => {
     const why = guideSteps.find((s) => s.id === id)?.why ?? null;
     if (why !== null) {
@@ -780,6 +802,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
       return;
     }
     if (mode !== "arrange") setMode("arrange");
+    if (GUIDE_NEEDS_SHAPE[id] && !shapeOpen) openShapeForGuide();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const el = document.querySelector<HTMLElement>(GUIDE_TARGETS[id]);
@@ -1245,7 +1268,39 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             undoName={shelf.undoName}
             {...shelfHandlers}
           />
+          {/* Simple_Arrange: one primary button. "Summon a starter" only while the song has no Section, then "Play song" (or "Stop"). */}
+          <div className="st-arrange-primary">
+            {songState.playing ? (
+              <button ref={playSongRef} type="button" className="pb-btn cp-primary" onClick={songPlayer.stopSong}>
+                Stop
+              </button>
+            ) : project.song.length === 0 ? (
+              <button ref={playSongRef} type="button" className="pb-btn cp-primary" data-dc-starter onClick={askProgramStarter}>
+                Summon a starter
+              </button>
+            ) : (
+              <button ref={playSongRef} type="button" className="pb-btn cp-primary" data-play-song onClick={() => startSong()}>
+                Play song
+              </button>
+            )}
+          </div>
           <ShareControl projectText={() => shareProjectText(project.currentProject())} api={api} announce={say} />
+          {hearNote !== "" ? (
+            <p className="st-quiet" role="status">
+              {hearNote}
+            </p>
+          ) : null}
+          {starterAsk ? (
+            <StarterConfirm
+              onReplace={() => {
+                setStarterAsk(false);
+                onSummonStarter();
+              }}
+              onCancel={() => setStarterAsk(false)}
+            />
+          ) : null}
+          {/* The Simple_Arrange primary button above is the only starter control; Program gets no starter handler in the panel. */}
+          <ShapePanel open={shapeOpen} onToggle={toggleShape}>
           <FormBar
             song={project.song}
             scenes={project.scenes}
@@ -1261,11 +1316,6 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             onUndo={scenes.onUndo}
           />
           {recordKey === null ? <p className="st-quiet">{NO_KEY_NOTE}</p> : null}
-          {hearNote !== "" ? (
-            <p className="st-quiet" role="status">
-              {hearNote}
-            </p>
-          ) : null}
           <Program
             transitionCell={(i) => (
               <TransitionCell song={project.song} index={i} voiceLane={voiceLane} onSongChange={project.setSong} announce={say} />
@@ -1296,22 +1346,12 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             announce={say}
             playerState={songState}
             beatPosition={table.beatPosition}
-            onSummonStarter={askProgramStarter}
             onAddSection={addProgramSection}
             message={programMessage}
             headerSlot={
               <>
                 {bounceButtons("pb-btn")}
                 <VaryRepeats variations={variations} />
-                {songState.playing ? (
-                  <button type="button" className="pb-btn" onClick={songPlayer.stopSong}>
-                    Stop
-                  </button>
-                ) : (
-                  <button type="button" className="pb-btn cp-primary" data-play-song disabled={project.song.length === 0} onClick={() => startSong()}>
-                    Play song
-                  </button>
-                )}
               </>
             }
           />
@@ -1339,15 +1379,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
             clearOver={table.clearOver}
             playing={state.playing}
           />
-          {starterAsk ? (
-            <StarterConfirm
-              onReplace={() => {
-                setStarterAsk(false);
-                onSummonStarter();
-              }}
-              onCancel={() => setStarterAsk(false)}
-            />
-          ) : null}
+          </ShapePanel>
         </div>
       ) : null}
 

@@ -44,6 +44,10 @@
     "14.3 Write property test for one cell per Section": {
       "status": "passed",
       "lastRunTimestamp": 1796252015412
+    },
+    "19.2 Write property test for the strict read": {
+      "status": "passed",
+      "lastRunTimestamp": 1796254953249
     }
   },
   "executionHistory": {
@@ -1113,6 +1117,11 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796254767675
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254803419
       }
     ],
     "19.1 Extend `src/app/lib/storageKeys.ts`": [
@@ -1125,6 +1134,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248552599
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254810352
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254909331
       }
     ],
     "19.2 Write property test for the strict read": [
@@ -1137,6 +1156,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248552783
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254920888
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254963999
       }
     ],
     "19.3 Extend `tests/app/lib/storageKeys.test.ts`": [
@@ -1149,6 +1178,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248552958
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254920744
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254962930
       }
     ],
     "20.1 Implement `ShapePanel.tsx`": [
@@ -1161,6 +1200,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248553138
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254810634
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254910331
       }
     ],
     "20.2 Write `tests/app/components/ShapePanel.test.tsx`": [
@@ -1173,6 +1222,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248553421
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254968853
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255196786
       }
     ],
     "21.1 Split the `st-arrange` block in `SeanceTable.tsx`": [
@@ -1185,6 +1244,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248553619
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254969388
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255196668
       }
     ],
     "21.2 Wire the Shape_Flag": [
@@ -1197,6 +1266,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248553817
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255200984
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255307725
       }
     ],
     "21.3 Write `tests/app/screens/SeanceTable/arrange-simple.test.tsx`": [
@@ -1209,6 +1288,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248554015
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255315545
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255430026
       }
     ],
     "21.4 Update only the existing tests whose subject moved": [
@@ -1221,6 +1310,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248554229
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255435771
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255620025
       }
     ],
     "22.1 Change `onGuideStep` in `SeanceTable.tsx`": [
@@ -1233,6 +1332,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248554471
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255315440
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255428459
       }
     ],
     "22.2 Extend the guide tests": [
@@ -1245,6 +1354,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248554703
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255625305
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255715314
       }
     ],
     "23.1 Add Shape panel and Simple_Arrange styles using tokens only": [
@@ -1257,6 +1376,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248554943
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255626154
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255716720
       }
     ],
     "23.2 Extend `scripts/check-browser.ts` for Simple_Arrange and the open panel": [
@@ -1269,6 +1398,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248555160
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255721418
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255857218
       }
     ],
     "24.1 Run `npm test` and `npm run typecheck`": [
@@ -1281,6 +1420,16 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248555367
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255857546
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796256087685
       }
     ],
     "24.2 Commit Part C": [
@@ -1293,6 +1442,11 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796248555556
+      },
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796256088117
       }
     ],
     "1. Baseline and notes file": [
@@ -1551,6 +1705,48 @@
         "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
         "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
         "timestamp": 1796252686495
+      }
+    ],
+    "18. Checkpoint B": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254803616
+      }
+    ],
+    "19. Shape flag storage": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796254964183
+      }
+    ],
+    "20. Shape panel": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255196972
+      }
+    ],
+    "21. Simple Arrange split": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255620230
+      }
+    ],
+    "22. Guide step opening the panel": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255715480
+      }
+    ],
+    "23. Layout and browser checks": [
+      {
+        "executionId": "e8d66abe-82c1-4e53-bc98-c57d5965ef72",
+        "chatSessionId": "sess_4ae7e2e6-fa22-4f17-8027-c5923e4797e0",
+        "timestamp": 1796255857432
       }
     ]
   }

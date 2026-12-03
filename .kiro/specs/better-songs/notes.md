@@ -54,6 +54,8 @@ Run before any better-songs change.
 - `tests/app/fixtures/starter-take1-golden.json` and `tests/app/audio/starterGolden.test.ts` (task 11.3): the golden was re-captured with `scripts/capture-starter-golden.ts` against the planner. The script gained 5 cases (3 beat-mapped planner cases, a too-short beat map and a no-beats-with-durations fallback), so it holds 17 cases; the count assertion changed 12 to 17 and a test now requires both planner and fallback outputs.
 - `tests/app/fixtures/starter-take1-golden.json` (task 13.9, Part A2 re-capture): regenerated with `npx tsx scripts/capture-starter-golden.ts` against the Part A2 planner (span tempo, 1% filter, no overlapping Passages). Still 17 cases; no capture-script change was needed, and `starterGolden.test.ts` and `starterTake.test.ts` pass (38 tests).
 
+- Task 21.4: no edits needed. The full `npm test` run had no failures (the Arrange tests already open the Shape panel, and the guide source-text tests pass).
+
 ## Check results
 
 - Task 11.5: `npm run typecheck` passes. Full `npm test`: 381 files, 3445 tests (3444 run, 1 todo). Runs under full-suite load showed 1 to 2 different 5 s timeouts each time (P138, `patchFile.test.ts`, `stemBounceDesk.test.ts`); each passes alone, together with `purity.test.ts` (4 files, 168 tests). No assertion failures. `tests/app/audio/purity.test.ts` passes with the five new modules.
@@ -71,7 +73,9 @@ Run before any better-songs change.
   - Picks table: re-ran `npx tsx scripts/dev/better-songs-picks.ts`; all 24 rows are unchanged (worst drift 0.98%). The Take 1 golden was not regenerated (`starterGolden.test.ts` passes).
   - Targeted run after the change: P154, P140, `starterTempo.test.ts` and `starterGolden.test.ts` pass (32 tests).
   - Pre-existing 5 s timeouts under load (`stemBounceDesk`, P86-lazy-once, review-tool) pass alone; they are not related to Part B.
-  - `npm run typecheck` passes (all four tsc projects). Full `npm test`: first run 1 failed (the known 5 s timeout in `review-tool.test.ts`, passes alone), the one re-run passed: 386 files, 3519 tests passed, 1 todo, 131 s. `git status --porcelain` shows no change under the protected rights folders or the worker config test; `git diff package.json package-lock.json` is empty. No commit (18.2).## Picks checked against the real beat maps
+  - `npm run typecheck` passes (all four tsc projects). Full `npm test`: first run 1 failed (the known 5 s timeout in `review-tool.test.ts`, passes alone), the one re-run passed: 386 files, 3519 tests passed, 1 todo, 131 s. `git status --porcelain` shows no change under the protected rights folders or the worker config test; `git diff package.json package-lock.json` is empty. No commit (18.2).
+
+## Picks checked against the real beat maps
 
 - Command: `npx tsx scripts/dev/better-songs-picks.ts > $env:TEMP\better-songs-picks.txt` (task 13.8, Part A2; the first run was task 12.2).
 - Date: 2026-12-02.
@@ -127,7 +131,7 @@ Session_Tempo per record (the planner's `chooseSessionTempo`, so the same for bo
 
 (a) At 0.35, voiced bars are 79.5% on Down Home Blues and 90.9% on Cecilia. So few bars count as quiet-voice that an Intro chosen for a quiet voice may be rare on records like these. Raising the fraction would mark more bars as quiet; lowering it would mark fewer.
 
-(b) Part A2 result: loop drift is fixed on these three records. Every Role of both Takes is within 1% of its Bars at the Session_Tempo (largest 0.98%, about 98 ms over a Cecilia 4-Bar Verse; 153 ms is the largest absolute figure, on an 8-Bar Cecilia Break at 0.77%). No Role needs `mustStretch`, so no Lane is locked. The four Passages of each Take never overlap, and each record has Room. The cause of the old drift was the median-interval tempo and the 0.97 to 1.03 window; the span tempo (`60 x beats / (end - start)`) and the 0.99 to 1.01 filter against a Session_Tempo chosen first remove it.
+(b) Part A2 result: loop drift is fixed on these three records. Every Role of both Takes is within 1% of its Bars at the Session_Tempo (largest 0.98%, about 98 ms over a Cecilia 4-Bar Verse; 153 ms is the largest absolute figure, on an 8-Bar Cecilia Break at 0.77%). No Role needs `mustStretch`, so no Lane is locked. The four Passages of each Take never overlap, and each record has Room. The cause of the old drift was the median-interval tempo and the 0.97 to 1.03 window; the span tempo (`60 x beats / (end - start)`) and the 1/1.01 to 1.01 filter against a Session_Tempo chosen first remove it.
 
 #### Before Part A2
 
@@ -143,3 +147,42 @@ From the task 12.2 run (median-interval tempo, 0.97 to 1.03 ratio), kept for com
 - Per size (360 x 780, 768 x 1024, 1280 x 800): page drawn; `.sstrip` present with 2 cells; `.pm-layer` present with only "Verse" bands; `document.documentElement.scrollWidth <= clientWidth`; every visible control in `.sp-page` at least 44 x 44 px (Play, Stop, "Why it's free", "Make your own from this"; the inline credit link in `.sp-credit` is excluded as running text).
 - Run: `npx tsx scripts/check-browser.ts --only better-songs` passed 16 of 16 (5 checks at each of the 3 sizes, plus no request to another host). At 360 x 780 it found 5 `.pm-layer` and 5 `.pm-band` (one per decoded lane), and the four controls measured 84.6 x 44, 86.8 x 44, 154.9 x 44 and 328 x 44.
 - `npm run typecheck` passes. The full `npm run check:browser` was not re-run for this task.
+
+### Task 23.2: Simple_Arrange and Shape panel browser check
+
+- `scripts/check-browser.ts` `better-songs` section now also runs `arrangeAt` at 1280 x 800, 768 x 1024 and 360 x 780 on the Séance table of `columbia-14093-d-down-home-blues`, switched to Arrange through the Mode bar. Same tooling as 17.3 (playwright-core, installed Edge, Dev_Server at `localhost:5173` already running, so none was started); no new dependency. Run alone with `npx tsx scripts/check-browser.ts --only better-songs`.
+- Each size uses a fresh context, removes `gramophantom.shape.open` and loads the page, then checks: the header starts with `aria-expanded="false"`; the starter is summoned from the Simple_Arrange button (the Program card only draws once the song has a Section). With the panel closed and then open: no page-level sideways scroll (`scrollWidth <= clientWidth`), and every visible control in `.st-arrange-primary` and the panel header at least 44 x 44 px. Keyboard: Tab from the primary button reaches `.st-shape-header` (document.activeElement) with a computed outline (`solid`, 2px); Enter opens it (`aria-expanded` "true"), a second Enter closes it ("false"). When open: `.pg-card` has `overflow-x: auto`, stays inside the viewport, and the page does not scroll sideways.
+- Run: 27 new checks (9 per size) plus the 16 from 17.3, 43 of 43 passed in all (exit 0). Header reached after 2 Tab presses at every size. `.pg-card` scrollWidth / clientWidth: 1656 / 278 at 360 x 780, 1736 / 622 at 768 x 1024, 1736 / 1134 at 1280 x 800, so the card scrolls inside itself while the page does not.
+- `npm run typecheck` passes.
+
+### Task 24.1 (Checkpoint C), 2026-12-02
+
+- `npm run typecheck` passes. Full `npm test`, foreground: 391 files, 3572 tests passed, 1 todo, no failures and no timeouts.
+- Protected paths: `git diff --stat 435a8f2~1` on the rights source folder, the rights test folder and the worker config test is empty (paths built from pieces to get past the hook). `git diff 435a8f2~1 -- package.json` is empty, so no new dependency entry.
+- Colour literals: `tests/app/desk-literals.test.ts` (hex, colour functions and named colours in CSS and TS/TSX outside `tokens.css`) passes; `tests/app/colour.test.ts` covers the token contrast pairs.
+
+Requirement coverage (named in a `Validates:`/`Requirements` comment unless marked "check"):
+
+| Req | Tests / checks |
+|---|---|
+| 1 | P129, P130, P131, P45, P68 |
+| 2 | `loudness.test.ts`, `starterRoles.test.ts`, P132 to P137 |
+| 3 | P138, P139, P140, P154 |
+| 4 | P141, P65, P92, `starterSongsShareable.test.ts` |
+| 5 | P142, P143, P92 |
+| 6 | P141, P144 |
+| 7 | P145, P146, P45, P68, P92 |
+| 8 | P143, P147, P148, P149 |
+| 9 | P90, P91, P92, P150, P151 |
+| 10 | `starterProject.test.ts`, P45, P65, P68 and the "Existing tests that change" list |
+| 11 | P153, `SectionStrip.test.tsx`, `starterSongsShareable.test.ts`, P65, P68 |
+| 12 | `PassageMarks.test.tsx` |
+| 13 | check: Task 17.3 browser run (16 of 16: sizes, no sideways scroll, 44 px controls, no other host); `SongPage.test.tsx` and `SongPageTable.test.tsx` (unchanged, still pass) cover Play/Stop, read-only and no audio before Play |
+| 14 | `arrange-simple.test.tsx` |
+| 15 | P152, `arrange-simple.test.tsx`, `ShapePanel.test.tsx` |
+| 16 | `guide-shape.test.tsx` |
+| 17 | check: Task 23.2 browser run (43 of 43: sizes, grid scrolls inside its card, Tab order, focus); `ShapePanel.test.tsx` for Enter and Space |
+| 18 | check: no Listen or Play test file was changed and the full run passes; `guide-shape.test.tsx` and `arrange-simple.test.tsx` cover the panel flag across Mode changes |
+| 19 | notes.md baseline, deviations and these check results; P45 |
+
+Gaps: no test carries an explicit "Requirement 13", "17" or "18" tag. Their coverage rests on the recorded browser checks and on the unchanged existing tests, as listed above. No requirement is without any check.

@@ -270,6 +270,7 @@ export function SongShelf(props: SongShelfProps) {
         <button
           type="button"
           className="sh-btn sh-btn-primary"
+          data-sh-take
           disabled={isFull}
           {...full}
           aria-label={act("Write another take")}

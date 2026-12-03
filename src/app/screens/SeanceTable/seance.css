@@ -703,3 +703,118 @@ html:has(.st-ready) {
   scroll-padding-top: calc(var(--transport-h) + var(--space-1));
   scroll-padding-bottom: calc(var(--miniplayer-h) + var(--space-1));
 }
+
+/* ── better-songs R15, R17: the "Shape it yourself" panel (ShapePanel.tsx) ── */
+.st-shape {
+  background: var(--surface-1);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-2);
+  min-width: 0;
+}
+.st-shape[data-open="true"] {
+  border-color: var(--amber);
+}
+.st-shape-heading {
+  margin: 0;
+  font: inherit;
+}
+.st-shape-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-2);
+  color: var(--parchment);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-2);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-h3);
+  text-align: left;
+  cursor: pointer;
+}
+.st-shape[data-open="true"] .st-shape-header {
+  background: var(--amber-wash);
+  border-color: var(--amber);
+}
+.st-shape-header:hover {
+  background: var(--amber-halo);
+}
+.st-shape-header:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.st-shape-mark {
+  font-family: var(--font-mono);
+  color: var(--amber);
+}
+.st-shape-body {
+  padding: var(--space-2);
+  min-width: 0;
+  animation: st-shape-fade var(--dur-fade) ease-out;
+}
+.st-shape-body[hidden] {
+  display: none;
+}
+@keyframes st-shape-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-shape-body {
+    animation-duration: var(--dur-fade);
+  }
+}
+/* end better-songs shape panel */
+
+/* better-songs R14: the one primary button of the simple Arrange. */
+.st-arrange-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  min-height: 48px;
+}
+.st-arrange-primary .pb-btn {
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-body);
+}
+.st-arrange-primary .cp-primary:hover:not(:disabled) {
+  background: var(--amber-hi);
+  color: var(--amber-ink);
+}
+.st-arrange-primary .pb-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+/* The Share button is the secondary action here: the one brass button is the primary one. */
+.st-arrange .shc-btn-primary {
+  border-color: var(--line-control);
+  background: var(--surface-2);
+  color: var(--parchment);
+  font-weight: inherit;
+}
+.st-arrange .shc-btn-primary:hover:not(:disabled) {
+  border-color: var(--amber);
+  background: var(--surface-2);
+  color: var(--amber-hi);
+}
+/* The panel never clips the Program card: it scrolls sideways inside itself. */
+.st-shape-body {
+  overflow: visible;
+  max-width: 100%;
+}
+.st-shape-body > * {
+  min-width: 0;
+  max-width: 100%;
+}

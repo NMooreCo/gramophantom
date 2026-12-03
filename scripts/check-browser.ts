@@ -1571,8 +1571,158 @@ async function betterSongsAt(browser: Browser, size: { width: number; height: nu
   }
 }
 
+// ---------------------------------------------------------------------------
+// better-songs 23.2: Simple_Arrange and the "Shape it yourself" panel on the Séance table, in Arrange mode.
+// A fresh context per size (nothing stored), and the Shape_Flag is removed again before the page is loaded for the check.
+
+const SHAPE_FLAG_KEY = "gramophantom.shape.open";
+const ARRANGE_RECORD = "columbia-14093-d-down-home-blues";
+
+/** Visible controls of the Simple_Arrange row and the panel header, with their sizes. */
+const ARRANGE_CONTROLS = `(() => {
+  const out = [];
+  const roots = [".st-arrange-primary", ".st-shape-heading"];
+  for (const sel of roots) {
+    const root = document.querySelector(sel);
+    if (!root) { out.push({ label: "missing " + sel, w: 0, h: 0 }); continue; }
+    for (const el of Array.from(root.querySelectorAll("button, a[href], input, select, textarea, [role='button']"))) {
+      if (el.closest("[hidden], [inert]")) continue;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.display === "none" || cs.visibility === "hidden" || (r.width === 0 && r.height === 0)) continue;
+      const label = (el.getAttribute("aria-label") || el.textContent || el.className).trim().slice(0, 40);
+      out.push({ label, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+    }
+  }
+  return out;
+})()`;
+
+const HEADER_STATE = `(() => {
+  const h = document.querySelector(".st-shape-header");
+  return h ? h.getAttribute("aria-expanded") : null;
+})()`;
+
+async function arrangeAt(browser: Browser, size: { width: number; height: number }, recordId: string): Promise<void> {
+  const at = `${size.width}x${size.height}`;
+  const cid = (name: string): string => `${BS_PREFIX}arrange:${name}@${at}`;
+  const run = (name: string, req: string, fn: () => Promise<{ ok: boolean; reason?: string }>): Promise<void> => guarded(cid(name), req, fn);
+
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+  await guardOrigins(context, bsBlocked);
+  try {
+    const page = await context.newPage();
+    const openArrange = async (): Promise<void> => {
+      await page.goto(`${ORIGIN}/${hashFor("seance-table", recordId)}`, { waitUntil: "load", timeout: 30_000 });
+      await page.waitForSelector(".st-play:not([disabled])", { timeout: 60_000 });
+      await page.getByRole("tab", { name: "Arrange", exact: true }).click({ timeout: 10_000 });
+      await page.waitForSelector(".st-arrange-primary", { timeout: 20_000 });
+      await sleep(300);
+    };
+
+    // Reset the stored flag, then load afresh so the default-closed state is what is checked.
+    await page.goto(`${ORIGIN}/`, { waitUntil: "load", timeout: 30_000 });
+    await page.evaluate(`localStorage.removeItem(${JSON.stringify(SHAPE_FLAG_KEY)})`);
+    await openArrange();
+
+    await run("header-starts-closed", "15.1, 17.3", async () => {
+      const state = await ev<string | null>(page, HEADER_STATE);
+      return state === "false" ? { ok: true } : { ok: false, reason: `aria-expanded is ${JSON.stringify(state)} on first load, expected "false"` };
+    });
+
+    // The Program card only draws once the song has a Section: summon the starter (the Simple_Arrange primary button).
+    await run("starter-summoned", "17.3", async () => {
+      await page.locator(".st-arrange-primary [data-dc-starter]").click({ timeout: 10_000 });
+      await sleep(300);
+      const confirm = page.locator("dialog.dc-dialog[open]");
+      if ((await confirm.count()) > 0) await confirm.getByRole("button", { name: "Replace", exact: true }).click({ timeout: 10_000 });
+      await page.waitForSelector(".st-arrange-primary [data-play-song]", { timeout: 15_000 });
+      return { ok: true };
+    });
+
+    const phase = async (name: "closed" | "open"): Promise<void> => {
+      await run(`${name}:no-sideways-page-scroll`, "17.1, 17.7", async () => {
+        const m = await noSideScroll(page);
+        bsData[`arrange-scroll-${name}@${at}`] = m;
+        return m.sw <= m.cw ? { ok: true } : { ok: false, reason: `scrollWidth ${m.sw} exceeds clientWidth ${m.cw}` };
+      });
+      await run(`${name}:controls-44px`, "17.3", async () => {
+        const list = await ev<Array<{ label: string; w: number; h: number }>>(page, ARRANGE_CONTROLS);
+        bsData[`arrange-controls-${name}@${at}`] = list;
+        if (list.length === 0 || list.some((c) => c.label.startsWith("missing "))) return { ok: false, reason: `controls not found: ${JSON.stringify(list)}` };
+        const small = list.filter((c) => c.w + PX_EPS < MIN_TOUCH || c.h + PX_EPS < MIN_TOUCH);
+        return small.length === 0
+          ? { ok: true }
+          : { ok: false, reason: `${small.length} of ${list.length} under ${MIN_TOUCH} x ${MIN_TOUCH}: ${small.map((c) => `"${c.label}" ${c.w} x ${c.h}`).join("; ")}` };
+      });
+    };
+
+    await phase("closed");
+
+    // Keyboard: Tab from the primary button until the header has focus, then read its focus outline.
+    await run("closed:header-reachable-by-tab-with-focus-outline", "15.8, 17.3", async () => {
+      await page.locator(".st-arrange-primary button").first().focus();
+      let reached = false;
+      let presses = 0;
+      for (; presses < 20 && !reached; presses++) {
+        await page.keyboard.press("Tab");
+        reached = await ev<boolean>(page, `document.activeElement !== null && document.activeElement.classList.contains("st-shape-header")`);
+      }
+      if (!reached) return { ok: false, reason: "the header did not take focus within 20 Tab presses" };
+      const o = await ev<{ style: string; width: string }>(
+        page,
+        `(() => { const cs = getComputedStyle(document.activeElement); return { style: cs.outlineStyle, width: cs.outlineWidth }; })()`,
+      );
+      bsData[`arrange-focus@${at}`] = { tabs: presses, ...o };
+      return o.style !== "none" && parseFloat(o.width) > 0
+        ? { ok: true }
+        : { ok: false, reason: `focused header has outline-style ${o.style}, outline-width ${o.width}` };
+    });
+
+    await run("enter-opens-panel", "15.8, 17.3", async () => {
+      await page.keyboard.press("Enter");
+      await sleep(400);
+      const state = await ev<string | null>(page, HEADER_STATE);
+      return state === "true" ? { ok: true } : { ok: false, reason: `after Enter aria-expanded is ${JSON.stringify(state)}, expected "true"` };
+    });
+
+    await phase("open");
+
+    await run("open:program-card-scrolls-inside-itself", "17.1", async () => {
+      const m = await ev<{ found: boolean; overflowX: string; sw: number; cw: number; vw: number; right: number } | null>(
+        page,
+        `(() => {
+          const el = document.querySelector(".st-shape-body .pg-card");
+          if (!el) return null;
+          const cs = getComputedStyle(el);
+          return { found: true, overflowX: cs.overflowX, sw: el.scrollWidth, cw: el.clientWidth, vw: document.documentElement.clientWidth,
+                   right: Math.round(el.getBoundingClientRect().right) };
+        })()`,
+      );
+      if (m === null) return { ok: false, reason: "no .pg-card inside the open panel" };
+      bsData[`arrange-card@${at}`] = m;
+      if (m.overflowX !== "auto" && m.overflowX !== "scroll") return { ok: false, reason: `the card's overflow-x is ${m.overflowX}, expected auto or scroll` };
+      if (m.right > m.vw + PX_EPS) return { ok: false, reason: `the card's right edge ${m.right} is past the viewport ${m.vw}` };
+      const page2 = await noSideScroll(page);
+      return page2.sw <= page2.cw ? { ok: true } : { ok: false, reason: `the page scrolls sideways (${page2.sw} > ${page2.cw})` };
+    });
+
+    await run("enter-closes-panel", "15.8, 17.3", async () => {
+      await page.locator(".st-shape-header").focus();
+      await page.keyboard.press("Enter");
+      await sleep(400);
+      const state = await ev<string | null>(page, HEADER_STATE);
+      return state === "false" ? { ok: true } : { ok: false, reason: `after a second Enter aria-expanded is ${JSON.stringify(state)}, expected "false"` };
+    });
+  } catch (e) {
+    record(cid("section"), "17.3", "failed", `error: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    await context.close().catch(() => undefined);
+  }
+}
+
 async function betterSongsCheck(browser: Browser, recordId: string): Promise<void> {
   for (const size of [SIZES[2], SIZES[1], SIZES[0]]) await betterSongsAt(browser, size, recordId);
+  for (const size of [SIZES[2], SIZES[1], SIZES[0]]) await arrangeAt(browser, size, ARRANGE_RECORD);
   record(
     `${BS_PREFIX}no-other-host`,
     "17.7",

@@ -27,7 +27,8 @@ export interface ProgramProps {
   announce(text: string): void;
   playerState: SongPlayerState;
   beatPosition(): number;
-  onSummonStarter(): void;
+  /** Omitted inside the Arrange Shape panel, where the Simple_Arrange primary button is the only starter control. */
+  onSummonStarter?(): void;
   onAddSection(): void;
   /** Header actions beside "Summon a starter" (play, stop, bounce). */
   headerSlot?: ReactNode;
@@ -204,9 +205,11 @@ export function Program(props: ProgramProps) {
         <span className="st-sub">Each column is a section, each row a spirit. Light a cell to bring it in. Pick a column to edit it below.</span>
         <div className="pg-actions">
           {props.headerSlot}
+          {props.onSummonStarter !== undefined ? (
           <button type="button" className="pb-btn" onClick={props.onSummonStarter} data-dc-starter>
             Summon a starter
           </button>
+          ) : null}
           <button type="button" className="pb-btn" onClick={props.onAddSection}>
             Add section
           </button>
