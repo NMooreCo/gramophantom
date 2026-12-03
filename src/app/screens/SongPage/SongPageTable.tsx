@@ -29,7 +29,7 @@ import { createSongPlayer } from "../../engine/songPlayer.js";
 import type { SongPlayer } from "../../engine/songPlayer.js";
 import { lanesOf } from "../../lib/seance.js";
 import type { Track, TrackStatus } from "../../lib/seance.js";
-import { resolverFor } from "../../lib/projectState.js";
+import { clampTempo, resolverFor } from "../../lib/projectState.js";
 import { Lanes } from "../SeanceTable/Lanes.js";
 import { PlayheadOverlay } from "../SeanceTable/PlayheadOverlay.js";
 import { programContextOf } from "../SeanceTable/programContext.js";
@@ -68,7 +68,9 @@ export function SongPageTable({ project, record, children }: SongPageTableProps)
   );
   const shownLanes = hasStems ? lanes : lanes.filter((l) => l.type === "withheld");
 
-  const table = useTable({ cleared: true, tracks: engineTracks });
+  // The song's own tempo, by the séance's clamp rule. The engine reads it when it is built, so tempo-locked Lanes
+  // fold to it too. SongPage is keyed by the song id, so a new song builds a new engine at its own tempo.
+  const table = useTable({ cleared: true, tracks: engineTracks, sessionTempo: clampTempo(project.tempo) });
   const { state, status } = table;
   const ready = status === "ready";
 

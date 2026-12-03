@@ -9,18 +9,25 @@ import { emptyScene } from "../../../src/app/audio/sceneModel";
 import type { SceneSlot } from "../../../src/app/audio/sceneModel";
 import type { ProjectFile } from "../../../src/app/audio/projectSchema";
 import type { SongPlayerState } from "../../../src/app/engine/songPlayer";
-import { initialProject } from "../../../src/app/lib/projectState";
+import fc from "fast-check";
+import { clampTempo, initialProject } from "../../../src/app/lib/projectState";
 import { SongPageTable } from "../../../src/app/screens/SongPage/SongPageTable";
 import { renderHook } from "../renderHook";
 
 // better-songs 17.2. Most tests here are static markup. The last block runs the component through renderHook over a
 // fake table (with buffers) and a fake song player, so the strip and the marks are checked with the buffers known and
 // while the song plays. The mocks pass through to the real modules unless a test sets `h.table` or `h.player`.
-const h = vi.hoisted(() => ({ table: undefined as unknown, player: undefined as unknown }));
+const h = vi.hoisted(() => ({ table: undefined as unknown, player: undefined as unknown, input: undefined as unknown }));
 vi.mock("../../../src/app/components/Announcer", () => ({ say: vi.fn() }));
 vi.mock("../../../src/app/screens/SeanceTable/useTable", async (importActual) => {
   const actual = await importActual<typeof import("../../../src/app/screens/SeanceTable/useTable")>();
-  return { ...actual, useTable: (i: Parameters<typeof actual.useTable>[0]) => h.table ?? actual.useTable(i) };
+  return {
+    ...actual,
+    useTable: (i: Parameters<typeof actual.useTable>[0]) => {
+      h.input = i;
+      return h.table ?? actual.useTable(i);
+    },
+  };
 });
 vi.mock("../../../src/app/screens/SeanceTable/useGuests", async (importActual) => {
   const actual = await importActual<typeof import("../../../src/app/screens/SeanceTable/useGuests")>();
@@ -278,5 +285,31 @@ describe("SongPageTable strip and Passage marks (better-songs 11, 12, 13)", () =
     expect(markup()).toMatch(/class="spt-btn spt-play"[^>]*>Play</);
     expect(markup()).toMatch(/class="spt-btn spt-stop"[^>]*>Stop</);
     r.unmount();
+  });
+});
+
+// song-timing part 1: the page puts the song's tempo on its table, by the séance's clamp rule.
+describe("SongPageTable tempo (song-timing 1)", () => {
+  afterEach(() => {
+    h.input = undefined;
+  });
+  const tempoOf = (tempo: number): number | undefined => {
+    renderToStaticMarkup(createElement(SongPageTable, { project: { ...initialProject("r1", 100), tempo }, record }));
+    return (h.input as { sessionTempo?: number } | undefined)?.sessionTempo;
+  };
+
+  it("builds the table at the song's tempo (118 gives 118, so 4 bars last 8.14 s)", () => {
+    expect(tempoOf(118)).toBe(118);
+    expect((4 * 240) / tempoOf(118)!).toBeCloseTo(8.136, 3);
+  });
+
+  it("uses clampTempo for any tempo, and 90 stays 90", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.integer({ min: 0, max: 400 }), fc.double({ min: -1000, max: 1000, noNaN: true })), (tempo) => {
+        expect(tempoOf(tempo)).toBe(clampTempo(tempo));
+      }),
+      { numRuns: 50 },
+    );
+    expect(tempoOf(90)).toBe(90);
   });
 });
