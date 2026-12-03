@@ -249,7 +249,8 @@ describe("SongPageTable strip and Passage marks (better-songs 11, 12, 13)", () =
     expect(out.match(/class="pm-band"/g)).toHaveLength(2);
     expect(out).toContain("left:10%");
     expect(out).toContain("width:20%");
-    expect(out).toContain('<span class="pm-label">Chorus</span>');
+    expect(out).toContain('<span class="pm-label">B</span>'); // Chorus is Scene B (song-timing: bands show the letter)
+    expect(out).toContain("<li>Chorus</li>");
     expect(out.indexOf("pm-layer")).toBeGreaterThan(out.indexOf('data-lane="voice"'));
     withBuffers.r.unmount();
 

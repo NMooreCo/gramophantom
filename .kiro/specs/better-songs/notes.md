@@ -186,3 +186,4 @@ Requirement coverage (named in a `Validates:`/`Requirements` comment unless mark
 | 19 | notes.md baseline, deviations and these check results; P45 |
 
 Gaps: no test carries an explicit "Requirement 13", "17" or "18" tag. Their coverage rests on the recorded browser checks and on the unchanged existing tests, as listed above. No requirement is without any check.
+- song-timing polish: a Passage mark's band label (`pm-label`) is now the Scene letter, not its name, so narrow bands no longer truncate; the name stays in the hidden `pm-names` list. `PassageMarks.test.tsx` and `SongPageTable.test.tsx` now expect the letter.

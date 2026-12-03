@@ -68,7 +68,7 @@ describe("PassageMarks", () => {
     expect(out.match(/class="pm-band"/g)).toHaveLength(1);
     expect(out).toContain("left:10%");
     expect(out).toContain("width:20%");
-    expect(out).toContain('<span class="pm-label">Verse</span>');
+    expect(out).toContain('<span class="pm-label">A</span>');
   });
   it("clamps a phrase that runs past the lane edges", () => {
     const out = html([scene("Wide", { start: -10, end: 500 })], 100);
@@ -99,10 +99,18 @@ describe("PassageMarks", () => {
     expect(out).not.toContain("(playing)");
     expect(out).not.toContain('data-active="true"');
   });
-  it("names each mark in text, in the visible label and in the hidden list", () => {
+  it("labels each band with its Scene letter and keeps the full name in the hidden list (song-timing)", () => {
     const out = html([scene("Bridge", { start: 0, end: 10 })], 100);
-    expect(out).toContain('<span class="pm-label">Bridge</span>');
+    expect(out).toContain('<span class="pm-label">A</span>');
     expect(out).toContain("<li>Bridge</li>");
+    const four = html(
+      ["Intro", "Verse", "Chorus", "Break"].map((n, i) => scene(n, { start: i * 10, end: i * 10 + 5 })),
+      100,
+      2,
+    );
+    expect([...four.matchAll(/<span class="pm-label">([^<]*)<\/span>/g)].map((m) => m[1])).toEqual(["A", "B", "C", "D"]);
+    expect([...four.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1])).toEqual(["Intro", "Verse", "Chorus (playing)", "Break"]);
+    expect(four).not.toMatch(/pm-label">(?:Intro|Verse|Chorus|Break)/);
   });
   it("keeps the drawn bands out of the way: aria-hidden, and the names list is the accessible path", () => {
     const out = html([scene("Verse", { start: 0, end: 10 })], 100);
