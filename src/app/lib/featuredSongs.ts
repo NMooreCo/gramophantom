@@ -4,10 +4,10 @@
  * Keep it to at most 8. If the list is empty, the shop floor shows no Listening_Room at all.
  */
 export const FEATURED_SONG_IDS: readonly string[] = [
-  "EBQB3ZDtTzyEbhZe", // Down Home Blues, Ethel Waters
-  "cBoMa2gllTa376hP", // Cecilia
-  "K9YmpR3_UWXh00iH", // Let Me Call You Sweetheart
-  "gwZlioJJ3-9mURO0", // Drunkard's Dream
-  "reZ39_jjJNdTb0yO", // Sugar Foot Stomp
-  "4q0sZ0sVwU0HP5Uv", // Sweet Georgia Brown
+  "-MDaWgj7avPTC445", // Down Home Blues, Ethel Waters
+  "2UQG-fWk0Yo7wI6K", // Cecilia
+  "VqNeiHsNsM7jL3KJ", // Let Me Call You Sweetheart
+  "JXwc7mlgz4QIltNJ", // Drunkard's Dream
+  "8U7TIesbA1Pz0y_8", // Sugar Foot Stomp
+  "gczU8HzO8FehWHYf", // Sweet Georgia Brown
 ];
