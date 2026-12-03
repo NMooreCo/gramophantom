@@ -17,6 +17,7 @@ import type { Store } from "../../lib/store.js";
 import { buildStarter } from "../../audio/starter.js";
 import type { Starter, StarterInput } from "../../audio/starter.js";
 import type { ProjectFile } from "../../audio/projectSchema.js";
+import { STARTER_FORM } from "../../audio/shelf.js";
 import type { ShelfForm } from "../../audio/shelf.js";
 import { songTag } from "../../audio/songTag.js";
 import { useShelf } from "./useShelf.js";
@@ -425,8 +426,8 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
     ...(record.sleeve?.crate !== undefined && record.sleeve.crate !== "" ? { recordStyle: record.sleeve.crate } : {}),
     take,
   });
-  // better-songs: the new starter has only blues (12-Bar Sections on a blues crate) or verse-chorus; no AABA, so no take plan is consulted.
-  const formOfTake = (input: StarterInput, _take: number): ShelfForm => (input.recordStyle === "blues" ? "blues" : "verse-chorus");
+  // song-timing R2.12: a starter's form is its own (Intro, Verse, Chorus, Break), not a 12-bar blues, on any crate.
+  const formOfTake = (_input: StarterInput, _take: number): ShelfForm => STARTER_FORM;
   // "Summon a starter" builds the next Take into the Active_Song (confirm and Undo are the caller's and useScenes').
   const onSummonStarter = (): void => {
     songPlayer.stopSong();

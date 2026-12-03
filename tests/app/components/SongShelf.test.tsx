@@ -7,9 +7,9 @@ import { createElement } from "react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { SHELF_CAP, SONG_NAME_MAX } from "../../../src/app/audio/shelf";
-import type { ShelfRow } from "../../../src/app/audio/shelf";
-import { ActiveSongName, SHELF_FULL_TEXT, SongShelf } from "../../../src/app/screens/SeanceTable/SongShelf";
+import { parseShelfText, serializeShelf, SHELF_CAP, SHELF_FORMAT, SHELF_SCHEMA_VERSION, SONG_NAME_MAX, STARTER_FORM } from "../../../src/app/audio/shelf";
+import type { ShelfIndex, ShelfRow } from "../../../src/app/audio/shelf";
+import { ActiveSongName, formLabel, SHELF_FULL_TEXT, SongShelf } from "../../../src/app/screens/SeanceTable/SongShelf";
 import type { SongShelfProps } from "../../../src/app/screens/SeanceTable/SongShelf";
 import type { ShelfOutcome } from "../../../src/app/screens/SeanceTable/useShelf";
 import { scanMarkup } from "../a11y/scan";
@@ -341,5 +341,44 @@ describe("SongShelf: list sized to its songs (task 14.4)", () => {
   it("the stylesheet sizes the list by that count, not by a fixed six rows", () => {
     const css = readFileSync("src/app/screens/SeanceTable/songshelf.css", "utf8");
     expect(css).toMatch(/\.sh-list\s*{[^}]*height:\s*max\(0px, calc\(var\(--sh-rows/);
+  });
+});
+
+// song-timing R2.12: a starter is labelled "Starter" with its real bars; rows from a form, or saved before the fix,
+// keep their labels (R3.10, R3.11).
+describe("SongShelf: the starter label (song-timing 4)", () => {
+  it("reads 'Starter · 32 bars' for a starter row, in the text and the row's name", () => {
+    const m = mountShelf(propsOf({ rows: [row(1), row(2, { form: "starter", bars: 32 })] }));
+    expect(m.picks()[1]!.props["aria-label"]).toMatch(/^Take 2, Starter, 32 bars, edited /);
+    const out = renderToStaticMarkup(createElement(SongShelf, propsOf({ rows: [row(2, { form: "starter", bars: 32 })], activeId: "s2" })));
+    expect(out).toContain("Starter \u00b7 32 bars");
+    expect(out).not.toContain("12-bar blues");
+  });
+
+  it("keeps the labels of every other form", () => {
+    expect([formLabel("blues"), formLabel("aaba"), formLabel("verse-chorus"), formLabel(null), formLabel("starter")]).toEqual([
+      "12-bar blues",
+      "AABA",
+      "Verse and chorus",
+      "No form set",
+      "Starter",
+    ]);
+  });
+
+  it("shelves every starter Take as 'starter', on any crate", () => {
+    expect(STARTER_FORM).toBe("starter");
+    const src = readFileSync("src/app/screens/SeanceTable/SeanceTable.tsx", "utf8");
+    const line = src.split("\n").find((l) => l.includes("const formOfTake"));
+    expect(line).toMatch(/=> STARTER_FORM;\s*$/);
+    expect(line).not.toContain("recordStyle");
+  });
+
+  it("parses a saved shelf with a starter row, and one saved before the fix with each old form", () => {
+    for (const form of ["starter", "blues", "aaba", "verse-chorus", null] as const) {
+      const idx: ShelfIndex = { format: SHELF_FORMAT, schemaVersion: SHELF_SCHEMA_VERSION, recordId: "rec", active: "s1", nextTake: 2, nextSeq: 2, songs: [row(1, { form })] };
+      const parsed = parseShelfText(serializeShelf(idx), "rec");
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) expect(parsed.shelf.songs[0]!.form).toBe(form);
+    }
   });
 });

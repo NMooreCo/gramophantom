@@ -42,6 +42,7 @@ const FORM_TEXT: Record<Exclude<ShelfForm, null>, string> = {
   blues: "12-bar blues",
   aaba: "AABA",
   "verse-chorus": "Verse and chorus",
+  starter: "Starter",
 };
 
 export function formLabel(form: ShelfForm): string {

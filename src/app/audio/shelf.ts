@@ -15,7 +15,10 @@ const SEQ_MAX = 1_000_000;
 /** Most Bars a Song may hold (MAX_TOTAL_BARS in songTimeline). */
 const BARS_MAX = 256;
 
-export type ShelfForm = "blues" | "aaba" | "verse-chorus" | null;
+/** song-timing R2.12: "starter" is a song a starter built, whatever its crate; the others come from a form. */
+export type ShelfForm = "blues" | "aaba" | "verse-chorus" | "starter" | null;
+/** The form every starter Take is shelved with (song-timing R2.12). */
+export const STARTER_FORM = "starter" satisfies ShelfForm;
 
 export interface ShelfRow {
   readonly id: string;
@@ -75,7 +78,7 @@ export type HearPlan =
   | { readonly kind: "add-take"; readonly take: number }
   | { readonly kind: "play-active"; readonly reason: "shelf-full" };
 
-const FORMS: readonly string[] = ["blues", "aaba", "verse-chorus"];
+const FORMS: readonly string[] = ["blues", "aaba", "verse-chorus", "starter"];
 const ID_PATTERN = /^s(\d+)$/;
 
 function nameLength(text: string): number {

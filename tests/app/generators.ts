@@ -786,7 +786,7 @@ export const crateListings = (): fc.Arbitrary<{ crate: string; name: string; rec
 import { SHELF_CAP, emptyShelf } from "../../src/app/audio/shelf.js";
 import type { ShelfForm, ShelfIndex, ShelfRow } from "../../src/app/audio/shelf.js";
 
-const shelfForm = fc.constantFrom<ShelfForm>("blues", "aaba", "verse-chorus", null);
+const shelfForm = fc.constantFrom<ShelfForm>("blues", "aaba", "verse-chorus", "starter", null);
 
 /** A valid Shelf_Index: 0 to SHELF_CAP rows, ids below nextSeq, an active row when non-empty. */
 export const shelfIndex = (recordId: string = "rec-1"): fc.Arbitrary<ShelfIndex> =>

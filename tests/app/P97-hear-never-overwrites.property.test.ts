@@ -30,7 +30,7 @@ describe("P97: Hear it built never overwrites", () => {
     fc.assert(
       fc.property(
         shelfIndex().filter((s) => s.songs.length > 0 && s.songs.length < SHELF_CAP),
-        fc.constantFrom("blues" as const, "aaba" as const, "verse-chorus" as const, null),
+        fc.constantFrom("blues" as const, "aaba" as const, "verse-chorus" as const, "starter" as const, null),
         fc.integer({ min: 0, max: 64 }),
         fc.integer({ min: 0, max: 2_000_000_000 }),
         (s, form, bars, at) => {

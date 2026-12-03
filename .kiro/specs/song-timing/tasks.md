@@ -232,7 +232,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
 
 ## Part 4: the Song Shelf form label
 
-- [ ] 23. Write bug condition exploration tests for the shelf label
+- [x] 23. Write bug condition exploration tests for the shelf label
   - **Property 4: Bug Condition** - Shelf form label
   - **CRITICAL**: These tests MUST FAIL on unfixed code
   - `formOfTake` on a blues crate gives `"starter"`, and on a non-blues crate gives `"starter"`
@@ -240,7 +240,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Run on UNFIXED code. Expected: FAIL (`"blues"` and "12-bar blues")
   - _Requirements: 1.9_
 
-- [ ] 24. Write preservation property tests for the shelf (BEFORE the fix)
+- [x] 24. Write preservation property tests for the shelf (BEFORE the fix)
   - **Property 8: Preservation** - shelf
   - Observe on UNFIXED code the parse, serialise and label of rows with form `null`, `"blues"`, `"aaba"` and `"verse-chorus"`
   - Property: for any Shelf_Index with those forms, parse and serialise round-trip unchanged and each row is labelled as observed ("12-bar blues", "AABA", "Verse and chorus", "No form set")
@@ -248,9 +248,9 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Run on UNFIXED code. Expected: PASS
   - _Requirements: 3.10, 3.11_
 
-- [ ] 25. Fix the shelf label
+- [x] 25. Fix the shelf label
 
-  - [ ] 25.1 Implement the fix
+  - [x] 25.1 Implement the fix
     - `src/app/audio/shelf.ts`: `ShelfForm` becomes `"blues" | "aaba" | "verse-chorus" | "starter" | null`, and the `FORMS` list gets `"starter"`. `SHELF_SCHEMA_VERSION` stays 1
     - `SongShelf.tsx`: `FORM_TEXT` gets `starter: "Starter"`
     - `SeanceTable.tsx`: `formOfTake` returns `"starter"` for every crate and stops reading `input.recordStyle`
@@ -260,35 +260,35 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
     - _Preservation: old forms and null accepted and labelled as before_
     - _Requirements: 2.12, 3.10, 3.11_
 
-  - [ ] 25.2 Verify the exploration tests now pass
+  - [x] 25.2 Verify the exploration tests now pass
     - **Property 4: Expected Behavior** - Shelf form label
     - Re-run the SAME tests from task 23. Expected: PASS
     - _Requirements: 2.12_
 
-  - [ ] 25.3 Verify preservation tests still pass
+  - [x] 25.3 Verify preservation tests still pass
     - **Property 8: Preservation** - shelf
     - Re-run the SAME tests from task 24. Expected: PASS
 
-- [ ] 26. Add the unit and component tests for the shelf
+- [x] 26. Add the unit and component tests for the shelf
   - `parseShelfText` accepts a `"starter"` row; each old form still parses
   - `SongShelf.test.tsx`: a starter row reads "Starter · 32 bars" and its aria label reads "Take 2, Starter, 32 bars, edited …"; rows with old forms read as before
   - _Requirements: 2.12, 3.10, 3.11_
 
-- [ ] 27. Update finished specs that encode the old behaviour (part 4)
+- [x] 27. Update finished specs that encode the old behaviour (part 4)
   - Check `better-songs` and `first-visit` tests for a starter expected to read "12-bar blues" or "Verse and chorus"
   - Update only those tests, and add one line to each affected spec's `notes.md`
   - _Requirements: 3.10_
 
-- [ ] 28. Run the checks for part 4
+- [x] 28. Run the checks for part 4
   - Run `npm test` (single run) and `npm run typecheck`. Both must pass
   - Confirm nothing changed under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
 
-- [ ] 29. Commit part 4
+- [x] 29. Commit part 4
   - Stage the changed files by name
   - `git commit -m "song-timing (part 4): a starter is labelled Starter on the song shelf"`
   - Do not push
 
-- [ ] 30. Checkpoint - Ensure all tests pass
+- [x] 30. Checkpoint - Ensure all tests pass
   - Run `npm test` and `npm run typecheck` once more on the final commit
   - Confirm four commits, none pushed, and no change under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
   - Ask the user if questions arise
