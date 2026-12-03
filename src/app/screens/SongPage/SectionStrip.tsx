@@ -37,6 +37,9 @@ export function SectionStrip({ cells, playingIndex }: SectionStripProps) {
           <li key={i} className={className} aria-current={playing ? "true" : undefined}>
             <span className="sstrip-num">{cell.number}</span>
             <span className="sstrip-name">{cell.missingScene ? "empty scene" : cell.sceneName}</span>
+            {!cell.missingScene && cell.sceneLetter !== undefined && cell.sceneLetter !== "" && cell.sceneLetter !== cell.sceneName ? (
+              <span className="sstrip-letter">Scene {cell.sceneLetter}</span>
+            ) : null}
             <span className="sstrip-bars">{cell.barsText}</span>
             {cell.missingScene ? null : (
               <span className="sstrip-spirits">

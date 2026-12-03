@@ -219,12 +219,12 @@ describe("canonicalizeSharedProject", () => {
     expect(out.patches.map((e) => e.id)).toEqual(["user-1", "user-2"]);
   });
 
-  it("sets a Scene name to its letter", () => {
+  it("sets a free-text Scene name to its letter and keeps a fixed form name (song-timing R2.10)", () => {
     const p = base();
     const scenes = [emptyScene("My ex"), emptyScene("Verse"), ...p.scenes.slice(2)];
     const out = ok({ ...p, scenes });
     expect(out.scenes[0]!.name).toBe("A");
-    expect(out.scenes[1]!.name).toBe("B");
+    expect(out.scenes[1]!.name).toBe("Verse");
     expect(out.scenes[2]).toBeNull();
   });
 

@@ -1,6 +1,7 @@
 // Feature: song-sharing, Property 6: Free_Text_Fields always canonicalize to their Neutral_Default,
 // independent of their input text.
 // **Validates: Requirements 4.1, 4.3, 11.5**
+// song-timing R2.9 to R2.11: a Scene name from the fixed form list (FORM_SCENE_NAMES) is kept; free text is not.
 
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
@@ -8,7 +9,7 @@ import { canonicalizeSharedProject } from "../../src/app/audio/sharedProject.js"
 import type { GuestCatalogLookup } from "../../src/app/audio/sharedProject.js";
 import type { ProjectFile } from "../../src/app/audio/projectSchema.js";
 import { ENGINE_NAMES } from "../../src/app/audio/mutatePatch.js";
-import { SCENE_LETTERS } from "../../src/app/audio/sceneModel.js";
+import { FORM_SCENE_NAMES, isFormSceneName, SCENE_LETTERS } from "../../src/app/audio/sceneModel.js";
 import { bankLetter, sliceLabel } from "../../src/app/audio/padBank.js";
 import { guestProject } from "./generators.js";
 
@@ -29,6 +30,9 @@ function inShape(p: ProjectFile): ProjectFile {
   };
 }
 
+/** Free text for a Scene name: never one of the fixed form names, which sharing keeps (song-timing R2.10). */
+const freeSceneName = (t: string): string => (isFormSceneName(t) ? `${t} (mine)` : t);
+
 /** Replaces every Free_Text_Field with texts drawn from `texts` (cycled). */
 function withTexts(p: ProjectFile, texts: readonly string[]): ProjectFile {
   let i = 0;
@@ -36,7 +40,7 @@ function withTexts(p: ProjectFile, texts: readonly string[]): ProjectFile {
   return {
     ...p,
     patches: p.patches.map((e) => ({ ...e, patch: { ...e.patch, name: next() } })),
-    scenes: p.scenes.map((s) => (s === null ? null : { ...s, name: next() })),
+    scenes: p.scenes.map((s) => (s === null ? null : { ...s, name: freeSceneName(next()) })),
     banks: p.banks.map((b) => ({ ...b, name: next(), pads: b.pads.map((pad) => (pad === null ? null : { ...pad, label: next() })) })),
     guests: p.guests.map((g) => ({ ...g, title: next(), artist: next() })),
   };
@@ -66,7 +70,7 @@ describe("Property 6: Free_Text_Fields canonicalize to their Neutral_Default", (
           expect(e.patch.name).toBe(`${ENGINE_NAMES[engine]} ${n}`);
         });
         out.scenes.forEach((s, i) => {
-          if (s !== null) expect(s.name).toBe(SCENE_LETTERS[i]);
+          if (s !== null) expect(s.name).toBe(SCENE_LETTERS[i]); // free text only: see freeSceneName
         });
         out.banks.forEach((b, i) => {
           expect(b.name).toBe(`Bank ${bankLetter(i)}`);
@@ -78,6 +82,26 @@ describe("Property 6: Free_Text_Fields canonicalize to their Neutral_Default", (
           expect(g.title).toBe(`Catalog title of ${g.id}`);
           expect(g.artist).toBe(`Catalog artist of ${g.id}`);
         });
+      }),
+      runs,
+    );
+  }, 60000);
+
+  it("keeps a Scene name from the fixed form list, exactly, and gives every other name its letter", () => {
+    const sceneName = fc.oneof(fc.constantFrom(...FORM_SCENE_NAMES), fc.constantFrom("intro", "VERSE", " Chorus", "Break!"), anyText());
+    fc.assert(
+      fc.property(guestProject(), fc.array(sceneName, { minLength: 8, maxLength: 8 }), (p, names) => {
+        const input = { ...inShape(p), scenes: inShape(p).scenes.map((s, i) => (s === null ? null : { ...s, name: names[i]! })) };
+        const r = canonicalizeSharedProject(input, catalog);
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        r.project.scenes.forEach((s, i) => {
+          if (s === null) return;
+          expect(s.name).toBe(isFormSceneName(names[i]) ? names[i] : SCENE_LETTERS[i]);
+          expect([...FORM_SCENE_NAMES, ...SCENE_LETTERS] as string[]).toContain(s.name);
+        });
+        // A second pass changes nothing.
+        expect(canonicalizeSharedProject(r.project, catalog)).toEqual(r);
       }),
       runs,
     );

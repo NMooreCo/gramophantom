@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { sectionStripCells } from "../../../../src/app/screens/SongPage/sectionStripText";
 import { initialProject } from "../../../../src/app/lib/projectState";
-import { emptyScene, SCENE_SLOTS } from "../../../../src/app/audio/sceneModel";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import fc from "fast-check";
+import { emptyScene, FORM_SCENE_NAMES, isFormSceneName, SCENE_LETTERS, SCENE_SLOTS } from "../../../../src/app/audio/sceneModel";
+import { SectionStrip } from "../../../../src/app/screens/SongPage/SectionStrip";
 import type { Scene, LaneSceneState } from "../../../../src/app/audio/sceneModel";
 import type { ProjectFile } from "../../../../src/app/audio/projectSchema";
 import type { Section } from "../../../../src/app/audio/songTimeline";
@@ -139,5 +144,60 @@ describe("sectionStripCells on a starter Project", () => {
       expect(c.barsText).toBe(`${st.song[i]!.bars} ${st.song[i]!.bars === 1 ? "bar" : "bars"}`);
       expect(c.spirits).not.toContain("original");
     });
+  });
+});
+
+// song-timing R2.9, R2.10: a fixed form name shows with the Scene letter as secondary text; anything else shows the
+// letter only, so no free text reaches the page.
+describe("sectionStripCells names (song-timing 3)", () => {
+  it("shows a form name with its letter, and the letter alone for any other name", () => {
+    const p = projectOf(
+      [emptyScene("Verse"), emptyScene("my secret riff"), emptyScene("chorus"), emptyScene("B")],
+      [
+        { sceneIndex: 0, bars: 4 },
+        { sceneIndex: 1, bars: 4 },
+        { sceneIndex: 2, bars: 4 },
+        { sceneIndex: 3, bars: 4 },
+      ],
+    );
+    expect(sectionStripCells(p).map((c) => [c.sceneName, c.sceneLetter])).toEqual([
+      ["Verse", "A"],
+      ["B", "B"],
+      ["C", "C"],
+      ["D", "D"],
+    ]);
+  });
+
+  it("names only from the fixed list or the letters, for any Scene name", () => {
+    fc.assert(
+      fc.property(fc.array(fc.oneof(fc.constantFrom(...FORM_SCENE_NAMES), fc.string({ maxLength: 20 })), { minLength: 1, maxLength: 8 }), (names) => {
+        const p = projectOf(names.map((n) => emptyScene(n)), names.map((_, i) => ({ sceneIndex: i, bars: 1 })));
+        sectionStripCells(p).forEach((c, i) => {
+          expect(c.sceneLetter).toBe(SCENE_LETTERS[i]);
+          expect(c.sceneName).toBe(isFormSceneName(names[i]) ? names[i] : SCENE_LETTERS[i]);
+        });
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("renders the letter as secondary text only under a form name", () => {
+    const p = projectOf([emptyScene("Intro"), emptyScene("x y z")], [
+      { sceneIndex: 0, bars: 4 },
+      { sceneIndex: 1, bars: 4 },
+    ]);
+    const html = renderToStaticMarkup(createElement(SectionStrip, { cells: sectionStripCells(p), playingIndex: null }));
+    const cells = [...html.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    expect(cells[0]).toContain('<span class="sstrip-name">Intro</span><span class="sstrip-letter">Scene A</span>');
+    expect(cells[1]).toContain('<span class="sstrip-name">B</span>');
+    expect(cells[1]).not.toContain("sstrip-letter");
+    expect(html).not.toContain("x y z");
+  });
+
+  it("styles the letter with tokens only", () => {
+    const css = readFileSync("src/app/screens/SongPage/songpage.css", "utf8");
+    const rule = /\.sstrip-letter\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/color:\s*var\(--parchment-2\)/);
+    expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/i);
   });
 });

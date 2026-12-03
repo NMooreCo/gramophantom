@@ -2,7 +2,7 @@
 // Which spirits sound uses the table's own rules (isAudible, ribbonLabel); nothing is relabelled here.
 
 import type { ProjectFile } from "../../audio/projectSchema.js";
-import { SCENE_SLOTS } from "../../audio/sceneModel.js";
+import { isFormSceneName, SCENE_LETTERS, SCENE_SLOTS } from "../../audio/sceneModel.js";
 import type { Scene } from "../../audio/sceneModel.js";
 import { isAudible, ribbonLabel } from "../../lib/seance.js";
 import type { Mix } from "../../lib/seance.js";
@@ -10,7 +10,10 @@ import type { Mix } from "../../lib/seance.js";
 export interface SectionCell {
   /** 1-based position in the song. */
   readonly number: number;
+  /** The Scene's form name (Intro, Verse, Chorus, Break) when it has one, else its letter. */
   readonly sceneName: string;
+  /** The Scene's slot letter, "" for a missing Scene. Shown as secondary text when it differs from the name. */
+  readonly sceneLetter?: string;
   /** "8 bars", "1 bar". */
   readonly barsText: string;
   /** Stem_Kind labels of the spirits that sound ("voice", "band", "piano"). */
@@ -45,7 +48,8 @@ export function sectionStripCells(project: ProjectFile): readonly SectionCell[] 
   return project.song.map((section, i): SectionCell => {
     const scene = sceneAt(project, section.sceneIndex);
     const base = { number: i + 1, barsText: barsText(section.bars) };
-    if (scene === null) return { ...base, sceneName: "", spirits: [], hasDrums: false, missingScene: true };
+    const letter = scene === null ? "" : (SCENE_LETTERS[section.sceneIndex] ?? "");
+    if (scene === null) return { ...base, sceneName: "", sceneLetter: "", spirits: [], hasDrums: false, missingScene: true };
 
     const kinds = Object.keys(scene.lanes);
     const mix: Mix = {
@@ -63,6 +67,8 @@ export function sectionStripCells(project: ProjectFile): readonly SectionCell[] 
 
     const drumsMuted = section.overrides?.drumsOff === true || sectionMuted.has("drums");
     const hasDrums = !drumsMuted && scene.pattern.some((voice) => voice.some((hit) => hit));
-    return { ...base, sceneName: scene.name, spirits, hasDrums, missingScene: false };
+    // Only a fixed form name is shown; anything else reads as the letter, so no free text reaches the page.
+    const sceneName = isFormSceneName(scene.name) ? scene.name : letter;
+    return { ...base, sceneName, sceneLetter: letter, spirits, hasDrums, missingScene: false };
   });
 }

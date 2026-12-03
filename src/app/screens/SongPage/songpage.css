@@ -223,6 +223,14 @@
   color: var(--parchment-2);
 }
 
+/* song-timing R2.9: the Scene letter under a form name, as secondary text. */
+.sstrip-letter {
+  font-family: var(--font-label);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  color: var(--parchment-2);
+}
+
 .sstrip-playing {
   border-color: var(--amber);
   background: var(--surface-3);

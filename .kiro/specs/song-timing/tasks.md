@@ -159,7 +159,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
 
 ## Part 3: Section names on the Song_Page
 
-- [ ] 16. Write bug condition exploration tests for Section names
+- [x] 16. Write bug condition exploration tests for Section names
   - **Property 3: Bug Condition** - Section names
   - **CRITICAL**: These tests MUST FAIL on unfixed code
   - Canonicalise a Project with Scenes named Intro, Verse and "x y z". Assert the first two keep their names and the third becomes its letter
@@ -167,7 +167,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Run on UNFIXED code. Expected: FAIL (all names are letters)
   - _Requirements: 1.8_
 
-- [ ] 17. Write preservation property tests for sharing (BEFORE the fix)
+- [x] 17. Write preservation property tests for sharing (BEFORE the fix)
   - **Property 7: Preservation** - sharing
   - Observe on UNFIXED code: for Projects whose Scene names are not in the form list, the canonical Project equals the output today, field by field
   - Property: Patch, Bank and Pad names and Guest titles are replaced with their Neutral_Default; a refused identifier is refused with the field kind only; a Project already stored with letters opens with letters
@@ -175,14 +175,14 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Run on UNFIXED code. Expected: PASS
   - _Requirements: 3.8, 3.9_
 
-- [ ] 18. Fix the Section names
+- [x] 18. Fix the Section names
 
-  - [ ] 18.1 Add the fixed list
+  - [x] 18.1 Add the fixed list
     - In `src/app/audio/sceneModel.ts` add `FORM_SCENE_NAMES = ["Intro", "Verse", "Chorus", "Break"] as const` and `isFormSceneName(name)`
     - In `starter.ts` make `STARTER_SCENE_NAMES` the re-exported `FORM_SCENE_NAMES`. `sharedProject.ts` must not import `starter.ts`
     - _Requirements: 2.9, 2.11_
 
-  - [ ] 18.2 Canonicalise
+  - [x] 18.2 Canonicalise
     - In `sharedProject.ts` set the Scene name to `isFormSceneName(s.name) ? s.name : (SCENE_LETTERS[i] ?? s.name)`. Exact, case-sensitive match
     - No Worker edit: `postSong` uses the same function
     - _Bug_Condition: isBugCondition_names(input)_
@@ -190,23 +190,23 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
     - _Preservation: all other canonicalisation fields unchanged_
     - _Requirements: 2.10, 2.11, 3.8, 3.9_
 
-  - [ ] 18.3 Show the names on the strip
+  - [x] 18.3 Show the names on the strip
     - Add `sceneLetter` to `SectionCell` in `sectionStripText.ts`. Set `sceneName = isFormSceneName(scene.name) ? scene.name : sceneLetter`
     - In `SectionStrip.tsx` render the name, and when `sceneName !== sceneLetter` a secondary `<span className="sstrip-letter">` reading `Scene {letter}`
     - In `songpage.css` style `.sstrip-letter` with `--parchment-3`, `--text-small` and spacing tokens only. No colour literals
     - Leave `sectionAnnouncement` unchanged
     - _Requirements: 2.9, 2.10_
 
-  - [ ] 18.4 Verify the exploration tests now pass
+  - [x] 18.4 Verify the exploration tests now pass
     - **Property 3: Expected Behavior** - Section names
     - Re-run the SAME tests from task 16. Expected: PASS
     - _Requirements: 2.9, 2.10, 2.11_
 
-  - [ ] 18.5 Verify preservation tests still pass
+  - [x] 18.5 Verify preservation tests still pass
     - **Property 7: Preservation** - sharing
     - Re-run the SAME tests from task 17. Expected: PASS
 
-- [ ] 19. Add the unit and integration tests for Section names
+- [x] 19. Add the unit and integration tests for Section names
   - `canonicalizeSharedProject`: each form name kept; other names and case variants replaced; a refused identifier still refused first
   - `sectionStripCells`: form name with letter, letter only, missing Scene
   - Property: the output name is always in `FORM_SCENE_NAMES` or `SCENE_LETTERS`
@@ -216,16 +216,16 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Do not edit `tests/worker/config.test.ts`
   - _Requirements: 2.9, 2.10, 2.11, 3.8_
 
-- [ ] 20. Update finished specs that encode the old behaviour (part 3)
+- [x] 20. Update finished specs that encode the old behaviour (part 3)
   - `P120` line 69 expects every name to be the letter. Update it so a form-list name is kept, and its "texts do not matter" property draws free text from outside the list
   - Add one line to `song-sharing/notes.md` (R4: "Scene name is the Scene letter" now has the form-name exception)
   - _Requirements: 3.8, 3.9_
 
-- [ ] 21. Run the checks for part 3
+- [x] 21. Run the checks for part 3
   - Run `npm test` (single run) and `npm run typecheck`. Both must pass
   - Confirm nothing changed under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
 
-- [ ] 22. Commit part 3
+- [x] 22. Commit part 3
   - Stage the changed files by name
   - `git commit -m "song-timing (part 3): the song page shows Intro, Verse, Chorus and Break"`
   - Do not push

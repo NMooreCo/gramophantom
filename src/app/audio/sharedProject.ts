@@ -10,7 +10,7 @@
 import { FACTORY_PRESETS } from "./factoryPresets.js";
 import type { ProjectFile } from "./projectSchema.js";
 import { ENGINE_NAMES } from "./mutatePatch.js";
-import { SCENE_LETTERS } from "./sceneModel.js";
+import { isFormSceneName, SCENE_LETTERS } from "./sceneModel.js";
 import { bankLetter, sliceLabel } from "./padBank.js";
 import type { Pad } from "./padBank.js";
 import type { EngineKind } from "./synthParams/types.js";
@@ -99,7 +99,10 @@ export function canonicalizeSharedProject(project: ProjectFile, guestCatalog: Gu
     seen.set(e.patch.engine, n);
     return { ...e, patch: { ...e.patch, name: `${ENGINE_NAMES[e.patch.engine]} ${n}` } };
   });
-  const scenes = project.scenes.map((s, i) => (s === null ? null : { ...s, name: SCENE_LETTERS[i] ?? s.name }));
+  // song-timing R2.10: a fixed form name stays; any other name (free text) becomes the Scene's letter.
+  const scenes = project.scenes.map((s, i) =>
+    s === null ? null : { ...s, name: isFormSceneName(s.name) ? s.name : (SCENE_LETTERS[i] ?? s.name) },
+  );
   const banks = project.banks.map((b, i) => ({
     ...b,
     name: `Bank ${bankLetter(i)}`,

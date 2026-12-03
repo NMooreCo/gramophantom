@@ -4,7 +4,7 @@ import type { Patch } from "./patchSchema.js";
 import type { PhraseSelection } from "./chop.js";
 import { hashSeed, mulberry32 } from "./prng.js";
 import type { RecordKey } from "./recordKey.js";
-import { MELODY_RANGE, emptyScene } from "./sceneModel.js";
+import { FORM_SCENE_NAMES, MELODY_RANGE, emptyScene } from "./sceneModel.js";
 import type { LaneSceneState, Scene, ScenePhrase } from "./sceneModel.js";
 import { addSection } from "./songTimeline.js";
 import type { Song } from "./songTimeline.js";
@@ -80,7 +80,8 @@ export function takeSeed(recordId: string | undefined, take: number, beatLaneBea
   return hashSeed("starter", recordId ?? "none", take, beatLaneBeatCount);
 }
 
-export const STARTER_SCENE_NAMES = ["Intro", "Verse", "Chorus", "Break"] as const;
+/** The starters' Scene names: the fixed form names, one list (song-timing R2.9). */
+export const STARTER_SCENE_NAMES = FORM_SCENE_NAMES;
 /** [sceneIndex, bars] for the 6 Sections of the verse-chorus starter (20 Bars). */
 export const STARTER_SECTIONS: readonly (readonly [number, number])[] = [
   [0, 2],

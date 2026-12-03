@@ -8,6 +8,15 @@ import type { SynthPart } from "./rollNotes.js";
 
 export const SCENE_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export const SCENE_SLOTS = SCENE_LETTERS.length;
+/**
+ * song-timing R2.9: the app's fixed form names (the starters' Scene names). Sharing keeps a Scene name only when it
+ * is one of these, exactly; any other name is free text and is replaced by the Scene's letter.
+ */
+export const FORM_SCENE_NAMES = ["Intro", "Verse", "Chorus", "Break"] as const;
+export type FormSceneName = (typeof FORM_SCENE_NAMES)[number];
+export function isFormSceneName(name: unknown): name is FormSceneName {
+  return typeof name === "string" && (FORM_SCENE_NAMES as readonly string[]).includes(name);
+}
 export const MAX_PARTS = 4;
 export const MAX_NAME = 24;
 /** Pads per phrase in schema version 1 (cells held 1..8). */
