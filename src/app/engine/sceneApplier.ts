@@ -119,7 +119,7 @@ export function createSceneApplier(options: SceneApplierOptions): SceneApplier {
 
     const phrase = scene.phrase;
     if (phrase === null) {
-      await table.setPhrase(null);
+      await (at === undefined ? table.setPhrase(null) : table.setPhrase(null, at));
     } else {
       const duration = kinds.includes(phrase.kind) ? getDuration(phrase.kind) : null;
       const ok =
@@ -127,7 +127,10 @@ export function createSceneApplier(options: SceneApplierOptions): SceneApplier {
         Number.isFinite(duration) &&
         phrase.end <= duration + DURATION_TOLERANCE &&
         validatePhrase({ start: phrase.start, end: phrase.end }).ok;
-      if (ok) await table.setPhrase({ kind: phrase.kind, start: phrase.start, end: phrase.end });
+      if (ok) {
+        const next = { kind: phrase.kind, start: phrase.start, end: phrase.end };
+        await (at === undefined ? table.setPhrase(next) : table.setPhrase(next, at));
+      }
       else announce(PHRASE_OUT_OF_RANGE);
     }
 

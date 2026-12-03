@@ -76,7 +76,12 @@ export type SongTable = Pick<
   TableEngine,
   "play" | "stop" | "seek" | "getState" | "onNextBoundary" | "setLoop"
 > &
-  Partial<Pick<TableEngine, "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords" | "playTransition" | "startedAt">>;
+  Partial<
+    Pick<
+      TableEngine,
+      "setDrumsOverride" | "setPartMutes" | "setSectionMutes" | "setChords" | "playTransition" | "startedAt" | "setBarLocked" | "stopAt"
+    >
+  >;
 
 const NO_MUTES: ReadonlySet<number> = new Set();
 
@@ -220,8 +225,13 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       unhook();
       clearOverrides();
       applyChords(null);
-      table.stop();
-      table.seek(0);
+      // song-timing R2.6: the callback runs up to the look-ahead before the Bar line, so the stop is timed to it.
+      if (table.stopAt !== undefined) {
+        table.stopAt(atTime);
+      } else {
+        table.stop();
+        table.seek(0);
+      }
     }
   };
 
@@ -237,6 +247,8 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       unhook();
       if (table.getState().playing) table.stop();
       table.seek(0);
+      // song-timing R2: loops restart only on Bar lines while the song plays. Any stop turns this off again.
+      table.setBarLocked?.(true);
       applySection(fromSection);
       table.setLoop(true);
       set({
@@ -262,6 +274,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       clearOverrides();
       applyChords(null);
       set({ ...IDLE_SONG_STATE, loopSection: state.loopSection });
+      table.setBarLocked?.(false);
       if (wasPlaying) table.stop();
     },
 
@@ -292,6 +305,7 @@ export function createSongPlayer(options: SongPlayerOptions): SongPlayer {
       if (disposed) return;
       unhook();
       clearOverrides();
+      if (state.playing) table.setBarLocked?.(false);
       disposed = true;
       listeners.clear();
     },

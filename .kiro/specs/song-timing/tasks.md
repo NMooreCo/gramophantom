@@ -63,7 +63,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
 
 ## Part 2: Section and song timing
 
-- [ ] 7. Write bug condition exploration tests for the scheduler
+- [x] 7. Write bug condition exploration tests for the scheduler
   - **Property 2: Bug Condition** - Section and song timing
   - **CRITICAL**: These tests MUST FAIL on unfixed code. Do not fix them when they fail.
   - Use the rigs in `tests/app/engine/table.test.ts` and `boundary.test.ts` (fake clock, fake voice) with the real `createTableCore`
@@ -75,7 +75,7 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Also check design open point 1: a second `voice.start` at the same time restarts cleanly with the fake voice
   - _Requirements: 1.3, 1.4, 1.5, 1.6_
 
-- [ ] 8. Write preservation property tests for the scheduler (BEFORE the fix)
+- [x] 8. Write preservation property tests for the scheduler (BEFORE the fix)
   - **Property 6: Preservation** - scheduler and loop
   - **IMPORTANT**: Observation first. Record restart, callback and stop times on UNFIXED code
   - Property: with `barLocked` off (the only mode that exists now), random tempo, phrase and loop give the recorded restart times, callback times, stop and rewind
@@ -85,9 +85,9 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Run on UNFIXED code. Expected: PASS
   - _Requirements: 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 9. Fix the Section and song timing
+- [x] 9. Fix the Section and song timing
 
-  - [ ] 9.1 Add bar-locked mode to `tableCore.ts`
+  - [x] 9.1 Add bar-locked mode to `tableCore.ts`
     - Add `barLocked` state (default off) and `setBarLocked(on)` on `TableEngine`
     - In bar-locked mode `loopGeometry()` returns `periodBars = max(1, round(period / B))` and `period = periodBars × B`
     - In bar-locked mode with a phrase, `play()` starts voices at `g.start` when `stopPosition` is outside the loop. `beginPass` sets `barsInPass` and leaves `lastBoundary` alone
@@ -98,18 +98,18 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
     - _Preservation: barLocked off behaves as before_
     - _Requirements: 2.3, 2.4, 2.5, 3.4, 3.5_
 
-  - [ ] 9.2 Re-anchor on a phrase change
+  - [x] 9.2 Re-anchor on a phrase change
     - Give `setPhrase(next, at?)` the optional audio-clock time. When playing, looping and bar-locked: restart at `at` if it is ahead by `SWAP_LEAD`, else set `pendingRestartAt = barLast + B`
     - Pass `at` from `sceneApplier.applyNow` and forward it in both wrappers in `useTable.ts`
     - Outside bar-locked mode `setPhrase` ignores `at`
     - _Requirements: 2.3, 2.5, 3.4_
 
-  - [ ] 9.3 Add the timed stop
+  - [x] 9.3 Add the timed stop
     - Add `TableEngine.stopAt(at)`: call `voice.stop(at)` on every runtime, `transport.stop(at)`, stop restarting, and `halt(0)` once the clock reaches `at` (at once if `at` has passed)
     - `halt` clears `stopAt`
     - _Requirements: 2.6, 3.6_
 
-  - [ ] 9.4 Wire `songPlayer.ts`
+  - [x] 9.4 Wire `songPlayer.ts`
     - Add optional `setBarLocked` and `stopAt` to `SongTable`
     - `playSong` calls `setBarLocked?.(true)` before `setLoop(true)` and `play()`
     - The `end` branch calls `stopAt?.(atTime)`, falling back to `stop(); seek(0)`. Keep `unhook()`, `clearOverrides()` and `applyChords(null)` first
@@ -120,14 +120,14 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
     - _Preservation: fake tables without the new members keep today's behaviour_
     - _Requirements: 2.6, 2.7, 3.6, 3.7_
 
-- [ ] 10. Write unit tests for the new engine methods
+- [x] 10. Write unit tests for the new engine methods
   - `loopGeometry` in bar-locked mode: periods of 1.0, 1.4, 1.5 and 2.0000001 Bars, and the 1 Bar minimum
   - `setPhrase(next, at)`: `at` ahead, `at` past, `at` equal to `barLast`, and not playing
   - `stopAt`: future time, past time, and no restart at or after it
   - `songPlayer` with a fake table that has `setBarLocked` and `stopAt`, and with one that has neither
   - _Requirements: 2.3, 2.6_
 
-- [ ] 11. Write the fake-clock property test for song timing
+- [x] 11. Write the fake-clock property test for song timing
   - **Property 2: Expected Behavior** - Section and song timing
   - New file `tests/app/engine/P155-song-timing.property.test.ts` (P154 is the highest now; recheck with a directory listing before creating it)
   - Use a fake clock, a fake voice, the real `createTableCore`, the real `createSongPlayer` and the real `createSceneApplier`
@@ -137,22 +137,22 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Expected: FAIL on the code before task 9, PASS after
   - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
 
-- [ ] 12. Verify the exploration tests and preservation tests after the fix
+- [x] 12. Verify the exploration tests and preservation tests after the fix
   - **Property 2: Expected Behavior** - re-run the SAME tests from tasks 7 and 11. Expected: PASS
   - **Property 6: Preservation** - re-run the SAME tests from task 8. Expected: PASS
   - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 13. Update finished specs that encode the old behaviour (part 2)
+- [x] 13. Update finished specs that encode the old behaviour (part 2)
   - Check boundary and song player tests in `song-builder`, `better-songs` and `the-program` (`onNextBoundary` timing) for assumptions that a restart counts as a Bar
   - Update only those tests, and add one line to each affected spec's `notes.md`
   - _Requirements: 3.3, 3.5_
 
-- [ ] 14. Run the checks for part 2
+- [x] 14. Run the checks for part 2
   - Run `npm test` (single run) and `npm run typecheck`. Both must pass
   - Confirm nothing changed under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
   - Manual check for the owner, not a gate: the two DHB songs at 118 BPM on the dev server (Take 1 Section 2 lasts 16.27 s; Take 2 Sections 4 and 5 last 8.14 s each; the song ends at its last Bar line). Do not start the dev server from the agent
 
-- [ ] 15. Commit part 2
+- [x] 15. Commit part 2
   - Stage the changed files by name
   - `git commit -m "song-timing (part 2): sections and the song end on the bar lines"`
   - Do not push

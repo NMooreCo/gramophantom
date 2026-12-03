@@ -279,8 +279,19 @@ export interface TableEngine {
   setLaneVolume(kind: string, volume: number): void;
   /** The playhead in beats of the session tempo, for the step grid. */
   beatPosition(): number;
-  /** Replaces the phrase, stops pads still sounding, and renders 8 new buffers. `null` clears. */
-  setPhrase(phrase: PhraseRequest | null): Promise<PhraseResult>;
+  /**
+   * Replaces the phrase, stops pads still sounding, and renders 8 new buffers. `null` clears. In Bar-locked mode
+   * (song-timing R2) `at` is the Bar line the new phrase starts on: the loop restarts there, or on the next Bar line
+   * when `at` has passed. Outside that mode `at` is ignored.
+   */
+  setPhrase(phrase: PhraseRequest | null, at?: number): Promise<PhraseResult>;
+  /**
+   * song-timing R2: while on, the loop restarts only on Bar lines, every loop lasts a whole number of Bars, and each
+   * Bar line is reported once. The song player turns it on for "Play song"; any stop turns it off.
+   */
+  setBarLocked(on: boolean): void;
+  /** song-timing R2.6: stops at audio time `at` (at once when it has passed) and rewinds to 0, as stop and seek(0). */
+  stopAt(at: number): void;
   /** With `at` (audio-clock time) steps before `at` still read the old pattern. */
   setPattern(pattern: Pattern, at?: number): void;
   /**
@@ -493,6 +504,14 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   let lastBoundary = 0;
   /** The transport's last start, then each Bar boundary reported since (audio-clock time). */
   let barLast = 0;
+  /** song-timing R2: Bar-locked mode, Bar lines since the pass began, and a restart owed to a late phrase change. */
+  let barLocked = false;
+  let barsInPass = 0;
+  let restartOwed = false;
+  /** The Bar line the current pass began on, so one Bar line never restarts twice. */
+  let passBar = Number.NaN;
+  /** A stop scheduled by stopAt, as audio time, or null. */
+  let stopTime: number | null = null;
   let schedulerTimer: ReturnType<typeof setInterval> | null = null;
   let transport: TransportLike | null = null;
   let kit: { dispose(): void } | null = null;
@@ -1144,7 +1163,11 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
   function loopGeometry(): { start: number; period: number } | null {
     if (phrase !== null && phrase.end > phrase.start) {
       const rate = byKind(phrase.kind)?.rate ?? 1;
-      return { start: phrase.start, period: (phrase.end - phrase.start) / (rate > 0 ? rate : 1) };
+      const period = (phrase.end - phrase.start) / (rate > 0 ? rate : 1);
+      if (!barLocked) return { start: phrase.start, period };
+      // Bar-locked: the nearest whole number of Bars, at least one, so a restart always lands on a Bar line.
+      const bar = 240 / tempo;
+      return { start: phrase.start, period: Math.max(1, Math.round(period / bar)) * bar };
     }
     let longest = 0;
     for (const r of rts) {
@@ -1160,10 +1183,47 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     passOffset = offset;
     const g = loopGeometry();
     lastBoundary = at;
+    barsInPass = 0;
+    restartOwed = false;
+    passBar = at;
     if (g === null) return;
     const rate = anchorRuntime()?.rate ?? 1;
     const rel = (offset - g.start) / (rate > 0 ? rate : 1);
     lastBoundary = rel < 0 ? at - rel : at - (rel % g.period);
+    // Bar-locked: Bars already played into the loop, when the pass starts inside it.
+    if (barLocked && rel > 0) barsInPass = Math.floor(rel / (240 / tempo) + 1e-9);
+  }
+
+  /** Starts every ready voice and the transport at the loop start on context time `at`, a Bar line. */
+  function restartLoop(at: number, g: { start: number; period: number }): void {
+    for (const r of rts) if (isReady(r)) r.voice?.start(at, g.start);
+    transport?.stop(at);
+    transport?.start(at);
+    lastBoundary = at;
+    passStart = at;
+    passOffset = g.start;
+    barsInPass = 0;
+    restartOwed = false;
+    passBar = at;
+  }
+
+  /**
+   * song-timing R2: the Bar-locked tick. Each Bar line is reported once, at its own time. The listeners run first, so
+   * a Scene change or a stop made on this Bar line is in place before the loop decides to restart on it.
+   */
+  function tickLocked(t: number): void {
+    const bar = 240 / tempo;
+    for (let n = 0; n < 64; n++) {
+      if (!playing || stopTime !== null) return;
+      const bb = nextBoundary(barLast, bar, t, LOOK_AHEAD);
+      if (bb === null) return;
+      barLast = bb;
+      barsInPass += 1;
+      for (const cb of [...boundaryListeners]) cb(bb);
+      if (!playing || stopTime !== null || !loop || passBar === bb) continue;
+      const g = loopGeometry();
+      if (g !== null && (restartOwed || barsInPass >= Math.round(g.period / bar))) restartLoop(bb, g);
+    }
   }
 
   function endOfPass(): number {
@@ -1178,6 +1238,15 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     const c = ctx;
     if (c === null || !playing || disposed) return;
     const t = c.currentTime;
+    if (stopTime !== null && t >= stopTime) {
+      finishStop();
+      return;
+    }
+    if (barLocked) {
+      tickLocked(t);
+      if (playing && stopTime === null && !loop && t >= endOfPass()) halt(0);
+      return;
+    }
     const g = loop ? loopGeometry() : null;
     // Bar boundaries and loop restarts share this one tick. A restart at b is also Bar 0 of the
     // new pass, so a Bar boundary that falls at or after b is dropped in its favour.
@@ -1213,9 +1282,33 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
     schedulerTimer = null;
   }
 
+  /** The end of a stop made by stopAt: rest at 0 and release what still sounds, as stop() then seek(0). */
+  function finishStop(): void {
+    halt(0);
+    releaseAllSynth();
+    releaseBankVoices(STOP_RELEASE_S / 2);
+  }
+
+  /**
+   * song-timing R2.3: a phrase change while Bar-locked restarts the loop on the Bar line `at` (or, with no `at`,
+   * on the pass start when it is still ahead), and otherwise on the next Bar line. Never between Bar lines.
+   */
+  function reanchorPhrase(at: number | undefined): void {
+    const c = ctx;
+    if (!barLocked || !playing || !loop || c === null || stopTime !== null) return;
+    const g = loopGeometry();
+    if (g === null) return;
+    const now = c.currentTime;
+    const when = at ?? (now < passStart ? passStart : undefined);
+    if (when !== undefined && when >= now && Math.abs(when - barLast) < 1e-9) restartLoop(when, g);
+    else restartOwed = true;
+  }
+
   /** Stops playback. `rest` is where the playhead rests; null keeps where it was. */
   function halt(rest: number | null): void {
     playSeq += 1; // cancels a play() still preparing its voices
+    stopTime = null;
+    barLocked = false;
     if (!playing) return;
     stopPosition = rest ?? position();
     playing = false;
@@ -1315,7 +1408,10 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
         const lead = Math.max(MIN_LEAD, ...latencies);
         const at = tone.now() + lead;
         const longest = longestReady();
-        const from = stopPosition > 0 && stopPosition < longest ? stopPosition : 0;
+        let from = stopPosition > 0 && stopPosition < longest ? stopPosition : 0;
+        // song-timing R2: Bar-locked, a pass starts at the loop start unless it rests inside the loop, so Bar 0 of
+        // the song is Bar 0 of the loop.
+        if (barLocked && loop && phrase !== null && !(from >= phrase.start && from < phrase.end)) from = phrase.start;
         transport.start(at);
         for (const r of rts) r.voice?.start(at, from);
         playAt = at;
@@ -1566,13 +1662,37 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       }
       return { ok: true };
     },
-    async setPhrase(next) {
+    setBarLocked(on) {
+      if (disposed || barLocked === on) return;
+      barLocked = on;
+      if (!on) {
+        restartOwed = false;
+        lastBoundary = passStart; // back on the free loop grid, counted from this pass
+      } else if (playing) {
+        restartOwed = true; // turned on mid-pass: back on the Bar grid at the next Bar line
+      }
+    },
+
+    stopAt(at) {
+      const c = ctx;
+      if (disposed || !playing || c === null) return;
+      if (!Number.isFinite(at) || at <= c.currentTime) {
+        finishStop();
+        return;
+      }
+      stopTime = at;
+      for (const r of rts) r.voice?.stop(at);
+      transport?.stop(at);
+    },
+
+    async setPhrase(next, at) {
       if (disposed) return "invalid";
       if (next === null) {
         phraseId += 1;
         phrase = null;
         pads = null;
         stopPads();
+        reanchorPhrase(at);
         emit();
         return "ok";
       }
@@ -1585,6 +1705,7 @@ export function createTableCore(deps: TableDeps, options: TableOptions): TableEn
       phrase = { kind: next.kind, start: next.start, end: next.end };
       pads = null;
       stopPads(); // requirement 6.10: old pad sources do not outlive their phrase
+      reanchorPhrase(at);
       emit();
       if (renderTimer !== null) {
         clearTimeout(renderTimer);

@@ -57,6 +57,9 @@ export interface UseTable {
   play(): Promise<void>;
   stop(): void;
   setTempo(bpm: number): void;
+  /** song-timing R2: Bar-locked mode for "Play song", and a stop timed to a Bar line. */
+  setBarLocked(on: boolean): void;
+  stopAt(at: number): void;
   setLoop(on: boolean): void;
   setMasterVolume(volume: number): void;
   lockTrack(kind: string): Promise<void>;
@@ -223,7 +226,7 @@ export function useTable(input: UseTableInput): UseTable {
       setMix: (mix, at) => engineRef.current?.setMix(mix, at),
       lockTrack: (kind) => engineRef.current?.lockTrack(kind) ?? Promise.resolve(),
       unlockTrack: (kind) => engineRef.current?.unlockTrack(kind) ?? Promise.resolve(),
-      setPhrase: (phrase) => engineRef.current?.setPhrase(phrase) ?? Promise.resolve("no-track"),
+      setPhrase: (phrase, at) => engineRef.current?.setPhrase(phrase, at) ?? Promise.resolve("no-track"),
       setPattern: (pattern, at) => engineRef.current?.setPattern(pattern, at),
       setPadSteps: (row, at) => engineRef.current?.setPadSteps(row, at),
       resetSynthSequence: (at) => engineRef.current?.resetSynthSequence(at),
@@ -258,6 +261,8 @@ export function useTable(input: UseTableInput): UseTable {
       setChords: (c: readonly Chord[] | null, at?: number) => engineRef.current?.setChords(c, at),
       playTransition: (e: TransitionEffect, origin: number) => engineRef.current?.playTransition(e, origin),
       startedAt: (): number | null => engineRef.current?.startedAt() ?? null,
+      setBarLocked: (on: boolean) => engineRef.current?.setBarLocked(on),
+      stopAt: (at: number) => engineRef.current?.stopAt(at),
       position: (): number => engineRef.current?.position() ?? 0,
       seek: (seconds: number) => engineRef.current?.seek(seconds),
       setLaneVolume: (kind: string, volume: number) => engineRef.current?.setLaneVolume(kind, volume),

@@ -33,6 +33,14 @@ export function songPlayerOptionsOf(
       setChords: (c, at) => live.current.table.setChords(c, at),
       playTransition: (e, origin) => live.current.table.playTransition(e, origin),
       startedAt: () => live.current.table.startedAt(),
+      // Optional calls: a table without them (an older stand-in) keeps the stop-then-rewind end.
+      setBarLocked: (on) => live.current.table.setBarLocked?.(on),
+      stopAt: (at) => {
+        const t = live.current.table;
+        if (t.stopAt !== undefined) return t.stopAt(at);
+        t.stop();
+        t.seek(0);
+      },
       getState: () => live.current.table.sceneTable.getState(),
       onNextBoundary: (cb) => live.current.table.sceneTable.onNextBoundary(cb),
     },
