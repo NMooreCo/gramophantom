@@ -41,7 +41,7 @@ import { MidiConnect } from "./MidiConnect.js";
 import { ProjectFileBar } from "./ProjectFileBar.js";
 import type { AcceptedImport } from "./ProjectFileBar.js";
 import { emptyScene, isEmptyScene } from "../../audio/sceneModel.js";
-import { clampTempo, embedUsed, initialProject, restore } from "../../lib/projectState.js";
+import { clampTempo, embedUsed, initialProject, projectWithLiveTempo, restore } from "../../lib/projectState.js";
 import { SynthPanel } from "./SynthPanel.js";
 
 const BOUNCE_HINT_ID = "st-bounce-song-hint";
@@ -517,7 +517,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
   const hasContent = project.scenes.some((s) => s !== null && !isEmptyScene(s)) || project.song.length > 0;
   const projectName = `${record.artist} ${record.title}`;
   const projectForFile = useMemo(
-    () => ({ ...project.currentProject(), tempo: clampTempo(state.tempo) }),
+    () => projectWithLiveTempo(project.currentProject(), state.tempo),
     // currentProject reads the latest state on every call; these are the values that change it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [project.scenes, project.song, project.library, project.mix, state.tempo],
@@ -1285,7 +1285,7 @@ export function Table({ record, store }: { record: TableRecord; store?: Store })
               </button>
             )}
           </div>
-          <ShareControl projectText={() => shareProjectText(project.currentProject())} api={api} announce={say} />
+          <ShareControl projectText={() => shareProjectText(projectWithLiveTempo(project.currentProject(), state.tempo))} api={api} announce={say} />
           {hearNote !== "" ? (
             <p className="st-quiet" role="status">
               {hearNote}

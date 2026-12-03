@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Four defects make a song play and read differently on the Song_Page, the séance table and the Song Shelf than the song was made. They were measured on the local dev server with headless Edge on Down Home Blues (session tempo 118, one Bar = 2.034 s). The four parts are ordered requirement groups, one per commit, and each is done in order.
+Five defects make a song play and read differently on the Song_Page, the séance table and the Song Shelf than the song was made. They were measured on the local dev server with headless Edge on Down Home Blues (session tempo 118, one Bar = 2.034 s). The five parts are ordered requirement groups, one per commit, and each is done in order. Part 5 is the fifth ordered part and has its own commit.
 
 Causes found by reading the code (the design confirms each with a failing test before the fix):
 
@@ -11,7 +11,9 @@ Causes found by reading the code (the design confirms each with a failing test b
 - Part 3: `canonicalizeSharedProject` sets every Scene name to its slot letter (song-sharing R4), so the shared Project holds A, B, C, D and `sectionStripCells` has no form name to show. The séance shows Scene names such as Intro, Verse, Chorus and Break, which come from `STARTER_SCENE_NAMES` or from free text the user typed.
 - Part 4: `SeanceTable.formOfTake` returns the `ShelfForm` `"blues"` for any starter made on a blues crate. `SongShelf.formLabel` turns `"blues"` into "12-bar blues", and the row adds the bar count. A starter is Intro 4, Verse 8, Chorus 4, Break 4, Verse 8, Chorus 4 (32 bars), not a 12-bar blues. The `ShelfForm` value cannot tell a starter from a song made with the 12-bar blues form button.
 
-Constraints for all four parts: nothing under `src/rights` or `tests/rights` changes; `tests/worker/config.test.ts` stays as it is; no new runtime dependency; styles use tokens only; `npm test` and `npm run typecheck` pass at every checkpoint; where a finished spec's test encodes the old behaviour, update it and add one line to that spec's `notes.md`; one commit per part, not pushed.
+- Part 5: in `src/app/screens/SeanceTable/SeanceTable.tsx` the Share_Control is given `shareProjectText(project.currentProject())`, and `project.currentProject()` does not carry the table's live tempo. A song shared while the session is at 118 is stored with tempo 90 (`GET /api/songs/EBQB3ZDtTzyEbhZe` on the local server returns `"tempo": 90`), and Part 1's page fix then plays it at 90. `projectForFile`, a few lines above, adds `tempo: clampTempo(state.tempo)` for exactly that reason.
+
+Constraints for all five parts: nothing under `src/rights` or `tests/rights` changes; `tests/worker/config.test.ts` stays as it is; no new runtime dependency; styles use tokens only; `npm test` and `npm run typecheck` pass at every checkpoint; where a finished spec's test encodes the old behaviour, update it and add one line to that spec's `notes.md`; one commit per part, not pushed.
 
 ## Bug Analysis
 
@@ -37,6 +39,10 @@ Part 3: Section names on the Song_Page
 Part 4: the Song Shelf form label
 
 1.9 WHEN a starter is summoned on a blues crate THEN the Song Shelf labels the song "12-bar blues · 32 bars", although its form is Intro 4, Verse 8, Chorus 4, Break 4, Verse 8, Chorus 4.
+
+Part 5: the tempo stored by Share
+
+1.10 WHEN a song is shared while the table's tempo differs from the stored Project tempo (for example after a starter at 118) THEN the system stores the Project's tempo (90), not the table's.
 
 ### Expected Behavior (Correct)
 
@@ -64,6 +70,10 @@ Part 4: the Song Shelf form label
 
 2.12 WHEN a starter is on the Song Shelf THEN the system SHALL label it "Starter · 32 bars" (its real bar count), not "12-bar blues".
 
+Part 5: the tempo stored by Share
+
+2.13 WHEN a song is shared THEN the system SHALL send the same Project as the file export, with tempo = clampTempo(the table's live tempo), so a share made after a starter at 118 stores tempo 118. One shared helper SHALL build that Project for both the file export and Share.
+
 ### Unchanged Behavior (Regression Prevention)
 
 3.1 WHEN a shared song has the default tempo of 90 BPM THEN the system SHALL CONTINUE TO play it as it does today.
@@ -78,3 +88,5 @@ Part 4: the Song Shelf form label
 3.10 WHEN a song is made from a form button (12-bar blues, 32-bar AABA, Verse and chorus) or has no form THEN the Song Shelf SHALL CONTINUE TO show "12-bar blues", "AABA", "Verse and chorus" or "No form set" with its bars.
 3.11 WHEN a Shelf row saved before this fix is read THEN the system SHALL CONTINUE TO accept it.
 3.12 WHEN anything under `src/rights` or `tests/rights` or `tests/worker/config.test.ts` is checked THEN the system SHALL CONTINUE TO find it unchanged.
+3.13 WHEN a Project is exported to a file or shared THEN the system SHALL CONTINUE TO canonicalize free text and refuse out-of-shape identifiers as today, and the file export SHALL CONTINUE TO carry the live tempo.
+3.14 WHEN a song was already shared before this fix THEN the system SHALL CONTINUE TO keep its stored tempo, and the owner re-shares it to correct it.

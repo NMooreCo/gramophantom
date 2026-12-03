@@ -166,7 +166,8 @@ describe("ShareControl in the séance table", () => {
     const between = src.slice(shelf, share);
     expect(between.match(/<[A-Z]\w*/g)).toEqual(["<SongShelf"]);
     expect(src.slice(arrange, share)).not.toMatch(/mode === "(listen|play)"/);
-    expect(src).toMatch(/<ShareControl projectText=\{\(\) => shareProjectText\(project\.currentProject\(\)\)\} api=\{api\} announce=\{say\} \/>/);
+    // song-timing R2.13: Share sends the file export's Project, with the table's live tempo.
+    expect(src).toMatch(/<ShareControl projectText=\{\(\) => shareProjectText\(projectWithLiveTempo\(project\.currentProject\(\), state\.tempo\)\)\} api=\{api\} announce=\{say\} \/>/);
   });
 
   it("is not on the page in the default (Play) mode", () => {

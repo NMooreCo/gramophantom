@@ -20,6 +20,14 @@ import { SCENE_SLOTS, emptyScene } from "../audio/sceneModel";
 import { emptyBank } from "../audio/padBank";
 import type { Scene } from "../audio/sceneModel";
 
+/**
+ * song-timing R2.13: the Project as the file export and Share send it, with the table's live tempo. The stored
+ * Project does not carry the tempo a starter or the tempo control put on the table.
+ */
+export function projectWithLiveTempo<P extends { tempo: number }>(project: P, tempo: number): P {
+  return { ...project, tempo: clampTempo(tempo) };
+}
+
 export function clampTempo(tempo: number): number {
   const t = Number.isFinite(tempo) ? Math.round(tempo) : MIN_TEMPO;
   return Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, t));

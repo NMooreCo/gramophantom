@@ -293,12 +293,67 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
   - Confirm four commits, none pushed, and no change under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
   - Ask the user if questions arise
 
+## Part 5: the tempo stored by Share
+
+- [x] 31. Write bug condition exploration test for the Share tempo
+  - **Property 9: Bug Condition** - Share tempo
+  - **CRITICAL**: This test MUST FAIL on unfixed code. Do not fix the test or the code when it fails.
+  - Bug condition: a share is made while the table tempo (118) differs from the stored Project tempo (90), for example after a starter at 118
+  - Test the Project the séance hands to the Share_Control through the pure helper `projectWithLiveTempo(project, tempo)`: for a Project stored at tempo 90 and table tempo 118, the result has `tempo = clampTempo(118)`
+  - Add a ShareControl post check: the body posted to the Worker carries tempo 118, not 90
+  - Run on UNFIXED code. Expected: FAIL (the helper does not exist, and the posted tempo is 90). Document the counterexample
+  - _Requirements: 1.10, 2.13_
+
+- [x] 32. Write preservation property tests for the file export and sharing (BEFORE the fix)
+  - **Property 10: Preservation** - export tempo and canonicalisation
+  - **IMPORTANT**: Observation first. Run on UNFIXED code
+  - Observe: the file export (`projectForFile`) carries `clampTempo(state.tempo)`
+  - Observe: `shareProjectText` replaces free-text fields (Patch, Bank and Pad names, Guest titles) with their Neutral_Default and refuses an out-of-shape identifier with the field kind only
+  - Write property tests: for any Project and tempo, the file export tempo is `clampTempo(tempo)`; for any Project, `shareProjectText` output is canonical and refusals are unchanged
+  - Run on UNFIXED code. Expected: PASS
+  - _Requirements: 3.13, 3.14_
+
+- [x] 33. Fix the tempo stored by Share
+
+  - [x] 33.1 Implement the fix
+    - In `src/app/lib/projectState.ts` add the pure helper `projectWithLiveTempo(project, tempo)` returning `{ ...project, tempo: clampTempo(tempo) }`
+    - In `src/app/screens/SeanceTable/SeanceTable.tsx` use it for both `projectForFile` and the Share_Control's `projectText` getter, so one helper builds the Project for the file export and for Share
+    - Do not change `shareProjectText` or the Worker. Songs already stored keep their tempo
+    - _Bug_Condition: isBugCondition_shareTempo(input) where clampTempo(table.tempo) != project.tempo at the moment Share is pressed_
+    - _Expected_Behavior: the shared Project's tempo = clampTempo(the table's live tempo); file export and Share build the Project with the same helper_
+    - _Preservation: file export tempo, canonicalisation and refusals unchanged; songs shared before this fix keep their stored tempo_
+    - _Requirements: 2.13, 3.13, 3.14_
+
+  - [x] 33.2 Verify the bug condition exploration test now passes
+    - **Property 9: Expected Behavior** - Share tempo
+    - Re-run the SAME test from task 31. Expected: PASS
+    - _Requirements: 2.13_
+
+  - [x] 33.3 Verify preservation tests still pass
+    - **Property 10: Preservation** - export tempo and canonicalisation
+    - Re-run the SAME tests from task 32. Expected: PASS
+
+- [x] 34. Update the finished spec that encodes the old Share wiring
+  - In `tests/app/components/ShareControl.test.tsx`, the "ShareControl in the séance table" test pins the old wiring with a regex. Update the regex to match `projectWithLiveTempo`
+  - Add one line to `.kiro/specs/song-sharing/notes.md` saying what changed and why (Share now sends the table's live tempo)
+  - _Requirements: 2.13, 3.13_
+
+- [x] 35. Run the checks for part 5
+  - Run `npm test` (single run) and `npm run typecheck`. Both must pass
+  - Confirm `git status` shows nothing under `src/rights`, `tests/rights` or `tests/worker/config.test.ts`
+
+- [x] 36. Commit part 5
+  - Stage the changed files by name
+  - `git commit -m "song-timing (part 5): a shared song keeps its tempo"`
+  - Do not push
+
 ## Notes
 
 - Out of scope: mapping Shelf rows saved before the fix (`"blues"`, `"verse-chorus"`) to `"starter"`.
 - Check the P number with a directory listing before creating the Part 2 property test. P155 is next free at the time of writing.
 - Part 3 changes the canonical text of songs with form-named Scenes, so their Song_Id differs from the same song shared before. Stored songs are never rewritten.
 - Run test commands as single runs (`npm test`), never in watch mode.
+- Songs shared before part 5 keep tempo 90. The owner re-shares the six Listening Room songs, then updates `featuredSongs.ts` with the new ids (outside this spec).
 
 ## Task Dependency Graph
 
@@ -329,7 +384,12 @@ Four parts, in this order, one commit each. Do not push. Never touch `src/rights
     { "id": 21, "tasks": ["25.2", "25.3", "26", "27"] },
     { "id": 22, "tasks": ["28"] },
     { "id": 23, "tasks": ["29"] },
-    { "id": 24, "tasks": ["30"] }
+    { "id": 24, "tasks": ["30"] },
+    { "id": 25, "tasks": ["31", "32"] },
+    { "id": 26, "tasks": ["33.1"] },
+    { "id": 27, "tasks": ["33.2", "33.3", "34"] },
+    { "id": 28, "tasks": ["35"] },
+    { "id": 29, "tasks": ["36"] }
   ]
 }
 ```
